@@ -1,4 +1,4 @@
-import { useRole } from "@/lib/role-context";
+import { useAuth } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, ChevronDown, Check } from "lucide-react";
 
 export function Topbar() {
-  const { role, setRole } = useRole();
+  const { role, setRole, currentUser, organization } = useAuth();
   const meta = ROLES[role];
 
   return (
@@ -75,12 +75,14 @@ export function Topbar() {
         <div className="flex items-center gap-2 pl-2 border-l border-border">
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-              {meta.initials}
+              {currentUser.avatar_initials}
             </AvatarFallback>
           </Avatar>
           <div className="hidden md:block text-xs leading-tight">
-            <div className="font-medium text-foreground">{meta.user.name}</div>
-            <div className="text-muted-foreground">{meta.user.email}</div>
+            <div className="font-medium text-foreground">{currentUser.name}</div>
+            <div className="text-muted-foreground">
+              {organization?.name ?? currentUser.email}
+            </div>
           </div>
         </div>
       </div>
