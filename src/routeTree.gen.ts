@@ -9,8 +9,92 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VenituriRouteImport } from './routes/venituri'
+import { Route as UtilizatoriRouteImport } from './routes/utilizatori'
+import { Route as TrimitereRouteImport } from './routes/trimitere'
+import { Route as SetariRouteImport } from './routes/setari'
+import { Route as PublicateRouteImport } from './routes/publicate'
+import { Route as ProprietatiRouteImport } from './routes/proprietati'
+import { Route as PlatformeRouteImport } from './routes/platforme'
+import { Route as OrganizatiiRouteImport } from './routes/organizatii'
+import { Route as LoguriRouteImport } from './routes/loguri'
+import { Route as FotografiiRouteImport } from './routes/fotografii'
+import { Route as ChecklistRouteImport } from './routes/checklist'
+import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as AprobariRouteImport } from './routes/aprobari'
+import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
 
+const VenituriRoute = VenituriRouteImport.update({
+  id: '/venituri',
+  path: '/venituri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UtilizatoriRoute = UtilizatoriRouteImport.update({
+  id: '/utilizatori',
+  path: '/utilizatori',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrimitereRoute = TrimitereRouteImport.update({
+  id: '/trimitere',
+  path: '/trimitere',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetariRoute = SetariRouteImport.update({
+  id: '/setari',
+  path: '/setari',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublicateRoute = PublicateRouteImport.update({
+  id: '/publicate',
+  path: '/publicate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProprietatiRoute = ProprietatiRouteImport.update({
+  id: '/proprietati',
+  path: '/proprietati',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformeRoute = PlatformeRouteImport.update({
+  id: '/platforme',
+  path: '/platforme',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizatiiRoute = OrganizatiiRouteImport.update({
+  id: '/organizatii',
+  path: '/organizatii',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoguriRoute = LoguriRouteImport.update({
+  id: '/loguri',
+  path: '/loguri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FotografiiRoute = FotografiiRouteImport.update({
+  id: '/fotografii',
+  path: '/fotografii',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChecklistRoute = ChecklistRouteImport.update({
+  id: '/checklist',
+  path: '/checklist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AprobariRoute = AprobariRouteImport.update({
+  id: '/aprobari',
+  path: '/aprobari',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnunturiRoute = AnunturiRouteImport.update({
+  id: '/anunturi',
+  path: '/anunturi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -19,28 +103,228 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/anunturi': typeof AnunturiRoute
+  '/aprobari': typeof AprobariRoute
+  '/calendar': typeof CalendarRoute
+  '/checklist': typeof ChecklistRoute
+  '/fotografii': typeof FotografiiRoute
+  '/loguri': typeof LoguriRoute
+  '/organizatii': typeof OrganizatiiRoute
+  '/platforme': typeof PlatformeRoute
+  '/proprietati': typeof ProprietatiRoute
+  '/publicate': typeof PublicateRoute
+  '/setari': typeof SetariRoute
+  '/trimitere': typeof TrimitereRoute
+  '/utilizatori': typeof UtilizatoriRoute
+  '/venituri': typeof VenituriRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/anunturi': typeof AnunturiRoute
+  '/aprobari': typeof AprobariRoute
+  '/calendar': typeof CalendarRoute
+  '/checklist': typeof ChecklistRoute
+  '/fotografii': typeof FotografiiRoute
+  '/loguri': typeof LoguriRoute
+  '/organizatii': typeof OrganizatiiRoute
+  '/platforme': typeof PlatformeRoute
+  '/proprietati': typeof ProprietatiRoute
+  '/publicate': typeof PublicateRoute
+  '/setari': typeof SetariRoute
+  '/trimitere': typeof TrimitereRoute
+  '/utilizatori': typeof UtilizatoriRoute
+  '/venituri': typeof VenituriRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/anunturi': typeof AnunturiRoute
+  '/aprobari': typeof AprobariRoute
+  '/calendar': typeof CalendarRoute
+  '/checklist': typeof ChecklistRoute
+  '/fotografii': typeof FotografiiRoute
+  '/loguri': typeof LoguriRoute
+  '/organizatii': typeof OrganizatiiRoute
+  '/platforme': typeof PlatformeRoute
+  '/proprietati': typeof ProprietatiRoute
+  '/publicate': typeof PublicateRoute
+  '/setari': typeof SetariRoute
+  '/trimitere': typeof TrimitereRoute
+  '/utilizatori': typeof UtilizatoriRoute
+  '/venituri': typeof VenituriRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/anunturi'
+    | '/aprobari'
+    | '/calendar'
+    | '/checklist'
+    | '/fotografii'
+    | '/loguri'
+    | '/organizatii'
+    | '/platforme'
+    | '/proprietati'
+    | '/publicate'
+    | '/setari'
+    | '/trimitere'
+    | '/utilizatori'
+    | '/venituri'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/anunturi'
+    | '/aprobari'
+    | '/calendar'
+    | '/checklist'
+    | '/fotografii'
+    | '/loguri'
+    | '/organizatii'
+    | '/platforme'
+    | '/proprietati'
+    | '/publicate'
+    | '/setari'
+    | '/trimitere'
+    | '/utilizatori'
+    | '/venituri'
+  id:
+    | '__root__'
+    | '/'
+    | '/anunturi'
+    | '/aprobari'
+    | '/calendar'
+    | '/checklist'
+    | '/fotografii'
+    | '/loguri'
+    | '/organizatii'
+    | '/platforme'
+    | '/proprietati'
+    | '/publicate'
+    | '/setari'
+    | '/trimitere'
+    | '/utilizatori'
+    | '/venituri'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnunturiRoute: typeof AnunturiRoute
+  AprobariRoute: typeof AprobariRoute
+  CalendarRoute: typeof CalendarRoute
+  ChecklistRoute: typeof ChecklistRoute
+  FotografiiRoute: typeof FotografiiRoute
+  LoguriRoute: typeof LoguriRoute
+  OrganizatiiRoute: typeof OrganizatiiRoute
+  PlatformeRoute: typeof PlatformeRoute
+  ProprietatiRoute: typeof ProprietatiRoute
+  PublicateRoute: typeof PublicateRoute
+  SetariRoute: typeof SetariRoute
+  TrimitereRoute: typeof TrimitereRoute
+  UtilizatoriRoute: typeof UtilizatoriRoute
+  VenituriRoute: typeof VenituriRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/venituri': {
+      id: '/venituri'
+      path: '/venituri'
+      fullPath: '/venituri'
+      preLoaderRoute: typeof VenituriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/utilizatori': {
+      id: '/utilizatori'
+      path: '/utilizatori'
+      fullPath: '/utilizatori'
+      preLoaderRoute: typeof UtilizatoriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trimitere': {
+      id: '/trimitere'
+      path: '/trimitere'
+      fullPath: '/trimitere'
+      preLoaderRoute: typeof TrimitereRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setari': {
+      id: '/setari'
+      path: '/setari'
+      fullPath: '/setari'
+      preLoaderRoute: typeof SetariRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/publicate': {
+      id: '/publicate'
+      path: '/publicate'
+      fullPath: '/publicate'
+      preLoaderRoute: typeof PublicateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/proprietati': {
+      id: '/proprietati'
+      path: '/proprietati'
+      fullPath: '/proprietati'
+      preLoaderRoute: typeof ProprietatiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platforme': {
+      id: '/platforme'
+      path: '/platforme'
+      fullPath: '/platforme'
+      preLoaderRoute: typeof PlatformeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organizatii': {
+      id: '/organizatii'
+      path: '/organizatii'
+      fullPath: '/organizatii'
+      preLoaderRoute: typeof OrganizatiiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loguri': {
+      id: '/loguri'
+      path: '/loguri'
+      fullPath: '/loguri'
+      preLoaderRoute: typeof LoguriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fotografii': {
+      id: '/fotografii'
+      path: '/fotografii'
+      fullPath: '/fotografii'
+      preLoaderRoute: typeof FotografiiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checklist': {
+      id: '/checklist'
+      path: '/checklist'
+      fullPath: '/checklist'
+      preLoaderRoute: typeof ChecklistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/aprobari': {
+      id: '/aprobari'
+      path: '/aprobari'
+      fullPath: '/aprobari'
+      preLoaderRoute: typeof AprobariRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/anunturi': {
+      id: '/anunturi'
+      path: '/anunturi'
+      fullPath: '/anunturi'
+      preLoaderRoute: typeof AnunturiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -53,6 +337,20 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnunturiRoute: AnunturiRoute,
+  AprobariRoute: AprobariRoute,
+  CalendarRoute: CalendarRoute,
+  ChecklistRoute: ChecklistRoute,
+  FotografiiRoute: FotografiiRoute,
+  LoguriRoute: LoguriRoute,
+  OrganizatiiRoute: OrganizatiiRoute,
+  PlatformeRoute: PlatformeRoute,
+  ProprietatiRoute: ProprietatiRoute,
+  PublicateRoute: PublicateRoute,
+  SetariRoute: SetariRoute,
+  TrimitereRoute: TrimitereRoute,
+  UtilizatoriRoute: UtilizatoriRoute,
+  VenituriRoute: VenituriRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
