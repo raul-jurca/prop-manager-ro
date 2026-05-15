@@ -37,6 +37,10 @@ import { properties, listings } from "@/data/mockData";
 import type { Listing, ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { Inbox } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 // Mock checklist progress per listing (0-100)
 const CHECKLIST_PROGRESS: Record<string, number> = {
