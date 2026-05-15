@@ -195,6 +195,7 @@ function ListingEditorPage() {
     );
   }
 
+  const completedCount = sections.filter((s) => s.status === "done").length;
   const overallProgress = Math.round((completedCount / sections.length) * 100);
   const canSubmit = overallProgress === 100;
 
