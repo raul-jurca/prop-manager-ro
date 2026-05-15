@@ -1,0 +1,691 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  CheckCircle2,
+  Circle,
+  Clock,
+  XCircle,
+  Image as ImageIcon,
+  Upload,
+  FileText,
+  Send,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { listings, properties } from "@/data/mockData";
+import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/listings/$id/edit")({
+  component: ListingEditorPage,
+});
+
+const AMENITIES = [
+  "WiFi",
+  "Parcare",
+  "Piscină",
+  "AC",
+  "Bucătărie",
+  "Mașină spălat",
+  "TV",
+  "Balcon",
+] as const;
+
+const PHOTO_SLOTS = 8;
+const REQUIRED_PHOTOS = 10;
+const MIN_DESCRIPTION_CHARS = 200;
+
+const MOCK_DOCUMENTS = [
+  { name: "Contract proprietate.pdf", size: "245 KB" },
+  { name: "Autorizație turism.pdf", size: "182 KB" },
+  { name: "Buletin proprietar.pdf", size: "98 KB" },
+];
+
+// Mock blocked dates for the calendar (day-of-month ints)
+const BLOCKED_DAYS = new Set([3, 4, 5, 12, 13, 18, 25, 26, 27]);
+
+interface FormState {
+  title: string;
+  description: string;
+  photos: (string | null)[];
+  amenities: Record<string, boolean>;
+  pricing: {
+    minPrice: string;
+    defaultPrice: string;
+    cleaningFee: string;
+    cityTax: string;
+  };
+  houseRules: string;
+  calendarTouched: boolean;
+}
+
+function initialState(title: string): FormState {
+  return {
+    title,
+    description: "",
+    photos: Array(PHOTO_SLOTS).fill(null),
+    amenities: AMENITIES.reduce(
+      (acc, a) => ({ ...acc, [a]: false }),
+      {} as Record<string, boolean>,
+    ),
+    pricing: { minPrice: "", defaultPrice: "", cleaningFee: "", cityTax: "" },
+    houseRules: "",
+    calendarTouched: false,
+  };
+}
+
+function ListingEditorPage() {
+  const { id } = Route.useParams();
+  const { role } = useAuth();
+  const listing = listings.find((l) => l.id === id);
+  const property = listing ? properties.find((p) => p.id === listing.property_id) : undefined;
+
+  const [state, setState] = useState<FormState>(() =>
+    initialState(listing?.title ?? "Listare nouă"),
+  );
+
+  if (role !== "AGENT") {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <h2 className="text-xl font-semibold">Acces restricționat</h2>
+        <p className="text-muted-foreground">
+          Doar utilizatorii cu rol Agent pot edita listing-uri.
+        </p>
+        <Button asChild variant="outline">
+          <Link to="/">Înapoi la panou</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <h2 className="text-xl font-semibold">Listare inexistentă</h2>
+        <Button asChild variant="outline">
+          <Link to="/">Înapoi la panou</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const photoCount = state.photos.filter(Boolean).length;
+  const amenitiesChecked = Object.values(state.amenities).filter(Boolean).length;
+
+  // Section completion logic
+  const sections = useMemo(
+    () => {
+      const generalDone =
+        state.title.trim().length > 0 &&
+        state.description.trim().length >= MIN_DESCRIPTION_CHARS;
+      const pricingDone =
+        Number(state.pricing.minPrice) > 0 &&
+        Number(state.pricing.defaultPrice) > 0 &&
+        Number(state.pricing.cleaningFee) >= 0 &&
+        Number(state.pricing.cityTax) >= 0 &&
+        state.pricing.cleaningFee !== "" &&
+        state.pricing.cityTax !== "";
+
+      return [
+        {
+          key: "general",
+          label: "Informații generale",
+          status: generalDone ? "done" : "missing",
+          hint: generalDone ? "completat" : "necompletat",
+        },
+        {
+          key: "photos",
+          label: "Poze",
+          status:
+            photoCount >= REQUIRED_PHOTOS
+              ? "done"
+              : photoCount > 0
+                ? "partial"
+                : "missing",
+          hint: `${photoCount}/${REQUIRED_PHOTOS}`,
+        },
+        {
+          key: "amenities",
+          label: "Facilități",
+          status: amenitiesChecked >= 3 ? "done" : "missing",
+          hint: amenitiesChecked >= 3 ? "completat" : `${amenitiesChecked} selectate`,
+        },
+        {
+          key: "pricing",
+          label: "Prețuri",
+          status: pricingDone ? "done" : "missing",
+          hint: pricingDone ? "completat" : "necompletat",
+        },
+        {
+          key: "rules",
+          label: "Reguli casă",
+          status: state.houseRules.trim().length > 20 ? "done" : "missing",
+          hint: state.houseRules.trim().length > 20 ? "completat" : "necompletat",
+        },
+        {
+          key: "calendar",
+          label: "Calendar",
+          status: state.calendarTouched ? "done" : "partial",
+          hint: state.calendarTouched ? "completat" : "verifică zilele blocate",
+        },
+        {
+          key: "documents",
+          label: "Documente",
+          status: "done" as const,
+          hint: `${MOCK_DOCUMENTS.length} încărcate`,
+        },
+      ] as const;
+    },
+    [state, photoCount, amenitiesChecked],
+  );
+
+  const completedCount = sections.filter((s) => s.status === "done").length;
+  const overallProgress = Math.round((completedCount / sections.length) * 100);
+  const canSubmit = overallProgress === 100;
+
+  function uploadPhoto(idx: number) {
+    setState((s) => {
+      const photos = [...s.photos];
+      photos[idx] = `https://picsum.photos/seed/photo-${id}-${idx}/600/400`;
+      return { ...s, photos };
+    });
+  }
+
+  function removePhoto(idx: number) {
+    setState((s) => {
+      const photos = [...s.photos];
+      photos[idx] = null;
+      return { ...s, photos };
+    });
+  }
+
+  return (
+    <TooltipProvider>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <Button asChild variant="ghost" size="icon" className="mt-1">
+              <Link to="/">
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Editare listing
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {property?.name ?? listing.title} · {property?.city}
+              </p>
+            </div>
+          </div>
+          <Badge variant="outline">Mockup</Badge>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-5">
+          {/* LEFT: 60% (3 of 5) */}
+          <div className="lg:col-span-3">
+            <Card>
+              <CardContent className="p-6">
+                <Tabs defaultValue="general">
+                  <TabsList className="flex flex-wrap h-auto gap-1">
+                    <TabsTrigger value="general">Informații generale</TabsTrigger>
+                    <TabsTrigger value="photos">Poze</TabsTrigger>
+                    <TabsTrigger value="amenities">Facilități</TabsTrigger>
+                    <TabsTrigger value="pricing">Prețuri</TabsTrigger>
+                    <TabsTrigger value="rules">Reguli casă</TabsTrigger>
+                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
+                    <TabsTrigger value="documents">Documente</TabsTrigger>
+                  </TabsList>
+
+                  {/* General */}
+                  <TabsContent value="general" className="mt-6 space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Titlu anunț</Label>
+                      <Input
+                        id="title"
+                        value={state.title}
+                        onChange={(e) => setState((s) => ({ ...s, title: e.target.value }))}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Descriere</Label>
+                      <Textarea
+                        id="description"
+                        rows={10}
+                        placeholder="Descrie proprietatea, camerele, vecinătatea, atracțiile turistice din apropiere..."
+                        value={state.description}
+                        onChange={(e) =>
+                          setState((s) => ({ ...s, description: e.target.value }))
+                        }
+                      />
+                      <div className="flex items-center justify-between text-xs">
+                        <span
+                          className={cn(
+                            "text-muted-foreground",
+                            state.description.length < MIN_DESCRIPTION_CHARS && "text-orange-600",
+                            state.description.length >= MIN_DESCRIPTION_CHARS && "text-emerald-600",
+                          )}
+                        >
+                          {state.description.length} / {MIN_DESCRIPTION_CHARS} caractere min.
+                        </span>
+                        {state.description.length < MIN_DESCRIPTION_CHARS && (
+                          <span className="text-muted-foreground">
+                            Mai sunt {MIN_DESCRIPTION_CHARS - state.description.length} caractere
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  {/* Photos */}
+                  <TabsContent value="photos" className="mt-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm text-muted-foreground">
+                        Încarcă cel puțin {REQUIRED_PHOTOS} poze de calitate.
+                      </p>
+                      <span className="text-sm font-medium">
+                        {photoCount} / {REQUIRED_PHOTOS}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {state.photos.map((photo, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => (photo ? removePhoto(idx) : uploadPhoto(idx))}
+                          className={cn(
+                            "group relative aspect-[4/3] rounded-lg border-2 overflow-hidden transition-colors cursor-pointer",
+                            photo
+                              ? "border-transparent"
+                              : "border-dashed border-muted-foreground/30 hover:border-primary hover:bg-primary/5",
+                          )}
+                        >
+                          {photo ? (
+                            <>
+                              <img
+                                src={photo}
+                                alt={`Fotografie ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-colors">
+                                <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-medium">
+                                  Click pentru a șterge
+                                </span>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                              <ImageIcon className="h-6 w-6" />
+                              <span className="text-xs">Adaugă foto</span>
+                            </div>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </TabsContent>
+
+                  {/* Amenities */}
+                  <TabsContent value="amenities" className="mt-6">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {AMENITIES.map((a) => (
+                        <label
+                          key={a}
+                          className={cn(
+                            "flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors",
+                            state.amenities[a]
+                              ? "border-primary bg-primary/5"
+                              : "hover:bg-muted/40",
+                          )}
+                        >
+                          <Checkbox
+                            checked={state.amenities[a]}
+                            onCheckedChange={(checked) =>
+                              setState((s) => ({
+                                ...s,
+                                amenities: { ...s.amenities, [a]: checked === true },
+                              }))
+                            }
+                          />
+                          <span className="text-sm font-medium">{a}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </TabsContent>
+
+                  {/* Pricing */}
+                  <TabsContent value="pricing" className="mt-6 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <PricingField
+                        label="Preț minim / noapte"
+                        value={state.pricing.minPrice}
+                        onChange={(v) =>
+                          setState((s) => ({
+                            ...s,
+                            pricing: { ...s.pricing, minPrice: v },
+                          }))
+                        }
+                      />
+                      <PricingField
+                        label="Preț implicit / noapte"
+                        value={state.pricing.defaultPrice}
+                        onChange={(v) =>
+                          setState((s) => ({
+                            ...s,
+                            pricing: { ...s.pricing, defaultPrice: v },
+                          }))
+                        }
+                      />
+                      <PricingField
+                        label="Taxă curățenie"
+                        value={state.pricing.cleaningFee}
+                        onChange={(v) =>
+                          setState((s) => ({
+                            ...s,
+                            pricing: { ...s.pricing, cleaningFee: v },
+                          }))
+                        }
+                      />
+                      <PricingField
+                        label="Taxă oraș"
+                        value={state.pricing.cityTax}
+                        onChange={(v) =>
+                          setState((s) => ({
+                            ...s,
+                            pricing: { ...s.pricing, cityTax: v },
+                          }))
+                        }
+                      />
+                    </div>
+                  </TabsContent>
+
+                  {/* House rules */}
+                  <TabsContent value="rules" className="mt-6 space-y-2">
+                    <Label htmlFor="rules">Reguli casă</Label>
+                    <Textarea
+                      id="rules"
+                      rows={10}
+                      placeholder="Ex: Nu se fumează în interior. Animalele de companie sunt acceptate cu acord prealabil. Check-in după ora 15:00..."
+                      value={state.houseRules}
+                      onChange={(e) =>
+                        setState((s) => ({ ...s, houseRules: e.target.value }))
+                      }
+                    />
+                  </TabsContent>
+
+                  {/* Calendar */}
+                  <TabsContent value="calendar" className="mt-6">
+                    <MockCalendar
+                      onInteract={() =>
+                        setState((s) => ({ ...s, calendarTouched: true }))
+                      }
+                    />
+                  </TabsContent>
+
+                  {/* Documents */}
+                  <TabsContent value="documents" className="mt-6 space-y-4">
+                    <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-8 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
+                      <Upload className="h-6 w-6" />
+                      <span className="text-sm font-medium">
+                        Trage fișiere aici sau click pentru a încărca
+                      </span>
+                      <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
+                    </div>
+                    <div className="space-y-2">
+                      {MOCK_DOCUMENTS.map((d) => (
+                        <div
+                          key={d.name}
+                          className="flex items-center justify-between rounded-md border bg-muted/20 p-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <FileText className="h-5 w-5 text-muted-foreground" />
+                            <div>
+                              <div className="text-sm font-medium">{d.name}</div>
+                              <div className="text-xs text-muted-foreground">{d.size}</div>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="text-emerald-700 border-emerald-200 bg-emerald-50">
+                            Încărcat
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* RIGHT: 40% sticky checklist */}
+          <div className="lg:col-span-2">
+            <div className="lg:sticky lg:top-6 space-y-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Checklist completare</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-5">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-muted-foreground">Progres total</span>
+                      <span className="text-sm font-semibold tabular-nums">
+                        {overallProgress}% completat
+                      </span>
+                    </div>
+                    <Progress value={overallProgress} />
+                  </div>
+
+                  <div className="space-y-2">
+                    {sections.map((s) => (
+                      <ChecklistRow
+                        key={s.key}
+                        label={s.label}
+                        status={s.status}
+                        hint={s.hint}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="pt-2 border-t">
+                    {canSubmit ? (
+                      <Button className="w-full" size="lg">
+                        <Send className="h-4 w-4 mr-2" />
+                        Trimite spre aprobare
+                      </Button>
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="block w-full">
+                            <Button
+                              className="w-full"
+                              size="lg"
+                              variant="secondary"
+                              disabled
+                            >
+                              <Send className="h-4 w-4 mr-2" />
+                              Trimite spre aprobare
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          Completează toate secțiunile pentru a putea trimite ({overallProgress}%
+                          / 100%)
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function PricingField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <div className="relative">
+        <Input
+          type="number"
+          min={0}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="pr-12"
+          placeholder="0"
+        />
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+          RON
+        </span>
+      </div>
+    </div>
+  );
+}
+
+type SectionStatus = "done" | "partial" | "missing";
+
+function ChecklistRow({
+  label,
+  status,
+  hint,
+}: {
+  label: string;
+  status: SectionStatus;
+  hint: string;
+}) {
+  const Icon =
+    status === "done" ? CheckCircle2 : status === "partial" ? Clock : XCircle;
+  const iconColor =
+    status === "done"
+      ? "text-emerald-600"
+      : status === "partial"
+        ? "text-amber-600"
+        : "text-red-600";
+  const hintColor =
+    status === "done"
+      ? "text-muted-foreground"
+      : status === "partial"
+        ? "text-amber-600"
+        : "text-red-600 font-medium";
+
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <Icon className={cn("h-4 w-4 shrink-0", iconColor)} />
+        <span className="text-sm font-medium truncate">{label}</span>
+      </div>
+      <span className={cn("text-xs tabular-nums", hintColor)}>{hint}</span>
+    </div>
+  );
+}
+
+function MockCalendar({ onInteract }: { onInteract: () => void }) {
+  const [monthOffset, setMonthOffset] = useState(0);
+  const today = new Date();
+  const view = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
+  const monthLabel = view.toLocaleDateString("ro-RO", {
+    month: "long",
+    year: "numeric",
+  });
+  const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+  // Monday-first weekday index (0 = Monday)
+  const firstDay = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < firstDay; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setMonthOffset((m) => m - 1);
+            onInteract();
+          }}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <div className="text-sm font-medium capitalize">{monthLabel}</div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setMonthOffset((m) => m + 1);
+            onInteract();
+          }}
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground mb-1">
+        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
+          <div key={i} className="py-1">
+            {d}
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1">
+        {cells.map((c, i) => {
+          if (c === null) return <div key={i} />;
+          const blocked = monthOffset === 0 && BLOCKED_DAYS.has(c);
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={onInteract}
+              className={cn(
+                "aspect-square rounded-md text-sm flex items-center justify-center transition-colors cursor-pointer",
+                blocked
+                  ? "bg-muted text-muted-foreground line-through cursor-not-allowed"
+                  : "hover:bg-primary/10 hover:text-primary",
+              )}
+              disabled={blocked}
+            >
+              {c}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <span className="inline-block h-3 w-3 rounded-sm bg-muted" /> Indisponibil
+        </span>
+        <span className="flex items-center gap-2">
+          <Circle className="h-3 w-3" /> Disponibil
+        </span>
+      </div>
+    </div>
+  );
+}
