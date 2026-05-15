@@ -1,4 +1,4 @@
-import { useRole } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Bell, ChevronDown, Check } from "lucide-react";
 
 export function Topbar() {
-  const { role, setRole } = useRole();
+  const { role, setRole, currentUser, organization } = useAuth();
   const meta = ROLES[role];
 
   return (
