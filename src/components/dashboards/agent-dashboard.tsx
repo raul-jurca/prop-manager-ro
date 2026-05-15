@@ -274,63 +274,77 @@ export function AgentDashboard() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[200px]">Progres checklist</TableHead>
-                <TableHead>Ultima modificare</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : allRows.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="Nu ai niciun listing încă"
+              description="Începe prin a crea primul tău listing pentru o proprietate atribuită."
+              action={
+                <Button asChild>
+                  <Link to="/anunturi">Creează primul tău listing</Link>
+                </Button>
+              }
+            />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={Filter}
+              title="Niciun rezultat"
+              description="Nicio listare găsită pentru filtrul selectat."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    Nicio listare găsită pentru filtrul selectat.
-                  </TableCell>
+                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[200px]">Progres checklist</TableHead>
+                  <TableHead>Ultima modificare</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={cn(
-                    row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10"
-                  )}
-                >
-                  <TableCell>
-                    <div className="font-medium text-foreground">{row.propertyName}</div>
-                    <div className="text-xs text-muted-foreground">{row.propertyCity}</div>
-                  </TableCell>
-                  <TableCell>
-                    <ListingStatusBadge status={row.status} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Progress value={row.checklistProgress} className="w-28" />
-                      <span
-                        className={cn(
-                          "text-sm tabular-nums",
-                          row.checklistProgress < 100
-                            ? "text-muted-foreground"
-                            : "text-emerald-600 font-medium"
-                        )}
-                      >
-                        {row.checklistProgress}%
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="tabular-nums text-muted-foreground">
-                    {formatDateRo(row.updatedAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {getActions(row)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    className={cn(
+                      row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10"
+                    )}
+                  >
+                    <TableCell>
+                      <div className="font-medium text-foreground">{row.propertyName}</div>
+                      <div className="text-xs text-muted-foreground">{row.propertyCity}</div>
+                    </TableCell>
+                    <TableCell>
+                      <ListingStatusBadge status={row.status} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Progress value={row.checklistProgress} className="w-28" />
+                        <span
+                          className={cn(
+                            "text-sm tabular-nums",
+                            row.checklistProgress < 100
+                              ? "text-muted-foreground"
+                              : "text-emerald-600 font-medium"
+                          )}
+                        >
+                          {row.checklistProgress}%
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums text-muted-foreground">
+                      {formatDateRo(row.updatedAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {getActions(row)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>
