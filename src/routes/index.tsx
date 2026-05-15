@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useRole } from "@/lib/auth-context";
 import { ROLES } from "@/lib/roles";
 import { OwnerDashboard } from "@/components/dashboards/owner-dashboard";
+import { AgentDashboard } from "@/components/dashboards/agent-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -62,6 +63,7 @@ function Index() {
   const stats = STATS[role];
 
   if (role === "OWNER") return <OwnerDashboard />;
+  if (role === "AGENT") return <AgentDashboard />;
 
   return (
     <div className="space-y-6">
