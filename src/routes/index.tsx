@@ -61,7 +61,8 @@ function Index() {
   const meta = ROLES[role];
   const stats = STATS[role];
 
-  return (
+  if (role === "OWNER") return <OwnerDashboard />;
+
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
