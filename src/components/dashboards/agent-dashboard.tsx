@@ -97,20 +97,22 @@ export function AgentDashboard() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | ListingStatus>("ALL");
   const [localListings, setLocalListings] = useState<Listing[]>([...listings]);
 
-  const rows = useMemo(() => {
+  const allRows = useMemo(() => {
     const base = buildRows(currentUser.id);
-    // Sync with localListings for status changes
     return base.map((row) => {
       const updated = localListings.find((l) => l.id === row.id);
-      if (updated) {
-        return { ...row, status: updated.status };
-      }
+      if (updated) return { ...row, status: updated.status };
       return row;
-    }).filter((row) => {
-      if (statusFilter === "ALL") return true;
-      return row.status === statusFilter;
     });
-  }, [currentUser.id, statusFilter, localListings]);
+  }, [currentUser.id, localListings]);
+
+  const rows = useMemo(
+    () =>
+      allRows.filter((row) =>
+        statusFilter === "ALL" ? true : row.status === statusFilter,
+      ),
+    [allRows, statusFilter],
+  );
 
   const inProgressCount = 4;
   const pendingCount = 2;
