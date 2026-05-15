@@ -63,8 +63,10 @@ function Index() {
 
   if (role === "OWNER") return <OwnerDashboard />;
 
+  return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
+
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             Bine ai venit, {meta.user.name.split(" ")[0]}
