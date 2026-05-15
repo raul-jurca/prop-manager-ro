@@ -65,6 +65,7 @@ function Index() {
 
   if (role === "OWNER") return <OwnerDashboard />;
   if (role === "AGENT") return <AgentDashboard />;
+  if (role === "PUBLISHING_MANAGER") return <PublishingManagerDashboard />;
 
   return (
     <div className="space-y-6">
