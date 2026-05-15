@@ -29,7 +29,10 @@ import {
   type Listing,
   type ListingStatus,
 } from "@/data/mockData";
-import { AlertCircle, CheckCircle2, Globe2, Eye } from "lucide-react";
+import { AlertCircle, CheckCircle2, Globe2, Eye, PartyPopper, Inbox } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
 
 function getProperty(propertyId: string) {
   return properties.find((p) => p.id === propertyId);
