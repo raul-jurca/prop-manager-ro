@@ -1,11 +1,11 @@
 import { Outlet } from "@tanstack/react-router";
-import { RoleProvider } from "@/lib/role-context";
+import { AuthProvider } from "@/lib/auth-context";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
 export function AppShell() {
   return (
-    <RoleProvider>
+    <AuthProvider>
       <div className="flex min-h-screen w-full bg-muted/30">
         <Sidebar />
         <div className="flex flex-1 flex-col min-w-0">
@@ -15,6 +15,6 @@ export function AppShell() {
           </main>
         </div>
       </div>
-    </RoleProvider>
+    </AuthProvider>
   );
 }

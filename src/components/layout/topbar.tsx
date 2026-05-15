@@ -1,4 +1,4 @@
-import { useRole } from "@/lib/role-context";
+import { useRole } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
 import {
   DropdownMenu,

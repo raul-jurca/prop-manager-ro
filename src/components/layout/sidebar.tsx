@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useRole } from "@/lib/role-context";
+import { useRole } from "@/lib/auth-context";
 import { ROLE_NAV, ROLES } from "@/lib/roles";
 import { Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
