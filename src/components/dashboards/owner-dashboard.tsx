@@ -12,11 +12,6 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Building2, Wallet, TrendingUp, ListChecks, Plus } from "lucide-react";
@@ -24,6 +19,7 @@ import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { properties, listings } from "@/data/mockData";
 import type { ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
+import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
 
 interface OwnerProperty {
   id: string;
