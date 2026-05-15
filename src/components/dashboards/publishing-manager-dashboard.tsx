@@ -180,88 +180,89 @@ export function PublishingManagerDashboard() {
           <CardTitle className="text-base">Coadă de aprobare</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Listing</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Proprietar</TableHead>
-                <TableHead>Data trimiterii</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {queue.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : queue.length === 0 ? (
+            <EmptyState
+              icon={PartyPopper}
+              tone="success"
+              title="Nu există listing-uri de aprobat. Bună treabă! ✓"
+              description="Coada de aprobare este goală. Toate cererile au fost procesate."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
-                    Nu există listing-uri în așteptare.
-                  </TableCell>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Data trimiterii</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {queue.map((l) => {
-                const prop = getProperty(l.property_id);
-                const agent = getUser(l.assigned_agent_id);
-                const owner = prop ? getUser(prop.owner_id) : undefined;
-                return (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">{l.title}</div>
-                      <div className="mt-1 flex items-center gap-2">
-                        <ListingStatusBadge status={l.status} />
-                        {prop && (
-                          <span className="text-xs text-muted-foreground">
-                            {prop.city}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {agent?.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {owner?.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {l.updated_at}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => handleApprove(l)}
-                        >
-                          Aprobă
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
-                          onClick={() => {
-                            setReturnTarget(l);
-                            setReturnReason("");
-                          }}
-                        >
-                          Returnează
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setPreviewTarget(l)}
-                        >
-                          <Eye className="h-4 w-4 mr-1" />
-                          Vezi detalii
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {queue.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const agent = getUser(l.assigned_agent_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{l.title}</div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <ListingStatusBadge status={l.status} />
+                          {prop && (
+                            <span className="text-xs text-muted-foreground">
+                              {prop.city}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {agent?.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {owner?.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {l.updated_at}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => handleApprove(l)}
+                          >
+                            Aprobă
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
+                            onClick={() => {
+                              setReturnTarget(l);
+                              setReturnReason("");
+                            }}
+                          >
+                            Returnează
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPreviewTarget(l)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            Vezi detalii
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
