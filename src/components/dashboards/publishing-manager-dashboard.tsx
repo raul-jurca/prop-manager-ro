@@ -117,58 +117,62 @@ export function PublishingManagerDashboard() {
       </div>
 
       {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="border-orange-200 bg-orange-50/40">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-orange-900">
-              De aprobat
-            </CardTitle>
-            <AlertCircle className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-orange-900">
-              {pendingCount}
-            </div>
-            <p className="text-xs text-orange-700/80 mt-1">
-              Necesită atenție urgentă
-            </p>
-          </CardContent>
-        </Card>
+      {isLoading ? (
+        <KpiSkeletons count={3} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card className="border-orange-200 bg-orange-50/40">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-orange-900">
+                De aprobat
+              </CardTitle>
+              <AlertCircle className="h-4 w-4 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-orange-900">
+                {pendingCount}
+              </div>
+              <p className="text-xs text-orange-700/80 mt-1">
+                Necesită atenție urgentă
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Aprobate azi
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {approvedToday}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Procesate în ultimele 24h
-            </p>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Aprobate azi
+              </CardTitle>
+              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {approvedToday}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Procesate în ultimele 24h
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Publicate pe OTA
-            </CardTitle>
-            <Globe2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {publishedCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Booking, Airbnb și altele
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Publicate pe OTA
+              </CardTitle>
+              <Globe2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {publishedCount}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Booking, Airbnb și altele
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Approval queue */}
       <Card>
