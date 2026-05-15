@@ -12,6 +12,7 @@ export type ListingStatus =
   | "ARCHIVED";
 
 export type PropertyStatus = "ACTIVE" | "INACTIVE" | "ONBOARDING";
+export type PropertyType = "Apartament" | "Vilă" | "Cameră";
 
 export interface Organization {
   id: string;
@@ -34,10 +35,16 @@ export interface Property {
   name: string;
   address: string;
   city: string;
+  county: string;
   owner_id: string;
   organization_id: string;
   status: PropertyStatus;
   thumbnail_url: string;
+  property_type: PropertyType;
+  rooms?: number;
+  bathrooms?: number;
+  max_guests?: number;
+  floor_area?: number;
 }
 
 export interface Listing {
@@ -104,40 +111,64 @@ export const properties: Property[] = [
     name: "Vila Oana - Poiana Brașov",
     address: "Strada Poiana Soarelui 12",
     city: "Poiana Brașov",
+    county: "Brașov",
     owner_id: "user-owner",
     organization_id: "org-1",
     status: "ACTIVE",
     thumbnail_url: "https://picsum.photos/seed/vila-oana-pb/600/400",
+    property_type: "Vilă",
+    rooms: 4,
+    bathrooms: 3,
+    max_guests: 8,
+    floor_area: 180,
   },
   {
     id: "prop-2",
     name: "Apartament Centrul Vechi",
     address: "Strada Lipscani 45, ap. 7",
     city: "București",
+    county: "București",
     owner_id: "user-owner",
     organization_id: "org-2",
     status: "ACTIVE",
     thumbnail_url: "https://picsum.photos/seed/centrul-vechi/600/400",
+    property_type: "Apartament",
+    rooms: 2,
+    bathrooms: 1,
+    max_guests: 4,
+    floor_area: 65,
   },
   {
     id: "prop-3",
     name: "Studio Herastrău",
     address: "Bulevardul Aviatorilor 88",
     city: "București",
+    county: "București",
     owner_id: "user-owner",
     organization_id: "org-2",
     status: "ONBOARDING",
     thumbnail_url: "https://picsum.photos/seed/herastrau/600/400",
+    property_type: "Apartament",
+    rooms: 1,
+    bathrooms: 1,
+    max_guests: 2,
+    floor_area: 38,
   },
   {
     id: "prop-4",
     name: "Casa Sibiu - Piața Mare",
     address: "Piața Mare 4",
     city: "Sibiu",
+    county: "Sibiu",
     owner_id: "user-owner",
     organization_id: "org-1",
     status: "INACTIVE",
     thumbnail_url: "https://picsum.photos/seed/casa-sibiu/600/400",
+    property_type: "Vilă",
+    rooms: 3,
+    bathrooms: 2,
+    max_guests: 6,
+    floor_area: 120,
   },
 ];
 
