@@ -3,6 +3,7 @@ import { useRole } from "@/lib/auth-context";
 import { ROLES } from "@/lib/roles";
 import { OwnerDashboard } from "@/components/dashboards/owner-dashboard";
 import { AgentDashboard } from "@/components/dashboards/agent-dashboard";
+import { PublishingManagerDashboard } from "@/components/dashboards/publishing-manager-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
