@@ -78,10 +78,16 @@ export function PublishingManagerDashboard() {
   };
 
   const handleConfirmReturn = () => {
-    if (!returnTarget || returnReason.trim().length === 0) return;
-    updateStatus(returnTarget.id, "RETURNED_TO_AGENT");
+    if (!returnTarget || returnReason.trim().length < 20) return;
+    const l = listings.find((x) => x.id === returnTarget.id);
+    if (!l) return;
+    l.status = "RETURNED_TO_AGENT";
+    l.return_reason = returnReason.trim();
+    l.updated_at = new Date().toISOString().slice(0, 10);
     setReturnTarget(null);
     setReturnReason("");
+    rerender();
+    toast.success("Listing-ul a fost returnat agentului pentru corecții.");
   };
 
   const handlePublish = (l: Listing) => {
