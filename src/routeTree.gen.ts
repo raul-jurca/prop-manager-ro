@@ -21,10 +21,10 @@ import { Route as LoguriRouteImport } from './routes/loguri'
 import { Route as FotografiiRouteImport } from './routes/fotografii'
 import { Route as ChecklistRouteImport } from './routes/checklist'
 import { Route as CalendarRouteImport } from './routes/calendar'
-import { Route as AuditRouteImport } from './routes/audit'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 
 const VenituriRoute = VenituriRouteImport.update({
@@ -87,11 +87,6 @@ const CalendarRoute = CalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuditRoute = AuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AprobariRoute = AprobariRouteImport.update({
   id: '/aprobari',
   path: '/aprobari',
@@ -107,6 +102,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
+  id: '/admin/audit-log',
+  path: '/admin/audit-log',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   id: '/listings/$id/edit',
   path: '/listings/$id/edit',
@@ -117,7 +117,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
-  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -130,13 +129,13 @@ export interface FileRoutesByFullPath {
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
-  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -149,6 +148,7 @@ export interface FileRoutesByTo {
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesById {
@@ -156,7 +156,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
-  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -169,6 +168,7 @@ export interface FileRoutesById {
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
+  '/admin/audit-log': typeof AdminAuditLogRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRouteTypes {
@@ -177,7 +177,6 @@ export interface FileRouteTypes {
     | '/'
     | '/anunturi'
     | '/aprobari'
-    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -190,13 +189,13 @@ export interface FileRouteTypes {
     | '/trimitere'
     | '/utilizatori'
     | '/venituri'
+    | '/admin/audit-log'
     | '/listings/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/anunturi'
     | '/aprobari'
-    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -209,13 +208,13 @@ export interface FileRouteTypes {
     | '/trimitere'
     | '/utilizatori'
     | '/venituri'
+    | '/admin/audit-log'
     | '/listings/$id/edit'
   id:
     | '__root__'
     | '/'
     | '/anunturi'
     | '/aprobari'
-    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -228,6 +227,7 @@ export interface FileRouteTypes {
     | '/trimitere'
     | '/utilizatori'
     | '/venituri'
+    | '/admin/audit-log'
     | '/listings/$id/edit'
   fileRoutesById: FileRoutesById
 }
@@ -235,7 +235,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnunturiRoute: typeof AnunturiRoute
   AprobariRoute: typeof AprobariRoute
-  AuditRoute: typeof AuditRoute
   CalendarRoute: typeof CalendarRoute
   ChecklistRoute: typeof ChecklistRoute
   FotografiiRoute: typeof FotografiiRoute
@@ -248,6 +247,7 @@ export interface RootRouteChildren {
   TrimitereRoute: typeof TrimitereRoute
   UtilizatoriRoute: typeof UtilizatoriRoute
   VenituriRoute: typeof VenituriRoute
+  AdminAuditLogRoute: typeof AdminAuditLogRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
 }
 
@@ -337,13 +337,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/audit': {
-      id: '/audit'
-      path: '/audit'
-      fullPath: '/audit'
-      preLoaderRoute: typeof AuditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/aprobari': {
       id: '/aprobari'
       path: '/aprobari'
@@ -365,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/audit-log': {
+      id: '/admin/audit-log'
+      path: '/admin/audit-log'
+      fullPath: '/admin/audit-log'
+      preLoaderRoute: typeof AdminAuditLogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/listings/$id/edit': {
       id: '/listings/$id/edit'
       path: '/listings/$id/edit'
@@ -379,7 +379,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnunturiRoute: AnunturiRoute,
   AprobariRoute: AprobariRoute,
-  AuditRoute: AuditRoute,
   CalendarRoute: CalendarRoute,
   ChecklistRoute: ChecklistRoute,
   FotografiiRoute: FotografiiRoute,
@@ -392,6 +391,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrimitereRoute: TrimitereRoute,
   UtilizatoriRoute: UtilizatoriRoute,
   VenituriRoute: VenituriRoute,
+  AdminAuditLogRoute: AdminAuditLogRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
 }
 export const routeTree = rootRouteImport
