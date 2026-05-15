@@ -56,6 +56,6 @@ export function useAuth() {
 
 // Backwards-compatible alias for components that only need the role.
 export function useRole() {
-  const { role, setRole } = useAuth();
-  return { role, setRole };
+  const { role, setRole, isLoading } = useAuth();
+  return { role, setRole, isLoading };
 }
