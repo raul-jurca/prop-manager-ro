@@ -238,3 +238,15 @@ export function getUserByRole(role: Role): User {
 export function getOrganization(id: string): Organization | undefined {
   return organizations.find((o) => o.id === id);
 }
+
+let nextPropId = 5;
+export function addProperty(property: Omit<Property, "id" | "status" | "thumbnail_url">): Property {
+  const newProp: Property = {
+    ...property,
+    id: `prop-${nextPropId++}`,
+    status: "ONBOARDING",
+    thumbnail_url: `https://picsum.photos/seed/prop-${nextPropId - 1}/600/400`,
+  };
+  properties.push(newProp);
+  return newProp;
+}
