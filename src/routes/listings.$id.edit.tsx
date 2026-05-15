@@ -472,6 +472,7 @@ function ListingEditorPage() {
                     </div>
                   </TabsContent>
                 </Tabs>
+                )}
               </CardContent>
             </Card>
           </div>
