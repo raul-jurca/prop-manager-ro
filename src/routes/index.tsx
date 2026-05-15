@@ -63,6 +63,7 @@ function Index() {
   const stats = STATS[role];
 
   if (role === "OWNER") return <OwnerDashboard />;
+  if (role === "AGENT") return <AgentDashboard />;
 
   return (
     <div className="space-y-6">
