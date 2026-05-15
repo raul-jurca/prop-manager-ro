@@ -10,20 +10,12 @@ import {
 } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { Building2, Wallet, TrendingUp, ListChecks, Plus } from "lucide-react";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { properties, listings } from "@/data/mockData";
 import type { ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
+import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
 
 interface OwnerProperty {
   id: string;
@@ -81,29 +73,16 @@ export function OwnerDashboard() {
             Vizualizezi panoul de proprietar.
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4" />
-              Adaugă proprietate
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Adaugă proprietate</DialogTitle>
-              <DialogDescription>
-                Formularul de adăugare va fi disponibil în curând. Acesta este
-                doar un placeholder pentru mockup.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Închide
-              </Button>
-              <Button disabled>Salvează</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <AddPropertyDialog
+          open={open}
+          onOpenChange={setOpen}
+          ownerId={currentUser.id}
+          organizationId={currentUser.organization_id}
+        />
+        <Button onClick={() => setOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Adaugă proprietate
+        </Button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
