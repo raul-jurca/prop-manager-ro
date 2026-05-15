@@ -19,6 +19,8 @@ export interface Organization {
   name: string;
   cui: string;
   city: string;
+  plan?: "Starter" | "Pro" | "Enterprise";
+  status?: "ACTIVE" | "SUSPENDED";
 }
 
 export interface User {
@@ -28,6 +30,8 @@ export interface User {
   role: Role;
   organization_id: string;
   avatar_initials: string;
+  status?: "ACTIVE" | "INACTIVE";
+  last_active?: string;
 }
 
 export interface Property {
@@ -59,8 +63,8 @@ export interface Listing {
 }
 
 export const organizations: Organization[] = [
-  { id: "org-1", name: "Vila Oana SRL", cui: "RO12345678", city: "Brașov" },
-  { id: "org-2", name: "Sunset Apartments SRL", cui: "RO87654321", city: "București" },
+  { id: "org-1", name: "Vila Oana SRL", cui: "RO12345678", city: "Brașov", plan: "Pro", status: "ACTIVE" },
+  { id: "org-2", name: "Sunset Apartments SRL", cui: "RO87654321", city: "București", plan: "Enterprise", status: "ACTIVE" },
 ];
 
 export const users: User[] = [
