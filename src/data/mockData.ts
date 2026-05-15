@@ -19,6 +19,8 @@ export interface Organization {
   name: string;
   cui: string;
   city: string;
+  plan?: "Starter" | "Pro" | "Enterprise";
+  status?: "ACTIVE" | "SUSPENDED";
 }
 
 export interface User {
@@ -28,6 +30,8 @@ export interface User {
   role: Role;
   organization_id: string;
   avatar_initials: string;
+  status?: "ACTIVE" | "INACTIVE";
+  last_active?: string;
 }
 
 export interface Property {
@@ -59,8 +63,8 @@ export interface Listing {
 }
 
 export const organizations: Organization[] = [
-  { id: "org-1", name: "Vila Oana SRL", cui: "RO12345678", city: "Brașov" },
-  { id: "org-2", name: "Sunset Apartments SRL", cui: "RO87654321", city: "București" },
+  { id: "org-1", name: "Vila Oana SRL", cui: "RO12345678", city: "Brașov", plan: "Pro", status: "ACTIVE" },
+  { id: "org-2", name: "Sunset Apartments SRL", cui: "RO87654321", city: "București", plan: "Enterprise", status: "ACTIVE" },
 ];
 
 export const users: User[] = [
@@ -71,6 +75,8 @@ export const users: User[] = [
     role: "OWNER",
     organization_id: "org-1",
     avatar_initials: "AP",
+    status: "ACTIVE",
+    last_active: "2025-05-14",
   },
   {
     id: "user-agent",
@@ -79,6 +85,8 @@ export const users: User[] = [
     role: "AGENT",
     organization_id: "org-2",
     avatar_initials: "MI",
+    status: "ACTIVE",
+    last_active: "2025-05-15",
   },
   {
     id: "user-publisher",
@@ -87,6 +95,8 @@ export const users: User[] = [
     role: "PUBLISHING_MANAGER",
     organization_id: "org-1",
     avatar_initials: "CD",
+    status: "ACTIVE",
+    last_active: "2025-05-15",
   },
   {
     id: "user-super",
@@ -95,6 +105,8 @@ export const users: User[] = [
     role: "SUPER_USER",
     organization_id: "org-2",
     avatar_initials: "EV",
+    status: "ACTIVE",
+    last_active: "2025-05-15",
   },
   {
     id: "user-dev",
@@ -103,6 +115,38 @@ export const users: User[] = [
     role: "DEVELOPER",
     organization_id: "org-2",
     avatar_initials: "RM",
+    status: "INACTIVE",
+    last_active: "2025-04-28",
+  },
+  {
+    id: "user-agent-2",
+    name: "Ioana Stan",
+    email: "ioana@vilaoana.ro",
+    role: "AGENT",
+    organization_id: "org-1",
+    avatar_initials: "IS",
+    status: "ACTIVE",
+    last_active: "2025-05-13",
+  },
+  {
+    id: "user-owner-2",
+    name: "Mihai Georgescu",
+    email: "mihai@sunsetapartments.ro",
+    role: "OWNER",
+    organization_id: "org-2",
+    avatar_initials: "MG",
+    status: "ACTIVE",
+    last_active: "2025-05-12",
+  },
+  {
+    id: "user-publisher-2",
+    name: "Diana Toma",
+    email: "diana@sunsetapartments.ro",
+    role: "PUBLISHING_MANAGER",
+    organization_id: "org-2",
+    avatar_initials: "DT",
+    status: "INACTIVE",
+    last_active: "2025-04-20",
   },
 ];
 

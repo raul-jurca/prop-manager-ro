@@ -21,6 +21,7 @@ import { Route as LoguriRouteImport } from './routes/loguri'
 import { Route as FotografiiRouteImport } from './routes/fotografii'
 import { Route as ChecklistRouteImport } from './routes/checklist'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as AuditRouteImport } from './routes/audit'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
@@ -86,6 +87,11 @@ const CalendarRoute = CalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuditRoute = AuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AprobariRoute = AprobariRouteImport.update({
   id: '/aprobari',
   path: '/aprobari',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
+  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
+  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/anunturi': typeof AnunturiRoute
   '/aprobari': typeof AprobariRoute
+  '/audit': typeof AuditRoute
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/'
     | '/anunturi'
     | '/aprobari'
+    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/'
     | '/anunturi'
     | '/aprobari'
+    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/'
     | '/anunturi'
     | '/aprobari'
+    | '/audit'
     | '/calendar'
     | '/checklist'
     | '/fotografii'
@@ -223,6 +235,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnunturiRoute: typeof AnunturiRoute
   AprobariRoute: typeof AprobariRoute
+  AuditRoute: typeof AuditRoute
   CalendarRoute: typeof CalendarRoute
   ChecklistRoute: typeof ChecklistRoute
   FotografiiRoute: typeof FotografiiRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/audit': {
+      id: '/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/aprobari': {
       id: '/aprobari'
       path: '/aprobari'
@@ -359,6 +379,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnunturiRoute: AnunturiRoute,
   AprobariRoute: AprobariRoute,
+  AuditRoute: AuditRoute,
   CalendarRoute: CalendarRoute,
   ChecklistRoute: ChecklistRoute,
   FotografiiRoute: FotografiiRoute,
