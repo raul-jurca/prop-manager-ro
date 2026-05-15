@@ -1,0 +1,89 @@
+import { useRole } from "@/lib/role-context";
+import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Bell, ChevronDown, Check } from "lucide-react";
+
+export function Topbar() {
+  const { role, setRole } = useRole();
+  const meta = ROLES[role];
+
+  return (
+    <header className="h-16 shrink-0 flex items-center justify-between gap-4 border-b border-border bg-background px-4 md:px-6">
+      <div className="flex items-center gap-3 min-w-0">
+        <h1 className="text-base font-semibold text-foreground truncate">
+          {meta.label}
+        </h1>
+        <Badge variant="secondary" className="hidden sm:inline-flex">
+          Demo
+        </Badge>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-2">
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                Rol:
+              </span>
+              <span className="font-medium">{meta.shortLabel}</span>
+              <ChevronDown className="h-4 w-4 opacity-60" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-72">
+            <DropdownMenuLabel>Schimbă rolul (demo)</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {ROLE_ORDER.map((r: Role) => {
+              const m = ROLES[r];
+              const active = r === role;
+              return (
+                <DropdownMenuItem
+                  key={r}
+                  onSelect={() => setRole(r)}
+                  className="flex items-start gap-3 py-2"
+                >
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm">{m.label}</span>
+                      {active && (
+                        <Check className="h-3.5 w-3.5 text-primary" />
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {m.description}
+                    </div>
+                  </div>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Button variant="ghost" size="icon" aria-label="Notificări">
+          <Bell className="h-4 w-4" />
+        </Button>
+
+        <div className="flex items-center gap-2 pl-2 border-l border-border">
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+              {meta.initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className="hidden md:block text-xs leading-tight">
+            <div className="font-medium text-foreground">{meta.user.name}</div>
+            <div className="text-muted-foreground">{meta.user.email}</div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
