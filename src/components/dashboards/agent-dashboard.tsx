@@ -93,7 +93,7 @@ function formatDateRo(dateStr: string): string {
 }
 
 export function AgentDashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading } = useAuth();
   const [statusFilter, setStatusFilter] = useState<"ALL" | ListingStatus>("ALL");
   const [localListings, setLocalListings] = useState<Listing[]>([...listings]);
 
