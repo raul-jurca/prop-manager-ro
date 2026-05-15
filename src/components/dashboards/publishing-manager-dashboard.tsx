@@ -335,14 +335,14 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Returnează la agent</DialogTitle>
+            <DialogTitle>Returnează listing pentru corecții</DialogTitle>
             <DialogDescription>
               {returnTarget?.title}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="return-reason">
-              Motiv întoarcere <span className="text-red-600">*</span>
+              Motiv returnare <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="return-reason"
@@ -351,17 +351,28 @@ export function PublishingManagerDashboard() {
               onChange={(e) => setReturnReason(e.target.value)}
               rows={5}
             />
-            <p className="text-xs text-muted-foreground">
-              Agentul va primi acest mesaj și va relua editarea.
-            </p>
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">
+                Minim 20 caractere
+              </span>
+              <span
+                className={
+                  returnReason.trim().length < 20
+                    ? "text-red-600"
+                    : "text-green-600"
+                }
+              >
+                {returnReason.trim().length} / 20
+              </span>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReturnTarget(null)}>
               Anulează
             </Button>
             <Button
-              className="bg-orange-600 hover:bg-orange-700 text-white"
-              disabled={returnReason.trim().length === 0}
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={returnReason.trim().length < 20}
               onClick={handleConfirmReturn}
             >
               Returnează
