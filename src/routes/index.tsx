@@ -4,6 +4,7 @@ import { ROLES } from "@/lib/roles";
 import { OwnerDashboard } from "@/components/dashboards/owner-dashboard";
 import { AgentDashboard } from "@/components/dashboards/agent-dashboard";
 import { PublishingManagerDashboard } from "@/components/dashboards/publishing-manager-dashboard";
+import { SuperUserDashboard } from "@/components/dashboards/super-user-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -66,6 +67,7 @@ function Index() {
   if (role === "OWNER") return <OwnerDashboard />;
   if (role === "AGENT") return <AgentDashboard />;
   if (role === "PUBLISHING_MANAGER") return <PublishingManagerDashboard />;
+  if (role === "SUPER_USER") return <SuperUserDashboard />;
 
   return (
     <div className="space-y-6">
