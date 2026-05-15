@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useRole } from "@/lib/auth-context";
 import { ROLES } from "@/lib/roles";
+import { OwnerDashboard } from "@/components/dashboards/owner-dashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -60,9 +61,12 @@ function Index() {
   const meta = ROLES[role];
   const stats = STATS[role];
 
+  if (role === "OWNER") return <OwnerDashboard />;
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
+
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             Bine ai venit, {meta.user.name.split(" ")[0]}
