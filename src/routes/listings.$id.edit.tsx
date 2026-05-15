@@ -244,6 +244,9 @@ function ListingEditorPage() {
           <div className="lg:col-span-3">
             <Card>
               <CardContent className="p-6">
+                {isLoading ? (
+                  <FormSkeleton />
+                ) : (
                 <Tabs defaultValue="general">
                   <TabsList className="flex flex-wrap h-auto gap-1">
                     <TabsTrigger value="general">Informații generale</TabsTrigger>
