@@ -55,6 +55,7 @@ export interface Listing {
   assigned_agent_id: string;
   updated_at: string;
   ota_platforms: string[];
+  return_reason?: string;
 }
 
 export const organizations: Organization[] = [
