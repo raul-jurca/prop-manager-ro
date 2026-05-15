@@ -96,8 +96,9 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
   ],
   SUPER_USER: [
     { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/utilizatori", label: "Utilizatori", icon: Users },
     { to: "/organizatii", label: "Organizații", icon: Building },
+    { to: "/utilizatori", label: "Utilizatori", icon: Users },
+    { to: "/audit", label: "Audit Log", icon: ScrollText },
     { to: "/setari", label: "Setări platformă", icon: ListChecks },
   ],
   DEVELOPER: [
