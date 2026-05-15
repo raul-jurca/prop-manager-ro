@@ -31,6 +31,7 @@ import {
 import { listings, properties } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
 export const Route = createFileRoute("/listings/$id/edit")({
   component: ListingEditorPage,
