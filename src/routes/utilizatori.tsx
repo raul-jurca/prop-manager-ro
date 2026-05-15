@@ -1,11 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { UsersTable } from "@/components/admin/users-table";
 
 export const Route = createFileRoute("/utilizatori")({
-  component: () => (
-    <PagePlaceholder
-      title="Utilizatori"
-      description="Administrează conturile de utilizator și permisiunile."
-    />
-  ),
+  component: UsersTable,
 });
