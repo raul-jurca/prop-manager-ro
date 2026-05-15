@@ -196,55 +196,59 @@ export function AgentDashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Listing-uri în lucru
-            </CardTitle>
-            <ListChecks className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Necesită atenție
-            </p>
-          </CardContent>
-        </Card>
+      {isLoading ? (
+        <KpiSkeletons count={3} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Listing-uri în lucru
+              </CardTitle>
+              <ListChecks className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Necesită atenție
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Trimise spre aprobare
-            </CardTitle>
-            <Send className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Așteaptă decizia managerului
-            </p>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Trimise spre aprobare
+              </CardTitle>
+              <Send className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Așteaptă decizia managerului
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
-              Returnate pentru corecții
-            </CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-red-700 dark:text-red-300">
-              {returnedCount}
-            </div>
-            <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
-              <ArrowUpRight className="h-3 w-3" />
-              Necesită corecții urgente
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
+                Returnate pentru corecții
+              </CardTitle>
+              <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-red-700 dark:text-red-300">
+                {returnedCount}
+              </div>
+              <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
+                <ArrowUpRight className="h-3 w-3" />
+                Necesită corecții urgente
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Filter + Table */}
       <Card>
