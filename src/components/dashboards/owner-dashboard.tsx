@@ -60,7 +60,7 @@ function buildRows(ownerId: string): OwnerProperty[] {
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
 export function OwnerDashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading } = useAuth();
   const [open, setOpen] = useState(false);
   const rows = buildRows(currentUser.id);
 
