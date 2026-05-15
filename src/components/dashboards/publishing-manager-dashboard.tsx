@@ -274,61 +274,61 @@ export function PublishingManagerDashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Listing</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Proprietar</TableHead>
-                <TableHead>Aprobat la</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {readyToPublish.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : readyToPublish.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="Niciun listing aprobat în așteptare"
+              description="Listing-urile aprobate vor apărea aici, gata de publicare pe OTA."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
-                    Niciun listing aprobat în așteptare.
-                  </TableCell>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Aprobat la</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {readyToPublish.map((l) => {
-                const prop = getProperty(l.property_id);
-                const agent = getUser(l.assigned_agent_id);
-                const owner = prop ? getUser(prop.owner_id) : undefined;
-                return (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">{l.title}</div>
-                      <div className="mt-1">
-                        <ListingStatusBadge status={l.status} />
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
-                    <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {l.updated_at}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end">
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => handlePublish(l)}
-                        >
-                          <Globe2 className="h-4 w-4 mr-1" />
-                          Publică pe OTA
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {readyToPublish.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const agent = getUser(l.assigned_agent_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{l.title}</div>
+                        <div className="mt-1">
+                          <ListingStatusBadge status={l.status} />
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {l.updated_at}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end">
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => handlePublish(l)}
+                          >
+                            <Globe2 className="h-4 w-4 mr-1" />
+                            Publică pe OTA
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
