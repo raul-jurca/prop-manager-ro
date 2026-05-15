@@ -170,7 +170,31 @@ function ListingEditorPage() {
     [state, photoCount, amenitiesChecked],
   );
 
-  const completedCount = sections.filter((s) => s.status === "done").length;
+  if (role !== "AGENT") {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <h2 className="text-xl font-semibold">Acces restricționat</h2>
+        <p className="text-muted-foreground">
+          Doar utilizatorii cu rol Agent pot edita listing-uri.
+        </p>
+        <Button asChild variant="outline">
+          <Link to="/">Înapoi la panou</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!listing) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <h2 className="text-xl font-semibold">Listare inexistentă</h2>
+        <Button asChild variant="outline">
+          <Link to="/">Înapoi la panou</Link>
+        </Button>
+      </div>
+    );
+  }
+
   const overallProgress = Math.round((completedCount / sections.length) * 100);
   const canSubmit = overallProgress === 100;
 
