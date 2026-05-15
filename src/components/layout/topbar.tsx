@@ -11,7 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check } from "lucide-react";
+import { NotificationsBell } from "@/components/layout/notifications-bell";
 
 export function Topbar() {
   const { role, setRole, currentUser, organization } = useAuth();
@@ -68,9 +69,7 @@ export function Topbar() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Button variant="ghost" size="icon" aria-label="Notificări">
-          <Bell className="h-4 w-4" />
-        </Button>
+        <NotificationsBell />
 
         <div className="flex items-center gap-2 pl-2 border-l border-border">
           <Avatar className="h-8 w-8">
