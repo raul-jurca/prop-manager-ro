@@ -1,0 +1,439 @@
+import { useMemo, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
+import {
+  listings,
+  properties,
+  users,
+  type Listing,
+  type ListingStatus,
+} from "@/data/mockData";
+import { AlertCircle, CheckCircle2, Globe2, Eye } from "lucide-react";
+
+function getProperty(propertyId: string) {
+  return properties.find((p) => p.id === propertyId);
+}
+function getUser(userId: string) {
+  return users.find((u) => u.id === userId);
+}
+
+export function PublishingManagerDashboard() {
+  // bump to force re-render after mutating the shared mock array
+  const [, bump] = useState(0);
+  const rerender = () => bump((n) => n + 1);
+
+  const [returnTarget, setReturnTarget] = useState<Listing | null>(null);
+  const [returnReason, setReturnReason] = useState("");
+  const [previewTarget, setPreviewTarget] = useState<Listing | null>(null);
+  const [approvedToday, setApprovedToday] = useState(5);
+  const [publishedCount, setPublishedCount] = useState(12);
+
+  const updateStatus = (id: string, status: ListingStatus) => {
+    const l = listings.find((x) => x.id === id);
+    if (!l) return;
+    l.status = status;
+    l.updated_at = new Date().toISOString().slice(0, 10);
+    rerender();
+  };
+
+  const queue = useMemo(
+    () =>
+      listings.filter(
+        (l) => l.status === "PENDING_APPROVAL" || l.status === "READY_FOR_APPROVAL",
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, returnTarget, previewTarget, approvedToday],
+  );
+
+  const readyToPublish = useMemo(
+    () => listings.filter((l) => l.status === "APPROVED"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, approvedToday, publishedCount],
+  );
+
+  const handleApprove = (l: Listing) => {
+    updateStatus(l.id, "APPROVED");
+    setApprovedToday((n) => n + 1);
+  };
+
+  const handleConfirmReturn = () => {
+    if (!returnTarget || returnReason.trim().length === 0) return;
+    updateStatus(returnTarget.id, "RETURNED_TO_AGENT");
+    setReturnTarget(null);
+    setReturnReason("");
+  };
+
+  const handlePublish = (l: Listing) => {
+    updateStatus(l.id, "LIVE");
+    setPublishedCount((n) => n + 1);
+  };
+
+  // Pending count uses the actual queue length but minimum 3 for visual mock
+  const pendingCount = Math.max(queue.length, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+            Panou Publishing Manager
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            Aprobă listing-urile trimise de agenți și publică-le pe canalele OTA.
+          </p>
+        </div>
+        <Badge variant="outline">Mockup</Badge>
+      </div>
+
+      {/* KPI cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="border-orange-200 bg-orange-50/40">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-orange-900">
+              De aprobat
+            </CardTitle>
+            <AlertCircle className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-orange-900">
+              {pendingCount}
+            </div>
+            <p className="text-xs text-orange-700/80 mt-1">
+              Necesită atenție urgentă
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Aprobate azi
+            </CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">
+              {approvedToday}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Procesate în ultimele 24h
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Publicate pe OTA
+            </CardTitle>
+            <Globe2 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">
+              {publishedCount}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Booking, Airbnb și altele
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Approval queue */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Coadă de aprobare</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Listing</TableHead>
+                <TableHead>Agent</TableHead>
+                <TableHead>Proprietar</TableHead>
+                <TableHead>Data trimiterii</TableHead>
+                <TableHead className="text-right">Acțiuni</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {queue.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="text-center text-sm text-muted-foreground py-8"
+                  >
+                    Nu există listing-uri în așteptare.
+                  </TableCell>
+                </TableRow>
+              )}
+              {queue.map((l) => {
+                const prop = getProperty(l.property_id);
+                const agent = getUser(l.assigned_agent_id);
+                const owner = prop ? getUser(prop.owner_id) : undefined;
+                return (
+                  <TableRow key={l.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{l.title}</div>
+                      <div className="mt-1 flex items-center gap-2">
+                        <ListingStatusBadge status={l.status} />
+                        {prop && (
+                          <span className="text-xs text-muted-foreground">
+                            {prop.city}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {agent?.name ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {owner?.name ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {l.updated_at}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => handleApprove(l)}
+                        >
+                          Aprobă
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
+                          onClick={() => {
+                            setReturnTarget(l);
+                            setReturnReason("");
+                          }}
+                        >
+                          Returnează
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setPreviewTarget(l)}
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          Vezi detalii
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Approved – ready to publish */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            Aprobate — gata de publicat
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Listing</TableHead>
+                <TableHead>Agent</TableHead>
+                <TableHead>Proprietar</TableHead>
+                <TableHead>Aprobat la</TableHead>
+                <TableHead className="text-right">Acțiuni</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {readyToPublish.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="text-center text-sm text-muted-foreground py-8"
+                  >
+                    Niciun listing aprobat în așteptare.
+                  </TableCell>
+                </TableRow>
+              )}
+              {readyToPublish.map((l) => {
+                const prop = getProperty(l.property_id);
+                const agent = getUser(l.assigned_agent_id);
+                const owner = prop ? getUser(prop.owner_id) : undefined;
+                return (
+                  <TableRow key={l.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{l.title}</div>
+                      <div className="mt-1">
+                        <ListingStatusBadge status={l.status} />
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
+                    <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {l.updated_at}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => handlePublish(l)}
+                        >
+                          <Globe2 className="h-4 w-4 mr-1" />
+                          Publică pe OTA
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Return reason dialog */}
+      <Dialog
+        open={returnTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReturnTarget(null);
+            setReturnReason("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Returnează la agent</DialogTitle>
+            <DialogDescription>
+              {returnTarget?.title}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="return-reason">
+              Motiv întoarcere <span className="text-red-600">*</span>
+            </Label>
+            <Textarea
+              id="return-reason"
+              placeholder="Explică ce trebuie corectat de agent..."
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              rows={5}
+            />
+            <p className="text-xs text-muted-foreground">
+              Agentul va primi acest mesaj și va relua editarea.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReturnTarget(null)}>
+              Anulează
+            </Button>
+            <Button
+              className="bg-orange-600 hover:bg-orange-700 text-white"
+              disabled={returnReason.trim().length === 0}
+              onClick={handleConfirmReturn}
+            >
+              Returnează
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview dialog */}
+      <Dialog
+        open={previewTarget !== null}
+        onOpenChange={(open) => !open && setPreviewTarget(null)}
+      >
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Previzualizare listing</DialogTitle>
+            <DialogDescription>Vizualizare read-only</DialogDescription>
+          </DialogHeader>
+          {previewTarget && (() => {
+            const prop = getProperty(previewTarget.property_id);
+            const agent = getUser(previewTarget.assigned_agent_id);
+            const owner = prop ? getUser(prop.owner_id) : undefined;
+            return (
+              <div className="space-y-4">
+                {prop && (
+                  <img
+                    src={prop.thumbnail_url}
+                    alt={prop.name}
+                    className="w-full h-48 object-cover rounded-md"
+                  />
+                )}
+                <div>
+                  <h3 className="font-semibold text-foreground">
+                    {previewTarget.title}
+                  </h3>
+                  <div className="mt-2">
+                    <ListingStatusBadge status={previewTarget.status} />
+                  </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-muted-foreground">Proprietate</dt>
+                    <dd className="text-foreground">{prop?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Adresă</dt>
+                    <dd className="text-foreground">
+                      {prop ? `${prop.address}, ${prop.city}` : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Tip</dt>
+                    <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Capacitate</dt>
+                    <dd className="text-foreground">
+                      {prop?.max_guests ? `${prop.max_guests} oaspeți` : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Agent</dt>
+                    <dd className="text-foreground">{agent?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Proprietar</dt>
+                    <dd className="text-foreground">{owner?.name ?? "—"}</dd>
+                  </div>
+                </dl>
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPreviewTarget(null)}>
+              Închide
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
