@@ -93,7 +93,7 @@ function initialState(title: string): FormState {
 
 function ListingEditorPage() {
   const { id } = Route.useParams();
-  const { role } = useAuth();
+  const { role, isLoading } = useAuth();
   const listing = listings.find((l) => l.id === id);
   const property = listing ? properties.find((p) => p.id === listing.property_id) : undefined;
 
