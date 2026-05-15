@@ -158,46 +158,62 @@ export function OwnerDashboard() {
           <CardTitle className="text-base">Proprietățile mele</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status listing</TableHead>
-                <TableHead className="w-[200px]">Ocupare</TableHead>
-                <TableHead>Venituri luna</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{r.name}</div>
-                    <div className="text-xs text-muted-foreground">{r.city}</div>
-                  </TableCell>
-                  <TableCell>
-                    <ListingStatusBadge status={r.listingStatus} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Progress value={r.occupancy} className="w-28" />
-                      <span className="text-sm tabular-nums text-muted-foreground">
-                        {r.occupancy}%
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {ronFormatter.format(r.revenue)} RON
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm">
-                      Detalii
-                    </Button>
-                  </TableCell>
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={Home}
+              title="Nicio proprietate adăugată"
+              description="Adaugă prima ta proprietate pentru a începe."
+              action={
+                <Button onClick={() => setOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Adaugă proprietate
+                </Button>
+              }
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Status listing</TableHead>
+                  <TableHead className="w-[200px]">Ocupare</TableHead>
+                  <TableHead>Venituri luna</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{r.name}</div>
+                      <div className="text-xs text-muted-foreground">{r.city}</div>
+                    </TableCell>
+                    <TableCell>
+                      <ListingStatusBadge status={r.listingStatus} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Progress value={r.occupancy} className="w-28" />
+                        <span className="text-sm tabular-nums text-muted-foreground">
+                          {r.occupancy}%
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {ronFormatter.format(r.revenue)} RON
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm">
+                        Detalii
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>
