@@ -37,6 +37,10 @@ import { properties, listings } from "@/data/mockData";
 import type { Listing, ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { Inbox } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 // Mock checklist progress per listing (0-100)
 const CHECKLIST_PROGRESS: Record<string, number> = {
@@ -89,24 +93,26 @@ function formatDateRo(dateStr: string): string {
 }
 
 export function AgentDashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading } = useAuth();
   const [statusFilter, setStatusFilter] = useState<"ALL" | ListingStatus>("ALL");
   const [localListings, setLocalListings] = useState<Listing[]>([...listings]);
 
-  const rows = useMemo(() => {
+  const allRows = useMemo(() => {
     const base = buildRows(currentUser.id);
-    // Sync with localListings for status changes
     return base.map((row) => {
       const updated = localListings.find((l) => l.id === row.id);
-      if (updated) {
-        return { ...row, status: updated.status };
-      }
+      if (updated) return { ...row, status: updated.status };
       return row;
-    }).filter((row) => {
-      if (statusFilter === "ALL") return true;
-      return row.status === statusFilter;
     });
-  }, [currentUser.id, statusFilter, localListings]);
+  }, [currentUser.id, localListings]);
+
+  const rows = useMemo(
+    () =>
+      allRows.filter((row) =>
+        statusFilter === "ALL" ? true : row.status === statusFilter,
+      ),
+    [allRows, statusFilter],
+  );
 
   const inProgressCount = 4;
   const pendingCount = 2;
@@ -190,55 +196,59 @@ export function AgentDashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Listing-uri în lucru
-            </CardTitle>
-            <ListChecks className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Necesită atenție
-            </p>
-          </CardContent>
-        </Card>
+      {isLoading ? (
+        <KpiSkeletons count={3} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Listing-uri în lucru
+              </CardTitle>
+              <ListChecks className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Necesită atenție
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Trimise spre aprobare
-            </CardTitle>
-            <Send className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Așteaptă decizia managerului
-            </p>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Trimise spre aprobare
+              </CardTitle>
+              <Send className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Așteaptă decizia managerului
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
-              Returnate pentru corecții
-            </CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-red-700 dark:text-red-300">
-              {returnedCount}
-            </div>
-            <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
-              <ArrowUpRight className="h-3 w-3" />
-              Necesită corecții urgente
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
+                Returnate pentru corecții
+              </CardTitle>
+              <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-red-700 dark:text-red-300">
+                {returnedCount}
+              </div>
+              <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
+                <ArrowUpRight className="h-3 w-3" />
+                Necesită corecții urgente
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Filter + Table */}
       <Card>
@@ -264,63 +274,77 @@ export function AgentDashboard() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[200px]">Progres checklist</TableHead>
-                <TableHead>Ultima modificare</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : allRows.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="Nu ai niciun listing încă"
+              description="Începe prin a crea primul tău listing pentru o proprietate atribuită."
+              action={
+                <Button asChild>
+                  <Link to="/anunturi">Creează primul tău listing</Link>
+                </Button>
+              }
+            />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={Filter}
+              title="Niciun rezultat"
+              description="Nicio listare găsită pentru filtrul selectat."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    Nicio listare găsită pentru filtrul selectat.
-                  </TableCell>
+                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[200px]">Progres checklist</TableHead>
+                  <TableHead>Ultima modificare</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={cn(
-                    row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10"
-                  )}
-                >
-                  <TableCell>
-                    <div className="font-medium text-foreground">{row.propertyName}</div>
-                    <div className="text-xs text-muted-foreground">{row.propertyCity}</div>
-                  </TableCell>
-                  <TableCell>
-                    <ListingStatusBadge status={row.status} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Progress value={row.checklistProgress} className="w-28" />
-                      <span
-                        className={cn(
-                          "text-sm tabular-nums",
-                          row.checklistProgress < 100
-                            ? "text-muted-foreground"
-                            : "text-emerald-600 font-medium"
-                        )}
-                      >
-                        {row.checklistProgress}%
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="tabular-nums text-muted-foreground">
-                    {formatDateRo(row.updatedAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {getActions(row)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    className={cn(
+                      row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10"
+                    )}
+                  >
+                    <TableCell>
+                      <div className="font-medium text-foreground">{row.propertyName}</div>
+                      <div className="text-xs text-muted-foreground">{row.propertyCity}</div>
+                    </TableCell>
+                    <TableCell>
+                      <ListingStatusBadge status={row.status} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Progress value={row.checklistProgress} className="w-28" />
+                        <span
+                          className={cn(
+                            "text-sm tabular-nums",
+                            row.checklistProgress < 100
+                              ? "text-muted-foreground"
+                              : "text-emerald-600 font-medium"
+                          )}
+                        >
+                          {row.checklistProgress}%
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums text-muted-foreground">
+                      {formatDateRo(row.updatedAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {getActions(row)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -29,7 +29,10 @@ import {
   type Listing,
   type ListingStatus,
 } from "@/data/mockData";
-import { AlertCircle, CheckCircle2, Globe2, Eye } from "lucide-react";
+import { AlertCircle, CheckCircle2, Globe2, Eye, PartyPopper, Inbox } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
 
 function getProperty(propertyId: string) {
   return properties.find((p) => p.id === propertyId);
@@ -39,6 +42,7 @@ function getUser(userId: string) {
 }
 
 export function PublishingManagerDashboard() {
+  const { isLoading } = useAuth();
   // bump to force re-render after mutating the shared mock array
   const [, bump] = useState(0);
   const rerender = () => bump((n) => n + 1);
@@ -113,58 +117,62 @@ export function PublishingManagerDashboard() {
       </div>
 
       {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="border-orange-200 bg-orange-50/40">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-orange-900">
-              De aprobat
-            </CardTitle>
-            <AlertCircle className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-orange-900">
-              {pendingCount}
-            </div>
-            <p className="text-xs text-orange-700/80 mt-1">
-              Necesită atenție urgentă
-            </p>
-          </CardContent>
-        </Card>
+      {isLoading ? (
+        <KpiSkeletons count={3} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card className="border-orange-200 bg-orange-50/40">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-orange-900">
+                De aprobat
+              </CardTitle>
+              <AlertCircle className="h-4 w-4 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-orange-900">
+                {pendingCount}
+              </div>
+              <p className="text-xs text-orange-700/80 mt-1">
+                Necesită atenție urgentă
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Aprobate azi
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {approvedToday}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Procesate în ultimele 24h
-            </p>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Aprobate azi
+              </CardTitle>
+              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {approvedToday}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Procesate în ultimele 24h
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Publicate pe OTA
-            </CardTitle>
-            <Globe2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {publishedCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Booking, Airbnb și altele
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Publicate pe OTA
+              </CardTitle>
+              <Globe2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {publishedCount}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Booking, Airbnb și altele
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Approval queue */}
       <Card>
@@ -172,88 +180,89 @@ export function PublishingManagerDashboard() {
           <CardTitle className="text-base">Coadă de aprobare</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Listing</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Proprietar</TableHead>
-                <TableHead>Data trimiterii</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {queue.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : queue.length === 0 ? (
+            <EmptyState
+              icon={PartyPopper}
+              tone="success"
+              title="Nu există listing-uri de aprobat. Bună treabă! ✓"
+              description="Coada de aprobare este goală. Toate cererile au fost procesate."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
-                    Nu există listing-uri în așteptare.
-                  </TableCell>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Data trimiterii</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {queue.map((l) => {
-                const prop = getProperty(l.property_id);
-                const agent = getUser(l.assigned_agent_id);
-                const owner = prop ? getUser(prop.owner_id) : undefined;
-                return (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">{l.title}</div>
-                      <div className="mt-1 flex items-center gap-2">
-                        <ListingStatusBadge status={l.status} />
-                        {prop && (
-                          <span className="text-xs text-muted-foreground">
-                            {prop.city}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {agent?.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {owner?.name ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {l.updated_at}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => handleApprove(l)}
-                        >
-                          Aprobă
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
-                          onClick={() => {
-                            setReturnTarget(l);
-                            setReturnReason("");
-                          }}
-                        >
-                          Returnează
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setPreviewTarget(l)}
-                        >
-                          <Eye className="h-4 w-4 mr-1" />
-                          Vezi detalii
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {queue.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const agent = getUser(l.assigned_agent_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{l.title}</div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <ListingStatusBadge status={l.status} />
+                          {prop && (
+                            <span className="text-xs text-muted-foreground">
+                              {prop.city}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {agent?.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {owner?.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {l.updated_at}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => handleApprove(l)}
+                          >
+                            Aprobă
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
+                            onClick={() => {
+                              setReturnTarget(l);
+                              setReturnReason("");
+                            }}
+                          >
+                            Returnează
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setPreviewTarget(l)}
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            Vezi detalii
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
@@ -265,61 +274,61 @@ export function PublishingManagerDashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Listing</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Proprietar</TableHead>
-                <TableHead>Aprobat la</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {readyToPublish.length === 0 && (
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : readyToPublish.length === 0 ? (
+            <EmptyState
+              icon={Inbox}
+              title="Niciun listing aprobat în așteptare"
+              description="Listing-urile aprobate vor apărea aici, gata de publicare pe OTA."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
-                    Niciun listing aprobat în așteptare.
-                  </TableCell>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Agent</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Aprobat la</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              )}
-              {readyToPublish.map((l) => {
-                const prop = getProperty(l.property_id);
-                const agent = getUser(l.assigned_agent_id);
-                const owner = prop ? getUser(prop.owner_id) : undefined;
-                return (
-                  <TableRow key={l.id}>
-                    <TableCell>
-                      <div className="font-medium text-foreground">{l.title}</div>
-                      <div className="mt-1">
-                        <ListingStatusBadge status={l.status} />
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
-                    <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {l.updated_at}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end">
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => handlePublish(l)}
-                        >
-                          <Globe2 className="h-4 w-4 mr-1" />
-                          Publică pe OTA
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {readyToPublish.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const agent = getUser(l.assigned_agent_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell>
+                        <div className="font-medium text-foreground">{l.title}</div>
+                        <div className="mt-1">
+                          <ListingStatusBadge status={l.status} />
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {l.updated_at}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end">
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => handlePublish(l)}
+                          >
+                            <Globe2 className="h-4 w-4 mr-1" />
+                            Publică pe OTA
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 

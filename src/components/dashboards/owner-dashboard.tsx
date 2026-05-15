@@ -10,12 +10,14 @@ import {
 } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { Building2, Wallet, TrendingUp, ListChecks, Plus } from "lucide-react";
+import { Building2, Wallet, TrendingUp, ListChecks, Plus, Home } from "lucide-react";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { properties, listings } from "@/data/mockData";
 import type { ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
 
 interface OwnerProperty {
   id: string;
@@ -58,7 +60,7 @@ function buildRows(ownerId: string): OwnerProperty[] {
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
 export function OwnerDashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading } = useAuth();
   const [open, setOpen] = useState(false);
   const rows = buildRows(currentUser.id);
 
@@ -85,113 +87,133 @@ export function OwnerDashboard() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total proprietăți
-            </CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">3</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              În București și Brașov
-            </p>
-          </CardContent>
-        </Card>
+      {isLoading ? (
+        <KpiSkeletons count={4} cols="sm:grid-cols-2 lg:grid-cols-4" />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Total proprietăți
+              </CardTitle>
+              <Building2 className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">3</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                În București și Brașov
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Venituri luna aceasta
-            </CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              12.450 <span className="text-base font-medium text-muted-foreground">RON</span>
-            </div>
-            <p className="text-xs mt-1 inline-flex items-center gap-1 text-emerald-600">
-              <TrendingUp className="h-3.5 w-3.5" />
-              +8,2% vs luna trecută
-            </p>
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Venituri luna aceasta
+              </CardTitle>
+              <Wallet className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                12.450 <span className="text-base font-medium text-muted-foreground">RON</span>
+              </div>
+              <p className="text-xs mt-1 inline-flex items-center gap-1 text-emerald-600">
+                <TrendingUp className="h-3.5 w-3.5" />
+                +8,2% vs luna trecută
+              </p>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Grad ocupare
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">78%</div>
-            <Progress value={78} className="mt-3" />
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Grad ocupare
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">78%</div>
+              <Progress value={78} className="mt-3" />
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Listing-uri active
-            </CardTitle>
-            <ListChecks className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">2</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Publicate pe OTA
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                Listing-uri active
+              </CardTitle>
+              <ListChecks className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">2</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Publicate pe OTA
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Proprietățile mele</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status listing</TableHead>
-                <TableHead className="w-[200px]">Ocupare</TableHead>
-                <TableHead>Venituri luna</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{r.name}</div>
-                    <div className="text-xs text-muted-foreground">{r.city}</div>
-                  </TableCell>
-                  <TableCell>
-                    <ListingStatusBadge status={r.listingStatus} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Progress value={r.occupancy} className="w-28" />
-                      <span className="text-sm tabular-nums text-muted-foreground">
-                        {r.occupancy}%
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {ronFormatter.format(r.revenue)} RON
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm">
-                      Detalii
-                    </Button>
-                  </TableCell>
+          {isLoading ? (
+            <TableSkeleton columns={5} rows={5} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={Home}
+              title="Nicio proprietate adăugată"
+              description="Adaugă prima ta proprietate pentru a începe."
+              action={
+                <Button onClick={() => setOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Adaugă proprietate
+                </Button>
+              }
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Status listing</TableHead>
+                  <TableHead className="w-[200px]">Ocupare</TableHead>
+                  <TableHead>Venituri luna</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{r.name}</div>
+                      <div className="text-xs text-muted-foreground">{r.city}</div>
+                    </TableCell>
+                    <TableCell>
+                      <ListingStatusBadge status={r.listingStatus} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Progress value={r.occupancy} className="w-28" />
+                        <span className="text-sm tabular-nums text-muted-foreground">
+                          {r.occupancy}%
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {ronFormatter.format(r.revenue)} RON
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm">
+                        Detalii
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

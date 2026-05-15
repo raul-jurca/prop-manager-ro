@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Role } from "@/lib/roles";
 import {
   getOrganization,
@@ -12,12 +12,27 @@ interface AuthContextValue {
   organization: Organization | undefined;
   role: Role;
   setRole: (r: Role) => void;
+  isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<Role>("OWNER");
+  const [role, setRoleState] = useState<Role>("OWNER");
+  const [isLoading, setIsLoading] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setRole = (r: Role) => {
+    if (r === role) return;
+    setRoleState(r);
+    setIsLoading(true);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setIsLoading(false), 800);
+  };
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   const value = useMemo<AuthContextValue>(() => {
     const currentUser = getUserByRole(role);
@@ -26,8 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       organization: getOrganization(currentUser.organization_id),
       role,
       setRole,
+      isLoading,
     };
-  }, [role]);
+  }, [role, isLoading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -40,6 +56,6 @@ export function useAuth() {
 
 // Backwards-compatible alias for components that only need the role.
 export function useRole() {
-  const { role, setRole } = useAuth();
-  return { role, setRole };
+  const { role, setRole, isLoading } = useAuth();
+  return { role, setRole, isLoading };
 }

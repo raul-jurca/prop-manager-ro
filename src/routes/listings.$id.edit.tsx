@@ -31,6 +31,7 @@ import {
 import { listings, properties } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
 export const Route = createFileRoute("/listings/$id/edit")({
   component: ListingEditorPage,
@@ -92,7 +93,7 @@ function initialState(title: string): FormState {
 
 function ListingEditorPage() {
   const { id } = Route.useParams();
-  const { role } = useAuth();
+  const { role, isLoading } = useAuth();
   const listing = listings.find((l) => l.id === id);
   const property = listing ? properties.find((p) => p.id === listing.property_id) : undefined;
 
@@ -243,6 +244,9 @@ function ListingEditorPage() {
           <div className="lg:col-span-3">
             <Card>
               <CardContent className="p-6">
+                {isLoading ? (
+                  <FormSkeleton />
+                ) : (
                 <Tabs defaultValue="general">
                   <TabsList className="flex flex-wrap h-auto gap-1">
                     <TabsTrigger value="general">Informații generale</TabsTrigger>
@@ -468,6 +472,7 @@ function ListingEditorPage() {
                     </div>
                   </TabsContent>
                 </Tabs>
+                )}
               </CardContent>
             </Card>
           </div>
