@@ -1,0 +1,385 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { addProperty, type PropertyType } from "@/data/mockData";
+import { Check, ChevronRight, Home, MapPin, Save } from "lucide-react";
+
+interface AddPropertyDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  ownerId: string;
+  organizationId: string;
+}
+
+type Step = 1 | 2 | 3;
+
+interface FormData {
+  name: string;
+  address: string;
+  city: string;
+  county: string;
+  property_type: PropertyType | "";
+  rooms: string;
+  bathrooms: string;
+  max_guests: string;
+  floor_area: string;
+}
+
+const STEPS = [
+  { num: 1, label: "Informații de bază" },
+  { num: 2, label: "Detalii" },
+  { num: 3, label: "Confirmare" },
+] as const;
+
+const PROPERTY_TYPES: PropertyType[] = ["Apartament", "Vilă", "Cameră"];
+
+const initialForm: FormData = {
+  name: "",
+  address: "",
+  city: "",
+  county: "",
+  property_type: "",
+  rooms: "",
+  bathrooms: "",
+  max_guests: "",
+  floor_area: "",
+};
+
+export function AddPropertyDialog({
+  open,
+  onOpenChange,
+  ownerId,
+  organizationId,
+}: AddPropertyDialogProps) {
+  const [step, setStep] = useState<Step>(1);
+  const [form, setForm] = useState<FormData>(initialForm);
+  const [saved, setSaved] = useState(false);
+
+  const updateField = <K extends keyof FormData>(
+    field: K,
+    value: FormData[K]
+  ) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const canProceed = () => {
+    if (step === 1) {
+      return (
+        form.name.trim() &&
+        form.address.trim() &&
+        form.city.trim() &&
+        form.county.trim() &&
+        form.property_type
+      );
+    }
+    if (step === 2) {
+      return (
+        form.rooms.trim() &&
+        form.bathrooms.trim() &&
+        form.max_guests.trim() &&
+        form.floor_area.trim()
+      );
+    }
+    return true;
+  };
+
+  const handleNext = () => {
+    if (step < 3) setStep((s) => ((s + 1) as Step));
+  };
+
+  const handleBack = () => {
+    if (step > 1) setStep((s) => ((s - 1) as Step));
+  };
+
+  const handleSave = () => {
+    if (!form.property_type) return;
+    addProperty({
+      name: form.name,
+      address: form.address,
+      city: form.city,
+      county: form.county,
+      owner_id: ownerId,
+      organization_id: organizationId,
+      property_type: form.property_type,
+      rooms: Number(form.rooms) || 0,
+      bathrooms: Number(form.bathrooms) || 0,
+      max_guests: Number(form.max_guests) || 0,
+      floor_area: Number(form.floor_area) || 0,
+    });
+    setSaved(true);
+    setTimeout(() => {
+      setSaved(false);
+      setForm(initialForm);
+      setStep(1);
+      onOpenChange(false);
+    }, 1200);
+  };
+
+  const handleOpenChange = (value: boolean) => {
+    if (!value) {
+      setStep(1);
+      setForm(initialForm);
+      setSaved(false);
+    }
+    onOpenChange(value);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Home className="h-5 w-5 text-primary" />
+            Adaugă proprietate
+          </DialogTitle>
+        </DialogHeader>
+
+        {/* Step indicator */}
+        <div className="flex items-center justify-between px-2 py-3">
+          {STEPS.map((s, idx) => (
+            <div key={s.num} className="flex items-center gap-2">
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-colors ${
+                  step === s.num
+                    ? "bg-primary text-primary-foreground"
+                    : step > s.num
+                      ? "bg-primary/20 text-primary"
+                      : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {step > s.num ? <Check className="h-4 w-4" /> : s.num}
+              </div>
+              <span
+                className={`hidden text-sm font-medium sm:inline ${
+                  step === s.num
+                    ? "text-foreground"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {s.label}
+              </span>
+              {idx < STEPS.length - 1 && (
+                <ChevronRight className="mx-1 h-4 w-4 text-muted-foreground" />
+              )}
+            </div>
+          ))}
+        </div>
+
+        <div className="min-h-[280px]">
+          {step === 1 && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="prop-name">Denumire proprietate</Label>
+                <Input
+                  id="prop-name"
+                  placeholder="ex. Vila Oana - Poiana Brașov"
+                  value={form.name}
+                  onChange={(e) => updateField("name", e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="prop-address">Adresă (stradă, număr)</Label>
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="prop-address"
+                    placeholder="ex. Strada Poiana Soarelui 12"
+                    className="pl-9"
+                    value={form.address}
+                    onChange={(e) => updateField("address", e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="prop-city">Oraș</Label>
+                  <Input
+                    id="prop-city"
+                    placeholder="ex. Brașov"
+                    value={form.city}
+                    onChange={(e) => updateField("city", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="prop-county">Județ</Label>
+                  <Input
+                    id="prop-county"
+                    placeholder="ex. Brașov"
+                    value={form.county}
+                    onChange={(e) => updateField("county", e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="prop-type">Tip proprietate</Label>
+                <Select
+                  value={form.property_type}
+                  onValueChange={(v) =>
+                    updateField("property_type", v as PropertyType)
+                  }
+                >
+                  <SelectTrigger id="prop-type">
+                    <SelectValue placeholder="Selectează tipul" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROPERTY_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {t}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="prop-rooms">Număr camere</Label>
+                  <Input
+                    id="prop-rooms"
+                    type="number"
+                    min={1}
+                    placeholder="ex. 3"
+                    value={form.rooms}
+                    onChange={(e) => updateField("rooms", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="prop-bathrooms">Număr băi</Label>
+                  <Input
+                    id="prop-bathrooms"
+                    type="number"
+                    min={1}
+                    placeholder="ex. 2"
+                    value={form.bathrooms}
+                    onChange={(e) =>
+                      updateField("bathrooms", e.target.value)
+                    }
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="prop-guests">Număr maxim de oaspeți</Label>
+                  <Input
+                    id="prop-guests"
+                    type="number"
+                    min={1}
+                    placeholder="ex. 6"
+                    value={form.max_guests}
+                    onChange={(e) =>
+                      updateField("max_guests", e.target.value)
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="prop-area">
+                    Suprafață utilă (m²)
+                  </Label>
+                  <Input
+                    id="prop-area"
+                    type="number"
+                    min={1}
+                    placeholder="ex. 85"
+                    value={form.floor_area}
+                    onChange={(e) =>
+                      updateField("floor_area", e.target.value)
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                Rezumat proprietate
+              </h3>
+              <div className="rounded-lg border bg-muted/40 p-4 space-y-3">
+                <SummaryRow label="Denumire" value={form.name} />
+                <SummaryRow label="Adresă" value={form.address} />
+                <SummaryRow label="Oraș" value={form.city} />
+                <SummaryRow label="Județ" value={form.county} />
+                <SummaryRow label="Tip" value={form.property_type} />
+                <SummaryRow label="Camere" value={form.rooms} />
+                <SummaryRow label="Băi" value={form.bathrooms} />
+                <SummaryRow label="Oaspeți max." value={form.max_guests} />
+                <SummaryRow
+                  label="Suprafață"
+                  value={form.floor_area ? `${form.floor_area} m²` : ""}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer buttons */}
+        <div className="flex items-center justify-between pt-2">
+          <Button
+            variant="outline"
+            onClick={handleBack}
+            disabled={step === 1}
+          >
+            Înapoi
+          </Button>
+
+          {step < 3 ? (
+            <Button onClick={handleNext} disabled={!canProceed()}>
+              Continuă
+              <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              onClick={handleSave}
+              disabled={saved}
+              className="gap-2"
+            >
+              {saved ? (
+                <>
+                  <Check className="h-4 w-4" />
+                  Salvat
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" />
+                  Salvează proprietatea
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between text-sm">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground">
+        {value || <span className="text-muted-foreground italic">—</span>}
+      </span>
+    </div>
+  );
+}
