@@ -29,6 +29,7 @@ import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
+import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
 
 const VenituriRoute = VenituriRouteImport.update({
   id: '/venituri',
@@ -130,6 +131,11 @@ const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   path: '/listings/$id/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerListingsIdPreviewRoute = OwnerListingsIdPreviewRouteImport.update({
+  id: '/owner/listings/$id/preview',
+  path: '/owner/listings/$id/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/owner/listings/$id/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/owner/listings/$id/preview'
   id:
     | '__root__'
     | '/'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/owner/listings/$id/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
   OwnerReportsRoute: typeof OwnerReportsRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
+  OwnerListingsIdPreviewRoute: typeof OwnerListingsIdPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner/listings/$id/preview': {
+      id: '/owner/listings/$id/preview'
+      path: '/owner/listings/$id/preview'
+      fullPath: '/owner/listings/$id/preview'
+      preLoaderRoute: typeof OwnerListingsIdPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   OwnerPropertiesRoute: OwnerPropertiesRoute,
   OwnerReportsRoute: OwnerReportsRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
+  OwnerListingsIdPreviewRoute: OwnerListingsIdPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
