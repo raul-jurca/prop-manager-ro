@@ -26,6 +26,7 @@ import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
+import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
@@ -116,6 +117,11 @@ const OwnerPropertiesRoute = OwnerPropertiesRouteImport.update({
   path: '/owner/properties',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerMessagesRoute = OwnerMessagesRouteImport.update({
+  id: '/owner/messages',
+  path: '/owner/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
   id: '/owner/calendar',
   path: '/owner/calendar',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/calendar': typeof OwnerCalendarRoute
+  '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/calendar'
+    | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/calendar'
+    | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/calendar'
+    | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
@@ -297,6 +309,7 @@ export interface RootRouteChildren {
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   OwnerCalendarRoute: typeof OwnerCalendarRoute
+  OwnerMessagesRoute: typeof OwnerMessagesRoute
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
   OwnerReportsRoute: typeof OwnerReportsRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerPropertiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner/messages': {
+      id: '/owner/messages'
+      path: '/owner/messages'
+      fullPath: '/owner/messages'
+      preLoaderRoute: typeof OwnerMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/owner/calendar': {
       id: '/owner/calendar'
       path: '/owner/calendar'
@@ -473,6 +493,7 @@ const rootRouteChildren: RootRouteChildren = {
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   OwnerCalendarRoute: OwnerCalendarRoute,
+  OwnerMessagesRoute: OwnerMessagesRoute,
   OwnerPropertiesRoute: OwnerPropertiesRoute,
   OwnerReportsRoute: OwnerReportsRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
