@@ -24,6 +24,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
@@ -103,6 +104,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerReportsRoute = OwnerReportsRouteImport.update({
+  id: '/owner/reports',
+  path: '/owner/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OwnerPropertiesRoute = OwnerPropertiesRouteImport.update({
   id: '/owner/properties',
   path: '/owner/properties',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/properties': typeof OwnerPropertiesRoute
+  '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/properties': typeof OwnerPropertiesRoute
+  '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesById {
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/owner/properties': typeof OwnerPropertiesRoute
+  '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRouteTypes {
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/properties'
+    | '/owner/reports'
     | '/listings/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/properties'
+    | '/owner/reports'
     | '/listings/$id/edit'
   id:
     | '__root__'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/owner/properties'
+    | '/owner/reports'
     | '/listings/$id/edit'
   fileRoutesById: FileRoutesById
 }
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
+  OwnerReportsRoute: typeof OwnerReportsRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
 }
 
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner/reports': {
+      id: '/owner/reports'
+      path: '/owner/reports'
+      fullPath: '/owner/reports'
+      preLoaderRoute: typeof OwnerReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/owner/properties': {
       id: '/owner/properties'
       path: '/owner/properties'
@@ -413,8 +433,19 @@ const rootRouteChildren: RootRouteChildren = {
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   OwnerPropertiesRoute: OwnerPropertiesRoute,
+  OwnerReportsRoute: OwnerReportsRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
