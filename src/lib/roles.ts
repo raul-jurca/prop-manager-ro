@@ -12,8 +12,10 @@ import {
   Building,
   ScrollText,
   LayoutDashboard,
+  MessageSquare,
   type LucideIcon,
 } from "lucide-react";
+
 
 export type Role =
   | "OWNER"
