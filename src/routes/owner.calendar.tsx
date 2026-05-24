@@ -1,0 +1,382 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+import { useAuth } from "@/lib/auth-context";
+import { properties, type Property } from "@/data/mockData";
+
+export const Route = createFileRoute("/owner/calendar")({
+  component: OwnerCalendarPage,
+});
+
+type BookingSource = "Airbnb" | "Booking";
+interface Booking {
+  guest: string;
+  guestShort: string;
+  checkIn: string; // YYYY-MM-DD
+  checkOut: string; // exclusive
+  amount: number;
+  source: BookingSource;
+}
+
+interface Blocked {
+  start: string;
+  end: string; // exclusive
+}
+
+interface PropertyCalendar {
+  bookings: Booking[];
+  blocked: Blocked[];
+  occupancy: number;
+}
+
+const ronFormatter = new Intl.NumberFormat("ro-RO");
+
+// Current month reference
+const TODAY = new Date();
+const CUR_Y = TODAY.getFullYear();
+const CUR_M = TODAY.getMonth();
+
+const ymd = (y: number, m: number, d: number) =>
+  `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+const PROPERTY_CALENDARS: Record<string, PropertyCalendar> = {
+  "prop-1": {
+    occupancy: 86,
+    bookings: [
+      { guest: "Familia Popescu", guestShort: "Familia Pop.", checkIn: ymd(CUR_Y, CUR_M, 2), checkOut: ymd(CUR_Y, CUR_M, 6), amount: 1840, source: "Airbnb" },
+      { guest: "Mihai Ionescu", guestShort: "M. Ionescu", checkIn: ymd(CUR_Y, CUR_M, 8), checkOut: ymd(CUR_Y, CUR_M, 12), amount: 2100, source: "Booking" },
+      { guest: "Familia Radu", guestShort: "Familia Rad.", checkIn: ymd(CUR_Y, CUR_M, 14), checkOut: ymd(CUR_Y, CUR_M, 21), amount: 3520, source: "Airbnb" },
+      { guest: "Andreea Marin", guestShort: "A. Marin", checkIn: ymd(CUR_Y, CUR_M, 23), checkOut: ymd(CUR_Y, CUR_M, 28), amount: 2340, source: "Booking" },
+    ],
+    blocked: [{ start: ymd(CUR_Y, CUR_M, 12), end: ymd(CUR_Y, CUR_M, 14) }],
+  },
+  "prop-2": {
+    occupancy: 72,
+    bookings: [
+      { guest: "Familia Stoica", guestShort: "Familia Sto.", checkIn: ymd(CUR_Y, CUR_M, 1), checkOut: ymd(CUR_Y, CUR_M, 5), amount: 1320, source: "Booking" },
+      { guest: "George Vlad", guestShort: "G. Vlad", checkIn: ymd(CUR_Y, CUR_M, 10), checkOut: ymd(CUR_Y, CUR_M, 17), amount: 2240, source: "Airbnb" },
+      { guest: "Familia Munteanu", guestShort: "Familia Mun.", checkIn: ymd(CUR_Y, CUR_M, 20), checkOut: ymd(CUR_Y, CUR_M, 26), amount: 1980, source: "Airbnb" },
+    ],
+    blocked: [{ start: ymd(CUR_Y, CUR_M, 17), end: ymd(CUR_Y, CUR_M, 20) }],
+  },
+  "prop-3": {
+    occupancy: 54,
+    bookings: [
+      { guest: "Ana Dobre", guestShort: "A. Dobre", checkIn: ymd(CUR_Y, CUR_M, 4), checkOut: ymd(CUR_Y, CUR_M, 9), amount: 980, source: "Airbnb" },
+      { guest: "Robert Pană", guestShort: "R. Pană", checkIn: ymd(CUR_Y, CUR_M, 15), checkOut: ymd(CUR_Y, CUR_M, 22), amount: 1420, source: "Booking" },
+    ],
+    blocked: [],
+  },
+};
+
+const MONTH_NAMES = [
+  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
+  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
+];
+const DAY_NAMES = ["Lun", "Mar", "Mie", "Joi", "Vin", "Sâm", "Dum"];
+
+function inRange(dateStr: string, start: string, end: string) {
+  return dateStr >= start && dateStr < end;
+}
+
+function OwnerCalendarPage() {
+  const { currentUser, role } = useAuth();
+  const navigate = useNavigate();
+
+  const ownerProps = useMemo(
+    () => properties.filter((p) => p.owner_id === currentUser.id),
+    [currentUser.id],
+  );
+
+  const [selectedId, setSelectedId] = useState<string>(ownerProps[0]?.id ?? "");
+  const [viewYear, setViewYear] = useState(CUR_Y);
+  const [viewMonth, setViewMonth] = useState(CUR_M);
+
+  if (role !== "OWNER") {
+    return (
+      <EmptyState
+        title="Acces restricționat"
+        description="Această pagină este disponibilă doar pentru rolul Proprietar."
+        action={
+          <Button variant="outline" onClick={() => navigate({ to: "/" })}>
+            Înapoi la panou
+          </Button>
+        }
+      />
+    );
+  }
+
+  const selectedProp = ownerProps.find((p) => p.id === selectedId) ?? ownerProps[0];
+  const calData = selectedProp ? PROPERTY_CALENDARS[selectedProp.id] : undefined;
+
+  const prevMonth = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear(viewYear - 1);
+    } else setViewMonth(viewMonth - 1);
+  };
+  const nextMonth = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear(viewYear + 1);
+    } else setViewMonth(viewMonth + 1);
+  };
+
+  // Build calendar grid (Mon-first)
+  const firstOfMonth = new Date(viewYear, viewMonth, 1);
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  // JS: 0=Sun..6=Sat. Convert to Mon-first (0=Mon..6=Sun)
+  const jsDay = firstOfMonth.getDay();
+  const leadingBlanks = (jsDay + 6) % 7;
+
+  const cells: (number | null)[] = [];
+  for (let i = 0; i < leadingBlanks; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  // Stats for current viewed month
+  let booked = 0;
+  let revenue = 0;
+  if (calData) {
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = ymd(viewYear, viewMonth, d);
+      for (const b of calData.bookings) {
+        if (inRange(ds, b.checkIn, b.checkOut)) {
+          booked++;
+          // Per-night revenue
+          const nights = (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000;
+          revenue += b.amount / nights;
+          break;
+        }
+      }
+    }
+  }
+  const available = daysInMonth - booked;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Ocupare & Calendar
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Vezi disponibilitatea și rezervările pentru fiecare proprietate.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[30%_1fr]">
+        {/* LEFT: Property selector */}
+        <div className="space-y-3">
+          <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+            Proprietățile tale
+          </h2>
+          {ownerProps.length === 0 ? (
+            <EmptyState title="Nicio proprietate" description="Adaugă o proprietate pentru a vedea calendarul." />
+          ) : (
+            <div className="space-y-2">
+              {ownerProps.map((p) => (
+                <PropertyMiniCard
+                  key={p.id}
+                  property={p}
+                  occupancy={PROPERTY_CALENDARS[p.id]?.occupancy ?? 0}
+                  selected={p.id === selectedProp?.id}
+                  onClick={() => setSelectedId(p.id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT: Calendar */}
+        <div className="space-y-4">
+          {selectedProp && calData ? (
+            <>
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-base font-semibold text-foreground">{selectedProp.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {MONTH_NAMES[viewMonth]} {viewYear}
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="outline" size="icon" onClick={prevMonth}>
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <Button variant="outline" size="icon" onClick={nextMonth}>
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-xs font-medium text-muted-foreground">
+                    {DAY_NAMES.map((d) => (
+                      <div key={d} className="text-center py-1">{d}</div>
+                    ))}
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1">
+                    {cells.map((day, idx) => {
+                      if (day === null) return <div key={idx} className="aspect-square" />;
+                      const ds = ymd(viewYear, viewMonth, day);
+                      const booking = calData.bookings.find((b) => inRange(ds, b.checkIn, b.checkOut));
+                      const isBlocked = calData.blocked.some((b) => inRange(ds, b.start, b.end));
+                      const isToday =
+                        day === TODAY.getDate() &&
+                        viewMonth === CUR_M &&
+                        viewYear === CUR_Y;
+
+                      const baseCell = cn(
+                        "aspect-square rounded-md text-xs flex flex-col items-center justify-center p-1 transition relative overflow-hidden",
+                        booking && "bg-indigo-600 text-white cursor-pointer hover:bg-indigo-700",
+                        !booking && !isBlocked && "bg-background border border-border",
+                        isBlocked && "bg-muted text-muted-foreground bg-stripes",
+                        isToday && "ring-2 ring-indigo-500 ring-inset",
+                      );
+
+                      const cellInner = (
+                        <>
+                          <span className="font-semibold">{day}</span>
+                          {booking && (
+                            <span className="text-[10px] leading-tight truncate w-full text-center px-0.5">
+                              {booking.guestShort}
+                            </span>
+                          )}
+                        </>
+                      );
+
+                      if (booking) {
+                        return (
+                          <Popover key={idx}>
+                            <PopoverTrigger asChild>
+                              <button type="button" className={baseCell}>{cellInner}</button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-64 pointer-events-auto" align="start">
+                              <div className="space-y-2">
+                                <div className="font-semibold text-sm">{booking.guest}</div>
+                                <div className="text-xs space-y-1 text-muted-foreground">
+                                  <div className="flex justify-between">
+                                    <span>Check-in:</span>
+                                    <span className="text-foreground tabular-nums">{booking.checkIn}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>Check-out:</span>
+                                    <span className="text-foreground tabular-nums">{booking.checkOut}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>Total:</span>
+                                    <span className="text-foreground font-medium">{ronFormatter.format(booking.amount)} RON</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span>Sursă:</span>
+                                    <span className="text-foreground">{booking.source}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        );
+                      }
+
+                      return (
+                        <div key={idx} className={baseCell}>{cellInner}</div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Legend */}
+                  <div className="flex flex-wrap gap-4 text-xs pt-2 border-t border-border">
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />} label="Rezervat" />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-background border border-border" />} label="Disponibil" />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />} label="Blocat / Mentenanță" />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />} label="Azi" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-4">
+                  <h3 className="text-sm font-semibold text-foreground mb-3">Rezumat luna curentă</h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    <Stat label="Zile ocupate" value={String(booked)} />
+                    <Stat label="Zile disponibile" value={String(available)} />
+                    <Stat label="Venituri estimate" value={`${ronFormatter.format(Math.round(revenue))} RON`} accent />
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          ) : (
+            <EmptyState title="Selectează o proprietate" description="Alege o proprietate din stânga pentru a vedea calendarul." />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PropertyMiniCard({
+  property,
+  occupancy,
+  selected,
+  onClick,
+}: {
+  property: Property;
+  occupancy: number;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "w-full text-left rounded-lg border-2 transition overflow-hidden bg-card hover:border-indigo-300",
+        selected ? "border-indigo-600" : "border-border",
+      )}
+    >
+      <div className="flex gap-3 p-2">
+        <img
+          src={property.thumbnail_url}
+          alt={property.name}
+          className="h-16 w-20 rounded object-cover flex-shrink-0"
+          loading="lazy"
+        />
+        <div className="flex-1 min-w-0 py-1">
+          <div className="font-medium text-sm text-foreground truncate">{property.name}</div>
+          <div className="text-xs text-muted-foreground truncate">{property.city}</div>
+          <div className="text-xs text-indigo-600 font-semibold mt-1">
+            Ocupare: {occupancy}%
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function LegendItem({ swatch, label }: { swatch: React.ReactNode; label: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      {swatch}
+      <span className="text-muted-foreground">{label}</span>
+    </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={cn("text-xl font-semibold tabular-nums mt-1", accent ? "text-emerald-600" : "text-foreground")}>
+        {value}
+      </div>
+    </div>
+  );
+}
