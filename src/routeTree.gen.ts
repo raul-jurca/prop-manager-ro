@@ -24,6 +24,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 
@@ -102,6 +103,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerPropertiesRoute = OwnerPropertiesRouteImport.update({
+  id: '/owner/properties',
+  path: '/owner/properties',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
   id: '/admin/audit-log',
   path: '/admin/audit-log',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/owner/properties': typeof OwnerPropertiesRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/owner/properties': typeof OwnerPropertiesRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRoutesById {
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/owner/properties': typeof OwnerPropertiesRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
 }
 export interface FileRouteTypes {
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/owner/properties'
     | '/listings/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/owner/properties'
     | '/listings/$id/edit'
   id:
     | '__root__'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/owner/properties'
     | '/listings/$id/edit'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   UtilizatoriRoute: typeof UtilizatoriRoute
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
+  OwnerPropertiesRoute: typeof OwnerPropertiesRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
 }
 
@@ -358,6 +371,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner/properties': {
+      id: '/owner/properties'
+      path: '/owner/properties'
+      fullPath: '/owner/properties'
+      preLoaderRoute: typeof OwnerPropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/audit-log': {
       id: '/admin/audit-log'
       path: '/admin/audit-log'
@@ -392,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   UtilizatoriRoute: UtilizatoriRoute,
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
+  OwnerPropertiesRoute: OwnerPropertiesRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
 }
 export const routeTree = rootRouteImport

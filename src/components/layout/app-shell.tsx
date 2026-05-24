@@ -2,6 +2,7 @@ import { Outlet } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth-context";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
+import { Toaster } from "@/components/ui/sonner";
 
 export function AppShell() {
   return (
@@ -15,6 +16,7 @@ export function AppShell() {
           </main>
         </div>
       </div>
+      <Toaster />
     </AuthProvider>
   );
 }
