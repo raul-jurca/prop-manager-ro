@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import {
   Tooltip,
   TooltipContent,
@@ -27,11 +36,28 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  Minus,
+  Plus,
+  Save,
+  ShieldCheck,
+  Mail,
 } from "lucide-react";
-import { listings, properties } from "@/data/mockData";
+import { listings, properties, users } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
+
+const PROPERTY_TYPES = ["Apartament", "Vilă", "Casă", "Cameră", "Studio"] as const;
+const OFFER_TYPES = ["Toată proprietatea", "Cameră privată", "Cameră comună"] as const;
+const ROMANIAN_COUNTIES = [
+  "Alba","Arad","Argeș","Bacău","Bihor","Bistrița-Năsăud","Botoșani","Brașov","Brăila","București",
+  "Buzău","Caraș-Severin","Călărași","Cluj","Constanța","Covasna","Dâmbovița","Dolj","Galați","Giurgiu",
+  "Gorj","Harghita","Hunedoara","Ialomița","Iași","Ilfov","Maramureș","Mehedinți","Mureș","Neamț",
+  "Olt","Prahova","Satu Mare","Sălaj","Sibiu","Suceava","Teleorman","Timiș","Tulcea","Vaslui","Vâlcea","Vrancea",
+] as const;
+const MAX_TITLE = 80;
+const MAX_TAGLINE = 40;
+const MAX_DESCRIPTION = 1000;
 
 export const Route = createFileRoute("/listings/$id/edit")({
   component: ListingEditorPage,
