@@ -316,42 +316,258 @@ function ListingEditorPage() {
                   </TabsList>
 
                   {/* General */}
-                  <TabsContent value="general" className="mt-6 space-y-4">
+                  <TabsContent value="general" className="mt-6 space-y-6">
+                    {/* Titlu listing */}
                     <div className="space-y-2">
-                      <Label htmlFor="title">Titlu anunț</Label>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="title">Titlu listing</Label>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {state.title.length}/{MAX_TITLE}
+                        </span>
+                      </div>
                       <Input
                         id="title"
+                        maxLength={MAX_TITLE}
                         value={state.title}
                         onChange={(e) => setState((s) => ({ ...s, title: e.target.value }))}
                       />
                     </div>
+
+                    {/* Tagline */}
                     <div className="space-y-2">
-                      <Label htmlFor="description">Descriere</Label>
-                      <Textarea
-                        id="description"
-                        rows={10}
-                        placeholder="Descrie proprietatea, camerele, vecinătatea, atracțiile turistice din apropiere..."
-                        value={state.description}
-                        onChange={(e) =>
-                          setState((s) => ({ ...s, description: e.target.value }))
-                        }
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="tagline">Titlu scurt / tagline</Label>
+                        <span className="text-xs text-muted-foreground tabular-nums">
+                          {state.tagline.length}/{MAX_TAGLINE}
+                        </span>
+                      </div>
+                      <Input
+                        id="tagline"
+                        maxLength={MAX_TAGLINE}
+                        placeholder="Ex: Apartament boutique, 5 min de centru"
+                        value={state.tagline}
+                        onChange={(e) => setState((s) => ({ ...s, tagline: e.target.value }))}
                       />
-                      <div className="flex items-center justify-between text-xs">
+                      <p className="text-xs text-muted-foreground">
+                        Afișat pe cardurile OTA.
+                      </p>
+                    </div>
+
+                    {/* Descriere */}
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Descriere completă</Label>
+                      <div className="relative">
+                        <Textarea
+                          id="description"
+                          rows={10}
+                          maxLength={MAX_DESCRIPTION}
+                          placeholder="Descrie proprietatea, camerele, vecinătatea, atracțiile turistice din apropiere..."
+                          value={state.description}
+                          onChange={(e) =>
+                            setState((s) => ({ ...s, description: e.target.value }))
+                          }
+                        />
                         <span
                           className={cn(
-                            "text-muted-foreground",
-                            state.description.length < MIN_DESCRIPTION_CHARS && "text-orange-600",
-                            state.description.length >= MIN_DESCRIPTION_CHARS && "text-emerald-600",
+                            "absolute bottom-2 right-3 text-xs tabular-nums bg-background/80 px-1 rounded",
+                            state.description.length < MIN_DESCRIPTION_CHARS
+                              ? "text-orange-600"
+                              : "text-emerald-600",
                           )}
                         >
-                          {state.description.length} / {MIN_DESCRIPTION_CHARS} caractere min.
+                          {state.description.length}/{MAX_DESCRIPTION}
                         </span>
-                        {state.description.length < MIN_DESCRIPTION_CHARS && (
-                          <span className="text-muted-foreground">
-                            Mai sunt {MIN_DESCRIPTION_CHARS - state.description.length} caractere
-                          </span>
+                      </div>
+                      {state.description.length < MIN_DESCRIPTION_CHARS && (
+                        <p className="text-xs text-muted-foreground">
+                          Mai sunt {MIN_DESCRIPTION_CHARS - state.description.length} caractere până la minimul de {MIN_DESCRIPTION_CHARS}.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Tip proprietate + ofertă */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Tip proprietate</Label>
+                        <Select
+                          value={state.propertyType}
+                          onValueChange={(v) => setState((s) => ({ ...s, propertyType: v }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PROPERTY_TYPES.map((t) => (
+                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tip ofertă</Label>
+                        <Select
+                          value={state.offerType}
+                          onValueChange={(v) => setState((s) => ({ ...s, offerType: v }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selectează" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {OFFER_TYPES.map((t) => (
+                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Section: Locație */}
+                    <div className="space-y-4">
+                      <SectionDivider title="Locație" />
+                      <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
+                        <div className="space-y-2 sm:col-span-4">
+                          <Label htmlFor="street">Adresă stradă</Label>
+                          <Input
+                            id="street"
+                            value={state.street}
+                            onChange={(e) => setState((s) => ({ ...s, street: e.target.value }))}
+                          />
+                        </div>
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label htmlFor="streetNumber">Număr</Label>
+                          <Input
+                            id="streetNumber"
+                            value={state.streetNumber}
+                            onChange={(e) => setState((s) => ({ ...s, streetNumber: e.target.value }))}
+                          />
+                        </div>
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label htmlFor="city">Oraș</Label>
+                          <Input
+                            id="city"
+                            value={state.city}
+                            onChange={(e) => setState((s) => ({ ...s, city: e.target.value }))}
+                          />
+                        </div>
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label>Județ</Label>
+                          <Select
+                            value={state.county}
+                            onValueChange={(v) => setState((s) => ({ ...s, county: v }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selectează județul" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {ROMANIAN_COUNTIES.map((c) => (
+                                <SelectItem key={c} value={c}>{c}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label htmlFor="postalCode">Cod poștal</Label>
+                          <Input
+                            id="postalCode"
+                            value={state.postalCode}
+                            onChange={(e) => setState((s) => ({ ...s, postalCode: e.target.value }))}
+                          />
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-3 text-sm cursor-pointer">
+                        <Checkbox
+                          checked={state.showExactAddress}
+                          onCheckedChange={(c) =>
+                            setState((s) => ({ ...s, showExactAddress: c === true }))
+                          }
+                        />
+                        <span>Afișează adresa exactă pe OTA</span>
+                      </label>
+                    </div>
+
+                    {/* Section: Capacitate */}
+                    <div className="space-y-4">
+                      <SectionDivider title="Capacitate" />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <NumberStepper
+                          label="Număr maxim oaspeți"
+                          value={state.maxGuests}
+                          min={1}
+                          max={20}
+                          onChange={(v) => setState((s) => ({ ...s, maxGuests: v }))}
+                        />
+                        <NumberStepper
+                          label="Dormitoare"
+                          value={state.bedrooms}
+                          min={0}
+                          max={20}
+                          onChange={(v) => setState((s) => ({ ...s, bedrooms: v }))}
+                        />
+                        <NumberStepper
+                          label="Paturi"
+                          value={state.beds}
+                          min={1}
+                          max={30}
+                          onChange={(v) => setState((s) => ({ ...s, beds: v }))}
+                        />
+                        <NumberStepper
+                          label="Băi"
+                          value={state.bathrooms}
+                          min={0}
+                          max={10}
+                          onChange={(v) => setState((s) => ({ ...s, bathrooms: v }))}
+                        />
+                        <NumberStepper
+                          label="Suprafață"
+                          value={state.area}
+                          min={1}
+                          max={2000}
+                          suffix="mp"
+                          onChange={(v) => setState((s) => ({ ...s, area: v }))}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Section: Proprietar */}
+                    <div className="space-y-4">
+                      <SectionDivider title="Proprietar" />
+                      <div className="rounded-lg border bg-muted/20 p-4 flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="h-10 w-10 rounded-full bg-primary/10 text-primary grid place-content-center text-sm font-semibold shrink-0">
+                            {owner?.avatar_initials ?? "?"}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium truncate">
+                              {owner?.name ?? "Proprietar necunoscut"}
+                            </div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                              <Mail className="h-3 w-3 shrink-0" />
+                              {owner?.email ?? "—"}
+                            </div>
+                          </div>
+                        </div>
+                        {ownerVerified && (
+                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            Date verificate
+                          </Badge>
                         )}
                       </div>
+                    </div>
+
+                    {/* Auto-save row */}
+                    <div className="flex items-center justify-between pt-2 border-t">
+                      <span className="text-xs text-muted-foreground">
+                        Salvat automat acum 2 minute
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toast.success("Modificările au fost salvate.")}
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        Salvează manual
+                      </Button>
                     </div>
                   </TabsContent>
 
