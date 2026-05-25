@@ -89,7 +89,21 @@ const BLOCKED_DAYS = new Set([3, 4, 5, 12, 13, 18, 25, 26, 27]);
 
 interface FormState {
   title: string;
+  tagline: string;
   description: string;
+  propertyType: string;
+  offerType: string;
+  street: string;
+  streetNumber: string;
+  city: string;
+  county: string;
+  postalCode: string;
+  showExactAddress: boolean;
+  maxGuests: number;
+  bedrooms: number;
+  beds: number;
+  bathrooms: number;
+  area: number;
   photos: (string | null)[];
   amenities: Record<string, boolean>;
   pricing: {
@@ -102,10 +116,24 @@ interface FormState {
   calendarTouched: boolean;
 }
 
-function initialState(title: string): FormState {
+function initialState(title: string, property?: { city?: string; county?: string; address?: string; property_type?: string; rooms?: number; bathrooms?: number; max_guests?: number; floor_area?: number }): FormState {
   return {
     title,
+    tagline: "",
     description: "",
+    propertyType: property?.property_type ?? "",
+    offerType: "Toată proprietatea",
+    street: property?.address ?? "",
+    streetNumber: "",
+    city: property?.city ?? "",
+    county: property?.county ?? "",
+    postalCode: "",
+    showExactAddress: false,
+    maxGuests: property?.max_guests ?? 2,
+    bedrooms: property?.rooms ?? 1,
+    beds: property?.rooms ?? 1,
+    bathrooms: property?.bathrooms ?? 1,
+    area: property?.floor_area ?? 50,
     photos: Array(PHOTO_SLOTS).fill(null),
     amenities: AMENITIES.reduce(
       (acc, a) => ({ ...acc, [a]: false }),
