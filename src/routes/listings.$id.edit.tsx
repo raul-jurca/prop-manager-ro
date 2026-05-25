@@ -669,35 +669,6 @@ function ListingEditorPage() {
                   </TabsContent>
 
                   {/* Pricing */}
-                  <TabsContent value="pricing" className="mt-6 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <PricingField
-                        label="Preț minim / noapte"
-                        value={state.pricing.minPrice}
-                        onChange={(v) =>
-                          setState((s) => ({
-                            ...s,
-                            pricing: { ...s.pricing, minPrice: v },
-                          }))
-                        }
-                      />
-                      <PricingField
-                        label="Preț implicit / noapte"
-                        value={state.pricing.defaultPrice}
-                        onChange={(v) =>
-                          setState((s) => ({
-                            ...s,
-                            pricing: { ...s.pricing, defaultPrice: v },
-                          }))
-                        }
-                      />
-                      <PricingField
-                        label="Taxă curățenie"
-                        value={state.pricing.cleaningFee}
-                        onChange={(v) =>
-                          setState((s) => ({
-                            ...s,
-                  {/* Pricing */}
                   <TabsContent value="pricing" className="mt-6 space-y-6">
                     {(() => {
                       const p = state.pricing;
