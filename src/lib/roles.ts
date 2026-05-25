@@ -87,6 +87,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
 
   AGENT: [
     { to: "/", label: "Panou principal", icon: LayoutDashboard },
+    { to: "/agent/properties", label: "Proprietăți", icon: Building2 },
     { to: "/anunturi", label: "Anunțuri", icon: Home },
     { to: "/fotografii", label: "Fotografii", icon: Camera },
     { to: "/checklist", label: "Checklist", icon: ListChecks },
