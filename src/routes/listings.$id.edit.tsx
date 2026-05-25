@@ -697,22 +697,113 @@ function ListingEditorPage() {
                         onChange={(v) =>
                           setState((s) => ({
                             ...s,
-                            pricing: { ...s.pricing, cleaningFee: v },
-                          }))
-                        }
-                      />
-                      <PricingField
-                        label="Taxă oraș"
-                        value={state.pricing.cityTax}
-                        onChange={(v) =>
-                          setState((s) => ({
-                            ...s,
-                            pricing: { ...s.pricing, cityTax: v },
-                          }))
-                        }
-                      />
-                    </div>
+                  {/* Pricing */}
+                  <TabsContent value="pricing" className="mt-6 space-y-6">
+                    {(() => {
+                      const p = state.pricing;
+                      const setP = (patch: Partial<FormState["pricing"]>) =>
+                        setState((s) => ({ ...s, pricing: { ...s.pricing, ...patch } }));
+                      const nightly = Number(p.defaultPrice) || 189;
+                      const cleaning = Number(p.cleaningFee) || 80;
+                      const cityTaxPct = Number(p.cityTax) || 0;
+                      const nights = 3;
+                      const stay = nights * nightly;
+                      const cityTaxAmt = Math.round((stay * cityTaxPct) / 100) || 15;
+                      const guestTotal = stay + cleaning + cityTaxAmt;
+                      const ownerNet = Math.round(guestTotal * 0.81);
+                      return (
+                        <>
+                          <section className="space-y-4">
+                            <h3 className="text-base font-semibold">Prețuri de bază</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <PricingField label="Preț pe noapte (RON)" value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
+                              <PricingField label="Preț minim (RON)" value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
+                              <PricingField label="Preț maxim (RON)" value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <Label>Preț weekend</Label>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-muted-foreground">+weekend pricing</span>
+                                    <Switch checked={p.weekendEnabled} onCheckedChange={(v) => setP({ weekendEnabled: v })} />
+                                  </div>
+                                </div>
+                                {p.weekendEnabled && (
+                                  <div className="relative">
+                                    <Input type="number" min={0} value={p.weekendPrice} onChange={(e) => setP({ weekendPrice: e.target.value })} className="pr-12" placeholder="0" />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">RON</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Durată minimă ședere (nopți)</Label>
+                                <Input type="number" min={1} value={p.minStay} onChange={(e) => setP({ minStay: e.target.value })} />
+                              </div>
+                              <div className="space-y-2">
+                                <Label>Durată maximă ședere (nopți)</Label>
+                                <Input type="number" min={1} value={p.maxStay} onChange={(e) => setP({ maxStay: e.target.value })} />
+                              </div>
+                            </div>
+                          </section>
+
+                          <Separator />
+
+                          <section className="space-y-4">
+                            <h3 className="text-base font-semibold">Tarife suplimentare</h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <PricingField label="Taxă curățenie (RON)" value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
+                              <div className="space-y-2">
+                                <Label>Taxă oraș / taxă turist (%)</Label>
+                                <div className="relative">
+                                  <Input type="number" min={0} value={p.cityTax} onChange={(e) => setP({ cityTax: e.target.value })} className="pr-8" placeholder="0" />
+                                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                </div>
+                              </div>
+                              <PricingField label="Depozit de garanție (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <Label>Taxă animale de companie</Label>
+                                  <Switch checked={p.petFeeEnabled} onCheckedChange={(v) => setP({ petFeeEnabled: v })} />
+                                </div>
+                                {p.petFeeEnabled && (
+                                  <div className="relative">
+                                    <Input type="number" min={0} value={p.petFee} onChange={(e) => setP({ petFee: e.target.value })} className="pr-12" placeholder="0" />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">RON</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </section>
+
+                          <Separator />
+
+                          <section className="space-y-3">
+                            <h3 className="text-base font-semibold">Comisioane platformă</h3>
+                            <div className="rounded-lg border bg-muted/50 p-4 space-y-2 text-sm text-muted-foreground">
+                              <div className="flex justify-between"><span>Comision Airbnb</span><span className="font-medium text-foreground">3% (calculat automat)</span></div>
+                              <div className="flex justify-between"><span>Comision Booking.com</span><span className="font-medium text-foreground">15% (calculat automat)</span></div>
+                              <div className="flex justify-between"><span>Comision platformă</span><span className="font-medium text-foreground">10% (configurat de organizație)</span></div>
+                            </div>
+                          </section>
+
+                          <Separator />
+
+                          <section className="space-y-3">
+                            <h3 className="text-base font-semibold">Previzualizare preț</h3>
+                            <div className="rounded-lg border p-4 space-y-2 text-sm">
+                              <div className="text-xs text-muted-foreground mb-2">Exemplu rezervare 3 nopți</div>
+                              <div className="flex justify-between"><span>{nights} × {nightly} RON</span><span>{stay} RON</span></div>
+                              <div className="flex justify-between"><span>Taxă curățenie</span><span>{cleaning} RON</span></div>
+                              <div className="flex justify-between"><span>Taxă oraș</span><span>{cityTaxAmt} RON</span></div>
+                              <Separator className="my-2" />
+                              <div className="flex justify-between font-semibold"><span>Total oaspete</span><span>{guestTotal} RON</span></div>
+                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>Net proprietar (după comisioane)</span><span>{ownerNet} RON</span></div>
+                            </div>
+                          </section>
+                        </>
+                      );
+                    })()}
                   </TabsContent>
+
 
                   {/* House rules */}
                   <TabsContent value="rules" className="mt-6 space-y-2">
