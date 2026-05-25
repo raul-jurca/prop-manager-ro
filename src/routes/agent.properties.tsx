@@ -1,0 +1,460 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import {
+  AlertTriangle,
+  Filter,
+  Pencil,
+  Search,
+  Send,
+  MessageSquare,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/ui/empty-state";
+
+import {
+  ListingStatusBadge,
+} from "@/components/listings/listing-status-badge";
+
+import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
+import {
+  addPropertyMessage,
+  listings,
+  properties,
+  users,
+  type Listing,
+  type ListingStatus,
+  type Property,
+  type User,
+} from "@/data/mockData";
+
+export const Route = createFileRoute("/agent/properties")({
+  component: AgentPropertiesPage,
+});
+
+// Last activity per property (mock)
+const LAST_ACTIVITY: Record<string, string> = {
+  "prop-1": "2025-05-14",
+  "prop-2": "2025-05-13",
+  "prop-3": "2025-05-15",
+  "prop-4": "2025-05-09",
+};
+
+const CHECKLIST_PROGRESS: Record<string, number> = {
+  "list-1": 100,
+  "list-2": 100,
+  "list-3": 60,
+  "list-4": 45,
+  "list-5": 100,
+  "list-6": 100,
+};
+
+// Sort priority: RETURNED first, IN_PROGRESS next, rest after
+const STATUS_PRIORITY: Record<string, number> = {
+  RETURNED_TO_AGENT: 0,
+  IN_PROGRESS: 1,
+  READY_FOR_APPROVAL: 2,
+  PENDING_APPROVAL: 3,
+  LIVE: 4,
+  APPROVED: 5,
+  DRAFT: 6,
+  SUSPENDED: 7,
+  ARCHIVED: 8,
+};
+
+interface Row {
+  property: Property;
+  owner: User | undefined;
+  listing: Listing | undefined;
+  checklist: number;
+  lastActivity: string;
+}
+
+function formatDateRo(d: string) {
+  const [y, m, day] = d.split("-");
+  return `${day}.${m}.${y}`;
+}
+
+function AgentPropertiesPage() {
+  const { role } = useAuth();
+  const navigate = useNavigate();
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [contactProp, setContactProp] = useState<Property | null>(null);
+
+  // Mock: show 4 properties from both organizations
+  const rows = useMemo<Row[]>(() => {
+    const propIds = ["prop-1", "prop-2", "prop-3", "prop-4"];
+    return propIds
+      .map((pid) => {
+        const property = properties.find((p) => p.id === pid)!;
+        const listing = listings.find((l) => l.property_id === pid);
+        return {
+          property,
+          owner: users.find((u) => u.id === property.owner_id),
+          listing,
+          checklist: listing ? CHECKLIST_PROGRESS[listing.id] ?? 0 : 0,
+          lastActivity: LAST_ACTIVITY[pid] ?? "2025-05-10",
+        };
+      })
+      .sort((a, b) => {
+        const pa = STATUS_PRIORITY[a.listing?.status ?? "DRAFT"] ?? 99;
+        const pb = STATUS_PRIORITY[b.listing?.status ?? "DRAFT"] ?? 99;
+        return pa - pb;
+      });
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (
+        q &&
+        !r.property.name.toLowerCase().includes(q) &&
+        !(r.owner?.name.toLowerCase().includes(q) ?? false) &&
+        !r.property.city.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (statusFilter !== "all" && r.listing?.status !== statusFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [rows, search, statusFilter]);
+
+  if (role !== "AGENT") {
+    return (
+      <EmptyState
+        title="Acces restricționat"
+        description="Această pagină este disponibilă doar pentru rolul Agent."
+        action={
+          <Button variant="outline" onClick={() => navigate({ to: "/" })}>
+            Înapoi la panou
+          </Button>
+        }
+      />
+    );
+  }
+
+  const total = rows.length;
+  const complete = rows.filter(
+    (r) => r.listing?.status === "LIVE" || r.listing?.status === "APPROVED",
+  ).length;
+  const inProgress = rows.filter(
+    (r) =>
+      r.listing?.status === "IN_PROGRESS" ||
+      r.listing?.status === "RETURNED_TO_AGENT",
+  ).length;
+  const newListings = rows.filter(
+    (r) =>
+      r.listing?.status === "PENDING_APPROVAL" ||
+      r.listing?.status === "READY_FOR_APPROVAL" ||
+      r.listing?.status === "DRAFT",
+  ).length;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Proprietăți
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Toate proprietățile atribuite ție pentru pregătirea anunțurilor.
+        </p>
+      </div>
+
+      {/* Summary bar */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+          <span className="font-semibold text-foreground">
+            {total} proprietăți
+          </span>
+          <span className="text-muted-foreground">
+            <span className="font-medium text-emerald-600">{complete}</span>{" "}
+            listing-uri complete
+          </span>
+          <span className="text-muted-foreground">
+            <span className="font-medium text-amber-600">{inProgress}</span>{" "}
+            listing{inProgress === 1 ? "" : "-uri"} în lucru
+          </span>
+          <span className="text-muted-foreground">
+            <span className="font-medium text-indigo-600">{newListings}</span>{" "}
+            listing{newListings === 1 ? "" : "-uri"} nou
+            {newListings === 1 ? "" : "i"}
+          </span>
+        </CardContent>
+      </Card>
+
+      {/* Filter bar */}
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Caută după proprietate, proprietar sau oraș..."
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-muted-foreground" />
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="md:w-[220px]">
+                <SelectValue placeholder="Status listing" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toate statusurile</SelectItem>
+                <SelectItem value="RETURNED_TO_AGENT">Returnat</SelectItem>
+                <SelectItem value="IN_PROGRESS">În lucru</SelectItem>
+                <SelectItem value="READY_FOR_APPROVAL">Gata de aprobare</SelectItem>
+                <SelectItem value="PENDING_APPROVAL">În aprobare</SelectItem>
+                <SelectItem value="LIVE">Publicat</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Table */}
+      <Card>
+        <CardContent className="p-0">
+          {filtered.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                icon={Filter}
+                title="Niciun rezultat"
+                description="Ajustează filtrele pentru a vedea proprietățile."
+              />
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Oraș</TableHead>
+                  <TableHead>Status listing</TableHead>
+                  <TableHead className="w-[180px]">Progres checklist</TableHead>
+                  <TableHead>Ultima activitate</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((r) => {
+                  const needsAttention =
+                    r.listing?.status === "RETURNED_TO_AGENT";
+                  return (
+                    <TableRow
+                      key={r.property.id}
+                      className={cn(
+                        needsAttention &&
+                          "bg-orange-50/60 hover:bg-orange-100/60 dark:bg-orange-950/20 dark:hover:bg-orange-950/30",
+                      )}
+                    >
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={r.property.thumbnail_url}
+                            alt={r.property.name}
+                            className="h-10 w-14 rounded object-cover"
+                            loading="lazy"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground truncate">
+                              {r.property.name}
+                            </div>
+                            {needsAttention && (
+                              <Badge
+                                variant="outline"
+                                className="mt-1 border-orange-300 bg-orange-100 text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
+                              >
+                                <AlertTriangle className="h-3 w-3" />
+                                Necesită atenție
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.owner?.name ?? "—"}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {r.property.city}
+                      </TableCell>
+                      <TableCell>
+                        {r.listing ? (
+                          <ListingStatusBadge status={r.listing.status} />
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Fără listing
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Progress value={r.checklist} className="w-24" />
+                          <span
+                            className={cn(
+                              "text-xs tabular-nums",
+                              r.checklist === 100
+                                ? "font-medium text-emerald-600"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {r.checklist}%
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="tabular-nums text-sm text-muted-foreground">
+                        {formatDateRo(r.lastActivity)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            disabled={!r.listing}
+                            onClick={() =>
+                              r.listing &&
+                              navigate({
+                                to: "/listings/$id/edit",
+                                params: { id: r.listing.id },
+                              })
+                            }
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Editează listing
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setContactProp(r.property)}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Contactează proprietarul
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <ContactOwnerDialog
+        property={contactProp}
+        onOpenChange={(open) => !open && setContactProp(null)}
+      />
+    </div>
+  );
+}
+
+interface ContactOwnerDialogProps {
+  property: Property | null;
+  onOpenChange: (open: boolean) => void;
+}
+
+function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps) {
+  const { currentUser } = useAuth();
+  const [message, setMessage] = useState("");
+  const owner = property
+    ? users.find((u) => u.id === property.owner_id)
+    : null;
+
+  const handleSend = () => {
+    if (!property || !message.trim()) return;
+    addPropertyMessage(property.id, currentUser.id, message.trim());
+    toast.success("Mesaj trimis proprietarului", {
+      description: `Către ${owner?.name ?? "proprietar"} despre "${property.name}".`,
+    });
+    setMessage("");
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog
+      open={!!property}
+      onOpenChange={(open) => {
+        if (!open) setMessage("");
+        onOpenChange(open);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Contactează proprietarul</DialogTitle>
+        </DialogHeader>
+        {property && (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Trimite un mesaj către{" "}
+              <span className="font-medium text-foreground">
+                {owner?.name ?? "proprietar"}
+              </span>{" "}
+              despre{" "}
+              <span className="font-medium text-foreground">
+                {property.name}
+              </span>
+              .
+            </p>
+            <div className="space-y-2">
+              <Label htmlFor="owner-message">Mesaj</Label>
+              <Textarea
+                id="owner-message"
+                rows={5}
+                placeholder="Scrie mesajul tău aici..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Anulează
+          </Button>
+          <Button onClick={handleSend} disabled={!message.trim()}>
+            <Send className="h-4 w-4" />
+            Trimite
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// avoid unused import warnings for status type
+export type _StatusType = ListingStatus;

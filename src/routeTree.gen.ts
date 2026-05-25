@@ -28,6 +28,7 @@ import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
+import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
@@ -127,6 +128,11 @@ const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
   path: '/owner/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AgentPropertiesRoute = AgentPropertiesRouteImport.update({
+  id: '/agent/properties',
+  path: '/agent/properties',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
   id: '/admin/audit-log',
   path: '/admin/audit-log',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/agent/properties': typeof AgentPropertiesRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/agent/properties': typeof AgentPropertiesRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/agent/properties': typeof AgentPropertiesRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/agent/properties'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/agent/properties'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/agent/properties'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -308,6 +320,7 @@ export interface RootRouteChildren {
   UtilizatoriRoute: typeof UtilizatoriRoute
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
+  AgentPropertiesRoute: typeof AgentPropertiesRoute
   OwnerCalendarRoute: typeof OwnerCalendarRoute
   OwnerMessagesRoute: typeof OwnerMessagesRoute
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
@@ -451,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/agent/properties': {
+      id: '/agent/properties'
+      path: '/agent/properties'
+      fullPath: '/agent/properties'
+      preLoaderRoute: typeof AgentPropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/audit-log': {
       id: '/admin/audit-log'
       path: '/admin/audit-log'
@@ -492,6 +512,7 @@ const rootRouteChildren: RootRouteChildren = {
   UtilizatoriRoute: UtilizatoriRoute,
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
+  AgentPropertiesRoute: AgentPropertiesRoute,
   OwnerCalendarRoute: OwnerCalendarRoute,
   OwnerMessagesRoute: OwnerMessagesRoute,
   OwnerPropertiesRoute: OwnerPropertiesRoute,
