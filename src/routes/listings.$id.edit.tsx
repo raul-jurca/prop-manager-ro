@@ -151,8 +151,11 @@ function ListingEditorPage() {
   const listing = listings.find((l) => l.id === id);
   const property = listing ? properties.find((p) => p.id === listing.property_id) : undefined;
 
+  const owner = property ? users.find((u) => u.id === property.owner_id) : undefined;
+  const ownerVerified = true;
+
   const [state, setState] = useState<FormState>(() =>
-    initialState(listing?.title ?? "Listare nouă"),
+    initialState(listing?.title ?? "Listare nouă", property),
   );
 
   const photoCount = state.photos.filter(Boolean).length;
