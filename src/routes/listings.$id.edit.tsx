@@ -110,8 +110,16 @@ interface FormState {
   pricing: {
     minPrice: string;
     defaultPrice: string;
+    maxPrice: string;
+    weekendEnabled: boolean;
+    weekendPrice: string;
+    minStay: string;
+    maxStay: string;
     cleaningFee: string;
     cityTax: string;
+    deposit: string;
+    petFeeEnabled: boolean;
+    petFee: string;
   };
   houseRules: string;
   calendarTouched: boolean;
