@@ -967,3 +967,72 @@ function MockCalendar({ onInteract }: { onInteract: () => void }) {
     </div>
   );
 }
+
+function SectionDivider({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <Separator className="flex-1" />
+    </div>
+  );
+}
+
+function NumberStepper({
+  label,
+  value,
+  min,
+  max,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  suffix?: string;
+  onChange: (v: number) => void;
+}) {
+  const clamp = (n: number) => Math.max(min, Math.min(max, n));
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-9 w-9 shrink-0"
+          onClick={() => onChange(clamp(value - 1))}
+          disabled={value <= min}
+        >
+          <Minus className="h-4 w-4" />
+        </Button>
+        <div className="relative flex-1">
+          <Input
+            type="number"
+            min={min}
+            max={max}
+            value={value}
+            onChange={(e) => onChange(clamp(Number(e.target.value) || min))}
+            className={cn("text-center", suffix && "pr-10")}
+          />
+          {suffix && (
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+              {suffix}
+            </span>
+          )}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-9 w-9 shrink-0"
+          onClick={() => onChange(clamp(value + 1))}
+          disabled={value >= max}
+        >
+          <Plus className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
