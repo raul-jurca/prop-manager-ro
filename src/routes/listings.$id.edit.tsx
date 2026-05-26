@@ -267,12 +267,18 @@ function ListingEditorPage() {
           status: state.houseRules.trim().length > 20 ? "done" : "missing",
           hint: state.houseRules.trim().length > 20 ? "completat" : "necompletat",
         },
-        {
-          key: "calendar",
-          label: "Calendar",
-          status: state.calendarTouched ? "done" : "partial",
-          hint: state.calendarTouched ? "completat" : "verifică zilele blocate",
-        },
+        (() => {
+          const cal = state.calendar;
+          const hasDays = Object.values(cal.checkinDays).some(Boolean);
+          const hasInfo = cal.checkinInfo.trim().length >= 20;
+          const calendarDone = !!cal.defaultAvailability && hasDays && hasInfo;
+          return {
+            key: "calendar",
+            label: "Calendar",
+            status: calendarDone ? "done" : "missing",
+            hint: calendarDone ? "completat" : "necompletat",
+          } as const;
+        })(),
         {
           key: "documents",
           label: "Documente",
