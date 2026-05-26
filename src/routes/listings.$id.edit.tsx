@@ -143,7 +143,18 @@ interface FormState {
     checkinInfo: string;
     checkoutInfo: string;
   };
+  documents: Record<string, { fileName: string; uploadedAt: string } | null>;
 }
+
+export const REQUIRED_DOCS = [
+  { key: "contract", name: "Contract proprietate", desc: "Actul de proprietate sau contract de închiriere", required: true },
+  { key: "autorizatie", name: "Autorizație regim hotelier", desc: "Autorizație funcționare", required: true },
+  { key: "energetic", name: "Certificat energetic", desc: "Clasa energetică a proprietății", required: true },
+  { key: "buletin", name: "Buletin proprietar", desc: "Copie CI proprietar", required: true },
+  { key: "iban", name: "IBAN proprietar", desc: "Document bancar pentru plăți", required: true },
+  { key: "asigurare", name: "Asigurare proprietate", desc: "Poliță de asigurare", required: false },
+  { key: "poze-pro", name: "Poze interioare profesionale", desc: "Poze de la fotograf profesionist", required: false },
+] as const;
 
 function initialState(title: string, property?: { city?: string; county?: string; address?: string; property_type?: string; rooms?: number; bathrooms?: number; max_guests?: number; floor_area?: number }): FormState {
   return {
