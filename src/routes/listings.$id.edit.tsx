@@ -229,6 +229,10 @@ function ListingEditorPage() {
   const owner = property ? users.find((u) => u.id === property.owner_id) : undefined;
   const ownerVerified = true;
 
+  const [currentStatus, setCurrentStatus] = useState<ListingStatus | undefined>(listing?.status);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<"confirm" | "loading" | "success">("confirm");
+
   const [state, setState] = useState<FormState>(() =>
     initialState(listing?.title ?? "Listare nouă", property),
   );
