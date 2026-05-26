@@ -53,8 +53,10 @@ import {
   Mail,
   X,
   CalendarPlus,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
-import { listings, properties, users } from "@/data/mockData";
+import { listings, properties, users, type ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
@@ -229,6 +231,10 @@ function ListingEditorPage() {
   const owner = property ? users.find((u) => u.id === property.owner_id) : undefined;
   const ownerVerified = true;
 
+  const [currentStatus, setCurrentStatus] = useState<ListingStatus | undefined>(listing?.status);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState<"confirm" | "loading" | "success">("confirm");
+
   const [state, setState] = useState<FormState>(() =>
     initialState(listing?.title ?? "Listare nouă", property),
   );
@@ -381,6 +387,21 @@ function ListingEditorPage() {
           </div>
           <Badge variant="outline">Mockup</Badge>
         </div>
+
+        {currentStatus === "RETURNED_TO_AGENT" && listing.return_reason && (
+          <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-semibold">
+              <AlertTriangle className="h-4 w-4" />
+              Listing returnat pentru corecții
+            </div>
+            <blockquote className="border-l-4 border-red-400 pl-3 text-sm text-red-900/90 dark:text-red-200/90 italic">
+              {listing.return_reason}
+            </blockquote>
+            <p className="text-xs text-red-700 dark:text-red-300/80">
+              Aplică modificările cerute, apoi retrimite listing-ul spre aprobare.
+            </p>
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* LEFT: 60% (3 of 5) */}
@@ -911,10 +932,32 @@ function ListingEditorPage() {
                   </div>
 
                   <div className="pt-2 border-t">
-                    {canSubmit ? (
-                      <Button className="w-full" size="lg">
+                    {currentStatus === "PENDING_APPROVAL" ? (
+                      <div className="flex flex-col items-center gap-2 py-2">
+                        <Badge
+                          variant="outline"
+                          className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
+                        >
+                          <Clock className="h-3 w-3" />
+                          În așteptare
+                        </Badge>
+                        <p className="text-xs text-muted-foreground text-center">
+                          Listing trimis spre aprobare. Managerul va revizui în 24–48 ore.
+                        </p>
+                      </div>
+                    ) : canSubmit ? (
+                      <Button
+                        className="w-full"
+                        size="lg"
+                        onClick={() => {
+                          setSubmitPhase("confirm");
+                          setSubmitOpen(true);
+                        }}
+                      >
                         <Send className="h-4 w-4 mr-2" />
-                        Trimite spre aprobare
+                        {currentStatus === "RETURNED_TO_AGENT"
+                          ? "Retrimite spre aprobare"
+                          : "Trimite spre aprobare"}
                       </Button>
                     ) : (
                       <Tooltip>
@@ -927,7 +970,9 @@ function ListingEditorPage() {
                               disabled
                             >
                               <Send className="h-4 w-4 mr-2" />
-                              Trimite spre aprobare
+                              {currentStatus === "RETURNED_TO_AGENT"
+                                ? "Retrimite spre aprobare"
+                                : "Trimite spre aprobare"}
                             </Button>
                           </span>
                         </TooltipTrigger>
@@ -938,6 +983,26 @@ function ListingEditorPage() {
                       </Tooltip>
                     )}
                   </div>
+
+                  <SubmitForApprovalDialog
+                    open={submitOpen}
+                    phase={submitPhase}
+                    sections={sections.map((s) => s.label)}
+                    propertyName={property?.name ?? listing.title}
+                    propertyAddress={`${property?.city ?? ""}${property?.county ? ", " + property.county : ""}`}
+                    onClose={() => {
+                      setSubmitOpen(false);
+                      setTimeout(() => setSubmitPhase("confirm"), 200);
+                    }}
+                    onConfirm={() => {
+                      setSubmitPhase("loading");
+                      setTimeout(() => {
+                        if (listing) listing.status = "PENDING_APPROVAL";
+                        setCurrentStatus("PENDING_APPROVAL");
+                        setSubmitPhase("success");
+                      }, 1000);
+                    }}
+                  />
                 </CardContent>
               </Card>
             </div>
@@ -1639,5 +1704,95 @@ function DocumentsTab({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function SubmitForApprovalDialog({
+  open,
+  phase,
+  sections,
+  propertyName,
+  propertyAddress,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  phase: "confirm" | "loading" | "success";
+  sections: readonly string[];
+  propertyName: string;
+  propertyAddress: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && phase !== "loading" && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        {phase === "success" ? (
+          <div className="flex flex-col items-center text-center gap-3 py-4">
+            <div className="h-14 w-14 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center animate-in zoom-in-50 duration-300">
+              <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <DialogHeader>
+              <DialogTitle className="text-center">Listing trimis cu succes!</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              Vei fi notificat când managerul ia o decizie.
+            </p>
+            <Button onClick={onClose} className="mt-2 w-full">
+              Închide
+            </Button>
+          </div>
+        ) : phase === "loading" ? (
+          <div className="flex flex-col items-center gap-3 py-10">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Se trimite listing-ul...</p>
+          </div>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Ești sigur că vrei să trimiți spre aprobare?</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="text-sm font-semibold">{propertyName}</div>
+                {propertyAddress && (
+                  <div className="text-xs text-muted-foreground">{propertyAddress}</div>
+                )}
+              </div>
+              <div className="rounded-lg border p-3 space-y-1.5">
+                <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Checklist complet
+                </div>
+                <ul className="space-y-1">
+                  {sections.map((label) => (
+                    <li key={label} className="flex items-center gap-2 text-sm">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>{label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs text-blue-800 dark:text-blue-300 flex items-center gap-2">
+                <Clock className="h-3.5 w-3.5" />
+                Managerul va revizui în 24–48 ore
+              </div>
+              <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                După trimitere nu vei mai putea edita listing-ul până la decizia managerului.
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose}>
+                Anulează
+              </Button>
+              <Button onClick={onConfirm}>
+                <Send className="h-4 w-4 mr-2" />
+                Confirmă trimiterea
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
