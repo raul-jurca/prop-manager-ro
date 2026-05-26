@@ -386,6 +386,21 @@ function ListingEditorPage() {
           <Badge variant="outline">Mockup</Badge>
         </div>
 
+        {currentStatus === "RETURNED_TO_AGENT" && listing.return_reason && (
+          <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4 space-y-2">
+            <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-semibold">
+              <AlertTriangle className="h-4 w-4" />
+              Listing returnat pentru corecții
+            </div>
+            <blockquote className="border-l-4 border-red-400 pl-3 text-sm text-red-900/90 dark:text-red-200/90 italic">
+              {listing.return_reason}
+            </blockquote>
+            <p className="text-xs text-red-700 dark:text-red-300/80">
+              Aplică modificările cerute, apoi retrimite listing-ul spre aprobare.
+            </p>
+          </div>
+        )}
+
         <div className="grid gap-6 lg:grid-cols-5">
           {/* LEFT: 60% (3 of 5) */}
           <div className="lg:col-span-3">
