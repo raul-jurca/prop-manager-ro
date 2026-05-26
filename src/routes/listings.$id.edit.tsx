@@ -208,6 +208,15 @@ function initialState(title: string, property?: { city?: string; county?: string
       checkinInfo: "",
       checkoutInfo: "",
     },
+    documents: {
+      contract: { fileName: "Contract-proprietate.pdf", uploadedAt: "2025-04-12" },
+      autorizatie: { fileName: "Autorizatie-turism.pdf", uploadedAt: "2025-04-14" },
+      energetic: { fileName: "Certificat-energetic.pdf", uploadedAt: "2025-04-15" },
+      buletin: null,
+      iban: null,
+      asigurare: null,
+      "poze-pro": null,
+    },
   };
 }
 
