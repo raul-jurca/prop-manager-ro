@@ -253,6 +253,8 @@ export const listings: Listing[] = [
     assigned_agent_id: "user-agent",
     updated_at: "2025-05-09",
     ota_platforms: [],
+    return_reason:
+      "Pozele din dormitor sunt prea întunecate și nu se vede clar mobilierul. Te rog reîncarcă poze făcute pe timpul zilei cu lumină naturală. De asemenea, descrierea trebuie să menționeze parcarea disponibilă și distanța față de centrul vechi.",
   },
   {
     id: "list-5",
