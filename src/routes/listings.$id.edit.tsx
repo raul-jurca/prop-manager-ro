@@ -96,8 +96,7 @@ const MOCK_DOCUMENTS = [
   { name: "Buletin proprietar.pdf", size: "98 KB" },
 ];
 
-// Mock blocked dates for the calendar (day-of-month ints)
-const BLOCKED_DAYS = new Set([3, 4, 5, 12, 13, 18, 25, 26, 27]);
+
 
 interface FormState {
   title: string;
