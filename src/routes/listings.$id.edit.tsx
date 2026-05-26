@@ -298,12 +298,17 @@ function ListingEditorPage() {
             hint: calendarDone ? "completat" : "necompletat",
           } as const;
         })(),
-        {
-          key: "documents",
-          label: "Documente",
-          status: "done" as const,
-          hint: `${MOCK_DOCUMENTS.length} încărcate`,
-        },
+        (() => {
+          const requiredKeys = REQUIRED_DOCS.filter((d) => d.required).map((d) => d.key);
+          const uploadedReq = requiredKeys.filter((k) => state.documents[k]).length;
+          const done = uploadedReq === requiredKeys.length;
+          return {
+            key: "documents",
+            label: "Documente",
+            status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as "done" | "partial" | "missing",
+            hint: `${uploadedReq}/${requiredKeys.length} obligatorii`,
+          } as const;
+        })(),
       ] as const;
     },
     [state, photoCount, amenitiesChecked],
