@@ -932,10 +932,32 @@ function ListingEditorPage() {
                   </div>
 
                   <div className="pt-2 border-t">
-                    {canSubmit ? (
-                      <Button className="w-full" size="lg">
+                    {currentStatus === "PENDING_APPROVAL" ? (
+                      <div className="flex flex-col items-center gap-2 py-2">
+                        <Badge
+                          variant="outline"
+                          className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
+                        >
+                          <Clock className="h-3 w-3" />
+                          În așteptare
+                        </Badge>
+                        <p className="text-xs text-muted-foreground text-center">
+                          Listing trimis spre aprobare. Managerul va revizui în 24–48 ore.
+                        </p>
+                      </div>
+                    ) : canSubmit ? (
+                      <Button
+                        className="w-full"
+                        size="lg"
+                        onClick={() => {
+                          setSubmitPhase("confirm");
+                          setSubmitOpen(true);
+                        }}
+                      >
                         <Send className="h-4 w-4 mr-2" />
-                        Trimite spre aprobare
+                        {currentStatus === "RETURNED_TO_AGENT"
+                          ? "Retrimite spre aprobare"
+                          : "Trimite spre aprobare"}
                       </Button>
                     ) : (
                       <Tooltip>
@@ -948,7 +970,9 @@ function ListingEditorPage() {
                               disabled
                             >
                               <Send className="h-4 w-4 mr-2" />
-                              Trimite spre aprobare
+                              {currentStatus === "RETURNED_TO_AGENT"
+                                ? "Retrimite spre aprobare"
+                                : "Trimite spre aprobare"}
                             </Button>
                           </span>
                         </TooltipTrigger>
@@ -959,6 +983,26 @@ function ListingEditorPage() {
                       </Tooltip>
                     )}
                   </div>
+
+                  <SubmitForApprovalDialog
+                    open={submitOpen}
+                    phase={submitPhase}
+                    sections={sections.map((s) => s.label)}
+                    propertyName={property?.name ?? listing.title}
+                    propertyAddress={`${property?.city ?? ""}${property?.county ? ", " + property.county : ""}`}
+                    onClose={() => {
+                      setSubmitOpen(false);
+                      setTimeout(() => setSubmitPhase("confirm"), 200);
+                    }}
+                    onConfirm={() => {
+                      setSubmitPhase("loading");
+                      setTimeout(() => {
+                        if (listing) listing.status = "PENDING_APPROVAL";
+                        setCurrentStatus("PENDING_APPROVAL");
+                        setSubmitPhase("success");
+                      }, 1000);
+                    }}
+                  />
                 </CardContent>
               </Card>
             </div>
