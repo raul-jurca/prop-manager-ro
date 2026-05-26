@@ -1011,90 +1011,432 @@ function ChecklistRow({
   );
 }
 
-function MockCalendar({ onInteract }: { onInteract: () => void }) {
-  const [monthOffset, setMonthOffset] = useState(0);
-  const today = new Date();
-  const view = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
-  const monthLabel = view.toLocaleDateString("ro-RO", {
-    month: "long",
-    year: "numeric",
-  });
-  const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-  // Monday-first weekday index (0 = Monday)
-  const firstDay = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+type CalendarState = FormState["calendar"];
 
+const RO_MONTHS = [
+  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
+  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
+];
+
+function toISODate(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function fmtRange(start: string, end: string) {
+  const s = new Date(start);
+  const e = new Date(end);
+  const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear();
+  if (sameMonth) {
+    return s.getDate() === e.getDate()
+      ? `${s.getDate()} ${RO_MONTHS[s.getMonth()]}`
+      : `${s.getDate()}-${e.getDate()} ${RO_MONTHS[s.getMonth()]}`;
+  }
+  return `${s.getDate()} ${RO_MONTHS[s.getMonth()]} - ${e.getDate()} ${RO_MONTHS[e.getMonth()]}`;
+}
+
+function isInPeriod(iso: string, periods: CalendarState["blockedPeriods"]) {
+  return periods.some((p) => iso >= p.start && iso <= p.end);
+}
+
+function CalendarTab({
+  value,
+  onChange,
+}: {
+  value: CalendarState;
+  onChange: (updater: (prev: CalendarState) => CalendarState) => void;
+}) {
+  const today = new Date();
+  const [baseMonth, setBaseMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [dragStart, setDragStart] = useState<string | null>(null);
+  const [dragEnd, setDragEnd] = useState<string | null>(null);
+  const [rangeDialog, setRangeDialog] = useState(false);
+  const [rangeStart, setRangeStart] = useState("");
+  const [rangeEnd, setRangeEnd] = useState("");
+  const [rangeLabel, setRangeLabel] = useState("Blocat");
+
+  const todayIso = toISODate(today);
+  const nextMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 1);
+
+  function addPeriod(start: string, end: string, label = "Blocat") {
+    const [s, e] = start <= end ? [start, end] : [end, start];
+    onChange((prev) => ({
+      ...prev,
+      blockedPeriods: [
+        ...prev.blockedPeriods,
+        { id: `bp-${Date.now()}`, start: s, end: e, label },
+      ],
+    }));
+  }
+
+  function toggleDay(iso: string) {
+    onChange((prev) => {
+      // If iso is part of an existing single-day period → remove that period
+      const single = prev.blockedPeriods.find(
+        (p) => p.start === iso && p.end === iso,
+      );
+      if (single) {
+        return { ...prev, blockedPeriods: prev.blockedPeriods.filter((p) => p.id !== single.id) };
+      }
+      // If iso is inside a larger period, do nothing (use the chip [×] to remove)
+      if (isInPeriod(iso, prev.blockedPeriods)) return prev;
+      return {
+        ...prev,
+        blockedPeriods: [
+          ...prev.blockedPeriods,
+          { id: `bp-${Date.now()}`, start: iso, end: iso, label: "Blocat" },
+        ],
+      };
+    });
+  }
+
+  function removePeriod(id: string) {
+    onChange((prev) => ({ ...prev, blockedPeriods: prev.blockedPeriods.filter((p) => p.id !== id) }));
+  }
+
+  const dragRange = (() => {
+    if (!dragStart || !dragEnd) return null;
+    return dragStart <= dragEnd ? [dragStart, dragEnd] : [dragEnd, dragStart];
+  })();
+
+  function commitDrag() {
+    if (dragRange && dragRange[0] !== dragRange[1]) {
+      addPeriod(dragRange[0], dragRange[1]);
+    } else if (dragRange) {
+      toggleDay(dragRange[0]);
+    }
+    setDragStart(null);
+    setDragEnd(null);
+  }
+
+  const weekdayKeys: Array<keyof CalendarState["checkinDays"]> = [
+    "mon", "tue", "wed", "thu", "fri", "sat", "sun",
+  ];
+  const weekdayLabels: Record<string, string> = {
+    mon: "Lun", tue: "Mar", wed: "Mie", thu: "Joi", fri: "Vin", sat: "Sâm", sun: "Dum",
+  };
+
+  return (
+    <div className="space-y-8" onMouseUp={commitDrag} onMouseLeave={() => dragStart && commitDrag()}>
+      {/* Disponibilitate implicită */}
+      <section className="space-y-3">
+        <SectionDivider title="Disponibilitate implicită" />
+        <RadioGroup
+          value={value.defaultAvailability}
+          onValueChange={(v) =>
+            onChange((prev) => ({ ...prev, defaultAvailability: v as "available" | "blocked" }))
+          }
+          className="gap-3"
+        >
+          <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
+            <RadioGroupItem value="available" id="avail-available" className="mt-0.5" />
+            <div>
+              <div className="text-sm font-medium">Proprietatea este disponibilă implicit</div>
+              <div className="text-xs text-muted-foreground">Oaspeții pot rezerva dacă nu e blocată</div>
+            </div>
+          </label>
+          <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
+            <RadioGroupItem value="blocked" id="avail-blocked" className="mt-0.5" />
+            <div>
+              <div className="text-sm font-medium">Proprietatea este blocată implicit</div>
+              <div className="text-xs text-muted-foreground">Trebuie activată manual per perioadă</div>
+            </div>
+          </label>
+        </RadioGroup>
+      </section>
+
+      {/* Configurează disponibilitate */}
+      <section className="space-y-4">
+        <SectionDivider title="Configurează disponibilitate" />
+        <div className="grid gap-6 md:grid-cols-2">
+          <MiniMonth
+            month={baseMonth}
+            onPrev={() => setBaseMonth(new Date(baseMonth.getFullYear(), baseMonth.getMonth() - 1, 1))}
+            onNext={null}
+            todayIso={todayIso}
+            blocked={value.blockedPeriods}
+            dragRange={dragRange}
+            onMouseDownDay={(iso) => { setDragStart(iso); setDragEnd(iso); }}
+            onMouseEnterDay={(iso) => { if (dragStart) setDragEnd(iso); }}
+          />
+          <MiniMonth
+            month={nextMonth}
+            onPrev={null}
+            onNext={() => setBaseMonth(new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 1))}
+            todayIso={todayIso}
+            blocked={value.blockedPeriods}
+            dragRange={dragRange}
+            onMouseDownDay={(iso) => { setDragStart(iso); setDragEnd(iso); }}
+            onMouseEnterDay={(iso) => { if (dragStart) setDragEnd(iso); }}
+          />
+        </div>
+
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> Blocat
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> Disponibil
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> Astăzi
+          </span>
+        </div>
+
+        {/* Blocked period chips */}
+        <div className="flex flex-wrap gap-2">
+          {value.blockedPeriods.length === 0 && (
+            <span className="text-xs text-muted-foreground">Nicio perioadă blocată.</span>
+          )}
+          {value.blockedPeriods.map((p) => (
+            <Badge key={p.id} variant="secondary" className="gap-2 py-1.5 pl-3 pr-1.5 text-xs font-medium">
+              {fmtRange(p.start, p.end)} · {p.label ?? "Blocat"}
+              <button
+                type="button"
+                onClick={() => removePeriod(p.id)}
+                className="rounded-sm p-0.5 hover:bg-background/60"
+                aria-label="Elimină perioada"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+
+        <Dialog open={rangeDialog} onOpenChange={setRangeDialog}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm">
+              <CalendarPlus className="h-4 w-4 mr-2" />
+              Adaugă perioadă blocată
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Adaugă perioadă blocată</DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="range-start">Început</Label>
+                  <Input
+                    id="range-start"
+                    type="date"
+                    value={rangeStart}
+                    onChange={(e) => setRangeStart(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="range-end">Sfârșit</Label>
+                  <Input
+                    id="range-end"
+                    type="date"
+                    value={rangeEnd}
+                    onChange={(e) => setRangeEnd(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="range-label">Motiv (opțional)</Label>
+                <Input
+                  id="range-label"
+                  value={rangeLabel}
+                  onChange={(e) => setRangeLabel(e.target.value)}
+                  placeholder="Mentenanță, uz personal..."
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setRangeDialog(false)}>Anulează</Button>
+              <Button
+                onClick={() => {
+                  if (!rangeStart || !rangeEnd) return;
+                  addPeriod(rangeStart, rangeEnd, rangeLabel || "Blocat");
+                  setRangeDialog(false);
+                  setRangeStart("");
+                  setRangeEnd("");
+                  setRangeLabel("Blocat");
+                }}
+              >
+                Adaugă
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </section>
+
+      {/* Check-in / Check-out */}
+      <section className="space-y-4">
+        <SectionDivider title="Setări check-in / check-out" />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="checkin-from">Check-in de la</Label>
+            <Input
+              id="checkin-from"
+              type="time"
+              value={value.checkinFrom}
+              onChange={(e) => onChange((p) => ({ ...p, checkinFrom: e.target.value }))}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="checkout-until">Check-out până la</Label>
+            <Input
+              id="checkout-until"
+              type="time"
+              value={value.checkoutUntil}
+              onChange={(e) => onChange((p) => ({ ...p, checkoutUntil: e.target.value }))}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Zile de check-in permise</Label>
+          <div className="flex flex-wrap gap-3">
+            {weekdayKeys.map((k) => (
+              <label key={k} className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer hover:bg-muted/30">
+                <Checkbox
+                  checked={value.checkinDays[k]}
+                  onCheckedChange={(c) =>
+                    onChange((p) => ({
+                      ...p,
+                      checkinDays: { ...p.checkinDays, [k]: c === true },
+                    }))
+                  }
+                />
+                <span className="text-sm">{weekdayLabels[k]}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2 max-w-sm">
+          <Label>Timp de pregătire între rezervări</Label>
+          <Select
+            value={value.prepTime}
+            onValueChange={(v) => onChange((p) => ({ ...p, prepTime: v as "0" | "1" | "2" }))}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="0">Niciuna</SelectItem>
+              <SelectItem value="1">1 zi</SelectItem>
+              <SelectItem value="2">2 zile</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </section>
+
+      {/* Instrucțiuni */}
+      <section className="space-y-4">
+        <SectionDivider title="Instrucțiuni check-in" />
+        <div className="space-y-2">
+          <Label htmlFor="checkin-info">Instrucțiuni pentru oaspeți la sosire</Label>
+          <Textarea
+            id="checkin-info"
+            rows={5}
+            placeholder="Ex: Cheia este în safe-ul de la intrare, codul: 1234. Parcare disponibilă în spatele clădirii. Sunați la sosire..."
+            value={value.checkinInfo}
+            onChange={(e) => onChange((p) => ({ ...p, checkinInfo: e.target.value }))}
+          />
+          <div className="text-xs text-muted-foreground text-right">
+            {value.checkinInfo.length} caractere (min. 20)
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="checkout-info">Instrucțiuni la plecare</Label>
+          <Textarea
+            id="checkout-info"
+            rows={4}
+            placeholder="Ex: Lăsați cheile pe masa din bucătărie. Prosoapele folosite în coșul din baie. Închideți ferestrele..."
+            value={value.checkoutInfo}
+            onChange={(e) => onChange((p) => ({ ...p, checkoutInfo: e.target.value }))}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MiniMonth({
+  month,
+  onPrev,
+  onNext,
+  todayIso,
+  blocked,
+  dragRange,
+  onMouseDownDay,
+  onMouseEnterDay,
+}: {
+  month: Date;
+  onPrev: (() => void) | null;
+  onNext: (() => void) | null;
+  todayIso: string;
+  blocked: CalendarState["blockedPeriods"];
+  dragRange: string[] | null;
+  onMouseDownDay: (iso: string) => void;
+  onMouseEnterDay: (iso: string) => void;
+}) {
+  const label = `${RO_MONTHS[month.getMonth()]} ${month.getFullYear()}`;
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const firstDay = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            setMonthOffset((m) => m - 1);
-            onInteract();
-          }}
-        >
+    <div className="rounded-lg border p-3 select-none">
+      <div className="flex items-center justify-between mb-2">
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onPrev ?? undefined} disabled={!onPrev}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <div className="text-sm font-medium capitalize">{monthLabel}</div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            setMonthOffset((m) => m + 1);
-            onInteract();
-          }}
-        >
+        <div className="text-sm font-medium">{label}</div>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onNext ?? undefined} disabled={!onNext}>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
-
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground mb-1">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground mb-1">
         {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
-          <div key={i} className="py-1">
-            {d}
-          </div>
+          <div key={i} className="py-1">{d}</div>
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1">
         {cells.map((c, i) => {
           if (c === null) return <div key={i} />;
-          const blocked = monthOffset === 0 && BLOCKED_DAYS.has(c);
+          const iso = toISODate(new Date(month.getFullYear(), month.getMonth(), c));
+          const isBlocked = isInPeriod(iso, blocked);
+          const isToday = iso === todayIso;
+          const inDrag = dragRange && iso >= dragRange[0] && iso <= dragRange[1];
           return (
             <button
               key={i}
               type="button"
-              onClick={onInteract}
+              onMouseDown={(e) => { e.preventDefault(); onMouseDownDay(iso); }}
+              onMouseEnter={() => onMouseEnterDay(iso)}
               className={cn(
-                "aspect-square rounded-md text-sm flex items-center justify-center transition-colors cursor-pointer",
-                blocked
-                  ? "bg-muted text-muted-foreground line-through cursor-not-allowed"
-                  : "hover:bg-primary/10 hover:text-primary",
+                "relative aspect-square rounded-md text-xs flex items-center justify-center transition-colors border",
+                isBlocked
+                  ? "bg-muted text-muted-foreground border-muted"
+                  : "bg-background hover:bg-primary/10 border-transparent",
+                isToday && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+                inDrag && "bg-primary/20 border-primary/40",
               )}
-              disabled={blocked}
             >
               {c}
+              {isBlocked && (
+                <X className="absolute inset-0 m-auto h-3.5 w-3.5 text-muted-foreground/60" />
+              )}
             </button>
           );
         })}
       </div>
-
-      <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-3 rounded-sm bg-muted" /> Indisponibil
-        </span>
-        <span className="flex items-center gap-2">
-          <Circle className="h-3 w-3" /> Disponibil
-        </span>
-      </div>
     </div>
   );
 }
+
+
 
 function SectionDivider({ title }: { title: string }) {
   return (
