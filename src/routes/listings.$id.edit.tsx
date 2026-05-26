@@ -134,6 +134,16 @@ interface FormState {
   };
   houseRules: string;
   calendarTouched: boolean;
+  calendar: {
+    defaultAvailability: "available" | "blocked";
+    blockedPeriods: { id: string; start: string; end: string; label?: string }[];
+    checkinFrom: string;
+    checkoutUntil: string;
+    checkinDays: Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", boolean>;
+    prepTime: "0" | "1" | "2";
+    checkinInfo: string;
+    checkoutInfo: string;
+  };
 }
 
 function initialState(title: string, property?: { city?: string; county?: string; address?: string; property_type?: string; rooms?: number; bathrooms?: number; max_guests?: number; floor_area?: number }): FormState {
