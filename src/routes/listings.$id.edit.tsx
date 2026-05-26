@@ -51,6 +51,8 @@ import {
   Save,
   ShieldCheck,
   Mail,
+  X,
+  CalendarPlus,
 } from "lucide-react";
 import { listings, properties, users } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
