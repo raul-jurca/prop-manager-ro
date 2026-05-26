@@ -869,33 +869,11 @@ function ListingEditorPage() {
                   </TabsContent>
 
                   {/* Documents */}
-                  <TabsContent value="documents" className="mt-6 space-y-4">
-                    <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-8 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
-                      <Upload className="h-6 w-6" />
-                      <span className="text-sm font-medium">
-                        Trage fișiere aici sau click pentru a încărca
-                      </span>
-                      <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
-                    </div>
-                    <div className="space-y-2">
-                      {MOCK_DOCUMENTS.map((d) => (
-                        <div
-                          key={d.name}
-                          className="flex items-center justify-between rounded-md border bg-muted/20 p-3"
-                        >
-                          <div className="flex items-center gap-3">
-                            <FileText className="h-5 w-5 text-muted-foreground" />
-                            <div>
-                              <div className="text-sm font-medium">{d.name}</div>
-                              <div className="text-xs text-muted-foreground">{d.size}</div>
-                            </div>
-                          </div>
-                          <Badge variant="outline" className="text-emerald-700 border-emerald-200 bg-emerald-50">
-                            Încărcat
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
+                  <TabsContent value="documents" className="mt-6">
+                    <DocumentsTab
+                      documents={state.documents}
+                      onChange={(documents) => setState((s) => ({ ...s, documents }))}
+                    />
                   </TabsContent>
                 </Tabs>
                 )}
