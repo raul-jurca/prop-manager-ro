@@ -401,6 +401,7 @@ function AgentPropertiesPage() {
         onOpenChange={(open) => !open && setContactProp(null)}
       />
     </div>
+    </TooltipProvider>
   );
 }
 
