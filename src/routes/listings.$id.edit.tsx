@@ -185,6 +185,19 @@ function initialState(title: string, property?: { city?: string; county?: string
     },
     houseRules: "",
     calendarTouched: false,
+    calendar: {
+      defaultAvailability: "blocked",
+      blockedPeriods: [
+        { id: "bp-1", start: "2025-07-15", end: "2025-07-20", label: "Blocat" },
+        { id: "bp-2", start: "2025-08-01", end: "2025-08-05", label: "Mentenanță" },
+      ],
+      checkinFrom: "15:00",
+      checkoutUntil: "11:00",
+      checkinDays: { mon: true, tue: true, wed: true, thu: true, fri: true, sat: true, sun: true },
+      prepTime: "0",
+      checkinInfo: "",
+      checkoutInfo: "",
+    },
   };
 }
 
