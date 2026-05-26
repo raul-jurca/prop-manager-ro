@@ -832,9 +832,14 @@ function ListingEditorPage() {
 
                   {/* Calendar */}
                   <TabsContent value="calendar" className="mt-6">
-                    <MockCalendar
-                      onInteract={() =>
-                        setState((s) => ({ ...s, calendarTouched: true }))
+                    <CalendarTab
+                      value={state.calendar}
+                      onChange={(updater) =>
+                        setState((s) => ({
+                          ...s,
+                          calendarTouched: true,
+                          calendar: updater(s.calendar),
+                        }))
                       }
                     />
                   </TabsContent>
