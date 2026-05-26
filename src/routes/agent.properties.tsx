@@ -342,20 +342,34 @@ function AgentPropertiesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            disabled={!r.listing}
-                            onClick={() =>
-                              r.listing &&
-                              navigate({
-                                to: "/listings/$id/edit",
-                                params: { id: r.listing.id },
-                              })
-                            }
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Editează listing
-                          </Button>
+                          {r.listing?.status === "PENDING_APPROVAL" ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>
+                                  <Button size="sm" disabled>
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Editează listing
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>În așteptarea aprobării</TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Button
+                              size="sm"
+                              disabled={!r.listing}
+                              onClick={() =>
+                                r.listing &&
+                                navigate({
+                                  to: "/listings/$id/edit",
+                                  params: { id: r.listing.id },
+                                })
+                              }
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Editează listing
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
