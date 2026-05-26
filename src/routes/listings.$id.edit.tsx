@@ -1509,3 +1509,135 @@ function NumberStepper({
     </div>
   );
 }
+
+type DocsState = FormState["documents"];
+
+function DocumentsTab({
+  documents,
+  onChange,
+}: {
+  documents: DocsState;
+  onChange: (d: DocsState) => void;
+}) {
+  const [uploadKey, setUploadKey] = useState<string | null>(null);
+  const requiredKeys = REQUIRED_DOCS.filter((d) => d.required);
+  const uploadedReq = requiredKeys.filter((d) => documents[d.key]).length;
+  const totalReq = requiredKeys.length;
+  const target = REQUIRED_DOCS.find((d) => d.key === uploadKey);
+
+  const confirmUpload = () => {
+    if (!uploadKey) return;
+    onChange({
+      ...documents,
+      [uploadKey]: {
+        fileName: `${uploadKey}-${Date.now().toString().slice(-6)}.pdf`,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      },
+    });
+    toast.success("Document încărcat");
+    setUploadKey(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
+        <div>
+          <div className="text-sm font-medium">Progres documente obligatorii</div>
+          <div className="text-xs text-muted-foreground">
+            {uploadedReq}/{totalReq} documente obligatorii încărcate
+          </div>
+        </div>
+        <div className="w-48">
+          <Progress value={(uploadedReq / totalReq) * 100} />
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        {REQUIRED_DOCS.map((doc) => {
+          const uploaded = documents[doc.key];
+          return (
+            <div
+              key={doc.key}
+              className="rounded-lg border bg-card p-4 flex items-start justify-between gap-4"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <FileText className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium">{doc.name}</span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        doc.required
+                          ? "text-red-700 border-red-200 bg-red-50"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {doc.required ? "Obligatoriu" : "Opțional"}
+                    </Badge>
+                    {uploaded ? (
+                      <Badge
+                        variant="outline"
+                        className="text-emerald-700 border-emerald-200 bg-emerald-50 gap-1"
+                      >
+                        <CheckCircle2 className="h-3 w-3" /> Încărcat
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="text-red-700 border-red-200 bg-red-50 gap-1"
+                      >
+                        <XCircle className="h-3 w-3" /> Lipsă
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">{doc.desc}</p>
+                  {uploaded && (
+                    <div className="text-xs text-muted-foreground mt-1.5">
+                      {uploaded.fileName} · încărcat {uploaded.uploadedAt} ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => toast.info("Descărcare (mock)")}
+                        className="text-primary hover:underline"
+                      >
+                        Descarcă
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant={uploaded ? "outline" : "default"}
+                onClick={() => setUploadKey(doc.key)}
+                className="shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                {uploaded ? "Înlocuiește" : "Încarcă"}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+
+      <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Încarcă {target?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
+            <Upload className="h-7 w-7" />
+            <span className="text-sm font-medium">Trage fișierul aici sau click</span>
+            <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadKey(null)}>
+              Anulează
+            </Button>
+            <Button onClick={confirmUpload}>Confirmă încărcarea</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
