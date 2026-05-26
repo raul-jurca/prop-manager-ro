@@ -32,6 +32,7 @@ import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
+import { Route as ManagerListingsIdReviewRouteImport } from './routes/manager.listings.$id.review'
 
 const VenituriRoute = VenituriRouteImport.update({
   id: '/venituri',
@@ -148,6 +149,11 @@ const OwnerListingsIdPreviewRoute = OwnerListingsIdPreviewRouteImport.update({
   path: '/owner/listings/$id/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagerListingsIdReviewRoute = ManagerListingsIdReviewRouteImport.update({
+  id: '/manager/listings/$id/review',
+  path: '/manager/listings/$id/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRoutesById {
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
 export interface FileRouteTypes {
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   id:
     | '__root__'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/listings/$id/edit'
+    | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   fileRoutesById: FileRoutesById
 }
@@ -326,6 +338,7 @@ export interface RootRouteChildren {
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
   OwnerReportsRoute: typeof OwnerReportsRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
+  ManagerListingsIdReviewRoute: typeof ManagerListingsIdReviewRoute
   OwnerListingsIdPreviewRoute: typeof OwnerListingsIdPreviewRoute
 }
 
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerListingsIdPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manager/listings/$id/review': {
+      id: '/manager/listings/$id/review'
+      path: '/manager/listings/$id/review'
+      fullPath: '/manager/listings/$id/review'
+      preLoaderRoute: typeof ManagerListingsIdReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -518,8 +538,19 @@ const rootRouteChildren: RootRouteChildren = {
   OwnerPropertiesRoute: OwnerPropertiesRoute,
   OwnerReportsRoute: OwnerReportsRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
+  ManagerListingsIdReviewRoute: ManagerListingsIdReviewRoute,
   OwnerListingsIdPreviewRoute: OwnerListingsIdPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
