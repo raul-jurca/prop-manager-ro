@@ -143,7 +143,18 @@ interface FormState {
     checkinInfo: string;
     checkoutInfo: string;
   };
+  documents: Record<string, { fileName: string; uploadedAt: string } | null>;
 }
+
+export const REQUIRED_DOCS = [
+  { key: "contract", name: "Contract proprietate", desc: "Actul de proprietate sau contract de închiriere", required: true },
+  { key: "autorizatie", name: "Autorizație regim hotelier", desc: "Autorizație funcționare", required: true },
+  { key: "energetic", name: "Certificat energetic", desc: "Clasa energetică a proprietății", required: true },
+  { key: "buletin", name: "Buletin proprietar", desc: "Copie CI proprietar", required: true },
+  { key: "iban", name: "IBAN proprietar", desc: "Document bancar pentru plăți", required: true },
+  { key: "asigurare", name: "Asigurare proprietate", desc: "Poliță de asigurare", required: false },
+  { key: "poze-pro", name: "Poze interioare profesionale", desc: "Poze de la fotograf profesionist", required: false },
+] as const;
 
 function initialState(title: string, property?: { city?: string; county?: string; address?: string; property_type?: string; rooms?: number; bathrooms?: number; max_guests?: number; floor_area?: number }): FormState {
   return {
@@ -196,6 +207,15 @@ function initialState(title: string, property?: { city?: string; county?: string
       prepTime: "0",
       checkinInfo: "",
       checkoutInfo: "",
+    },
+    documents: {
+      contract: { fileName: "Contract-proprietate.pdf", uploadedAt: "2025-04-12" },
+      autorizatie: { fileName: "Autorizatie-turism.pdf", uploadedAt: "2025-04-14" },
+      energetic: { fileName: "Certificat-energetic.pdf", uploadedAt: "2025-04-15" },
+      buletin: null,
+      iban: null,
+      asigurare: null,
+      "poze-pro": null,
     },
   };
 }
@@ -278,12 +298,17 @@ function ListingEditorPage() {
             hint: calendarDone ? "completat" : "necompletat",
           } as const;
         })(),
-        {
-          key: "documents",
-          label: "Documente",
-          status: "done" as const,
-          hint: `${MOCK_DOCUMENTS.length} încărcate`,
-        },
+        (() => {
+          const requiredKeys = REQUIRED_DOCS.filter((d) => d.required).map((d) => d.key);
+          const uploadedReq = requiredKeys.filter((k) => state.documents[k]).length;
+          const done = uploadedReq === requiredKeys.length;
+          return {
+            key: "documents",
+            label: "Documente",
+            status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as "done" | "partial" | "missing",
+            hint: `${uploadedReq}/${requiredKeys.length} obligatorii`,
+          } as const;
+        })(),
       ] as const;
     },
     [state, photoCount, amenitiesChecked],
@@ -844,33 +869,11 @@ function ListingEditorPage() {
                   </TabsContent>
 
                   {/* Documents */}
-                  <TabsContent value="documents" className="mt-6 space-y-4">
-                    <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-8 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
-                      <Upload className="h-6 w-6" />
-                      <span className="text-sm font-medium">
-                        Trage fișiere aici sau click pentru a încărca
-                      </span>
-                      <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
-                    </div>
-                    <div className="space-y-2">
-                      {MOCK_DOCUMENTS.map((d) => (
-                        <div
-                          key={d.name}
-                          className="flex items-center justify-between rounded-md border bg-muted/20 p-3"
-                        >
-                          <div className="flex items-center gap-3">
-                            <FileText className="h-5 w-5 text-muted-foreground" />
-                            <div>
-                              <div className="text-sm font-medium">{d.name}</div>
-                              <div className="text-xs text-muted-foreground">{d.size}</div>
-                            </div>
-                          </div>
-                          <Badge variant="outline" className="text-emerald-700 border-emerald-200 bg-emerald-50">
-                            Încărcat
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
+                  <TabsContent value="documents" className="mt-6">
+                    <DocumentsTab
+                      documents={state.documents}
+                      onChange={(documents) => setState((s) => ({ ...s, documents }))}
+                    />
                   </TabsContent>
                 </Tabs>
                 )}
@@ -1503,6 +1506,138 @@ function NumberStepper({
           <Plus className="h-4 w-4" />
         </Button>
       </div>
+    </div>
+  );
+}
+
+type DocsState = FormState["documents"];
+
+function DocumentsTab({
+  documents,
+  onChange,
+}: {
+  documents: DocsState;
+  onChange: (d: DocsState) => void;
+}) {
+  const [uploadKey, setUploadKey] = useState<string | null>(null);
+  const requiredKeys = REQUIRED_DOCS.filter((d) => d.required);
+  const uploadedReq = requiredKeys.filter((d) => documents[d.key]).length;
+  const totalReq = requiredKeys.length;
+  const target = REQUIRED_DOCS.find((d) => d.key === uploadKey);
+
+  const confirmUpload = () => {
+    if (!uploadKey) return;
+    onChange({
+      ...documents,
+      [uploadKey]: {
+        fileName: `${uploadKey}-${Date.now().toString().slice(-6)}.pdf`,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      },
+    });
+    toast.success("Document încărcat");
+    setUploadKey(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
+        <div>
+          <div className="text-sm font-medium">Progres documente obligatorii</div>
+          <div className="text-xs text-muted-foreground">
+            {uploadedReq}/{totalReq} documente obligatorii încărcate
+          </div>
+        </div>
+        <div className="w-48">
+          <Progress value={(uploadedReq / totalReq) * 100} />
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        {REQUIRED_DOCS.map((doc) => {
+          const uploaded = documents[doc.key];
+          return (
+            <div
+              key={doc.key}
+              className="rounded-lg border bg-card p-4 flex items-start justify-between gap-4"
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <FileText className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium">{doc.name}</span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        doc.required
+                          ? "text-red-700 border-red-200 bg-red-50"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {doc.required ? "Obligatoriu" : "Opțional"}
+                    </Badge>
+                    {uploaded ? (
+                      <Badge
+                        variant="outline"
+                        className="text-emerald-700 border-emerald-200 bg-emerald-50 gap-1"
+                      >
+                        <CheckCircle2 className="h-3 w-3" /> Încărcat
+                      </Badge>
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="text-red-700 border-red-200 bg-red-50 gap-1"
+                      >
+                        <XCircle className="h-3 w-3" /> Lipsă
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">{doc.desc}</p>
+                  {uploaded && (
+                    <div className="text-xs text-muted-foreground mt-1.5">
+                      {uploaded.fileName} · încărcat {uploaded.uploadedAt} ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => toast.info("Descărcare (mock)")}
+                        className="text-primary hover:underline"
+                      >
+                        Descarcă
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant={uploaded ? "outline" : "default"}
+                onClick={() => setUploadKey(doc.key)}
+                className="shrink-0"
+              >
+                <Upload className="h-3.5 w-3.5 mr-1.5" />
+                {uploaded ? "Înlocuiește" : "Încarcă"}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+
+      <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Încarcă {target?.name}</DialogTitle>
+          </DialogHeader>
+          <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
+            <Upload className="h-7 w-7" />
+            <span className="text-sm font-medium">Trage fișierul aici sau click</span>
+            <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadKey(null)}>
+              Anulează
+            </Button>
+            <Button onClick={confirmUpload}>Confirmă încărcarea</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
