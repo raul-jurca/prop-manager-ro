@@ -295,7 +295,43 @@ export function PublishingManagerDashboard() {
         </div>
       )}
 
+      {/* Recent activity timeline */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Activity className="h-4 w-4 text-muted-foreground" />
+            Activitate recentă
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="relative ml-2 space-y-3 border-l border-border pl-4">
+            {recentActivity.map((a) => (
+              <li key={a.id} className="relative">
+                <span
+                  className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${activityIconClass[a.type]}`}
+                />
+                <div className="text-sm text-foreground">
+                  {a.listingId ? (
+                    <Link
+                      to="/listings/$id/edit"
+                      params={{ id: a.listingId }}
+                      className="hover:underline"
+                    >
+                      {a.text}
+                    </Link>
+                  ) : (
+                    a.text
+                  )}
+                  <span className="text-muted-foreground"> · {a.when}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+
       {/* Approval queue */}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Coadă de aprobare</CardTitle>
