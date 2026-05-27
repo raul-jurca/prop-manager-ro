@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -20,7 +21,13 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import {
   listings,
@@ -29,7 +36,25 @@ import {
   type Listing,
   type ListingStatus,
 } from "@/data/mockData";
-import { AlertCircle, CheckCircle2, Globe2, Eye, PartyPopper, Inbox } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Globe2,
+  Eye,
+  PartyPopper,
+  Inbox,
+  Check,
+  X,
+  ExternalLink,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  TrendingUp,
+  RotateCcw,
+  Ban,
+  DollarSign,
+  Activity,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
