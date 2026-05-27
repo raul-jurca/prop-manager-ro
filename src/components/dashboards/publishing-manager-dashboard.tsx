@@ -832,6 +832,102 @@ export function PublishingManagerDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Suspend dialog */}
+      <Dialog
+        open={suspendTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSuspendTarget(null);
+            setSuspendReason("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Suspendă listing-ul</DialogTitle>
+            <DialogDescription>{suspendTarget?.title}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="suspend-reason">
+              Motiv suspendare <span className="text-red-600">*</span>
+            </Label>
+            <Textarea
+              id="suspend-reason"
+              placeholder="De ce suspenzi acest listing?"
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              rows={4}
+            />
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Minim 10 caractere</span>
+              <span
+                className={
+                  suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
+                }
+              >
+                {suspendReason.trim().length} / 10
+              </span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSuspendTarget(null)}>
+              Anulează
+            </Button>
+            <Button
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={suspendReason.trim().length < 10}
+              onClick={handleConfirmSuspend}
+            >
+              Suspendă
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Price override dialog */}
+      <Dialog
+        open={priceTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPriceTarget(null);
+            setOverridePrice("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Override preț</DialogTitle>
+            <DialogDescription>{priceTarget?.title}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="override-price">Preț nou (RON / noapte)</Label>
+            <Input
+              id="override-price"
+              type="number"
+              min={0}
+              placeholder="ex: 350"
+              value={overridePrice}
+              onChange={(e) => setOverridePrice(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Prețul va fi suprascris pe toate platformele OTA conectate.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPriceTarget(null)}>
+              Anulează
+            </Button>
+            <Button
+              disabled={!overridePrice || Number(overridePrice) <= 0}
+              onClick={handleConfirmOverridePrice}
+            >
+              Aplică override
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+
   );
 }
