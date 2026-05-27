@@ -170,6 +170,59 @@ export function PublishingManagerDashboard() {
   // Pending count uses the actual queue length but minimum 3 for visual mock
   const pendingCount = Math.max(queue.length, 0);
 
+  const liveListings = useMemo(
+    () => listings.filter((l) => l.status === "LIVE"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, publishedCount],
+  );
+
+  const suspendedListings = useMemo(
+    () => listings.filter((l) => l.status === "SUSPENDED" || l.status === "ARCHIVED"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, publishedCount, suspendTarget],
+  );
+
+  const handleConfirmSuspend = () => {
+    if (!suspendTarget || suspendReason.trim().length < 10) return;
+    const l = listings.find((x) => x.id === suspendTarget.id);
+    if (!l) return;
+    l.status = "SUSPENDED";
+    l.updated_at = new Date().toISOString().slice(0, 10);
+    suspensionInfo[l.id] = {
+      reason: suspendReason.trim(),
+      date: l.updated_at,
+    };
+    setSuspendTarget(null);
+    setSuspendReason("");
+    rerender();
+    toast.success("Listing-ul a fost suspendat.");
+  };
+
+  const handleReactivate = (l: Listing) => {
+    const target = listings.find((x) => x.id === l.id);
+    if (!target) return;
+    target.status = "LIVE";
+    target.updated_at = new Date().toISOString().slice(0, 10);
+    rerender();
+    toast.success(`${target.title} a fost reactivat.`);
+  };
+
+  const handleConfirmOverridePrice = () => {
+    if (!priceTarget || !overridePrice) return;
+    toast.success(`Preț override aplicat pentru ${priceTarget.title}: ${overridePrice} RON/noapte`);
+    setPriceTarget(null);
+    setOverridePrice("");
+  };
+
+  const activityIconClass: Record<typeof recentActivity[number]["type"], string> = {
+    approved: "bg-green-500",
+    returned: "bg-orange-500",
+    published: "bg-blue-500",
+    suspended: "bg-red-500",
+  };
+
+
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
