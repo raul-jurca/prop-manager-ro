@@ -77,6 +77,49 @@ export function PublishingManagerDashboard() {
   const [previewTarget, setPreviewTarget] = useState<Listing | null>(null);
   const [approvedToday, setApprovedToday] = useState(5);
   const [publishedCount, setPublishedCount] = useState(12);
+  const [suspendTarget, setSuspendTarget] = useState<Listing | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [priceTarget, setPriceTarget] = useState<Listing | null>(null);
+  const [overridePrice, setOverridePrice] = useState("");
+  const [archivedOpen, setArchivedOpen] = useState(true);
+
+  // Mock OTA sync status keyed by listing id
+  const otaStatus: Record<string, { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }> = {
+    "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "acum 12 min" },
+  };
+
+  // Mock suspension metadata
+  const suspensionInfo: Record<string, { reason: string; date: string }> = {
+    "list-6": { reason: "Solicitarea proprietarului — renovare extinsă", date: "2025-03-01" },
+  };
+
+  // Mock recent activity timeline (last 10)
+  const recentActivity: Array<{
+    id: string;
+    type: "approved" | "returned" | "published" | "suspended";
+    text: string;
+    when: string;
+    listingId?: string;
+  }> = [
+    { id: "a1", type: "approved", text: "Ai aprobat listing-ul Vila Oana", when: "acum 2 ore", listingId: "list-1" },
+    { id: "a2", type: "published", text: "Ai publicat pe OTA Vila Oana", when: "acum 2 ore", listingId: "list-1" },
+    { id: "a3", type: "returned", text: "Ai returnat listing-ul Casă tradițională Sibiu", when: "acum 5 ore", listingId: "list-4" },
+    { id: "a4", type: "approved", text: "Ai aprobat Apartament Lipscani", when: "ieri, 16:42", listingId: "list-6" },
+    { id: "a5", type: "suspended", text: "Ai suspendat Apartament Lipscani", when: "ieri, 17:10", listingId: "list-6" },
+    { id: "a6", type: "approved", text: "Ai aprobat Studio modern Herăstrău", when: "ieri, 11:08", listingId: "list-3" },
+    { id: "a7", type: "published", text: "Ai publicat pe Booking Apartament boutique", when: "acum 2 zile", listingId: "list-2" },
+    { id: "a8", type: "returned", text: "Ai returnat Vila Oana - pachet iarnă", when: "acum 2 zile", listingId: "list-5" },
+    { id: "a9", type: "approved", text: "Ai aprobat Vila Oana - pachet iarnă", when: "acum 3 zile", listingId: "list-5" },
+    { id: "a10", type: "published", text: "Ai publicat pe Airbnb Studio modern", when: "acum 3 zile", listingId: "list-3" },
+  ];
+
+  // Mock weekly stats
+  const weeklyStats = {
+    approved: 8,
+    returned: 2,
+    published: 6,
+    avgApprovalHours: 4.2,
+  };
 
   const updateStatus = (id: string, status: ListingStatus) => {
     const l = listings.find((x) => x.id === id);
