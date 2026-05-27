@@ -5,9 +5,12 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
   FileText,
+  History,
   MapPin,
   MessageSquare,
   Pencil,
@@ -41,6 +44,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 
 import { useAuth } from "@/lib/auth-context";
@@ -84,6 +92,92 @@ const HOUSE_RULES = [
   "Fumatul interzis în interior",
   "Animale acceptate cu acord prealabil",
   "Liniște între 22:00 și 08:00",
+];
+
+type HistoryEvent = {
+  id: number;
+  date: string;
+  time: string;
+  relativeTime: string;
+  user: string;
+  role: string;
+  action: string;
+  note?: string;
+  type: "agent" | "manager" | "system";
+};
+
+const HISTORY_EVENTS: HistoryEvent[] = [
+  {
+    id: 1,
+    date: "24 mai 2025",
+    time: "10:30",
+    relativeTime: "3 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a creat listing-ul",
+    type: "agent",
+  },
+  {
+    id: 2,
+    date: "24 mai 2025",
+    time: "11:15",
+    relativeTime: "3 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a încărcat 8 poze",
+    type: "agent",
+  },
+  {
+    id: 3,
+    date: "25 mai 2025",
+    time: "09:00",
+    relativeTime: "2 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a completat checklist-ul 100%",
+    type: "agent",
+  },
+  {
+    id: 4,
+    date: "25 mai 2025",
+    time: "14:20",
+    relativeTime: "2 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a trimis spre aprobare",
+    type: "agent",
+  },
+  {
+    id: 5,
+    date: "26 mai 2025",
+    time: "16:45",
+    relativeTime: "ieri",
+    user: "Maria Ionescu",
+    role: "Manager",
+    action: "a returnat pentru corecții",
+    note: "Lipsesc 2 poze din dormitorul 2",
+    type: "manager",
+  },
+  {
+    id: 6,
+    date: "26 mai 2025",
+    time: "18:10",
+    relativeTime: "ieri",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a adăugat 2 poze",
+    type: "agent",
+  },
+  {
+    id: 7,
+    date: "27 mai 2025",
+    time: "08:30",
+    relativeTime: "acum 3 ore",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a retrimis spre aprobare",
+    type: "agent",
+  },
 ];
 
 function ManagerReviewPage() {
@@ -574,6 +668,85 @@ function ManagerReviewPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Action History */}
+              <Collapsible defaultOpen>
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CollapsibleTrigger asChild>
+                      <button className="w-full flex items-center justify-between text-left">
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <History className="h-4 w-4 text-muted-foreground" />
+                          Istoric acțiuni
+                        </CardTitle>
+                        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform data-[state=open]:rotate-180" />
+                      </button>
+                    </CollapsibleTrigger>
+                  </CardHeader>
+                  <CollapsibleContent>
+                    <CardContent>
+                      <div className="relative pl-4">
+                        {/* Vertical line */}
+                        <div className="absolute left-[11px] top-2 bottom-2 w-px bg-border" />
+                        <div className="space-y-5">
+                          {HISTORY_EVENTS.map((evt) => {
+                            const dotColor =
+                              evt.type === "agent"
+                                ? "bg-blue-500"
+                                : evt.type === "manager"
+                                  ? "bg-purple-500"
+                                  : "bg-gray-400";
+                            const roleBadgeColor =
+                              evt.type === "agent"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : evt.type === "manager"
+                                  ? "bg-purple-50 text-purple-700 border-purple-200"
+                                  : "bg-gray-50 text-gray-700 border-gray-200";
+                            return (
+                              <div key={evt.id} className="relative">
+                                {/* Dot */}
+                                <div
+                                  className={cn(
+                                    "absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-background",
+                                    dotColor,
+                                  )}
+                                />
+                                <div className="space-y-1 pl-4">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-medium text-foreground">
+                                      {evt.user}
+                                    </span>
+                                    <Badge
+                                      variant="outline"
+                                      className={cn("text-[10px] px-1.5 py-0", roleBadgeColor)}
+                                    >
+                                      {evt.role}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-sm text-foreground">
+                                    {evt.action}
+                                  </p>
+                                  {evt.note && (
+                                    <p className="text-xs text-muted-foreground border-l-2 border-muted pl-2 italic">
+                                      {evt.note}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    <span>
+                                      {evt.date} · {evt.time} · {evt.relativeTime}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
             </div>
           </div>
         </div>
