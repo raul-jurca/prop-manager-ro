@@ -44,6 +44,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 
 import { useAuth } from "@/lib/auth-context";
