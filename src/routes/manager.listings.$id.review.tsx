@@ -94,6 +94,92 @@ const HOUSE_RULES = [
   "Liniște între 22:00 și 08:00",
 ];
 
+type HistoryEvent = {
+  id: number;
+  date: string;
+  time: string;
+  relativeTime: string;
+  user: string;
+  role: string;
+  action: string;
+  note?: string;
+  type: "agent" | "manager" | "system";
+};
+
+const HISTORY_EVENTS: HistoryEvent[] = [
+  {
+    id: 1,
+    date: "24 mai 2025",
+    time: "10:30",
+    relativeTime: "3 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a creat listing-ul",
+    type: "agent",
+  },
+  {
+    id: 2,
+    date: "24 mai 2025",
+    time: "11:15",
+    relativeTime: "3 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a încărcat 8 poze",
+    type: "agent",
+  },
+  {
+    id: 3,
+    date: "25 mai 2025",
+    time: "09:00",
+    relativeTime: "2 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a completat checklist-ul 100%",
+    type: "agent",
+  },
+  {
+    id: 4,
+    date: "25 mai 2025",
+    time: "14:20",
+    relativeTime: "2 zile în urmă",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a trimis spre aprobare",
+    type: "agent",
+  },
+  {
+    id: 5,
+    date: "26 mai 2025",
+    time: "16:45",
+    relativeTime: "ieri",
+    user: "Maria Ionescu",
+    role: "Manager",
+    action: "a returnat pentru corecții",
+    note: "Lipsesc 2 poze din dormitorul 2",
+    type: "manager",
+  },
+  {
+    id: 6,
+    date: "26 mai 2025",
+    time: "18:10",
+    relativeTime: "ieri",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a adăugat 2 poze",
+    type: "agent",
+  },
+  {
+    id: 7,
+    date: "27 mai 2025",
+    time: "08:30",
+    relativeTime: "acum 3 ore",
+    user: "Ion Popescu",
+    role: "Agent",
+    action: "a retrimis spre aprobare",
+    type: "agent",
+  },
+];
+
 function ManagerReviewPage() {
   const { id } = Route.useParams();
   const { role, currentUser } = useAuth();
