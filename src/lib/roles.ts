@@ -97,7 +97,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/", label: "Panou principal", icon: LayoutDashboard },
     { to: "/aprobari", label: "Aprobări", icon: CheckCircle2 },
     { to: "/publicate", label: "Publicate", icon: Globe2 },
-    { to: "/platforme", label: "Platforme OTA", icon: Building },
+    { to: "/manager/ota", label: "Platforme OTA", icon: Building },
   ],
   SUPER_USER: [
     { to: "/", label: "Panou principal", icon: LayoutDashboard },
