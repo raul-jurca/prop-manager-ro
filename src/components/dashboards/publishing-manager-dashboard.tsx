@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -20,7 +21,13 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import {
   listings,
@@ -29,7 +36,25 @@ import {
   type Listing,
   type ListingStatus,
 } from "@/data/mockData";
-import { AlertCircle, CheckCircle2, Globe2, Eye, PartyPopper, Inbox } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Globe2,
+  Eye,
+  PartyPopper,
+  Inbox,
+  Check,
+  X,
+  ExternalLink,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  TrendingUp,
+  RotateCcw,
+  Ban,
+  DollarSign,
+  Activity,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
@@ -52,6 +77,49 @@ export function PublishingManagerDashboard() {
   const [previewTarget, setPreviewTarget] = useState<Listing | null>(null);
   const [approvedToday, setApprovedToday] = useState(5);
   const [publishedCount, setPublishedCount] = useState(12);
+  const [suspendTarget, setSuspendTarget] = useState<Listing | null>(null);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [priceTarget, setPriceTarget] = useState<Listing | null>(null);
+  const [overridePrice, setOverridePrice] = useState("");
+  const [archivedOpen, setArchivedOpen] = useState(true);
+
+  // Mock OTA sync status keyed by listing id
+  const otaStatus: Record<string, { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }> = {
+    "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "acum 12 min" },
+  };
+
+  // Mock suspension metadata
+  const suspensionInfo: Record<string, { reason: string; date: string }> = {
+    "list-6": { reason: "Solicitarea proprietarului — renovare extinsă", date: "2025-03-01" },
+  };
+
+  // Mock recent activity timeline (last 10)
+  const recentActivity: Array<{
+    id: string;
+    type: "approved" | "returned" | "published" | "suspended";
+    text: string;
+    when: string;
+    listingId?: string;
+  }> = [
+    { id: "a1", type: "approved", text: "Ai aprobat listing-ul Vila Oana", when: "acum 2 ore", listingId: "list-1" },
+    { id: "a2", type: "published", text: "Ai publicat pe OTA Vila Oana", when: "acum 2 ore", listingId: "list-1" },
+    { id: "a3", type: "returned", text: "Ai returnat listing-ul Casă tradițională Sibiu", when: "acum 5 ore", listingId: "list-4" },
+    { id: "a4", type: "approved", text: "Ai aprobat Apartament Lipscani", when: "ieri, 16:42", listingId: "list-6" },
+    { id: "a5", type: "suspended", text: "Ai suspendat Apartament Lipscani", when: "ieri, 17:10", listingId: "list-6" },
+    { id: "a6", type: "approved", text: "Ai aprobat Studio modern Herăstrău", when: "ieri, 11:08", listingId: "list-3" },
+    { id: "a7", type: "published", text: "Ai publicat pe Booking Apartament boutique", when: "acum 2 zile", listingId: "list-2" },
+    { id: "a8", type: "returned", text: "Ai returnat Vila Oana - pachet iarnă", when: "acum 2 zile", listingId: "list-5" },
+    { id: "a9", type: "approved", text: "Ai aprobat Vila Oana - pachet iarnă", when: "acum 3 zile", listingId: "list-5" },
+    { id: "a10", type: "published", text: "Ai publicat pe Airbnb Studio modern", when: "acum 3 zile", listingId: "list-3" },
+  ];
+
+  // Mock weekly stats
+  const weeklyStats = {
+    approved: 8,
+    returned: 2,
+    published: 6,
+    avgApprovalHours: 4.2,
+  };
 
   const updateStatus = (id: string, status: ListingStatus) => {
     const l = listings.find((x) => x.id === id);
@@ -101,6 +169,59 @@ export function PublishingManagerDashboard() {
 
   // Pending count uses the actual queue length but minimum 3 for visual mock
   const pendingCount = Math.max(queue.length, 0);
+
+  const liveListings = useMemo(
+    () => listings.filter((l) => l.status === "LIVE"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, publishedCount],
+  );
+
+  const suspendedListings = useMemo(
+    () => listings.filter((l) => l.status === "SUSPENDED" || l.status === "ARCHIVED"),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listings.length, publishedCount, suspendTarget],
+  );
+
+  const handleConfirmSuspend = () => {
+    if (!suspendTarget || suspendReason.trim().length < 10) return;
+    const l = listings.find((x) => x.id === suspendTarget.id);
+    if (!l) return;
+    l.status = "SUSPENDED";
+    l.updated_at = new Date().toISOString().slice(0, 10);
+    suspensionInfo[l.id] = {
+      reason: suspendReason.trim(),
+      date: l.updated_at,
+    };
+    setSuspendTarget(null);
+    setSuspendReason("");
+    rerender();
+    toast.success("Listing-ul a fost suspendat.");
+  };
+
+  const handleReactivate = (l: Listing) => {
+    const target = listings.find((x) => x.id === l.id);
+    if (!target) return;
+    target.status = "LIVE";
+    target.updated_at = new Date().toISOString().slice(0, 10);
+    rerender();
+    toast.success(`${target.title} a fost reactivat.`);
+  };
+
+  const handleConfirmOverridePrice = () => {
+    if (!priceTarget || !overridePrice) return;
+    toast.success(`Preț override aplicat pentru ${priceTarget.title}: ${overridePrice} RON/noapte`);
+    setPriceTarget(null);
+    setOverridePrice("");
+  };
+
+  const activityIconClass: Record<typeof recentActivity[number]["type"], string> = {
+    approved: "bg-green-500",
+    returned: "bg-orange-500",
+    published: "bg-blue-500",
+    suspended: "bg-red-500",
+  };
+
+
 
   return (
     <div className="space-y-6">
@@ -174,7 +295,43 @@ export function PublishingManagerDashboard() {
         </div>
       )}
 
+      {/* Recent activity timeline */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Activity className="h-4 w-4 text-muted-foreground" />
+            Activitate recentă
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ol className="relative ml-2 space-y-3 border-l border-border pl-4">
+            {recentActivity.map((a) => (
+              <li key={a.id} className="relative">
+                <span
+                  className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${activityIconClass[a.type]}`}
+                />
+                <div className="text-sm text-foreground">
+                  {a.listingId ? (
+                    <Link
+                      to="/listings/$id/edit"
+                      params={{ id: a.listingId }}
+                      className="hover:underline"
+                    >
+                      {a.text}
+                    </Link>
+                  ) : (
+                    a.text
+                  )}
+                  <span className="text-muted-foreground"> · {a.when}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+
       {/* Approval queue */}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Coadă de aprobare</CardTitle>
@@ -332,7 +489,221 @@ export function PublishingManagerDashboard() {
         </CardContent>
       </Card>
 
+      {/* Live listings monitoring */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Globe2 className="h-4 w-4 text-muted-foreground" />
+            Listing-uri Live — monitorizare
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {liveListings.length === 0 ? (
+            <EmptyState
+              icon={Globe2}
+              title="Niciun listing live"
+              description="Listing-urile publicate pe OTA vor apărea aici."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead className="text-center">Airbnb</TableHead>
+                  <TableHead className="text-center">Booking</TableHead>
+                  <TableHead className="text-center">Vrbo</TableHead>
+                  <TableHead>Ultima sincronizare</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {liveListings.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  const ota = otaStatus[l.id] ?? {
+                    airbnb: l.ota_platforms.includes("Airbnb"),
+                    booking: l.ota_platforms.includes("Booking"),
+                    vrbo: l.ota_platforms.includes("Vrbo"),
+                    lastSync: "—",
+                  };
+                  const renderCheck = (ok: boolean) =>
+                    ok ? (
+                      <Check className="h-4 w-4 text-green-600 inline" />
+                    ) : (
+                      <X className="h-4 w-4 text-red-500 inline" />
+                    );
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell className="font-medium text-foreground">{l.title}</TableCell>
+                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.airbnb)}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.booking)}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.vrbo)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ota.lastSync}</TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-300 text-red-700 hover:bg-red-50"
+                            onClick={() => {
+                              setSuspendTarget(l);
+                              setSuspendReason("");
+                            }}
+                          >
+                            <Ban className="h-3.5 w-3.5 mr-1" />
+                            Suspendă
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setPriceTarget(l);
+                              setOverridePrice("");
+                            }}
+                          >
+                            <DollarSign className="h-3.5 w-3.5 mr-1" />
+                            Override preț
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => toast.info(`Mock: deschide ${l.title} pe OTA`)}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            Vezi pe OTA
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Weekly stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Aprobate (săpt.)
+            </CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.approved}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Returnate (săpt.)
+            </CardTitle>
+            <RotateCcw className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.returned}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Publicate OTA (săpt.)
+            </CardTitle>
+            <Globe2 className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.published}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Timp mediu aprobare
+            </CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">
+              {weeklyStats.avgApprovalHours} ore
+            </div>
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <TrendingUp className="h-3 w-3" />
+              vs 5.1 ore săpt. trecută
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Suspended / Archived */}
+      <Card>
+        <Collapsible open={archivedOpen} onOpenChange={setArchivedOpen}>
+          <CollapsibleTrigger asChild>
+            <CardHeader className="cursor-pointer">
+              <CardTitle className="text-base flex items-center gap-2">
+                {archivedOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+                Listing-uri suspendate/arhivate
+                <Badge variant="outline" className="ml-2">
+                  {suspendedListings.length}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent>
+              {suspendedListings.length === 0 ? (
+                <EmptyState
+                  icon={Inbox}
+                  title="Niciun listing suspendat sau arhivat"
+                  description="Listing-urile suspendate sau arhivate vor apărea aici."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {suspendedListings.map((l) => {
+                    const info = suspensionInfo[l.id];
+                    return (
+                      <div
+                        key={l.id}
+                        className="flex items-start justify-between gap-4 rounded-md border border-border p-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-foreground">{l.title}</span>
+                            <ListingStatusBadge status={l.status} />
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {info?.date ?? l.updated_at} · {info?.reason ?? "Fără motiv specificat"}
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-green-300 text-green-700 hover:bg-green-50"
+                          onClick={() => handleReactivate(l)}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                          Reactivează
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
       {/* Return reason dialog */}
+
       <Dialog
         open={returnTarget !== null}
         onOpenChange={(open) => {
@@ -461,6 +832,102 @@ export function PublishingManagerDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Suspend dialog */}
+      <Dialog
+        open={suspendTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSuspendTarget(null);
+            setSuspendReason("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Suspendă listing-ul</DialogTitle>
+            <DialogDescription>{suspendTarget?.title}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="suspend-reason">
+              Motiv suspendare <span className="text-red-600">*</span>
+            </Label>
+            <Textarea
+              id="suspend-reason"
+              placeholder="De ce suspenzi acest listing?"
+              value={suspendReason}
+              onChange={(e) => setSuspendReason(e.target.value)}
+              rows={4}
+            />
+            <div className="flex justify-between text-xs">
+              <span className="text-muted-foreground">Minim 10 caractere</span>
+              <span
+                className={
+                  suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
+                }
+              >
+                {suspendReason.trim().length} / 10
+              </span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSuspendTarget(null)}>
+              Anulează
+            </Button>
+            <Button
+              className="bg-red-600 hover:bg-red-700 text-white"
+              disabled={suspendReason.trim().length < 10}
+              onClick={handleConfirmSuspend}
+            >
+              Suspendă
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Price override dialog */}
+      <Dialog
+        open={priceTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPriceTarget(null);
+            setOverridePrice("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Override preț</DialogTitle>
+            <DialogDescription>{priceTarget?.title}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="override-price">Preț nou (RON / noapte)</Label>
+            <Input
+              id="override-price"
+              type="number"
+              min={0}
+              placeholder="ex: 350"
+              value={overridePrice}
+              onChange={(e) => setOverridePrice(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Prețul va fi suprascris pe toate platformele OTA conectate.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPriceTarget(null)}>
+              Anulează
+            </Button>
+            <Button
+              disabled={!overridePrice || Number(overridePrice) <= 0}
+              onClick={handleConfirmOverridePrice}
+            >
+              Aplică override
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+
   );
 }
