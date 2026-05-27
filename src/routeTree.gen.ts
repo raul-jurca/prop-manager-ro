@@ -28,6 +28,7 @@ import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
+import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
@@ -129,6 +130,11 @@ const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
   path: '/owner/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagerOtaRoute = ManagerOtaRouteImport.update({
+  id: '/manager/ota',
+  path: '/manager/ota',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AgentPropertiesRoute = AgentPropertiesRouteImport.update({
   id: '/agent/properties',
   path: '/agent/properties',
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/agent/properties': typeof AgentPropertiesRoute
+  '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/agent/properties': typeof AgentPropertiesRoute
+  '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/agent/properties': typeof AgentPropertiesRoute
+  '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/agent/properties'
+    | '/manager/ota'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/agent/properties'
+    | '/manager/ota'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/agent/properties'
+    | '/manager/ota'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -333,6 +345,7 @@ export interface RootRouteChildren {
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AgentPropertiesRoute: typeof AgentPropertiesRoute
+  ManagerOtaRoute: typeof ManagerOtaRoute
   OwnerCalendarRoute: typeof OwnerCalendarRoute
   OwnerMessagesRoute: typeof OwnerMessagesRoute
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
@@ -477,6 +490,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manager/ota': {
+      id: '/manager/ota'
+      path: '/manager/ota'
+      fullPath: '/manager/ota'
+      preLoaderRoute: typeof ManagerOtaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agent/properties': {
       id: '/agent/properties'
       path: '/agent/properties'
@@ -533,6 +553,7 @@ const rootRouteChildren: RootRouteChildren = {
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AgentPropertiesRoute: AgentPropertiesRoute,
+  ManagerOtaRoute: ManagerOtaRoute,
   OwnerCalendarRoute: OwnerCalendarRoute,
   OwnerMessagesRoute: OwnerMessagesRoute,
   OwnerPropertiesRoute: OwnerPropertiesRoute,

@@ -1,0 +1,520 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  WifiOff,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useAuth } from "@/lib/auth-context";
+import { listings, properties } from "@/data/mockData";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/manager/ota")({
+  component: OtaManagementPage,
+});
+
+type OtaState = "on" | "off" | "error" | "syncing";
+type OtaPlatform = "airbnb" | "booking" | "vrbo" | "expedia";
+
+const PLATFORMS: { key: OtaPlatform; label: string }[] = [
+  { key: "airbnb", label: "Airbnb" },
+  { key: "booking", label: "Booking.com" },
+  { key: "vrbo", label: "Vrbo" },
+  { key: "expedia", label: "Expedia" },
+];
+
+interface OtaRow {
+  listingId: string;
+  title: string;
+  property: string;
+  basePrice: number;
+  states: Record<OtaPlatform, OtaState>;
+}
+
+const INITIAL_ROWS: OtaRow[] = [
+  {
+    listingId: "list-1",
+    title: "Vila Oana - cazare premium Poiana Brașov",
+    property: "Vila Oana - Poiana Brașov",
+    basePrice: 189,
+    states: { airbnb: "on", booking: "on", vrbo: "off", expedia: "error" },
+  },
+  {
+    listingId: "list-2",
+    title: "Apartament boutique Centrul Vechi",
+    property: "Apartament Centrul Vechi",
+    basePrice: 245,
+    states: { airbnb: "on", booking: "error", vrbo: "on", expedia: "off" },
+  },
+  {
+    listingId: "list-5",
+    title: "Vila Oana - pachet sezon de iarnă",
+    property: "Vila Oana - Poiana Brașov",
+    basePrice: 320,
+    states: { airbnb: "off", booking: "on", vrbo: "off", expedia: "on" },
+  },
+  {
+    listingId: "list-6",
+    title: "Apartament Lipscani - listare arhivată",
+    property: "Apartament Centrul Vechi",
+    basePrice: 160,
+    states: { airbnb: "off", booking: "error", vrbo: "off", expedia: "off" },
+  },
+];
+
+function OtaManagementPage() {
+  const { role } = useAuth();
+
+  const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState("acum 14 min");
+  const [pending, setPending] = useState<
+    | { listingId: string; platform: OtaPlatform; nextState: OtaState }
+    | null
+  >(null);
+  const [selectedListing, setSelectedListing] = useState<string>(
+    INITIAL_ROWS[0].listingId,
+  );
+  const [overrides, setOverrides] = useState<
+    Record<string, Partial<Record<OtaPlatform, string>>>
+  >({});
+
+  if (role !== "PUBLISHING_MANAGER") {
+    return (
+      <EmptyState
+        title="Acces restricționat"
+        description="Această pagină este disponibilă doar pentru rolul Manager Publicare."
+      />
+    );
+  }
+
+  const errorRows = useMemo(
+    () =>
+      rows.flatMap((r) =>
+        PLATFORMS.filter((p) => r.states[p.key] === "error").map((p) => ({
+          listingId: r.listingId,
+          title: r.title,
+          platform: p,
+        })),
+      ),
+    [rows],
+  );
+
+  const errorsByPlatform = useMemo(() => {
+    const m = new Map<string, number>();
+    errorRows.forEach((e) => m.set(e.platform.label, (m.get(e.platform.label) ?? 0) + 1));
+    return m;
+  }, [errorRows]);
+
+  const handleSyncAll = () => {
+    setSyncing(true);
+    setTimeout(() => {
+      setSyncing(false);
+      setLastSync("acum câteva secunde");
+      toast.success("Sincronizare completă", {
+        description: "Toate listing-urile au fost sincronizate cu canalele OTA.",
+      });
+    }, 1400);
+  };
+
+  const togglePlatform = (
+    listingId: string,
+    platform: OtaPlatform,
+    state: OtaState,
+  ) => {
+    if (state === "syncing") return;
+    const next: OtaState = state === "on" ? "off" : "on";
+    setPending({ listingId, platform, nextState: next });
+  };
+
+  const confirmToggle = () => {
+    if (!pending) return;
+    const { listingId, platform, nextState } = pending;
+    setPending(null);
+    setRows((prev) =>
+      prev.map((r) =>
+        r.listingId === listingId
+          ? { ...r, states: { ...r.states, [platform]: "syncing" } }
+          : r,
+      ),
+    );
+    setTimeout(() => {
+      setRows((prev) =>
+        prev.map((r) =>
+          r.listingId === listingId
+            ? { ...r, states: { ...r.states, [platform]: nextState } }
+            : r,
+        ),
+      );
+      const row = rows.find((r) => r.listingId === listingId);
+      const platformLabel = PLATFORMS.find((p) => p.key === platform)?.label;
+      toast.success(
+        nextState === "on"
+          ? `Publicat pe ${platformLabel}`
+          : `Scos de pe ${platformLabel}`,
+        { description: row?.title },
+      );
+    }, 1100);
+  };
+
+  const retrySync = (listingId: string, platform: OtaPlatform) => {
+    setRows((prev) =>
+      prev.map((r) =>
+        r.listingId === listingId
+          ? { ...r, states: { ...r.states, [platform]: "syncing" } }
+          : r,
+      ),
+    );
+    setTimeout(() => {
+      setRows((prev) =>
+        prev.map((r) =>
+          r.listingId === listingId
+            ? { ...r, states: { ...r.states, [platform]: "on" } }
+            : r,
+        ),
+      );
+      toast.success("Sincronizare reușită");
+    }, 1200);
+  };
+
+  const overallStatus = (r: OtaRow) => {
+    const vals = Object.values(r.states);
+    if (vals.some((v) => v === "error"))
+      return { label: "Erori", variant: "destructive" as const };
+    if (vals.some((v) => v === "syncing"))
+      return { label: "Sincronizare", variant: "secondary" as const };
+    const onCount = vals.filter((v) => v === "on").length;
+    if (onCount === 0) return { label: "Inactiv", variant: "outline" as const };
+    return {
+      label: `Live pe ${onCount}/${vals.length}`,
+      variant: "default" as const,
+    };
+  };
+
+  const selectedRow = rows.find((r) => r.listingId === selectedListing);
+  const pendingRow = pending ? rows.find((r) => r.listingId === pending.listingId) : null;
+  const pendingPlatform = pending
+    ? PLATFORMS.find((p) => p.key === pending.platform)
+    : null;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Gestionare platforme OTA
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Controlează publicarea listing-urilor pe canalele de distribuție.
+          </p>
+        </div>
+        <Button onClick={handleSyncAll} disabled={syncing}>
+          {syncing ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          Sincronizează acum
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <span className="text-muted-foreground">Channel Manager:</span>
+            <span className="font-medium">Conectat (Hostaway)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted-foreground">Ultima sincronizare:</span>
+            <span className="font-medium">{lastSync}</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Listing-uri & canale</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Listing</TableHead>
+                    {PLATFORMS.map((p) => (
+                      <TableHead key={p.key} className="text-center">
+                        {p.label}
+                      </TableHead>
+                    ))}
+                    <TableHead>Stare generală</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((r) => {
+                    const overall = overallStatus(r);
+                    return (
+                      <TableRow key={r.listingId}>
+                        <TableCell>
+                          <div className="font-medium">{r.title}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {r.property}
+                          </div>
+                        </TableCell>
+                        {PLATFORMS.map((p) => {
+                          const s = r.states[p.key];
+                          return (
+                            <TableCell key={p.key} className="text-center">
+                              <PlatformCell
+                                state={s}
+                                onClick={() =>
+                                  togglePlatform(r.listingId, p.key, s)
+                                }
+                              />
+                            </TableCell>
+                          );
+                        })}
+                        <TableCell>
+                          <Badge variant={overall.variant}>{overall.label}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {errorRows.length > 0 && (
+            <Card className="border-orange-300 bg-orange-50/60 dark:bg-orange-950/20">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2 text-orange-700 dark:text-orange-400">
+                  <AlertTriangle className="h-4 w-4" />
+                  Erori de sincronizare
+                </CardTitle>
+                <div className="text-sm text-muted-foreground">
+                  {Array.from(errorsByPlatform.entries()).map(
+                    ([platform, count]) => (
+                      <div key={platform}>
+                        {count} listing-uri au erori de sincronizare pe{" "}
+                        <strong>{platform}</strong>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Listing</TableHead>
+                      <TableHead>Platformă</TableHead>
+                      <TableHead>Eroare</TableHead>
+                      <TableHead className="text-right">Acțiuni</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {errorRows.map((e) => (
+                      <TableRow key={`${e.listingId}-${e.platform.key}`}>
+                        <TableCell className="font-medium">{e.title}</TableCell>
+                        <TableCell>{e.platform.label}</TableCell>
+                        <TableCell className="text-muted-foreground text-sm">
+                          API timeout — răspuns invalid de la canal.
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              retrySync(e.listingId, e.platform.key)
+                            }
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            Reîncearcă
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle className="text-base">Pricing override</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Selectează listing</Label>
+              <Select
+                value={selectedListing}
+                onValueChange={setSelectedListing}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {rows.map((r) => (
+                    <SelectItem key={r.listingId} value={r.listingId}>
+                      {r.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {selectedRow && (
+              <div className="space-y-3">
+                {PLATFORMS.map((p) => (
+                  <div
+                    key={p.key}
+                    className="rounded-md border p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{p.label}</span>
+                      <span className="text-muted-foreground">
+                        {selectedRow.basePrice} RON/noapte
+                      </span>
+                    </div>
+                    <Input
+                      type="number"
+                      placeholder="Override RON"
+                      value={overrides[selectedListing]?.[p.key] ?? ""}
+                      onChange={(e) =>
+                        setOverrides((prev) => ({
+                          ...prev,
+                          [selectedListing]: {
+                            ...prev[selectedListing],
+                            [p.key]: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              Prețul override se aplică doar pe această platformă. Modificările
+              se sincronizează automat.
+            </p>
+
+            <Button
+              className="w-full"
+              onClick={() =>
+                toast.success("Override-uri salvate", {
+                  description: "Prețurile vor fi sincronizate la următorul ciclu.",
+                })
+              }
+            >
+              Salvează override-uri
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      <AlertDialog
+        open={!!pending}
+        onOpenChange={(o) => !o && setPending(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pending?.nextState === "on" ? "Publici" : "Scoți"}{" "}
+              {pendingRow?.title} {pending?.nextState === "on" ? "pe" : "de pe"}{" "}
+              {pendingPlatform?.label}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending?.nextState === "on"
+                ? "Listing-ul va deveni vizibil pe această platformă în câteva minute."
+                : "Listing-ul va fi retras din distribuție pe această platformă."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmToggle}>
+              Confirmă
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function PlatformCell({
+  state,
+  onClick,
+}: {
+  state: OtaState;
+  onClick: () => void;
+}) {
+  if (state === "syncing") {
+    return (
+      <div className="flex justify-center">
+        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+  if (state === "error") {
+    return (
+      <button
+        onClick={onClick}
+        className="flex items-center justify-center gap-1 text-orange-600 hover:text-orange-700 mx-auto"
+        title="Eroare de sincronizare"
+      >
+        <AlertTriangle className="h-4 w-4" />
+      </button>
+    );
+  }
+  return (
+    <div className="flex justify-center">
+      <Switch
+        checked={state === "on"}
+        onCheckedChange={onClick}
+        className={cn(state === "on" && "data-[state=checked]:bg-emerald-600")}
+      />
+    </div>
+  );
+}
