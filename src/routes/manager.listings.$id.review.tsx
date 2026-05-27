@@ -668,6 +668,85 @@ function ManagerReviewPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* Action History */}
+              <Collapsible defaultOpen>
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CollapsibleTrigger asChild>
+                      <button className="w-full flex items-center justify-between text-left">
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <History className="h-4 w-4 text-muted-foreground" />
+                          Istoric acțiuni
+                        </CardTitle>
+                        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform data-[state=open]:rotate-180" />
+                      </button>
+                    </CollapsibleTrigger>
+                  </CardHeader>
+                  <CollapsibleContent>
+                    <CardContent>
+                      <div className="relative pl-4">
+                        {/* Vertical line */}
+                        <div className="absolute left-[11px] top-2 bottom-2 w-px bg-border" />
+                        <div className="space-y-5">
+                          {HISTORY_EVENTS.map((evt) => {
+                            const dotColor =
+                              evt.type === "agent"
+                                ? "bg-blue-500"
+                                : evt.type === "manager"
+                                  ? "bg-purple-500"
+                                  : "bg-gray-400";
+                            const roleBadgeColor =
+                              evt.type === "agent"
+                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                : evt.type === "manager"
+                                  ? "bg-purple-50 text-purple-700 border-purple-200"
+                                  : "bg-gray-50 text-gray-700 border-gray-200";
+                            return (
+                              <div key={evt.id} className="relative">
+                                {/* Dot */}
+                                <div
+                                  className={cn(
+                                    "absolute -left-[5px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-background",
+                                    dotColor,
+                                  )}
+                                />
+                                <div className="space-y-1 pl-4">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-medium text-foreground">
+                                      {evt.user}
+                                    </span>
+                                    <Badge
+                                      variant="outline"
+                                      className={cn("text-[10px] px-1.5 py-0", roleBadgeColor)}
+                                    >
+                                      {evt.role}
+                                    </Badge>
+                                  </div>
+                                  <p className="text-sm text-foreground">
+                                    {evt.action}
+                                  </p>
+                                  {evt.note && (
+                                    <p className="text-xs text-muted-foreground border-l-2 border-muted pl-2 italic">
+                                      {evt.note}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    <span>
+                                      {evt.date} · {evt.time} · {evt.relativeTime}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </CollapsibleContent>
+                </Card>
+              </Collapsible>
             </div>
           </div>
         </div>
