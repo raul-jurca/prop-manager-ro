@@ -489,7 +489,221 @@ export function PublishingManagerDashboard() {
         </CardContent>
       </Card>
 
+      {/* Live listings monitoring */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Globe2 className="h-4 w-4 text-muted-foreground" />
+            Listing-uri Live — monitorizare
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {liveListings.length === 0 ? (
+            <EmptyState
+              icon={Globe2}
+              title="Niciun listing live"
+              description="Listing-urile publicate pe OTA vor apărea aici."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Listing</TableHead>
+                  <TableHead>Proprietar</TableHead>
+                  <TableHead className="text-center">Airbnb</TableHead>
+                  <TableHead className="text-center">Booking</TableHead>
+                  <TableHead className="text-center">Vrbo</TableHead>
+                  <TableHead>Ultima sincronizare</TableHead>
+                  <TableHead className="text-right">Acțiuni</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {liveListings.map((l) => {
+                  const prop = getProperty(l.property_id);
+                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  const ota = otaStatus[l.id] ?? {
+                    airbnb: l.ota_platforms.includes("Airbnb"),
+                    booking: l.ota_platforms.includes("Booking"),
+                    vrbo: l.ota_platforms.includes("Vrbo"),
+                    lastSync: "—",
+                  };
+                  const renderCheck = (ok: boolean) =>
+                    ok ? (
+                      <Check className="h-4 w-4 text-green-600 inline" />
+                    ) : (
+                      <X className="h-4 w-4 text-red-500 inline" />
+                    );
+                  return (
+                    <TableRow key={l.id}>
+                      <TableCell className="font-medium text-foreground">{l.title}</TableCell>
+                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.airbnb)}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.booking)}</TableCell>
+                      <TableCell className="text-center">{renderCheck(ota.vrbo)}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ota.lastSync}</TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-300 text-red-700 hover:bg-red-50"
+                            onClick={() => {
+                              setSuspendTarget(l);
+                              setSuspendReason("");
+                            }}
+                          >
+                            <Ban className="h-3.5 w-3.5 mr-1" />
+                            Suspendă
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setPriceTarget(l);
+                              setOverridePrice("");
+                            }}
+                          >
+                            <DollarSign className="h-3.5 w-3.5 mr-1" />
+                            Override preț
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => toast.info(`Mock: deschide ${l.title} pe OTA`)}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            Vezi pe OTA
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Weekly stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Aprobate (săpt.)
+            </CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.approved}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Returnate (săpt.)
+            </CardTitle>
+            <RotateCcw className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.returned}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Publicate OTA (săpt.)
+            </CardTitle>
+            <Globe2 className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">{weeklyStats.published}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Timp mediu aprobare
+            </CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-semibold text-foreground">
+              {weeklyStats.avgApprovalHours} ore
+            </div>
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <TrendingUp className="h-3 w-3" />
+              vs 5.1 ore săpt. trecută
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Suspended / Archived */}
+      <Card>
+        <Collapsible open={archivedOpen} onOpenChange={setArchivedOpen}>
+          <CollapsibleTrigger asChild>
+            <CardHeader className="cursor-pointer">
+              <CardTitle className="text-base flex items-center gap-2">
+                {archivedOpen ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+                Listing-uri suspendate/arhivate
+                <Badge variant="outline" className="ml-2">
+                  {suspendedListings.length}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent>
+              {suspendedListings.length === 0 ? (
+                <EmptyState
+                  icon={Inbox}
+                  title="Niciun listing suspendat sau arhivat"
+                  description="Listing-urile suspendate sau arhivate vor apărea aici."
+                />
+              ) : (
+                <div className="space-y-3">
+                  {suspendedListings.map((l) => {
+                    const info = suspensionInfo[l.id];
+                    return (
+                      <div
+                        key={l.id}
+                        className="flex items-start justify-between gap-4 rounded-md border border-border p-3"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-foreground">{l.title}</span>
+                            <ListingStatusBadge status={l.status} />
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {info?.date ?? l.updated_at} · {info?.reason ?? "Fără motiv specificat"}
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-green-300 text-green-700 hover:bg-green-50"
+                          onClick={() => handleReactivate(l)}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                          Reactivează
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
       {/* Return reason dialog */}
+
       <Dialog
         open={returnTarget !== null}
         onOpenChange={(open) => {
