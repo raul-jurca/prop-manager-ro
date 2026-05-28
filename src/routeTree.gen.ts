@@ -30,6 +30,7 @@ import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
+import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
@@ -141,6 +142,11 @@ const AgentPropertiesRoute = AgentPropertiesRouteImport.update({
   path: '/agent/properties',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/admin/users',
+  path: '/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrganizationsRoute = AdminOrganizationsRouteImport.update({
   id: '/admin/organizations',
   path: '/admin/organizations',
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -272,6 +281,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/admin/organizations'
+    | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -300,6 +310,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/admin/organizations'
+    | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/admin/organizations'
+    | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -357,6 +369,7 @@ export interface RootRouteChildren {
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminOrganizationsRoute: typeof AdminOrganizationsRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   AgentPropertiesRoute: typeof AgentPropertiesRoute
   ManagerOtaRoute: typeof ManagerOtaRoute
   OwnerCalendarRoute: typeof OwnerCalendarRoute
@@ -517,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgentPropertiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/admin/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/organizations': {
       id: '/admin/organizations'
       path: '/admin/organizations'
@@ -573,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminOrganizationsRoute: AdminOrganizationsRoute,
+  AdminUsersRoute: AdminUsersRoute,
   AgentPropertiesRoute: AgentPropertiesRoute,
   ManagerOtaRoute: ManagerOtaRoute,
   OwnerCalendarRoute: OwnerCalendarRoute,
