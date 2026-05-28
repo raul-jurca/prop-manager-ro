@@ -1,0 +1,602 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+  User as UserIcon,
+  Shield,
+  Bell,
+  Palette,
+  Camera,
+  Monitor,
+  Smartphone,
+  Check,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/settings/profile")({
+  component: SettingsProfilePage,
+});
+
+type TabId = "profile" | "security" | "notifications" | "appearance";
+
+const TABS: { id: TabId; label: string; icon: typeof UserIcon }[] = [
+  { id: "profile", label: "Profilul meu", icon: UserIcon },
+  { id: "security", label: "Securitate", icon: Shield },
+  { id: "notifications", label: "Notificări", icon: Bell },
+  { id: "appearance", label: "Aparență", icon: Palette },
+];
+
+function SettingsProfilePage() {
+  const [tab, setTab] = useState<TabId>("profile");
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Setări cont</h1>
+        <p className="text-sm text-muted-foreground">
+          Gestionează preferințele tale personale.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6">
+        <nav className="space-y-1">
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left",
+                  active
+                    ? "bg-accent text-accent-foreground font-medium"
+                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {t.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="min-w-0">
+          {tab === "profile" && <ProfileTab />}
+          {tab === "security" && <SecurityTab />}
+          {tab === "notifications" && <NotificationsTab />}
+          {tab === "appearance" && <AppearanceTab />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileTab() {
+  const { currentUser } = useAuth();
+  const [firstName, setFirstName] = useState(
+    currentUser.name.split(" ")[0] ?? "",
+  );
+  const [lastName, setLastName] = useState(
+    currentUser.name.split(" ").slice(1).join(" "),
+  );
+  const [phone, setPhone] = useState("+40 720 123 456");
+  const [lang, setLang] = useState("ro");
+  const [tz, setTz] = useState("Europe/Bucharest");
+
+  const handleSave = () => {
+    if (!firstName.trim() || !lastName.trim()) {
+      toast.error("Prenumele și numele sunt obligatorii");
+      return;
+    }
+    toast.success("Modificările au fost salvate");
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Profilul meu</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex items-center gap-4">
+          <div className="relative group">
+            <Avatar className="h-20 w-20">
+              <AvatarFallback className="bg-primary text-primary-foreground text-lg">
+                {currentUser.avatar_initials}
+              </AvatarFallback>
+            </Avatar>
+            <button
+              type="button"
+              onClick={() => toast("Selector de fotografie (mock)")}
+              className="absolute inset-0 rounded-full bg-black/50 text-white text-xs font-medium flex flex-col items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            >
+              <Camera className="h-4 w-4" />
+              <span>Schimbă</span>
+            </button>
+          </div>
+          <div>
+            <div className="font-medium">{currentUser.name}</div>
+            <div className="text-sm text-muted-foreground">
+              {currentUser.email}
+            </div>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="firstName">Prenume</Label>
+            <Input
+              id="firstName"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="lastName">Nume</Label>
+            <Input
+              id="lastName"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="email">Email</Label>
+              <button
+                type="button"
+                onClick={() => toast("Trimitere link de schimbare email (mock)")}
+                className="text-xs text-primary hover:underline cursor-pointer"
+              >
+                Schimbă email
+              </button>
+            </div>
+            <Input id="email" value={currentUser.email} readOnly />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="phone">Telefon</Label>
+            <Input
+              id="phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Limbă preferată</Label>
+            <Select value={lang} onValueChange={setLang}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ro">Română</SelectItem>
+                <SelectItem value="en">Engleză</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label>Fus orar</Label>
+            <Select value={tz} onValueChange={setTz}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Europe/Bucharest">
+                  Europe/Bucharest (GMT+2)
+                </SelectItem>
+                <SelectItem value="Europe/London">
+                  Europe/London (GMT+0)
+                </SelectItem>
+                <SelectItem value="Europe/Paris">
+                  Europe/Paris (GMT+1)
+                </SelectItem>
+                <SelectItem value="America/New_York">
+                  America/New_York (GMT-5)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button onClick={handleSave}>Salvează modificările</Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function passwordStrength(pw: string): { score: number; label: string } {
+  let s = 0;
+  if (pw.length >= 8) s += 25;
+  if (/[A-Z]/.test(pw)) s += 25;
+  if (/[0-9]/.test(pw)) s += 25;
+  if (/[^A-Za-z0-9]/.test(pw)) s += 25;
+  const label =
+    s <= 25 ? "Slabă" : s <= 50 ? "Acceptabilă" : s <= 75 ? "Bună" : "Puternică";
+  return { score: s, label };
+}
+
+function SecurityTab() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [twofa, setTwofa] = useState(false);
+  const [code, setCode] = useState("");
+
+  const strength = passwordStrength(next);
+
+  const handlePwUpdate = () => {
+    if (!current || !next) return toast.error("Completează toate câmpurile");
+    if (next !== confirm) return toast.error("Parolele nu coincid");
+    if (strength.score < 50) return toast.error("Parolă prea slabă");
+    toast.success("Parola a fost actualizată");
+    setCurrent("");
+    setNext("");
+    setConfirm("");
+  };
+
+  const handle2faVerify = () => {
+    if (code.length !== 6) return toast.error("Introdu codul de 6 cifre");
+    toast.success("2FA activat cu succes");
+  };
+
+  const sessions = [
+    {
+      device: "MacBook Pro",
+      browser: "Chrome 124",
+      location: "București, RO",
+      current: true,
+      icon: Monitor,
+    },
+    {
+      device: "iPhone 15",
+      browser: "Safari Mobile",
+      location: "Cluj-Napoca, RO",
+      current: false,
+      icon: Smartphone,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Schimbă parola</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="current-pw">Parola curentă</Label>
+            <Input
+              id="current-pw"
+              type="password"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="new-pw">Parola nouă</Label>
+            <Input
+              id="new-pw"
+              type="password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
+            {next && (
+              <div className="space-y-1">
+                <Progress value={strength.score} className="h-1.5" />
+                <p className="text-xs text-muted-foreground">
+                  Putere: {strength.label}
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm-pw">Confirmă parola nouă</Label>
+            <Input
+              id="confirm-pw"
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={handlePwUpdate}>Actualizează parola</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Autentificare în 2 factori (2FA)</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label>Activează 2FA</Label>
+              <p className="text-xs text-muted-foreground">
+                Adaugă un nivel suplimentar de securitate contului tău.
+              </p>
+            </div>
+            <Switch checked={twofa} onCheckedChange={setTwofa} />
+          </div>
+
+          {twofa && (
+            <div className="border-t pt-4 space-y-4">
+              <div className="flex flex-col sm:flex-row gap-4 items-start">
+                <div className="h-40 w-40 rounded-md border-2 border-dashed border-border bg-muted/30 grid place-items-center text-xs text-muted-foreground text-center p-2">
+                  [Cod QR mock]
+                  <br />
+                  otpauth://totp/...
+                </div>
+                <div className="space-y-3 flex-1">
+                  <p className="text-sm">Scanează cu Google Authenticator</p>
+                  <div className="space-y-2">
+                    <Label htmlFor="otp">Cod de verificare</Label>
+                    <Input
+                      id="otp"
+                      placeholder="123456"
+                      maxLength={6}
+                      value={code}
+                      onChange={(e) =>
+                        setCode(e.target.value.replace(/\D/g, ""))
+                      }
+                    />
+                  </div>
+                  <Button onClick={handle2faVerify} size="sm">
+                    Verifică și activează
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Sesiuni active</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {sessions.map((s, i) => {
+            const Icon = s.icon;
+            return (
+              <div
+                key={i}
+                className="flex items-center justify-between gap-4 p-3 rounded-md border border-border"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-md bg-muted grid place-items-center shrink-0">
+                    <Icon className="h-5 w-5 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm">{s.device}</span>
+                      {s.current && (
+                        <Badge variant="secondary" className="text-xs">
+                          Sesiune curentă
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      {s.browser} · {s.location}
+                    </div>
+                  </div>
+                </div>
+                {!s.current && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast.success(`${s.device} deconectat`)}
+                  >
+                    Deconectează
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+const NOTIF_CATEGORIES = [
+  {
+    label: "Listing-uri și aprobări",
+    items: [
+      { id: "listing_approved", label: "Când un listing este aprobat" },
+      { id: "listing_returned", label: "Când un listing este returnat" },
+      { id: "listing_published", label: "Când un listing devine LIVE pe OTA" },
+    ],
+  },
+  {
+    label: "Rezervări și plăți",
+    items: [
+      { id: "booking_new", label: "Rezervare nouă" },
+      { id: "booking_cancelled", label: "Rezervare anulată" },
+      { id: "payout", label: "Plată procesată" },
+    ],
+  },
+  {
+    label: "Cont",
+    items: [
+      { id: "security_alert", label: "Alerte de securitate" },
+      { id: "weekly_digest", label: "Raport săptămânal pe email" },
+    ],
+  },
+];
+
+function NotificationsTab() {
+  const [prefs, setPrefs] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    NOTIF_CATEGORIES.forEach((c) =>
+      c.items.forEach((i) => (init[i.id] = true)),
+    );
+    return init;
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Preferințe notificări</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {NOTIF_CATEGORIES.map((cat) => (
+          <div key={cat.label} className="space-y-3">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              {cat.label}
+            </h3>
+            <div className="space-y-3">
+              {cat.items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-4"
+                >
+                  <Label htmlFor={item.id} className="font-normal">
+                    {item.label}
+                  </Label>
+                  <Switch
+                    id={item.id}
+                    checked={prefs[item.id]}
+                    onCheckedChange={(v) =>
+                      setPrefs((p) => ({ ...p, [item.id]: v }))
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="flex justify-end pt-2 border-t">
+          <Button onClick={() => toast.success("Preferințe salvate")}>
+            Salvează preferințele
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+type Theme = "light" | "dark" | "system";
+type TextSize = "sm" | "base" | "lg";
+
+function AppearanceTab() {
+  const [theme, setTheme] = useState<Theme>("system");
+  const [size, setSize] = useState<TextSize>("base");
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("dark");
+    if (theme === "dark") root.classList.add("dark");
+    if (theme === "system") {
+      const m = window.matchMedia("(prefers-color-scheme: dark)");
+      if (m.matches) root.classList.add("dark");
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const body = document.body;
+    body.classList.remove("text-size-sm", "text-size-base", "text-size-lg");
+    body.classList.add(`text-size-${size}`);
+  }, [size]);
+
+  const sliderToSize = (v: number): TextSize =>
+    v === 0 ? "sm" : v === 2 ? "lg" : "base";
+  const sizeToSlider = (s: TextSize) => (s === "sm" ? 0 : s === "lg" ? 2 : 1);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Aparență</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-8">
+        <div className="space-y-3">
+          <Label>Temă</Label>
+          <RadioGroup
+            value={theme}
+            onValueChange={(v) => setTheme(v as Theme)}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+          >
+            {(
+              [
+                { v: "light", label: "Luminos" },
+                { v: "dark", label: "Întunecat" },
+                { v: "system", label: "Sistem" },
+              ] as const
+            ).map((o) => (
+              <Label
+                key={o.v}
+                htmlFor={`theme-${o.v}`}
+                className={cn(
+                  "flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-colors",
+                  theme === o.v
+                    ? "border-primary bg-accent/50"
+                    : "border-border hover:bg-accent/30",
+                )}
+              >
+                <RadioGroupItem value={o.v} id={`theme-${o.v}`} />
+                <span className="text-sm">{o.label}</span>
+                {theme === o.v && (
+                  <Check className="h-4 w-4 ml-auto text-primary" />
+                )}
+              </Label>
+            ))}
+          </RadioGroup>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label>Dimensiune text</Label>
+            <span className="text-xs text-muted-foreground">
+              {size === "sm" ? "Mic" : size === "lg" ? "Mare" : "Normal"}
+            </span>
+          </div>
+          <Slider
+            value={[sizeToSlider(size)]}
+            min={0}
+            max={2}
+            step={1}
+            onValueChange={([v]) => setSize(sliderToSize(v))}
+          />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>Mic</span>
+            <span>Normal</span>
+            <span>Mare</span>
+          </div>
+          <div className="mt-4 p-4 rounded-md border bg-muted/20">
+            <p
+              className={cn(
+                size === "sm" && "text-xs",
+                size === "base" && "text-sm",
+                size === "lg" && "text-base",
+              )}
+            >
+              Previzualizare: acesta este un exemplu de text afișat la
+              dimensiunea selectată.
+            </p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -24,6 +24,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
@@ -112,6 +113,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OwnerReportsRoute = OwnerReportsRouteImport.update({
   id: '/owner/reports',
   path: '/owner/reports',
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
     | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
+    | '/settings/profile'
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
+    | '/settings/profile'
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/owner/messages'
     | '/owner/properties'
     | '/owner/reports'
+    | '/settings/profile'
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -376,6 +388,7 @@ export interface RootRouteChildren {
   OwnerMessagesRoute: typeof OwnerMessagesRoute
   OwnerPropertiesRoute: typeof OwnerPropertiesRoute
   OwnerReportsRoute: typeof OwnerReportsRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
   ListingsIdEditRoute: typeof ListingsIdEditRoute
   ManagerListingsIdReviewRoute: typeof ManagerListingsIdReviewRoute
   OwnerListingsIdPreviewRoute: typeof OwnerListingsIdPreviewRoute
@@ -486,6 +499,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/owner/reports': {
@@ -600,6 +620,7 @@ const rootRouteChildren: RootRouteChildren = {
   OwnerMessagesRoute: OwnerMessagesRoute,
   OwnerPropertiesRoute: OwnerPropertiesRoute,
   OwnerReportsRoute: OwnerReportsRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
   ListingsIdEditRoute: ListingsIdEditRoute,
   ManagerListingsIdReviewRoute: ManagerListingsIdReviewRoute,
   OwnerListingsIdPreviewRoute: OwnerListingsIdPreviewRoute,
