@@ -30,6 +30,7 @@ import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
+import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
@@ -140,6 +141,11 @@ const AgentPropertiesRoute = AgentPropertiesRouteImport.update({
   path: '/agent/properties',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOrganizationsRoute = AdminOrganizationsRouteImport.update({
+  id: '/admin/organizations',
+  path: '/admin/organizations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
   id: '/admin/audit-log',
   path: '/admin/audit-log',
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -205,6 +212,7 @@ export interface FileRoutesByTo {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
+  '/admin/organizations': typeof AdminOrganizationsRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/admin/organizations'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/admin/organizations'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
+    | '/admin/organizations'
     | '/agent/properties'
     | '/manager/ota'
     | '/owner/calendar'
@@ -344,6 +356,7 @@ export interface RootRouteChildren {
   UtilizatoriRoute: typeof UtilizatoriRoute
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
+  AdminOrganizationsRoute: typeof AdminOrganizationsRoute
   AgentPropertiesRoute: typeof AgentPropertiesRoute
   ManagerOtaRoute: typeof ManagerOtaRoute
   OwnerCalendarRoute: typeof OwnerCalendarRoute
@@ -504,6 +517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AgentPropertiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/organizations': {
+      id: '/admin/organizations'
+      path: '/admin/organizations'
+      fullPath: '/admin/organizations'
+      preLoaderRoute: typeof AdminOrganizationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/audit-log': {
       id: '/admin/audit-log'
       path: '/admin/audit-log'
@@ -552,6 +572,7 @@ const rootRouteChildren: RootRouteChildren = {
   UtilizatoriRoute: UtilizatoriRoute,
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
+  AdminOrganizationsRoute: AdminOrganizationsRoute,
   AgentPropertiesRoute: AgentPropertiesRoute,
   ManagerOtaRoute: ManagerOtaRoute,
   OwnerCalendarRoute: OwnerCalendarRoute,
@@ -565,3 +586,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

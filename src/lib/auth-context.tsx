@@ -13,6 +13,9 @@ interface AuthContextValue {
   role: Role;
   setRole: (r: Role) => void;
   isLoading: boolean;
+  impersonatedOrg: { id: string; name: string } | null;
+  startImpersonation: (org: { id: string; name: string }) => void;
+  stopImpersonation: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -20,6 +23,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role>("OWNER");
   const [isLoading, setIsLoading] = useState(false);
+  const [impersonatedOrg, setImpersonatedOrg] = useState<{ id: string; name: string } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setRole = (r: Role) => {
@@ -42,8 +46,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       setRole,
       isLoading,
+      impersonatedOrg,
+      startImpersonation: (org) => setImpersonatedOrg(org),
+      stopImpersonation: () => setImpersonatedOrg(null),
     };
-  }, [role, isLoading]);
+  }, [role, isLoading, impersonatedOrg]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
