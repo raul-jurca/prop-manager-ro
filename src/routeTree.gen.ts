@@ -37,7 +37,6 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
 import { Route as ManagerListingsIdReviewRouteImport } from './routes/manager.listings.$id.review'
-import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 
 const VenituriRoute = VenituriRouteImport.update({
   id: '/venituri',
@@ -179,11 +178,6 @@ const ManagerListingsIdReviewRoute = ManagerListingsIdReviewRouteImport.update({
   path: '/manager/listings/$id/review',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsProfileRoute = SettingsProfileRouteImport.update({
-  id: '/settings/profile',
-  path: '/settings/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -214,7 +208,6 @@ export interface FileRoutesByFullPath {
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
-  '/settings/profile': typeof SettingsProfileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -245,7 +238,6 @@ export interface FileRoutesByTo {
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
-  '/settings/profile': typeof SettingsProfileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -277,7 +269,6 @@ export interface FileRoutesById {
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
-  '/settings/profile': typeof SettingsProfileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -310,7 +301,6 @@ export interface FileRouteTypes {
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
-    | '/settings/profile'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -341,7 +331,6 @@ export interface FileRouteTypes {
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
-    | '/settings/profile'
   id:
     | '__root__'
     | '/'
@@ -372,7 +361,6 @@ export interface FileRouteTypes {
     | '/listings/$id/edit'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
-    | '/settings/profile'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -404,7 +392,6 @@ export interface RootRouteChildren {
   ListingsIdEditRoute: typeof ListingsIdEditRoute
   ManagerListingsIdReviewRoute: typeof ManagerListingsIdReviewRoute
   OwnerListingsIdPreviewRoute: typeof OwnerListingsIdPreviewRoute
-  SettingsProfileRoute: typeof SettingsProfileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -605,13 +592,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManagerListingsIdReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/profile': {
-      id: '/settings/profile'
-      path: '/settings/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof SettingsProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -644,7 +624,6 @@ const rootRouteChildren: RootRouteChildren = {
   ListingsIdEditRoute: ListingsIdEditRoute,
   ManagerListingsIdReviewRoute: ManagerListingsIdReviewRoute,
   OwnerListingsIdPreviewRoute: OwnerListingsIdPreviewRoute,
-  SettingsProfileRoute: SettingsProfileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

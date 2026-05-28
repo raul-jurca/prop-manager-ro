@@ -11,8 +11,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Settings, LogOut } from "lucide-react";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
+import { Link } from "@tanstack/react-router";
 
 export function Topbar() {
   const { role, setRole, currentUser, organization } = useAuth();
@@ -71,19 +72,44 @@ export function Topbar() {
 
         <NotificationsBell />
 
-        <div className="flex items-center gap-2 pl-2 border-l border-border">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-              {currentUser.avatar_initials}
-            </AvatarFallback>
-          </Avatar>
-          <div className="hidden md:block text-xs leading-tight">
-            <div className="font-medium text-foreground">{currentUser.name}</div>
-            <div className="text-muted-foreground">
-              {organization?.name ?? currentUser.email}
-            </div>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex items-center gap-2 pl-2 border-l border-border cursor-pointer hover:opacity-80 transition-opacity">
+              <Avatar className="h-8 w-8">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                  {currentUser.avatar_initials}
+                </AvatarFallback>
+              </Avatar>
+              <div className="hidden md:block text-xs leading-tight text-left">
+                <div className="font-medium text-foreground">{currentUser.name}</div>
+                <div className="text-muted-foreground">
+                  {organization?.name ?? currentUser.email}
+                </div>
+              </div>
+              <ChevronDown className="h-4 w-4 opacity-60 hidden md:block" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="font-medium text-sm">{currentUser.name}</div>
+              <div className="text-xs text-muted-foreground truncate">
+                {currentUser.email}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/settings/profile" className="cursor-pointer">
+                <Settings className="h-4 w-4 mr-2" />
+                Setări cont
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive cursor-pointer">
+              <LogOut className="h-4 w-4 mr-2" />
+              Deconectare
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );
