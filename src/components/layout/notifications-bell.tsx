@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Bell } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -165,6 +166,14 @@ export function NotificationsBell() {
               )}
             </button>
           ))}
+        </div>
+        <div className="border-t p-2">
+          <Link
+            to="/notifications"
+            className="block text-center text-sm text-primary hover:underline py-1.5"
+          >
+            Vezi toate notificările
+          </Link>
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
