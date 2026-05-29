@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { useRole } from "@/lib/auth-context";
-import { ROLE_NAV, ROLES } from "@/lib/roles";
+import { ROLE_NAV } from "@/lib/roles";
 import { Building2, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
