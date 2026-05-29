@@ -69,9 +69,14 @@ export function ListingStatusBadge({ status, className }: ListingStatusBadgeProp
   return (
     <Badge
       variant="outline"
-      className={cn("font-medium", meta.className, className)}
+      className={cn("font-medium overflow-hidden", meta.className, className)}
     >
-      {meta.label}
+      <span
+        key={status}
+        className="inline-block animate-in fade-in slide-in-from-top-1 duration-300"
+      >
+        {meta.label}
+      </span>
     </Badge>
   );
 }
