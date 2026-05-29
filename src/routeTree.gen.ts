@@ -13,12 +13,14 @@ import { Route as VenituriRouteImport } from './routes/venituri'
 import { Route as UtilizatoriRouteImport } from './routes/utilizatori'
 import { Route as TrimitereRouteImport } from './routes/trimitere'
 import { Route as SetariRouteImport } from './routes/setari'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PublicateRouteImport } from './routes/publicate'
 import { Route as ProprietatiRouteImport } from './routes/proprietati'
 import { Route as PlatformeRouteImport } from './routes/platforme'
 import { Route as OrganizatiiRouteImport } from './routes/organizatii'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LoguriRouteImport } from './routes/loguri'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as FotografiiRouteImport } from './routes/fotografii'
 import { Route as ChecklistRouteImport } from './routes/checklist'
 import { Route as CalendarRouteImport } from './routes/calendar'
@@ -59,6 +61,11 @@ const SetariRoute = SetariRouteImport.update({
   path: '/setari',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PublicateRoute = PublicateRouteImport.update({
   id: '/publicate',
   path: '/publicate',
@@ -87,6 +94,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const LoguriRoute = LoguriRouteImport.update({
   id: '/loguri',
   path: '/loguri',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FotografiiRoute = FotografiiRouteImport.update({
@@ -192,12 +204,14 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
+  '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
   '/publicate': typeof PublicateRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
@@ -223,12 +237,14 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
+  '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
   '/publicate': typeof PublicateRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
@@ -255,12 +271,14 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
+  '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
   '/publicate': typeof PublicateRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
   '/trimitere': typeof TrimitereRoute
   '/utilizatori': typeof UtilizatoriRoute
@@ -288,12 +306,14 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/checklist'
     | '/fotografii'
+    | '/login'
     | '/loguri'
     | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
     | '/publicate'
+    | '/reset-password'
     | '/setari'
     | '/trimitere'
     | '/utilizatori'
@@ -319,12 +339,14 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/checklist'
     | '/fotografii'
+    | '/login'
     | '/loguri'
     | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
     | '/publicate'
+    | '/reset-password'
     | '/setari'
     | '/trimitere'
     | '/utilizatori'
@@ -350,12 +372,14 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/checklist'
     | '/fotografii'
+    | '/login'
     | '/loguri'
     | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
     | '/publicate'
+    | '/reset-password'
     | '/setari'
     | '/trimitere'
     | '/utilizatori'
@@ -382,12 +406,14 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   ChecklistRoute: typeof ChecklistRoute
   FotografiiRoute: typeof FotografiiRoute
+  LoginRoute: typeof LoginRoute
   LoguriRoute: typeof LoguriRoute
   NotificationsRoute: typeof NotificationsRoute
   OrganizatiiRoute: typeof OrganizatiiRoute
   PlatformeRoute: typeof PlatformeRoute
   ProprietatiRoute: typeof ProprietatiRoute
   PublicateRoute: typeof PublicateRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SetariRoute: typeof SetariRoute
   TrimitereRoute: typeof TrimitereRoute
   UtilizatoriRoute: typeof UtilizatoriRoute
@@ -437,6 +463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetariRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/publicate': {
       id: '/publicate'
       path: '/publicate'
@@ -477,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/loguri'
       fullPath: '/loguri'
       preLoaderRoute: typeof LoguriRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fotografii': {
@@ -622,12 +662,14 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   ChecklistRoute: ChecklistRoute,
   FotografiiRoute: FotografiiRoute,
+  LoginRoute: LoginRoute,
   LoguriRoute: LoguriRoute,
   NotificationsRoute: NotificationsRoute,
   OrganizatiiRoute: OrganizatiiRoute,
   PlatformeRoute: PlatformeRoute,
   ProprietatiRoute: ProprietatiRoute,
   PublicateRoute: PublicateRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SetariRoute: SetariRoute,
   TrimitereRoute: TrimitereRoute,
   UtilizatoriRoute: UtilizatoriRoute,
