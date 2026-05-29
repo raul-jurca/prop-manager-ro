@@ -67,6 +67,8 @@ interface ListingStatusBadgeProps {
 
 export function ListingStatusBadge({ status, className }: ListingStatusBadgeProps) {
   const meta = STATUS_META[status];
+  const { t } = useTranslation();
+  const label = t(`listing.status.${status}`, meta.label);
   return (
     <Badge
       variant="outline"
@@ -76,7 +78,7 @@ export function ListingStatusBadge({ status, className }: ListingStatusBadgeProp
         key={status}
         className="inline-block animate-in fade-in slide-in-from-top-1 duration-300"
       >
-        {meta.label}
+        {label}
       </span>
     </Badge>
   );
