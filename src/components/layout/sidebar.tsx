@@ -53,6 +53,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               </Link>
             );
           })}
+        </nav>
       </div>
 
       <div className="p-4 border-t border-sidebar-border text-[11px] text-sidebar-foreground/50">
