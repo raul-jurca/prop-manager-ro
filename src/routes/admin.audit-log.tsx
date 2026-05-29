@@ -496,11 +496,11 @@ function AuditLogPage() {
                       </TableCell>
                       <TableCell>
                         {e.action === "OTA_SYNC_ERROR" ? (
-                          <Badge className="bg-red-100 text-red-700 hover:bg-red-100">
+                          <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100">
                             {ACTION_LABELS[e.action]}
                           </Badge>
                         ) : e.action === "LISTING_RETURNED" ? (
-                          <Badge className="bg-orange-100 text-orange-700 hover:bg-orange-100">
+                          <Badge className="bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100">
                             {ACTION_LABELS[e.action]}
                           </Badge>
                         ) : (

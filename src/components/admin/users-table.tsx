@@ -108,11 +108,11 @@ export function UsersTable() {
                   </TableCell>
                   <TableCell>
                     {u.status === "INACTIVE" ? (
-                      <Badge className="bg-gray-200 text-gray-700 hover:bg-gray-200">
+                      <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">
                         Inactiv
                       </Badge>
                     ) : (
-                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                      <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">
                         Activ
                       </Badge>
                     )}
@@ -126,7 +126,7 @@ export function UsersTable() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                          className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
                           onClick={() => toggleStatus(u.id)}
                         >
                           Dezactivează

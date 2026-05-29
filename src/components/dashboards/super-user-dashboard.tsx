@@ -153,11 +153,11 @@ export function SuperUserDashboard() {
                   <TableCell className="text-sm">{o.propCount}</TableCell>
                   <TableCell>
                     {o.status === "SUSPENDED" ? (
-                      <Badge className="bg-red-100 text-red-700 hover:bg-red-100">
+                      <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100">
                         Suspendat
                       </Badge>
                     ) : (
-                      <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                      <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">
                         Activ
                       </Badge>
                     )}

@@ -86,9 +86,9 @@ const STATUS_LABEL: Record<UserStatus, string> = {
   INVITED: "Invitat",
 };
 const STATUS_BADGE: Record<UserStatus, string> = {
-  ACTIVE: "bg-green-100 text-green-700 hover:bg-green-100",
-  INACTIVE: "bg-gray-200 text-gray-700 hover:bg-gray-200",
-  INVITED: "bg-amber-100 text-amber-800 hover:bg-amber-100",
+  ACTIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100",
+  INACTIVE: "bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200",
+  INVITED: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100",
 };
 
 const INVITE_ROLES: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER"];
@@ -365,7 +365,7 @@ function AdminUsersPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                          className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
                           onClick={() => toggleStatus(u)}
                         >
                           Dezactivează
@@ -391,7 +391,7 @@ function AdminUsersPage() {
                             Resetează parolă
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            className="text-red-600 focus:text-red-700"
+                            className="text-red-600 dark:text-red-300 focus:text-red-700"
                             onClick={() => setDeleting(u)}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -621,7 +621,7 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
             </div>
           </div>
           {orgChanged && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900">
+            <div className="flex items-start gap-2 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-900">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>
                 Atenție: utilizatorul va pierde accesul la datele organizației curente.

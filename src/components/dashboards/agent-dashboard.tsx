@@ -153,7 +153,7 @@ export function AgentDashboard() {
             <Button
               variant="outline"
               size="sm"
-              className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
+              className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
             >
               <Pencil className="h-3.5 w-3.5 mr-1" />
               Editează
@@ -327,7 +327,7 @@ export function AgentDashboard() {
                             "text-sm tabular-nums",
                             row.checklistProgress < 100
                               ? "text-muted-foreground"
-                              : "text-emerald-600 font-medium"
+                              : "text-emerald-600 dark:text-emerald-300 font-medium"
                           )}
                         >
                           {row.checklistProgress}%

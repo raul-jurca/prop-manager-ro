@@ -323,7 +323,7 @@ function OtaManagementPage() {
           </Card>
 
           {errorRows.length > 0 && (
-            <Card className="border-orange-300 bg-orange-50/60 dark:bg-orange-950/20">
+            <Card className="border-orange-300 dark:border-orange-700 bg-orange-50/60 dark:bg-orange-950/20">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2 text-orange-700 dark:text-orange-400">
                   <AlertTriangle className="h-4 w-4" />
@@ -501,7 +501,7 @@ function PlatformCell({
     return (
       <button
         onClick={onClick}
-        className="flex items-center justify-center gap-1 text-orange-600 hover:text-orange-700 mx-auto"
+        className="flex items-center justify-center gap-1 text-orange-600 dark:text-orange-300 hover:text-orange-700 mx-auto"
         title="Eroare de sincronizare"
       >
         <AlertTriangle className="h-4 w-4" />

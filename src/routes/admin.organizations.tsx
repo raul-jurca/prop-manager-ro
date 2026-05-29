@@ -146,9 +146,9 @@ const INITIAL_ORGS: OrgRow[] = [
 ];
 
 const PLAN_BADGE: Record<OrgPlan, string> = {
-  Basic: "bg-slate-100 text-slate-700 hover:bg-slate-100",
-  Pro: "bg-blue-100 text-blue-700 hover:bg-blue-100",
-  Enterprise: "bg-purple-100 text-purple-700 hover:bg-purple-100",
+  Basic: "bg-slate-100 dark:bg-slate-900/40 text-slate-700 dark:text-slate-300 hover:bg-slate-100",
+  Pro: "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100",
+  Enterprise: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100",
 };
 
 const STATUS_LABEL: Record<OrgStatus, string> = {
@@ -158,9 +158,9 @@ const STATUS_LABEL: Record<OrgStatus, string> = {
 };
 
 const STATUS_BADGE: Record<OrgStatus, string> = {
-  ACTIVE: "bg-green-100 text-green-700 hover:bg-green-100",
-  SUSPENDED: "bg-red-100 text-red-700 hover:bg-red-100",
-  TRIAL: "bg-amber-100 text-amber-700 hover:bg-amber-100",
+  ACTIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100",
+  SUSPENDED: "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100",
+  TRIAL: "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 hover:bg-amber-100",
 };
 
 const CUI_RE = /^(RO)?\d{2,10}$/i;
@@ -413,7 +413,7 @@ function OrganizationsPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                          className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
                           onClick={() => toggleStatus(o)}
                         >
                           Suspendă
@@ -430,7 +430,7 @@ function OrganizationsPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="border-amber-400 text-amber-800 hover:bg-amber-50"
+                        className="border-amber-400 text-amber-800 dark:text-amber-200 hover:bg-amber-50"
                         onClick={() => setImpersonateTarget(o)}
                       >
                         <LogIn className="h-3.5 w-3.5" />
@@ -742,9 +742,9 @@ function UsersList({ orgId }: { orgId: string }) {
             <TableCell className="text-sm">{u.role}</TableCell>
             <TableCell>
               {u.status === "ACTIVE" ? (
-                <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Activ</Badge>
+                <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">Activ</Badge>
               ) : (
-                <Badge className="bg-gray-200 text-gray-700 hover:bg-gray-200">Inactiv</Badge>
+                <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">Inactiv</Badge>
               )}
             </TableCell>
           </TableRow>

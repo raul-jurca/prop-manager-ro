@@ -409,7 +409,7 @@ function NotificationsPage() {
                             e.stopPropagation();
                             deleteOne(n.id);
                           }}
-                          className="text-red-600 focus:text-red-600"
+                          className="text-red-600 dark:text-red-300 focus:text-red-600"
                         >
                           Șterge
                         </DropdownMenuItem>

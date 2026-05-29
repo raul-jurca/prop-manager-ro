@@ -24,7 +24,7 @@ function ImpersonationBanner() {
       <Button
         size="sm"
         variant="outline"
-        className="h-7 bg-yellow-100 border-yellow-600 text-yellow-950 hover:bg-yellow-200"
+        className="h-7 bg-yellow-100 dark:bg-yellow-900/40 border-yellow-600 text-yellow-950 hover:bg-yellow-200"
         onClick={stopImpersonation}
       >
         Ieși din organizație

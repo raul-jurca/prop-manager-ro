@@ -654,7 +654,7 @@ function ListingEditorPage() {
                           </div>
                         </div>
                         {ownerVerified && (
-                          <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1">
+                          <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 gap-1">
                             <ShieldCheck className="h-3.5 w-3.5" />
                             Date verificate
                           </Badge>
@@ -936,7 +936,7 @@ function ListingEditorPage() {
                       <div className="flex flex-col items-center gap-2 py-2">
                         <Badge
                           variant="outline"
-                          className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
+                          className="border-amber-300 dark:border-amber-700 bg-amber-50 text-amber-800 dark:text-amber-200 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
                         >
                           <Clock className="h-3 w-3" />
                           În așteptare
@@ -1066,7 +1066,7 @@ function ChecklistRow({
       ? "text-muted-foreground"
       : status === "partial"
         ? "text-amber-600"
-        : "text-red-600 font-medium";
+        : "text-red-600 dark:text-red-300 font-medium";
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border bg-card px-3 py-2">
@@ -1634,7 +1634,7 @@ function DocumentsTab({
                       variant="outline"
                       className={
                         doc.required
-                          ? "text-red-700 border-red-200 bg-red-50"
+                          ? "text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50"
                           : "text-muted-foreground"
                       }
                     >
@@ -1643,14 +1643,14 @@ function DocumentsTab({
                     {uploaded ? (
                       <Badge
                         variant="outline"
-                        className="text-emerald-700 border-emerald-200 bg-emerald-50 gap-1"
+                        className="text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 gap-1"
                       >
                         <CheckCircle2 className="h-3 w-3" /> Încărcat
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="text-red-700 border-red-200 bg-red-50 gap-1"
+                        className="text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 gap-1"
                       >
                         <XCircle className="h-3 w-3" /> Lipsă
                       </Badge>

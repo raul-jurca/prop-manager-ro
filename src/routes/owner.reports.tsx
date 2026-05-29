@@ -147,7 +147,7 @@ function OwnerReportsPage() {
             <div className="text-2xl font-semibold text-foreground">
               {ronFormatter.format(12450)} RON
             </div>
-            <div className="flex items-center gap-1 text-xs text-emerald-600 mt-1">
+            <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 mt-1">
               <TrendingUp className="h-3 w-3" />
               <span>+18% față de luna trecută</span>
             </div>
