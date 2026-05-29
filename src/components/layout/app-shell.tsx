@@ -60,20 +60,22 @@ function MainContent() {
 
 export function AppShell() {
   return (
-    <AuthProvider>
-      <LoadingProvider>
-        <div className="flex min-h-screen w-full flex-col bg-muted/30">
-          <ImpersonationBanner />
-          <div className="flex flex-1 w-full">
-            <Sidebar />
-            <div className="flex flex-1 flex-col min-w-0">
-              <Topbar />
-              <MainContent />
+    <ThemeProvider>
+      <AuthProvider>
+        <LoadingProvider>
+          <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
+            <ImpersonationBanner />
+            <div className="flex flex-1 w-full">
+              <Sidebar />
+              <div className="flex flex-1 flex-col min-w-0">
+                <Topbar />
+                <MainContent />
+              </div>
             </div>
           </div>
-        </div>
-        <Toaster />
-      </LoadingProvider>
-    </AuthProvider>
+          <Toaster />
+        </LoadingProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
