@@ -1,6 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { LoadingProvider, useLoading } from "@/lib/loading-context";
+import { ThemeProvider } from "@/lib/theme-context";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Toaster } from "@/components/ui/sonner";
