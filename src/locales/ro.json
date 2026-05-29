@@ -70,7 +70,13 @@
     "unauthorized": "Acces interzis",
     "unauthorizedMessage": "Nu ai permisiunea de a accesa această pagină.",
     "currentRole": "Rolul tău curent",
-    "backToDashboard": "Înapoi la panou"
+    "backToDashboard": "Înapoi la panou",
+    "backToLogin": "Înapoi la autentificare",
+    "resetPassword": "Resetare parolă",
+    "sendResetLink": "Trimite link de resetare",
+    "checkEmail": "Verifică-ți emailul",
+    "resetEmailSent": "Am trimis un link de resetare la adresa {{email}}.",
+    "rememberedPassword": "Îți amintești parola?"
   },
   "roles": {
     "OWNER": "Proprietar",
