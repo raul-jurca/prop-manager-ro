@@ -14,11 +14,19 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChevronDown, Check, Settings, LogOut } from "lucide-react";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { MobileSidebarTrigger } from "@/components/layout/sidebar";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAppTranslation } from "@/hooks/use-app-translation";
 
 export function Topbar() {
-  const { role, setRole, currentUser, organization } = useAuth();
+  const { role, setRole, currentUser, organization, logout } = useAuth();
+  const navigate = useNavigate();
+  const { t } = useAppTranslation();
   const meta = ROLES[role];
+
+  const handleLogout = () => {
+    logout();
+    navigate({ to: "/login" });
+  };
 
   return (
     <header className="h-16 shrink-0 flex items-center justify-between gap-2 sm:gap-4 border-b border-border bg-background px-3 sm:px-4 md:px-6">
@@ -106,9 +114,12 @@ export function Topbar() {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive cursor-pointer">
+            <DropdownMenuItem
+              onSelect={handleLogout}
+              className="text-destructive cursor-pointer"
+            >
               <LogOut className="h-4 w-4 mr-2" />
-              Deconectare
+              {t("auth.logout")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
