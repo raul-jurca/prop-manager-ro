@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme, type Theme } from "@/lib/theme-context";
+import { useTranslation } from "react-i18next";
+import { changeLanguage, APP_LANGUAGES } from "@/lib/change-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -586,7 +588,52 @@ function AppearanceTab() {
             </p>
           </div>
         </div>
+
+        <LanguageSection />
       </CardContent>
     </Card>
+  );
+}
+
+function LanguageSection() {
+  const { t, i18n } = useTranslation();
+  const current = (i18n.language?.split("-")[0] as "en" | "ro") || "en";
+
+  return (
+    <div className="space-y-3 pt-2 border-t">
+      <div>
+        <Label className="text-base">{t("settings.appearance.language")}</Label>
+        <p className="text-xs text-muted-foreground mt-1">
+          {t("settings.appearance.languageDescription")}
+        </p>
+      </div>
+      <RadioGroup
+        value={current}
+        onValueChange={(v) => {
+          changeLanguage(v as "en" | "ro");
+          toast.success(t("settings.appearance.languageSaved"));
+        }}
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+      >
+        {APP_LANGUAGES.map((l) => (
+          <Label
+            key={l.code}
+            htmlFor={`lang-${l.code}`}
+            className={cn(
+              "flex items-center gap-3 p-3 rounded-md border cursor-pointer transition-colors",
+              current === l.code
+                ? "border-primary bg-accent/50"
+                : "border-border hover:bg-accent/30",
+            )}
+          >
+            <RadioGroupItem value={l.code} id={`lang-${l.code}`} />
+            <span className="text-sm">{l.label}</span>
+            {current === l.code && (
+              <Check className="h-4 w-4 ml-auto text-primary" />
+            )}
+          </Label>
+        ))}
+      </RadioGroup>
+    </div>
   );
 }

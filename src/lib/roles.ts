@@ -72,43 +72,46 @@ export const ROLES: Record<Role, RoleMeta> = {
 
 export interface NavItem {
   to: string;
+  /** Fallback label (Romanian). Use `labelKey` with t() for translation. */
   label: string;
+  /** i18n key, e.g. "nav.dashboard". */
+  labelKey: string;
   icon: LucideIcon;
 }
 
 export const ROLE_NAV: Record<Role, NavItem[]> = {
   OWNER: [
-    { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/owner/properties", label: "Proprietățile mele", icon: Building2 },
-    { to: "/owner/calendar", label: "Calendar", icon: CalendarDays },
-    { to: "/owner/reports", label: "Venituri", icon: Wallet },
-    { to: "/owner/messages", label: "Comunicare", icon: MessageSquare },
+    { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { to: "/owner/properties", label: "Proprietățile mele", labelKey: "nav.myProperties", icon: Building2 },
+    { to: "/owner/calendar", label: "Calendar", labelKey: "nav.calendar", icon: CalendarDays },
+    { to: "/owner/reports", label: "Venituri", labelKey: "nav.reports", icon: Wallet },
+    { to: "/owner/messages", label: "Comunicare", labelKey: "nav.messages", icon: MessageSquare },
   ],
 
   AGENT: [
-    { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/agent/properties", label: "Proprietăți", icon: Building2 },
-    { to: "/anunturi", label: "Anunțuri", icon: Home },
-    { to: "/fotografii", label: "Fotografii", icon: Camera },
-    { to: "/checklist", label: "Checklist", icon: ListChecks },
-    { to: "/trimitere", label: "Trimite spre aprobare", icon: Send },
+    { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { to: "/agent/properties", label: "Proprietăți", labelKey: "nav.properties", icon: Building2 },
+    { to: "/anunturi", label: "Anunțuri", labelKey: "nav.listings", icon: Home },
+    { to: "/fotografii", label: "Fotografii", labelKey: "nav.photos", icon: Camera },
+    { to: "/checklist", label: "Checklist", labelKey: "nav.checklist", icon: ListChecks },
+    { to: "/trimitere", label: "Trimite spre aprobare", labelKey: "nav.submitForApproval", icon: Send },
   ],
   PUBLISHING_MANAGER: [
-    { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/aprobari", label: "Aprobări", icon: CheckCircle2 },
-    { to: "/publicate", label: "Publicate", icon: Globe2 },
-    { to: "/manager/ota", label: "Platforme OTA", icon: Building },
+    { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { to: "/aprobari", label: "Aprobări", labelKey: "nav.approvals", icon: CheckCircle2 },
+    { to: "/publicate", label: "Publicate", labelKey: "nav.published", icon: Globe2 },
+    { to: "/manager/ota", label: "Platforme OTA", labelKey: "nav.otaManagement", icon: Building },
   ],
   SUPER_USER: [
-    { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/admin/organizations", label: "Organizații", icon: Building },
-    { to: "/admin/users", label: "Utilizatori", icon: Users },
-    { to: "/admin/audit-log", label: "Audit Log", icon: ScrollText },
-    { to: "/setari", label: "Setări platformă", icon: ListChecks },
+    { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { to: "/admin/organizations", label: "Organizații", labelKey: "nav.organizations", icon: Building },
+    { to: "/admin/users", label: "Utilizatori", labelKey: "nav.users", icon: Users },
+    { to: "/admin/audit-log", label: "Audit Log", labelKey: "nav.auditLog", icon: ScrollText },
+    { to: "/setari", label: "Setări platformă", labelKey: "nav.settings", icon: ListChecks },
   ],
   DEVELOPER: [
-    { to: "/", label: "Panou principal", icon: LayoutDashboard },
-    { to: "/loguri", label: "Loguri sistem", icon: ScrollText },
+    { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
+    { to: "/loguri", label: "Loguri sistem", labelKey: "nav.systemLogs", icon: ScrollText },
   ],
 };
 
