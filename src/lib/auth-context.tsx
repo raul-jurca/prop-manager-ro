@@ -16,6 +16,7 @@ interface AuthContextValue {
   impersonatedOrg: { id: string; name: string } | null;
   startImpersonation: (org: { id: string; name: string }) => void;
   stopImpersonation: () => void;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
