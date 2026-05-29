@@ -10,6 +10,7 @@ import {
 
 import appCss from "../styles.css?url";
 import { AppShell } from "@/components/layout/app-shell";
+import "@/lib/i18n";
 
 function NotFoundComponent() {
   return (
