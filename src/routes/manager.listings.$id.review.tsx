@@ -374,19 +374,19 @@ function ManagerReviewPage() {
                       value="Proprietate elegantă, perfect amenajată pentru a oferi confort și relaxare. Spațiul este luminos, modern și complet utilat. Locație excelentă, aproape de principalele atracții turistice și mijloace de transport."
                       multiline
                     />
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <ReadField label="Tip proprietate" value={property.property_type ?? "—"} />
                       <ReadField label="Tip ofertă" value="Toată proprietatea" />
                     </div>
                     <Separator />
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <ReadField label="Adresă" value={property.address ?? "—"} />
                       <ReadField label="Oraș" value={property.city ?? "—"} />
                       <ReadField label="Județ" value={property.county ?? "—"} />
                       <ReadField label="Cod poștal" value="500001" />
                     </div>
                     <Separator />
-                    <div className="grid grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                       <ReadField label="Oaspeți" value={String(property.max_guests ?? 0)} />
                       <ReadField label="Dormitoare" value={String(property.rooms ?? 0)} />
                       <ReadField label="Paturi" value={String(property.rooms ?? 0)} />
@@ -421,7 +421,7 @@ function ManagerReviewPage() {
 
                   {/* AMENITIES */}
                   <TabsContent value="amenities" className="mt-6">
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {AMENITIES.map((a) => (
                         <div
                           key={a}
@@ -436,7 +436,7 @@ function ManagerReviewPage() {
 
                   {/* PRICING */}
                   <TabsContent value="pricing" className="mt-6 space-y-3">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <ReadField label="Preț pe noapte" value="189 RON" />
                       <ReadField label="Preț weekend" value="229 RON" />
                       <ReadField label="Preț minim" value="149 RON" />
@@ -469,7 +469,7 @@ function ManagerReviewPage() {
                       label="Disponibilitate implicită"
                       value="Blocată — activare manuală pe perioade"
                     />
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <ReadField label="Check-in de la" value="15:00" />
                       <ReadField label="Check-out până la" value="11:00" />
                     </div>

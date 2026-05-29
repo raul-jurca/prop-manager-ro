@@ -206,7 +206,7 @@ export function AddPropertyDialog({
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="prop-city">Oraș</Label>
                   <Input
@@ -251,7 +251,7 @@ export function AddPropertyDialog({
 
           {step === 2 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="prop-rooms">Număr camere</Label>
                   <Input
@@ -277,7 +277,7 @@ export function AddPropertyDialog({
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="prop-guests">Număr maxim de oaspeți</Label>
                   <Input
