@@ -1,4 +1,4 @@
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useRouterState } from "@tanstack/react-router";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { LoadingProvider, useLoading } from "@/lib/loading-context";
 import { ThemeProvider } from "@/lib/theme-context";
@@ -12,6 +12,8 @@ import {
   ListingEditorSkeleton,
   ChatSkeleton,
 } from "@/components/ui/skeletons";
+
+const AUTH_ROUTES = ["/login", "/reset-password"];
 
 function ImpersonationBanner() {
   const { impersonatedOrg, stopImpersonation } = useAuth();
