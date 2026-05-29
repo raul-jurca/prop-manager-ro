@@ -14,7 +14,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChevronDown, Check, Settings, LogOut } from "lucide-react";
 import { NotificationsBell } from "@/components/layout/notifications-bell";
 import { MobileSidebarTrigger } from "@/components/layout/sidebar";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAppTranslation } from "@/hooks/use-app-translation";
 
 export function Topbar() {
   const { role, setRole, currentUser, organization } = useAuth();
