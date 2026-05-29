@@ -50,6 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       impersonatedOrg,
       startImpersonation: (org) => setImpersonatedOrg(org),
       stopImpersonation: () => setImpersonatedOrg(null),
+      logout: () => {
+        setRoleState("OWNER");
+        setImpersonatedOrg(null);
+      },
     };
   }, [role, isLoading, impersonatedOrg]);
 
