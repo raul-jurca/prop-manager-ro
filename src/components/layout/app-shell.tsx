@@ -60,23 +60,40 @@ function MainContent() {
   );
 }
 
+function ShellSwitch() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isAuthRoute = AUTH_ROUTES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+
+  if (isAuthRoute) {
+    return (
+      <div className="min-h-screen w-full bg-background text-foreground transition-colors duration-300">
+        <Outlet />
+      </div>
+    );
+  }
+
+  return (
+    <LoadingProvider>
+      <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
+        <ImpersonationBanner />
+        <div className="flex flex-1 w-full">
+          <Sidebar />
+          <div className="flex flex-1 flex-col min-w-0">
+            <Topbar />
+            <MainContent />
+          </div>
+        </div>
+      </div>
+    </LoadingProvider>
+  );
+}
+
 export function AppShell() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <LoadingProvider>
-          <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
-            <ImpersonationBanner />
-            <div className="flex flex-1 w-full">
-              <Sidebar />
-              <div className="flex flex-1 flex-col min-w-0">
-                <Topbar />
-                <MainContent />
-              </div>
-            </div>
-          </div>
-          <Toaster />
-        </LoadingProvider>
+        <ShellSwitch />
+        <Toaster />
       </AuthProvider>
     </ThemeProvider>
   );
