@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme, type Theme } from "@/lib/theme-context";
+import { useTranslation } from "react-i18next";
+import { changeLanguage, APP_LANGUAGES } from "@/lib/change-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
