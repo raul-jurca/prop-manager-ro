@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { role } = useRole();
+  const { t } = useTranslation();
   const items = ROLE_NAV[role];
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -20,16 +21,16 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <Building2 className="h-4 w-4 text-primary-foreground" />
         </div>
         <div>
-          <div className="font-semibold text-sm leading-tight">StayManager</div>
+          <div className="font-semibold text-sm leading-tight">{t("app.brand")}</div>
           <div className="text-[11px] text-sidebar-foreground/60 leading-tight">
-            Romania
+            {t("app.region")}
           </div>
         </div>
       </div>
 
       <div className="px-3 py-4 flex-1 overflow-y-auto">
         <div className="px-2 pb-2 text-[11px] uppercase tracking-wider text-sidebar-foreground/50">
-          {ROLES[role].label}
+          {t(`roles.${role}`)}
         </div>
         <nav className="space-y-1">
           {items.map((item) => {
@@ -48,15 +49,14 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               >
                 <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <span>{t(item.labelKey, item.label)}</span>
               </Link>
             );
           })}
-        </nav>
       </div>
 
       <div className="p-4 border-t border-sidebar-border text-[11px] text-sidebar-foreground/50">
-        v0.1 · Mockup demo
+        {t("app.version")}
       </div>
     </>
   );
