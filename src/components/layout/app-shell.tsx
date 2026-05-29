@@ -1,10 +1,16 @@
 import { Outlet } from "@tanstack/react-router";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { LoadingProvider, useLoading } from "@/lib/loading-context";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Toaster } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import {
+  DashboardSkeleton,
+  ListingEditorSkeleton,
+  ChatSkeleton,
+} from "@/components/ui/skeletons";
 
 function ImpersonationBanner() {
   const { impersonatedOrg, stopImpersonation } = useAuth();
@@ -27,22 +33,46 @@ function ImpersonationBanner() {
   );
 }
 
+/** Picks the right skeleton based on the current path. */
+function RouteSkeleton({ pathname }: { pathname: string }) {
+  if (/\/listings\/[^/]+\/edit/.test(pathname)) return <ListingEditorSkeleton />;
+  if (/(messages|inbox)/.test(pathname)) return <ChatSkeleton />;
+  return <DashboardSkeleton />;
+}
+
+function MainContent() {
+  const { isPageLoading, pathname } = useLoading();
+  return (
+    <main className="flex-1 p-4 md:p-6 lg:p-8">
+      {isPageLoading ? (
+        <div key={`skel-${pathname}`} className="animate-in fade-in duration-150">
+          <RouteSkeleton pathname={pathname} />
+        </div>
+      ) : (
+        <div key={`page-${pathname}`} className="animate-in fade-in duration-150">
+          <Outlet />
+        </div>
+      )}
+    </main>
+  );
+}
+
 export function AppShell() {
   return (
     <AuthProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/30">
-        <ImpersonationBanner />
-        <div className="flex flex-1 w-full">
-          <Sidebar />
-          <div className="flex flex-1 flex-col min-w-0">
-            <Topbar />
-            <main className="flex-1 p-4 md:p-6 lg:p-8">
-              <Outlet />
-            </main>
+      <LoadingProvider>
+        <div className="flex min-h-screen w-full flex-col bg-muted/30">
+          <ImpersonationBanner />
+          <div className="flex flex-1 w-full">
+            <Sidebar />
+            <div className="flex flex-1 flex-col min-w-0">
+              <Topbar />
+              <MainContent />
+            </div>
           </div>
         </div>
-      </div>
-      <Toaster />
+        <Toaster />
+      </LoadingProvider>
     </AuthProvider>
   );
 }
