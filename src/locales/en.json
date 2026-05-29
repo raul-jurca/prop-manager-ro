@@ -70,7 +70,13 @@
     "unauthorized": "Access Denied",
     "unauthorizedMessage": "You don't have permission to access this page.",
     "currentRole": "Your current role",
-    "backToDashboard": "Back to Dashboard"
+    "backToDashboard": "Back to Dashboard",
+    "backToLogin": "Back to Sign In",
+    "resetPassword": "Reset Password",
+    "sendResetLink": "Send reset link",
+    "checkEmail": "Check your email",
+    "resetEmailSent": "We sent a password reset link to {{email}}.",
+    "rememberedPassword": "Remembered your password?"
   },
   "roles": {
     "OWNER": "Owner",
