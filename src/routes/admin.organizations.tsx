@@ -532,7 +532,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                 <Label>Denumire organizație</Label>
                 <Input value={value.name} onChange={(e) => set("name", e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>CUI</Label>
                   <Input
@@ -553,7 +553,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                 <Label>Adresă sediu</Label>
                 <Input value={value.address} onChange={(e) => set("address", e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Email contact</Label>
                   <Input
@@ -588,7 +588,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Data reînnoire abonament</Label>
                   <Popover>

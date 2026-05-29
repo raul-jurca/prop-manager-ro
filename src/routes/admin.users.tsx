@@ -494,7 +494,7 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Rol</Label>
               <Select value={role} onValueChange={(v) => setRole(v as Role)}>
@@ -585,7 +585,7 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
             <Label>Email</Label>
             <Input value={value.email} readOnly className="bg-muted/50" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>Rol</Label>
               <Select value={value.role} onValueChange={(v) => set("role", v as Role)}>
