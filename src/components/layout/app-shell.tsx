@@ -12,6 +12,8 @@ import {
   ListingEditorSkeleton,
   ChatSkeleton,
 } from "@/components/ui/skeletons";
+import { DemoConfigPanel } from "@/components/shared/demo-config-panel";
+
 
 const AUTH_ROUTES = ["/login", "/reset-password"];
 
@@ -94,7 +96,9 @@ export function AppShell() {
       <AuthProvider>
         <ShellSwitch />
         <Toaster />
+        <DemoConfigPanel />
       </AuthProvider>
     </ThemeProvider>
   );
 }
+

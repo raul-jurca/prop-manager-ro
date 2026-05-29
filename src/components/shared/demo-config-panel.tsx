@@ -1,0 +1,102 @@
+import { useEffect, useState } from "react";
+import { Settings2 } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  getDemoOrgId,
+  setDemoOrgId,
+} from "@/hooks/use-tenant-branding";
+import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
+
+const OPTIONS: { id: string | null; label: string; color: string }[] = [
+  { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
+  {
+    id: "org_001",
+    label: MOCK_BRANDING.org_001.organizationName,
+    color: MOCK_BRANDING.org_001.primaryColor,
+  },
+  {
+    id: "org_002",
+    label: MOCK_BRANDING.org_002.organizationName,
+    color: MOCK_BRANDING.org_002.primaryColor,
+  },
+];
+
+export function DemoConfigPanel() {
+  const [current, setCurrent] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrent(getDemoOrgId());
+    const sync = () => setCurrent(getDemoOrgId());
+    window.addEventListener("demo-org-id-change", sync);
+    return () => window.removeEventListener("demo-org-id-change", sync);
+  }, []);
+
+  const choose = (id: string | null) => {
+    setDemoOrgId(id);
+    setCurrent(id);
+  };
+
+  return (
+    <div className="fixed bottom-4 right-4 z-50">
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-11 w-11 rounded-full shadow-lg bg-white dark:bg-gray-900"
+            aria-label="Demo config"
+          >
+            <Settings2 className="h-5 w-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          side="top"
+          className="w-72 p-4"
+        >
+          <div className="text-sm font-semibold text-foreground">
+            Preview branding
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Switch tenant branding on auth pages.
+          </p>
+          <div className="mt-3 space-y-2">
+            {OPTIONS.map((opt) => {
+              const selected = current === opt.id;
+              return (
+                <button
+                  key={opt.id ?? "default"}
+                  type="button"
+                  onClick={() => choose(opt.id)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-md border p-2.5 text-left transition-colors",
+                    selected
+                      ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40"
+                      : "border-gray-200 dark:border-gray-700 hover:bg-muted",
+                  )}
+                >
+                  <span
+                    className="h-6 w-6 rounded"
+                    style={{ backgroundColor: opt.color }}
+                  />
+                  <span className="text-sm text-foreground">{opt.label}</span>
+                  {selected && (
+                    <span className="ml-auto text-xs font-medium text-indigo-600">
+                      Active
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
