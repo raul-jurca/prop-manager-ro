@@ -157,4 +157,44 @@
       rgba(0, 0, 0, 0.08) 8px
     );
   }
+
+  /* Staggered row fade-in (max ~20 rows, 50ms per row). */
+  @keyframes row-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  tbody > tr.row-stagger {
+    animation: row-fade-in 300ms ease-out both;
+  }
+  tbody > tr.row-stagger:nth-child(1) { animation-delay: 0ms; }
+  tbody > tr.row-stagger:nth-child(2) { animation-delay: 50ms; }
+  tbody > tr.row-stagger:nth-child(3) { animation-delay: 100ms; }
+  tbody > tr.row-stagger:nth-child(4) { animation-delay: 150ms; }
+  tbody > tr.row-stagger:nth-child(5) { animation-delay: 200ms; }
+  tbody > tr.row-stagger:nth-child(6) { animation-delay: 250ms; }
+  tbody > tr.row-stagger:nth-child(7) { animation-delay: 300ms; }
+  tbody > tr.row-stagger:nth-child(8) { animation-delay: 350ms; }
+  tbody > tr.row-stagger:nth-child(9) { animation-delay: 400ms; }
+  tbody > tr.row-stagger:nth-child(10) { animation-delay: 450ms; }
+  tbody > tr.row-stagger:nth-child(n+11) { animation-delay: 500ms; }
+
+  /* Smooth animated <Progress /> width. */
+  .progress-smooth [data-slot="progress-indicator"],
+  .progress-smooth > div > div {
+    transition: transform 500ms ease, width 500ms ease, background-color 300ms ease;
+  }
+
+  @keyframes progress-flash {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    40% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.35); }
+  }
+  .progress-flash {
+    animation: progress-flash 800ms ease-out;
+  }
 }
