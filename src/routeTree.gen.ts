@@ -17,6 +17,7 @@ import { Route as PublicateRouteImport } from './routes/publicate'
 import { Route as ProprietatiRouteImport } from './routes/proprietati'
 import { Route as PlatformeRouteImport } from './routes/platforme'
 import { Route as OrganizatiiRouteImport } from './routes/organizatii'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LoguriRouteImport } from './routes/loguri'
 import { Route as FotografiiRouteImport } from './routes/fotografii'
 import { Route as ChecklistRouteImport } from './routes/checklist'
@@ -24,6 +25,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
@@ -76,6 +78,11 @@ const PlatformeRoute = PlatformeRouteImport.update({
 const OrganizatiiRoute = OrganizatiiRouteImport.update({
   id: '/organizatii',
   path: '/organizatii',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoguriRoute = LoguriRouteImport.update({
@@ -187,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
   '/loguri': typeof LoguriRoute
+  '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -217,6 +225,7 @@ export interface FileRoutesByTo {
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
   '/loguri': typeof LoguriRoute
+  '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -248,6 +257,7 @@ export interface FileRoutesById {
   '/checklist': typeof ChecklistRoute
   '/fotografii': typeof FotografiiRoute
   '/loguri': typeof LoguriRoute
+  '/notifications': typeof NotificationsRoute
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/checklist'
     | '/fotografii'
     | '/loguri'
+    | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -310,6 +321,7 @@ export interface FileRouteTypes {
     | '/checklist'
     | '/fotografii'
     | '/loguri'
+    | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -340,6 +352,7 @@ export interface FileRouteTypes {
     | '/checklist'
     | '/fotografii'
     | '/loguri'
+    | '/notifications'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -371,6 +384,7 @@ export interface RootRouteChildren {
   ChecklistRoute: typeof ChecklistRoute
   FotografiiRoute: typeof FotografiiRoute
   LoguriRoute: typeof LoguriRoute
+  NotificationsRoute: typeof NotificationsRoute
   OrganizatiiRoute: typeof OrganizatiiRoute
   PlatformeRoute: typeof PlatformeRoute
   ProprietatiRoute: typeof ProprietatiRoute
@@ -450,6 +464,13 @@ declare module '@tanstack/react-router' {
       path: '/organizatii'
       fullPath: '/organizatii'
       preLoaderRoute: typeof OrganizatiiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/loguri': {
@@ -603,6 +624,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChecklistRoute: ChecklistRoute,
   FotografiiRoute: FotografiiRoute,
   LoguriRoute: LoguriRoute,
+  NotificationsRoute: NotificationsRoute,
   OrganizatiiRoute: OrganizatiiRoute,
   PlatformeRoute: PlatformeRoute,
   ProprietatiRoute: ProprietatiRoute,
@@ -628,13 +650,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
