@@ -334,7 +334,7 @@ function ManagerReviewPage() {
             <Button
               variant="outline"
               onClick={() => setReturnOpen(true)}
-              className="border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
+              className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
               <Undo2 className="h-4 w-4 mr-1.5" />
               Returnează
@@ -456,7 +456,7 @@ function ManagerReviewPage() {
                           key={r}
                           className="flex items-start gap-2 text-sm rounded-md border bg-muted/30 px-3 py-2"
                         >
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 mt-0.5 shrink-0" />
                           <span>{r}</span>
                         </li>
                       ))}
@@ -502,7 +502,7 @@ function ManagerReviewPage() {
                             {verified ? (
                               <Badge
                                 variant="outline"
-                                className="bg-emerald-50 text-emerald-700 border-emerald-200 gap-1"
+                                className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 gap-1"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
                                 Verificat · {currentUser.avatar_initials ?? "MP"}
@@ -541,10 +541,10 @@ function ManagerReviewPage() {
                       className={cn(
                         "font-mono",
                         qaScore >= 90
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200"
                           : qaScore >= 70
-                            ? "bg-amber-50 text-amber-700 border-amber-200"
-                            : "bg-red-50 text-red-700 border-red-200",
+                            ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200"
+                            : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200",
                       )}
                     >
                       Scor QA: {qaScore}/100
@@ -564,7 +564,7 @@ function ManagerReviewPage() {
                           className="rounded-md border bg-card p-2.5 space-y-1.5"
                         >
                           <div className="flex items-center gap-2">
-                            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
                             <span className="text-sm flex-1 truncate">{item.label}</span>
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -588,7 +588,7 @@ function ManagerReviewPage() {
                               className={cn(
                                 "text-xs font-medium px-2 py-0.5 rounded-full border transition-colors",
                                 checked
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200"
                                   : "bg-muted text-muted-foreground border-border hover:bg-muted/70",
                               )}
                             >
@@ -650,7 +650,7 @@ function ManagerReviewPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="w-full border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
+                      className="w-full border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
                       size="lg"
                       onClick={() => setReturnOpen(true)}
                     >
@@ -660,7 +660,7 @@ function ManagerReviewPage() {
                     <button
                       type="button"
                       onClick={() => setSuspendOpen(true)}
-                      className="w-full text-xs text-red-600 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
+                      className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       Suspendă listing-ul
@@ -698,10 +698,10 @@ function ManagerReviewPage() {
                                   : "bg-gray-400";
                             const roleBadgeColor =
                               evt.type === "agent"
-                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200"
                                 : evt.type === "manager"
-                                  ? "bg-purple-50 text-purple-700 border-purple-200"
-                                  : "bg-gray-50 text-gray-700 border-gray-200";
+                                  ? "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200"
+                                  : "bg-gray-50 dark:bg-gray-950/40 text-gray-700 dark:text-gray-300 border-gray-200";
                             return (
                               <div key={evt.id} className="relative">
                                 {/* Dot */}

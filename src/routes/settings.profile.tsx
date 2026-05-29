@@ -12,6 +12,7 @@ import {
   Check,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useTheme, type Theme } from "@/lib/theme-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -497,22 +498,11 @@ function NotificationsTab() {
   );
 }
 
-type Theme = "light" | "dark" | "system";
 type TextSize = "sm" | "base" | "lg";
 
 function AppearanceTab() {
-  const [theme, setTheme] = useState<Theme>("system");
+  const { theme, setTheme } = useTheme();
   const [size, setSize] = useState<TextSize>("base");
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.remove("dark");
-    if (theme === "dark") root.classList.add("dark");
-    if (theme === "system") {
-      const m = window.matchMedia("(prefers-color-scheme: dark)");
-      if (m.matches) root.classList.add("dark");
-    }
-  }, [theme]);
 
   useEffect(() => {
     const body = document.body;

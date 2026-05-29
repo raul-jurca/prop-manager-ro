@@ -242,7 +242,7 @@ export function PublishingManagerDashboard() {
         <KpiSkeletons count={3} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Card className="border-orange-200 bg-orange-50/40">
+          <Card className="border-orange-200 dark:border-orange-800 bg-orange-50/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-orange-900">
                 De aprobat
@@ -396,7 +396,7 @@ export function PublishingManagerDashboard() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="border-orange-300 text-orange-700 hover:bg-orange-50 hover:text-orange-800"
+                            className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
                             onClick={() => {
                               setReturnTarget(l);
                               setReturnReason("");
@@ -529,7 +529,7 @@ export function PublishingManagerDashboard() {
                   };
                   const renderCheck = (ok: boolean) =>
                     ok ? (
-                      <Check className="h-4 w-4 text-green-600 inline" />
+                      <Check className="h-4 w-4 text-green-600 dark:text-green-300 inline" />
                     ) : (
                       <X className="h-4 w-4 text-red-500 inline" />
                     );
@@ -546,7 +546,7 @@ export function PublishingManagerDashboard() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="border-red-300 text-red-700 hover:bg-red-50"
+                            className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50"
                             onClick={() => {
                               setSuspendTarget(l);
                               setSuspendReason("");
@@ -686,7 +686,7 @@ export function PublishingManagerDashboard() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-green-300 text-green-700 hover:bg-green-50"
+                          className="border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-50"
                           onClick={() => handleReactivate(l)}
                         >
                           <RotateCcw className="h-3.5 w-3.5 mr-1" />

@@ -154,7 +154,7 @@ function ListingPreviewPage() {
   return (
     <div className="-m-6 md:-m-8">
       {/* Preview banner */}
-      <div className="bg-yellow-100 border-b border-yellow-300 text-yellow-900 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div className="bg-yellow-100 dark:bg-yellow-900/40 border-b border-yellow-300 dark:border-yellow-700 text-yellow-900 dark:text-yellow-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Eye className="h-4 w-4" />
           <span>Previzualizare — Aceasta este o previzualizare a listing-ului tău (doar citire)</span>
@@ -162,7 +162,7 @@ function ListingPreviewPage() {
         <Button
           size="sm"
           variant="ghost"
-          className="text-yellow-900 hover:bg-yellow-200"
+          className="text-yellow-900 dark:text-yellow-100 hover:bg-yellow-200"
           onClick={() => navigate({ to: "/owner/properties" })}
         >
           <X className="h-4 w-4" />

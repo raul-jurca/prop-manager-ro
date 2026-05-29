@@ -305,7 +305,7 @@ function AgentPropertiesPage() {
                             {needsAttention && (
                               <Badge
                                 variant="outline"
-                                className="mt-1 border-orange-300 bg-orange-100 text-orange-800 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
+                                className="mt-1 border-orange-300 dark:border-orange-700 bg-orange-100 text-orange-800 dark:text-orange-200 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                               >
                                 <AlertTriangle className="h-3 w-3" />
                                 Necesită atenție

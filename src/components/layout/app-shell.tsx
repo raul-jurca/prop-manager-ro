@@ -1,6 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { LoadingProvider, useLoading } from "@/lib/loading-context";
+import { ThemeProvider } from "@/lib/theme-context";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Toaster } from "@/components/ui/sonner";
@@ -24,7 +25,7 @@ function ImpersonationBanner() {
       <Button
         size="sm"
         variant="outline"
-        className="h-7 bg-yellow-100 border-yellow-600 text-yellow-950 hover:bg-yellow-200"
+        className="h-7 bg-yellow-100 dark:bg-yellow-900/40 border-yellow-600 text-yellow-950 hover:bg-yellow-200"
         onClick={stopImpersonation}
       >
         Ieși din organizație
@@ -59,20 +60,22 @@ function MainContent() {
 
 export function AppShell() {
   return (
-    <AuthProvider>
-      <LoadingProvider>
-        <div className="flex min-h-screen w-full flex-col bg-muted/30">
-          <ImpersonationBanner />
-          <div className="flex flex-1 w-full">
-            <Sidebar />
-            <div className="flex flex-1 flex-col min-w-0">
-              <Topbar />
-              <MainContent />
+    <ThemeProvider>
+      <AuthProvider>
+        <LoadingProvider>
+          <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
+            <ImpersonationBanner />
+            <div className="flex flex-1 w-full">
+              <Sidebar />
+              <div className="flex flex-1 flex-col min-w-0">
+                <Topbar />
+                <MainContent />
+              </div>
             </div>
           </div>
-        </div>
-        <Toaster />
-      </LoadingProvider>
-    </AuthProvider>
+          <Toaster />
+        </LoadingProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
