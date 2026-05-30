@@ -21,15 +21,39 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const ROLE_STORAGE_KEY = "demo-role";
+const VALID_ROLES: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER", "SUPER_USER", "DEVELOPER"];
+
+function readStoredRole(): Role {
+  if (typeof window === "undefined") return "OWNER";
+  try {
+    const v = window.localStorage.getItem(ROLE_STORAGE_KEY);
+    if (v && (VALID_ROLES as string[]).includes(v)) return v as Role;
+  } catch {}
+  return "OWNER";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role>("OWNER");
+  const [hydrated, setHydrated] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [impersonatedOrg, setImpersonatedOrg] = useState<{ id: string; name: string } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Hydrate from localStorage after mount to survive reloads / SSR.
+  useEffect(() => {
+    const stored = readStoredRole();
+    if (stored !== role) setRoleState(stored);
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setRole = (r: Role) => {
     if (r === role) return;
     setRoleState(r);
+    try {
+      window.localStorage.setItem(ROLE_STORAGE_KEY, r);
+    } catch {}
     setIsLoading(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setIsLoading(false), 800);
@@ -53,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: () => {
         setRoleState("OWNER");
         setImpersonatedOrg(null);
+        try { window.localStorage.removeItem(ROLE_STORAGE_KEY); } catch {}
       },
     };
   }, [role, isLoading, impersonatedOrg]);

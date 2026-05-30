@@ -193,21 +193,6 @@ function OrganizationsPage() {
 
   const [impersonateTarget, setImpersonateTarget] = useState<OrgRow | null>(null);
 
-  if (role !== "SUPER_USER") {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-muted-foreground">
-          Acces restricționat. Doar Super Utilizatorul poate vedea această pagină.
-          <div className="mt-4">
-            <Button asChild variant="outline">
-              <Link to="/">Înapoi la dashboard</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const filtered = useMemo(() => {
     return orgs.filter((o) => {
       if (statusFilter !== "ALL" && o.status !== statusFilter) return false;
@@ -224,6 +209,21 @@ function OrganizationsPage() {
       return true;
     });
   }, [orgs, search, statusFilter, planFilter]);
+
+  if (role !== "SUPER_USER") {
+    return (
+      <Card>
+        <CardContent className="py-10 text-center text-muted-foreground">
+          Acces restricționat. Doar Super Utilizatorul poate vedea această pagină.
+          <div className="mt-4">
+            <Button asChild variant="outline">
+              <Link to="/">Înapoi la dashboard</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const countUsers = (orgId: string) =>
     users.filter((u) => u.organization_id === orgId).length;

@@ -46,13 +46,7 @@ function BrandingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { role } = useAuth();
-
-  // Guard
-  useEffect(() => {
-    if (role !== "SUPER_USER") {
-      navigate({ to: "/" });
-    }
-  }, [role, navigate]);
+  void navigate;
 
   const orgs = useMemo(() => organizations, []);
   const [activeOrgId, setActiveOrgId] = useState<string>(orgs[0]?.id ?? "");
@@ -110,7 +104,15 @@ function BrandingPage() {
     toast.success(t("admin.brandingSaved"));
   };
 
-  if (role !== "SUPER_USER") return null;
+  if (role !== "SUPER_USER") {
+    return (
+      <Card>
+        <CardContent className="py-10 text-center text-muted-foreground">
+          Acces restricționat. Doar Super Utilizatorul poate vedea această pagină.
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
