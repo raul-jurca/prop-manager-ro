@@ -18,6 +18,7 @@ import {
 
 
 export type Role =
+  | "SYSTEM_ADMINISTRATOR"
   | "OWNER"
   | "AGENT"
   | "PUBLISHING_MANAGER"
