@@ -79,6 +79,7 @@
     "rememberedPassword": "Îți amintești parola?"
   },
   "roles": {
+    "SYSTEM_ADMINISTRATOR": "Administrator de Sistem",
     "OWNER": "Proprietar",
     "AGENT": "Agent",
     "PUBLISHING_MANAGER": "Manager Publicare",
@@ -88,11 +89,32 @@
     "DEVELOPER": "Developer"
   },
   "roleDescriptions": {
+    "SYSTEM_ADMINISTRATOR": "Infrastructură și securitate la nivel de platformă",
     "OWNER": "Gestionează proprietățile și veniturile",
     "AGENT": "Pregătește anunțurile pentru publicare",
     "PUBLISHING_MANAGER": "Aprobă și publică pe platformele OTA",
     "SUPER_USER": "Administrare platformă și organizații",
     "DEVELOPER": "Acces la jurnale și diagnostice"
+  },
+  "system": {
+    "systemArea": "Zonă Administrare Sistem",
+    "systemRestricted": "Această zonă este restricționată pentru Administratorii de Sistem.",
+    "platform": "Platformă",
+    "platformLevel": "Nivel platformă",
+    "overview": "General",
+    "infrastructure": "Infrastructură",
+    "security": "Securitate",
+    "dashboard": "Panou principal",
+    "activityFeed": "Flux activitate",
+    "organizations": "Organizații",
+    "allUsers": "Toți utilizatorii",
+    "sessions": "Sesiuni",
+    "platformSettings": "Setări platformă",
+    "auditTrail": "Jurnal audit",
+    "systemLogs": "Loguri sistem",
+    "accessControl": "Control acces",
+    "securityEvents": "Evenimente securitate",
+    "comingSoon": "În curând"
   },
   "listing": {
     "status": {
