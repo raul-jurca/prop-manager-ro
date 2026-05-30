@@ -22,7 +22,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const ROLE_STORAGE_KEY = "demo-role";
-const VALID_ROLES: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER", "SUPER_USER", "DEVELOPER"];
+const VALID_ROLES: Role[] = ["SYSTEM_ADMINISTRATOR", "OWNER", "AGENT", "PUBLISHING_MANAGER", "SUPER_USER", "DEVELOPER"];
 
 function readStoredRole(): Role {
   if (typeof window === "undefined") return "OWNER";
