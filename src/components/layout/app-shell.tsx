@@ -15,7 +15,8 @@ import {
 import { DemoConfigPanel } from "@/components/shared/demo-config-panel";
 
 
-const AUTH_ROUTES = ["/login", "/reset-password"];
+const AUTH_ROUTES = ["/login", "/reset-password", "/unauthorized"];
+const BARE_PREFIXES = ["/system"];
 
 function ImpersonationBanner() {
   const { impersonatedOrg, stopImpersonation } = useAuth();
