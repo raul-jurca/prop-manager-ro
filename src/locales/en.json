@@ -79,6 +79,7 @@
     "rememberedPassword": "Remembered your password?"
   },
   "roles": {
+    "SYSTEM_ADMINISTRATOR": "System Administrator",
     "OWNER": "Owner",
     "AGENT": "Agent",
     "PUBLISHING_MANAGER": "Publishing Manager",
@@ -88,11 +89,32 @@
     "DEVELOPER": "Developer"
   },
   "roleDescriptions": {
+    "SYSTEM_ADMINISTRATOR": "Platform-level infrastructure and security",
     "OWNER": "Manages properties and revenue",
     "AGENT": "Prepares listings for publication",
     "PUBLISHING_MANAGER": "Approves and publishes on OTA platforms",
     "SUPER_USER": "Platform and organization administration",
     "DEVELOPER": "Access to logs and diagnostics"
+  },
+  "system": {
+    "systemArea": "System Administration Area",
+    "systemRestricted": "This area is restricted to System Administrators only.",
+    "platform": "Platform",
+    "platformLevel": "Platform level",
+    "overview": "Overview",
+    "infrastructure": "Infrastructure",
+    "security": "Security",
+    "dashboard": "Dashboard",
+    "activityFeed": "Activity Feed",
+    "organizations": "Organizations",
+    "allUsers": "All Users",
+    "sessions": "Sessions",
+    "platformSettings": "Platform Settings",
+    "auditTrail": "Audit Trail",
+    "systemLogs": "System Logs",
+    "accessControl": "Access Control",
+    "securityEvents": "Security Events",
+    "comingSoon": "Coming soon"
   },
   "listing": {
     "status": {
