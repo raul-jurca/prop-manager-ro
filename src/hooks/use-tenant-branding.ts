@@ -40,16 +40,21 @@ export function useTenantBranding(): TenantBranding {
     getTenantSlugFromHost(),
   );
 
+  const [, forceRerender] = useState(0);
+
   useEffect(() => {
     const sync = () => {
       setDemoOrgIdState(getDemoOrgId());
       setHostSlug(getTenantSlugFromHost());
     };
+    const refresh = () => forceRerender((n) => n + 1);
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
+    window.addEventListener(BRANDING_UPDATE_EVENT, refresh);
     return () => {
       window.removeEventListener(EVENT, sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener(BRANDING_UPDATE_EVENT, refresh);
     };
   }, []);
 
