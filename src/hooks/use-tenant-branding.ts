@@ -3,6 +3,7 @@ import {
   MOCK_BRANDING,
   BRANDING_BY_SLUG,
   DEFAULT_BRANDING,
+  BRANDING_UPDATE_EVENT,
 } from "@/data/mock-branding";
 import { useAuth } from "@/lib/auth-context";
 import { getTenantSlugFromHost } from "@/lib/tenant-host";
