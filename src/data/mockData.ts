@@ -28,6 +28,7 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  /** Empty string for platform-level users (e.g. SYSTEM_ADMINISTRATOR). */
   organization_id: string;
   avatar_initials: string;
   status?: "ACTIVE" | "INACTIVE";
@@ -68,6 +69,16 @@ export const organizations: Organization[] = [
 ];
 
 export const users: User[] = [
+  {
+    id: "user_sysadmin_001",
+    name: "System Admin",
+    email: "sysadmin@platform.internal",
+    role: "SYSTEM_ADMINISTRATOR",
+    organization_id: "",
+    avatar_initials: "SA",
+    status: "ACTIVE",
+    last_active: "2025-05-15",
+  },
   {
     id: "user-owner",
     name: "Andrei Popescu",

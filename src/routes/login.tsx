@@ -28,6 +28,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 const DEMO_ROLES: { role: Role; label: string }[] = [
+  { role: "SYSTEM_ADMINISTRATOR", label: "System Admin" },
   { role: "OWNER", label: "Owner" },
   { role: "AGENT", label: "Agent" },
   { role: "PUBLISHING_MANAGER", label: "Manager" },
@@ -64,7 +65,8 @@ function LoginPage() {
   }, [navigate]);
 
   const goToDashboardFor = (role: Role) => {
-    if (role === "SUPER_USER") navigate({ to: "/admin/organizations" });
+    if (role === "SYSTEM_ADMINISTRATOR") navigate({ to: "/system/dashboard" });
+    else if (role === "SUPER_USER") navigate({ to: "/admin/organizations" });
     else if (role === "DEVELOPER") navigate({ to: "/loguri" });
     else navigate({ to: "/" });
   };

@@ -64,6 +64,11 @@ const NOTIFICATIONS_BY_ROLE: Record<Role, Notification[]> = {
     { id: "n4", type: "success", message: "Testele E2E au trecut (218/218).", timeAgo: "ieri", read: true },
     { id: "n5", type: "info", message: "Raport uptime lunar: 99.98%.", timeAgo: "acum 4 zile", read: true },
   ],
+  SYSTEM_ADMINISTRATOR: [
+    { id: "n1", type: "danger", message: "Alertă infrastructură: nod DB-2 indisponibil.", timeAgo: "acum 10 min", read: false },
+    { id: "n2", type: "warning", message: "Utilizare CPU > 85% pe cluster API.", timeAgo: "acum 1 oră", read: false },
+    { id: "n3", type: "info", message: "Backup global finalizat cu succes.", timeAgo: "acum 3 ore", read: true },
+  ],
 };
 
 export function NotificationsBell() {
