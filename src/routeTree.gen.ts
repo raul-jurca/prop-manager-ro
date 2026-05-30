@@ -40,6 +40,7 @@ import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizat
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin.settings.index'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
+import { Route as AdminSettingsCommissionsRouteImport } from './routes/admin.settings.commissions'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
 import { Route as ManagerListingsIdReviewRouteImport } from './routes/manager.listings.$id.review'
 
@@ -198,6 +199,12 @@ const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   path: '/listings/$id/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSettingsCommissionsRoute =
+  AdminSettingsCommissionsRouteImport.update({
+    id: '/commissions',
+    path: '/commissions',
+    getParentRoute: () => AdminSettingsRoute,
+  } as any)
 const OwnerListingsIdPreviewRoute = OwnerListingsIdPreviewRouteImport.update({
   id: '/owner/listings/$id/preview',
   path: '/owner/listings/$id/preview',
@@ -239,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
@@ -273,6 +281,7 @@ export interface FileRoutesByTo {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
@@ -309,6 +318,7 @@ export interface FileRoutesById {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
@@ -346,6 +356,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
@@ -380,6 +391,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/admin/settings'
     | '/manager/listings/$id/review'
@@ -415,6 +427,7 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
@@ -675,6 +688,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/settings/commissions': {
+      id: '/admin/settings/commissions'
+      path: '/commissions'
+      fullPath: '/admin/settings/commissions'
+      preLoaderRoute: typeof AdminSettingsCommissionsRouteImport
+      parentRoute: typeof AdminSettingsRoute
+    }
     '/owner/listings/$id/preview': {
       id: '/owner/listings/$id/preview'
       path: '/owner/listings/$id/preview'
@@ -693,10 +713,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminSettingsRouteChildren {
+  AdminSettingsCommissionsRoute: typeof AdminSettingsCommissionsRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 const AdminSettingsRouteChildren: AdminSettingsRouteChildren = {
+  AdminSettingsCommissionsRoute: AdminSettingsCommissionsRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 
