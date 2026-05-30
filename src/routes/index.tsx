@@ -57,6 +57,11 @@ const STATS: Record<Role, Stat[]> = {
     { label: "Latență medie API", value: "184ms", hint: "P95: 412ms", icon: ListChecks },
     { label: "Uptime", value: "99.98%", hint: "Ultimele 30 zile", icon: CheckCircle2 },
   ],
+  SYSTEM_ADMINISTRATOR: [
+    { label: "Organizații", value: "—", hint: "Vezi /system", icon: Building2 },
+    { label: "Utilizatori platformă", value: "—", hint: "Vezi /system/users", icon: Users },
+    { label: "Incidente sistem", value: "—", hint: "Vezi /system/security", icon: ScrollText },
+  ],
 };
 
 function Index() {
