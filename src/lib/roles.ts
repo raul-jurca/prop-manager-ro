@@ -107,7 +107,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/admin/organizations", label: "Organizații", labelKey: "nav.organizations", icon: Building },
     { to: "/admin/users", label: "Utilizatori", labelKey: "nav.users", icon: Users },
     { to: "/admin/audit-log", label: "Audit Log", labelKey: "nav.auditLog", icon: ScrollText },
-    { to: "/setari", label: "Setări platformă", labelKey: "nav.settings", icon: ListChecks },
+    { to: "/admin/settings", label: "Setări platformă", labelKey: "nav.settings", icon: ListChecks },
   ],
   DEVELOPER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
