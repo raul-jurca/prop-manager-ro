@@ -3,6 +3,7 @@ import {
   MOCK_BRANDING,
   BRANDING_BY_SLUG,
   DEFAULT_BRANDING,
+  BRANDING_UPDATE_EVENT,
 } from "@/data/mock-branding";
 import { useAuth } from "@/lib/auth-context";
 import { getTenantSlugFromHost } from "@/lib/tenant-host";
@@ -39,16 +40,21 @@ export function useTenantBranding(): TenantBranding {
     getTenantSlugFromHost(),
   );
 
+  const [, forceRerender] = useState(0);
+
   useEffect(() => {
     const sync = () => {
       setDemoOrgIdState(getDemoOrgId());
       setHostSlug(getTenantSlugFromHost());
     };
+    const refresh = () => forceRerender((n) => n + 1);
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
+    window.addEventListener(BRANDING_UPDATE_EVENT, refresh);
     return () => {
       window.removeEventListener(EVENT, sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener(BRANDING_UPDATE_EVENT, refresh);
     };
   }, []);
 
