@@ -35,8 +35,10 @@ import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
+import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
+import { Route as AdminSettingsIndexRouteImport } from './routes/admin.settings.index'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
 import { Route as ManagerListingsIdReviewRouteImport } from './routes/manager.listings.$id.review'
@@ -171,6 +173,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/admin/settings',
+  path: '/admin/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrganizationsRoute = AdminOrganizationsRouteImport.update({
   id: '/admin/organizations',
   path: '/admin/organizations',
@@ -180,6 +187,11 @@ const AdminAuditLogRoute = AdminAuditLogRouteImport.update({
   id: '/admin/audit-log',
   path: '/admin/audit-log',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminSettingsRoute,
 } as any)
 const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   id: '/listings/$id/edit',
@@ -218,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/settings': typeof AdminSettingsRouteWithChildren
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
@@ -227,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
@@ -260,6 +274,7 @@ export interface FileRoutesByTo {
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/admin/settings': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
@@ -285,6 +300,7 @@ export interface FileRoutesById {
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
   '/admin/organizations': typeof AdminOrganizationsRoute
+  '/admin/settings': typeof AdminSettingsRouteWithChildren
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
@@ -294,6 +310,7 @@ export interface FileRoutesById {
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
 }
@@ -320,6 +337,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/admin/organizations'
+    | '/admin/settings'
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
@@ -329,6 +347,7 @@ export interface FileRouteTypes {
     | '/owner/reports'
     | '/settings/profile'
     | '/listings/$id/edit'
+    | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -362,6 +381,7 @@ export interface FileRouteTypes {
     | '/owner/reports'
     | '/settings/profile'
     | '/listings/$id/edit'
+    | '/admin/settings'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   id:
@@ -386,6 +406,7 @@ export interface FileRouteTypes {
     | '/venituri'
     | '/admin/audit-log'
     | '/admin/organizations'
+    | '/admin/settings'
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
@@ -395,6 +416,7 @@ export interface FileRouteTypes {
     | '/owner/reports'
     | '/settings/profile'
     | '/listings/$id/edit'
+    | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
   fileRoutesById: FileRoutesById
@@ -420,6 +442,7 @@ export interface RootRouteChildren {
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
   AdminOrganizationsRoute: typeof AdminOrganizationsRoute
+  AdminSettingsRoute: typeof AdminSettingsRouteWithChildren
   AdminUsersRoute: typeof AdminUsersRoute
   AgentPropertiesRoute: typeof AgentPropertiesRoute
   ManagerOtaRoute: typeof ManagerOtaRoute
@@ -617,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/admin/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/organizations': {
       id: '/admin/organizations'
       path: '/admin/organizations'
@@ -630,6 +660,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/audit-log'
       preLoaderRoute: typeof AdminAuditLogRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/settings/': {
+      id: '/admin/settings/'
+      path: '/'
+      fullPath: '/admin/settings/'
+      preLoaderRoute: typeof AdminSettingsIndexRouteImport
+      parentRoute: typeof AdminSettingsRoute
     }
     '/listings/$id/edit': {
       id: '/listings/$id/edit'
@@ -655,6 +692,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminSettingsRouteChildren {
+  AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
+}
+
+const AdminSettingsRouteChildren: AdminSettingsRouteChildren = {
+  AdminSettingsIndexRoute: AdminSettingsIndexRoute,
+}
+
+const AdminSettingsRouteWithChildren = AdminSettingsRoute._addFileChildren(
+  AdminSettingsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnunturiRoute: AnunturiRoute,
@@ -676,6 +725,7 @@ const rootRouteChildren: RootRouteChildren = {
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
   AdminOrganizationsRoute: AdminOrganizationsRoute,
+  AdminSettingsRoute: AdminSettingsRouteWithChildren,
   AdminUsersRoute: AdminUsersRoute,
   AgentPropertiesRoute: AgentPropertiesRoute,
   ManagerOtaRoute: ManagerOtaRoute,
@@ -691,3 +741,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
