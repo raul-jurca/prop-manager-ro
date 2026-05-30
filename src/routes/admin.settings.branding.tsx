@@ -46,13 +46,7 @@ function BrandingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { role } = useAuth();
-
-  // Guard
-  useEffect(() => {
-    if (role !== "SUPER_USER") {
-      navigate({ to: "/" });
-    }
-  }, [role, navigate]);
+  void navigate;
 
   const orgs = useMemo(() => organizations, []);
   const [activeOrgId, setActiveOrgId] = useState<string>(orgs[0]?.id ?? "");
