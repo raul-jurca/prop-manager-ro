@@ -28,6 +28,7 @@ export interface User {
   name: string;
   email: string;
   role: Role;
+  /** Empty string for platform-level users (e.g. SYSTEM_ADMINISTRATOR). */
   organization_id: string;
   avatar_initials: string;
   status?: "ACTIVE" | "INACTIVE";
