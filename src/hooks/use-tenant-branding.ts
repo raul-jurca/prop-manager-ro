@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { MOCK_BRANDING, DEFAULT_BRANDING } from "@/data/mock-branding";
+import {
+  MOCK_BRANDING,
+  BRANDING_BY_SLUG,
+  DEFAULT_BRANDING,
+} from "@/data/mock-branding";
 import { useAuth } from "@/lib/auth-context";
+import { getTenantSlugFromHost } from "@/lib/tenant-host";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
 const DEMO_KEY = "demo-org-id";
@@ -18,14 +23,27 @@ export function getDemoOrgId(): string | null {
   return localStorage.getItem(DEMO_KEY);
 }
 
+/**
+ * Resolution priority (highest first):
+ *   1. Hostname subdomain (e.g. vila-oana.localhost)
+ *   2. Logged-in user's organization_id
+ *   3. Demo override in localStorage
+ *   4. Default platform branding
+ */
 export function useTenantBranding(): TenantBranding {
   const { currentUser } = useAuth();
   const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() =>
     getDemoOrgId(),
   );
+  const [hostSlug, setHostSlug] = useState<string | null>(() =>
+    getTenantSlugFromHost(),
+  );
 
   useEffect(() => {
-    const sync = () => setDemoOrgIdState(getDemoOrgId());
+    const sync = () => {
+      setDemoOrgIdState(getDemoOrgId());
+      setHostSlug(getTenantSlugFromHost());
+    };
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
@@ -35,8 +53,10 @@ export function useTenantBranding(): TenantBranding {
   }, []);
 
   return useMemo(() => {
-    const orgId =
-      currentUser?.organization_id ?? demoOrgId ?? "default";
+    if (hostSlug && BRANDING_BY_SLUG[hostSlug]) {
+      return BRANDING_BY_SLUG[hostSlug];
+    }
+    const orgId = currentUser?.organization_id ?? demoOrgId ?? "default";
     return MOCK_BRANDING[orgId] ?? DEFAULT_BRANDING;
-  }, [currentUser, demoOrgId]);
+  }, [currentUser, demoOrgId, hostSlug]);
 }
