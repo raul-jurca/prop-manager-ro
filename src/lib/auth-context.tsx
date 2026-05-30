@@ -77,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: () => {
         setRoleState("OWNER");
         setImpersonatedOrg(null);
+        try { window.localStorage.removeItem(ROLE_STORAGE_KEY); } catch {}
       },
     };
   }, [role, isLoading, impersonatedOrg]);
