@@ -66,8 +66,9 @@ function MainContent() {
 function ShellSwitch() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isAuthRoute = AUTH_ROUTES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isBareRoute = BARE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
-  if (isAuthRoute) {
+  if (isAuthRoute || isBareRoute) {
     return (
       <div className="min-h-screen w-full bg-background text-foreground transition-colors duration-300">
         <Outlet />
