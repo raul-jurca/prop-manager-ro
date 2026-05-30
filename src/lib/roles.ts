@@ -34,6 +34,13 @@ export interface RoleMeta {
 }
 
 export const ROLES: Record<Role, RoleMeta> = {
+  SYSTEM_ADMINISTRATOR: {
+    label: "Administrator de Sistem",
+    shortLabel: "Sys Admin",
+    description: "Acces complet la infrastructura platformei",
+    initials: "SA",
+    user: { name: "System Admin", email: "sysadmin@platform.internal" },
+  },
   OWNER: {
     label: "Proprietar",
     shortLabel: "Proprietar",
@@ -81,6 +88,9 @@ export interface NavItem {
 }
 
 export const ROLE_NAV: Record<Role, NavItem[]> = {
+  SYSTEM_ADMINISTRATOR: [
+    // System administrator uses a dedicated /system shell — no items here.
+  ],
   OWNER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
     { to: "/owner/properties", label: "Proprietățile mele", labelKey: "nav.myProperties", icon: Building2 },
@@ -117,9 +127,10 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
 };
 
 export const ROLE_ORDER: Role[] = [
-  "OWNER",
-  "AGENT",
-  "PUBLISHING_MANAGER",
+  "SYSTEM_ADMINISTRATOR",
   "SUPER_USER",
+  "PUBLISHING_MANAGER",
+  "AGENT",
+  "OWNER",
   "DEVELOPER",
 ];
