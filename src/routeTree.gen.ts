@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VenituriRouteImport } from './routes/venituri'
 import { Route as UtilizatoriRouteImport } from './routes/utilizatori'
+import { Route as UnauthorizedRouteImport } from './routes/unauthorized'
 import { Route as TrimitereRouteImport } from './routes/trimitere'
+import { Route as SystemRouteImport } from './routes/system'
 import { Route as SetariRouteImport } from './routes/setari'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PublicateRouteImport } from './routes/publicate'
@@ -27,6 +29,17 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as AprobariRouteImport } from './routes/aprobari'
 import { Route as AnunturiRouteImport } from './routes/anunturi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SystemIndexRouteImport } from './routes/system.index'
+import { Route as SystemUsersRouteImport } from './routes/system.users'
+import { Route as SystemSettingsRouteImport } from './routes/system.settings'
+import { Route as SystemSessionsRouteImport } from './routes/system.sessions'
+import { Route as SystemSecurityRouteImport } from './routes/system.security'
+import { Route as SystemOrganizationsRouteImport } from './routes/system.organizations'
+import { Route as SystemLogsRouteImport } from './routes/system.logs'
+import { Route as SystemDashboardRouteImport } from './routes/system.dashboard'
+import { Route as SystemAuditRouteImport } from './routes/system.audit'
+import { Route as SystemActivityRouteImport } from './routes/system.activity'
+import { Route as SystemAccessControlRouteImport } from './routes/system.access-control'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
@@ -55,9 +68,19 @@ const UtilizatoriRoute = UtilizatoriRouteImport.update({
   path: '/utilizatori',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UnauthorizedRoute = UnauthorizedRouteImport.update({
+  id: '/unauthorized',
+  path: '/unauthorized',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrimitereRoute = TrimitereRouteImport.update({
   id: '/trimitere',
   path: '/trimitere',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SystemRoute = SystemRouteImport.update({
+  id: '/system',
+  path: '/system',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetariRoute = SetariRouteImport.update({
@@ -134,6 +157,61 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SystemIndexRoute = SystemIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemUsersRoute = SystemUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemSettingsRoute = SystemSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemSessionsRoute = SystemSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemSecurityRoute = SystemSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemOrganizationsRoute = SystemOrganizationsRouteImport.update({
+  id: '/organizations',
+  path: '/organizations',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemLogsRoute = SystemLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemDashboardRoute = SystemDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemAuditRoute = SystemAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemActivityRoute = SystemActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => SystemRoute,
+} as any)
+const SystemAccessControlRoute = SystemAccessControlRouteImport.update({
+  id: '/access-control',
+  path: '/access-control',
+  getParentRoute: () => SystemRoute,
 } as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/settings/profile',
@@ -238,7 +316,9 @@ export interface FileRoutesByFullPath {
   '/publicate': typeof PublicateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
+  '/system': typeof SystemRouteWithChildren
   '/trimitere': typeof TrimitereRoute
+  '/unauthorized': typeof UnauthorizedRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
@@ -252,6 +332,17 @@ export interface FileRoutesByFullPath {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/system/access-control': typeof SystemAccessControlRoute
+  '/system/activity': typeof SystemActivityRoute
+  '/system/audit': typeof SystemAuditRoute
+  '/system/dashboard': typeof SystemDashboardRoute
+  '/system/logs': typeof SystemLogsRoute
+  '/system/organizations': typeof SystemOrganizationsRoute
+  '/system/security': typeof SystemSecurityRoute
+  '/system/sessions': typeof SystemSessionsRoute
+  '/system/settings': typeof SystemSettingsRoute
+  '/system/users': typeof SystemUsersRoute
+  '/system/': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -276,6 +367,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
   '/trimitere': typeof TrimitereRoute
+  '/unauthorized': typeof UnauthorizedRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
@@ -288,6 +380,17 @@ export interface FileRoutesByTo {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/system/access-control': typeof SystemAccessControlRoute
+  '/system/activity': typeof SystemActivityRoute
+  '/system/audit': typeof SystemAuditRoute
+  '/system/dashboard': typeof SystemDashboardRoute
+  '/system/logs': typeof SystemLogsRoute
+  '/system/organizations': typeof SystemOrganizationsRoute
+  '/system/security': typeof SystemSecurityRoute
+  '/system/sessions': typeof SystemSessionsRoute
+  '/system/settings': typeof SystemSettingsRoute
+  '/system/users': typeof SystemUsersRoute
+  '/system': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -312,7 +415,9 @@ export interface FileRoutesById {
   '/publicate': typeof PublicateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/setari': typeof SetariRoute
+  '/system': typeof SystemRouteWithChildren
   '/trimitere': typeof TrimitereRoute
+  '/unauthorized': typeof UnauthorizedRoute
   '/utilizatori': typeof UtilizatoriRoute
   '/venituri': typeof VenituriRoute
   '/admin/audit-log': typeof AdminAuditLogRoute
@@ -326,6 +431,17 @@ export interface FileRoutesById {
   '/owner/properties': typeof OwnerPropertiesRoute
   '/owner/reports': typeof OwnerReportsRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/system/access-control': typeof SystemAccessControlRoute
+  '/system/activity': typeof SystemActivityRoute
+  '/system/audit': typeof SystemAuditRoute
+  '/system/dashboard': typeof SystemDashboardRoute
+  '/system/logs': typeof SystemLogsRoute
+  '/system/organizations': typeof SystemOrganizationsRoute
+  '/system/security': typeof SystemSecurityRoute
+  '/system/sessions': typeof SystemSessionsRoute
+  '/system/settings': typeof SystemSettingsRoute
+  '/system/users': typeof SystemUsersRoute
+  '/system/': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
@@ -351,7 +467,9 @@ export interface FileRouteTypes {
     | '/publicate'
     | '/reset-password'
     | '/setari'
+    | '/system'
     | '/trimitere'
+    | '/unauthorized'
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
@@ -365,6 +483,17 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/system/access-control'
+    | '/system/activity'
+    | '/system/audit'
+    | '/system/dashboard'
+    | '/system/logs'
+    | '/system/organizations'
+    | '/system/security'
+    | '/system/sessions'
+    | '/system/settings'
+    | '/system/users'
+    | '/system/'
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
@@ -389,6 +518,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/setari'
     | '/trimitere'
+    | '/unauthorized'
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
@@ -401,6 +531,17 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/system/access-control'
+    | '/system/activity'
+    | '/system/audit'
+    | '/system/dashboard'
+    | '/system/logs'
+    | '/system/organizations'
+    | '/system/security'
+    | '/system/sessions'
+    | '/system/settings'
+    | '/system/users'
+    | '/system'
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
@@ -424,7 +565,9 @@ export interface FileRouteTypes {
     | '/publicate'
     | '/reset-password'
     | '/setari'
+    | '/system'
     | '/trimitere'
+    | '/unauthorized'
     | '/utilizatori'
     | '/venituri'
     | '/admin/audit-log'
@@ -438,6 +581,17 @@ export interface FileRouteTypes {
     | '/owner/properties'
     | '/owner/reports'
     | '/settings/profile'
+    | '/system/access-control'
+    | '/system/activity'
+    | '/system/audit'
+    | '/system/dashboard'
+    | '/system/logs'
+    | '/system/organizations'
+    | '/system/security'
+    | '/system/sessions'
+    | '/system/settings'
+    | '/system/users'
+    | '/system/'
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
@@ -462,7 +616,9 @@ export interface RootRouteChildren {
   PublicateRoute: typeof PublicateRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SetariRoute: typeof SetariRoute
+  SystemRoute: typeof SystemRouteWithChildren
   TrimitereRoute: typeof TrimitereRoute
+  UnauthorizedRoute: typeof UnauthorizedRoute
   UtilizatoriRoute: typeof UtilizatoriRoute
   VenituriRoute: typeof VenituriRoute
   AdminAuditLogRoute: typeof AdminAuditLogRoute
@@ -497,11 +653,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UtilizatoriRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/unauthorized': {
+      id: '/unauthorized'
+      path: '/unauthorized'
+      fullPath: '/unauthorized'
+      preLoaderRoute: typeof UnauthorizedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trimitere': {
       id: '/trimitere'
       path: '/trimitere'
       fullPath: '/trimitere'
       preLoaderRoute: typeof TrimitereRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/system': {
+      id: '/system'
+      path: '/system'
+      fullPath: '/system'
+      preLoaderRoute: typeof SystemRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setari': {
@@ -608,6 +778,83 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/system/': {
+      id: '/system/'
+      path: '/'
+      fullPath: '/system/'
+      preLoaderRoute: typeof SystemIndexRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/users': {
+      id: '/system/users'
+      path: '/users'
+      fullPath: '/system/users'
+      preLoaderRoute: typeof SystemUsersRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/settings': {
+      id: '/system/settings'
+      path: '/settings'
+      fullPath: '/system/settings'
+      preLoaderRoute: typeof SystemSettingsRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/sessions': {
+      id: '/system/sessions'
+      path: '/sessions'
+      fullPath: '/system/sessions'
+      preLoaderRoute: typeof SystemSessionsRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/security': {
+      id: '/system/security'
+      path: '/security'
+      fullPath: '/system/security'
+      preLoaderRoute: typeof SystemSecurityRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/organizations': {
+      id: '/system/organizations'
+      path: '/organizations'
+      fullPath: '/system/organizations'
+      preLoaderRoute: typeof SystemOrganizationsRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/logs': {
+      id: '/system/logs'
+      path: '/logs'
+      fullPath: '/system/logs'
+      preLoaderRoute: typeof SystemLogsRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/dashboard': {
+      id: '/system/dashboard'
+      path: '/dashboard'
+      fullPath: '/system/dashboard'
+      preLoaderRoute: typeof SystemDashboardRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/audit': {
+      id: '/system/audit'
+      path: '/audit'
+      fullPath: '/system/audit'
+      preLoaderRoute: typeof SystemAuditRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/activity': {
+      id: '/system/activity'
+      path: '/activity'
+      fullPath: '/system/activity'
+      preLoaderRoute: typeof SystemActivityRouteImport
+      parentRoute: typeof SystemRoute
+    }
+    '/system/access-control': {
+      id: '/system/access-control'
+      path: '/access-control'
+      fullPath: '/system/access-control'
+      preLoaderRoute: typeof SystemAccessControlRouteImport
+      parentRoute: typeof SystemRoute
     }
     '/settings/profile': {
       id: '/settings/profile'
@@ -731,6 +978,37 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface SystemRouteChildren {
+  SystemAccessControlRoute: typeof SystemAccessControlRoute
+  SystemActivityRoute: typeof SystemActivityRoute
+  SystemAuditRoute: typeof SystemAuditRoute
+  SystemDashboardRoute: typeof SystemDashboardRoute
+  SystemLogsRoute: typeof SystemLogsRoute
+  SystemOrganizationsRoute: typeof SystemOrganizationsRoute
+  SystemSecurityRoute: typeof SystemSecurityRoute
+  SystemSessionsRoute: typeof SystemSessionsRoute
+  SystemSettingsRoute: typeof SystemSettingsRoute
+  SystemUsersRoute: typeof SystemUsersRoute
+  SystemIndexRoute: typeof SystemIndexRoute
+}
+
+const SystemRouteChildren: SystemRouteChildren = {
+  SystemAccessControlRoute: SystemAccessControlRoute,
+  SystemActivityRoute: SystemActivityRoute,
+  SystemAuditRoute: SystemAuditRoute,
+  SystemDashboardRoute: SystemDashboardRoute,
+  SystemLogsRoute: SystemLogsRoute,
+  SystemOrganizationsRoute: SystemOrganizationsRoute,
+  SystemSecurityRoute: SystemSecurityRoute,
+  SystemSessionsRoute: SystemSessionsRoute,
+  SystemSettingsRoute: SystemSettingsRoute,
+  SystemUsersRoute: SystemUsersRoute,
+  SystemIndexRoute: SystemIndexRoute,
+}
+
+const SystemRouteWithChildren =
+  SystemRoute._addFileChildren(SystemRouteChildren)
+
 interface AdminSettingsRouteChildren {
   AdminSettingsBrandingRoute: typeof AdminSettingsBrandingRoute
   AdminSettingsCommissionsRoute: typeof AdminSettingsCommissionsRoute
@@ -763,7 +1041,9 @@ const rootRouteChildren: RootRouteChildren = {
   PublicateRoute: PublicateRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SetariRoute: SetariRoute,
+  SystemRoute: SystemRouteWithChildren,
   TrimitereRoute: TrimitereRoute,
+  UnauthorizedRoute: UnauthorizedRoute,
   UtilizatoriRoute: UtilizatoriRoute,
   VenituriRoute: VenituriRoute,
   AdminAuditLogRoute: AdminAuditLogRoute,
