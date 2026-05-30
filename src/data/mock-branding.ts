@@ -91,3 +91,7 @@ export function saveBranding(orgId: string, branding: TenantBranding) {
     window.dispatchEvent(new Event(BRANDING_UPDATE_EVENT));
   }
 }
+
+// Auto-hydrate on module load (no-op during SSR).
+hydrateBrandingFromStorage();
+
