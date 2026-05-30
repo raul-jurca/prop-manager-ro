@@ -2,6 +2,7 @@ import type { TenantBranding } from "@/types/tenant-branding.types";
 
 export const DEFAULT_BRANDING: TenantBranding = {
   organizationId: "default",
+  slug: "default",
   organizationName: "PMS Platform",
   logoUrl: null,
   logoAltText: "PMS Platform",
@@ -15,6 +16,7 @@ export const DEFAULT_BRANDING: TenantBranding = {
 
 const vilaOana: TenantBranding = {
   organizationId: "org_001",
+  slug: "vila-oana",
   organizationName: "Vila Oana SRL",
   logoUrl: null,
   logoAltText: "Vila Oana SRL",
@@ -28,6 +30,7 @@ const vilaOana: TenantBranding = {
 
 const sunset: TenantBranding = {
   organizationId: "org_002",
+  slug: "sunset",
   organizationName: "Sunset Apartments SRL",
   logoUrl: null,
   logoAltText: "Sunset Apartments",
@@ -46,4 +49,10 @@ export const MOCK_BRANDING: Record<string, TenantBranding> = {
   "org-1": vilaOana,
   org_002: sunset,
   "org-2": sunset,
+};
+
+/** Lookup by URL slug (subdomain). */
+export const BRANDING_BY_SLUG: Record<string, TenantBranding> = {
+  [vilaOana.slug]: vilaOana,
+  [sunset.slug]: sunset,
 };
