@@ -106,7 +106,31 @@
     "security": "Securitate",
     "dashboard": "Panou principal",
     "activityFeed": "Flux activitate",
-    "organizations": "Organizații",
+    "organizations": {
+      "title": "Organizații",
+      "subtitle": "{{count}} organizații înregistrate pe platformă",
+      "addOrganization": "Adaugă organizație",
+      "editOrganization": "Editează organizație",
+      "tabs": {
+        "details": "Detalii organizație",
+        "branding": "Branding",
+        "superUser": "Super utilizator",
+        "limits": "Limite și facturare"
+      },
+      "subdomain": "Subdomeniu",
+      "subdomainPreview": "URL-ul tău de autentificare: {{subdomain}}.app.ro",
+      "subdomainTaken": "Acest subdomeniu este deja folosit.",
+      "maxUsers": "Utilizatori maximi",
+      "maxUsersHelper": "Super utilizatorul acestei organizații nu poate adăuga utilizatori peste această limită.",
+      "superUserAssign": "Atribuie utilizator existent",
+      "superUserCreate": "Creează utilizator nou",
+      "tempPassword": "Parolă temporară",
+      "tempPasswordHelper": "Utilizatorului i se va cere să o schimbe la prima autentificare.",
+      "savedSuccess": "Organizația a fost salvată cu succes.",
+      "inviteSent": "Email de invitație trimis către {{email}}.",
+      "deleteConfirm": "Tastează numele organizației pentru a confirma ștergerea:",
+      "errorsInTab": "{{count}} erori"
+    },
     "allUsers": "Toți utilizatorii",
     "sessions": "Sesiuni",
     "platformSettings": "Setări platformă",
@@ -432,9 +456,9 @@
     }
   },
   "errors": {
+    "403": "Acces interzis",
     "404": "Pagină negăsită",
     "404Message": "Pagina pe care o cauți nu există sau a fost mutată.",
-    "403": "Acces interzis",
     "403Message": "Nu ai permisiunile necesare pentru a accesa această pagină.",
     "sessionExpired": "Sesiunea ta a expirat. Te rugăm să te autentifici din nou.",
     "noPermission": "Nu ai permisiunea de a efectua această acțiune.",

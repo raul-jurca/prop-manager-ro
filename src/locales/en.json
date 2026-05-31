@@ -106,7 +106,31 @@
     "security": "Security",
     "dashboard": "Dashboard",
     "activityFeed": "Activity Feed",
-    "organizations": "Organizations",
+    "organizations": {
+      "title": "Organizations",
+      "subtitle": "{{count}} organizations registered on the platform",
+      "addOrganization": "Add Organization",
+      "editOrganization": "Edit Organization",
+      "tabs": {
+        "details": "Organization Details",
+        "branding": "Branding",
+        "superUser": "Super User",
+        "limits": "Limits & Billing"
+      },
+      "subdomain": "Subdomain",
+      "subdomainPreview": "Your login URL: {{subdomain}}.app.ro",
+      "subdomainTaken": "This subdomain is already in use.",
+      "maxUsers": "Maximum Users",
+      "maxUsersHelper": "Super User of this organization cannot add users beyond this limit.",
+      "superUserAssign": "Assign existing user",
+      "superUserCreate": "Create new user",
+      "tempPassword": "Temporary Password",
+      "tempPasswordHelper": "User will be asked to change this on first login.",
+      "savedSuccess": "Organization saved successfully.",
+      "inviteSent": "Invitation email sent to {{email}}.",
+      "deleteConfirm": "Type the organization name to confirm deletion:",
+      "errorsInTab": "{{count}} errors"
+    },
     "allUsers": "All Users",
     "sessions": "Sessions",
     "platformSettings": "Platform Settings",
@@ -432,9 +456,9 @@
     }
   },
   "errors": {
+    "403": "Access Denied",
     "404": "Page not found",
     "404Message": "The page you are looking for doesn't exist or has been moved.",
-    "403": "Access Denied",
     "403Message": "You don't have the required permissions to access this page.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "noPermission": "You don't have permission to perform this action.",
