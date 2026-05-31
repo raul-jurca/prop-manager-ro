@@ -269,8 +269,7 @@ export function getSystemOrganizations(): SystemOrganization[] {
 export function upsertSystemOrganization(org: SystemOrganization) {
   const idx = _orgs.findIndex((o) => o.id === org.id);
   if (idx >= 0) _orgs[idx] = org;
-  else _orgs = [org, ...{ ..._orgs } as never] as never;
-  if (idx < 0) _orgs.unshift(org);
+  else _orgs.unshift(org);
 }
 
 export function deleteSystemOrganization(id: string) {
