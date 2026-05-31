@@ -279,11 +279,12 @@ function OrganizationsPage() {
                   <TableCell className="text-right text-sm text-slate-400">{org.maxUsers}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Progress
-                        value={Math.min(100, pct)}
-                        className="h-1.5 bg-slate-800 flex-1"
-                        indicatorClassName={barColor}
-                      />
+                      <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className={cn("h-full rounded-full transition-all", barColor)}
+                          style={{ width: `${Math.min(100, pct)}%` }}
+                        />
+                      </div>
                       <span className="text-xs text-slate-400 w-8 text-right">{pct}%</span>
                     </div>
                   </TableCell>
