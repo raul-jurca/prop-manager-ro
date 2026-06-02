@@ -106,7 +106,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/anunturi", label: "Anunțuri", labelKey: "nav.listings", icon: Home },
     { to: "/fotografii", label: "Fotografii", labelKey: "nav.photos", icon: Camera },
     { to: "/checklist", label: "Checklist", labelKey: "nav.checklist", icon: ListChecks },
-    { to: "/trimitere", label: "Trimite spre aprobare", labelKey: "nav.submitForApproval", icon: Send },
+    { to: "/trimitere", label: "Trimite spre aprobare", labelKey: "nav.submitForApproval", icon: Send, badge: { value: 2, tone: "warning" } },
   ],
   PUBLISHING_MANAGER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
