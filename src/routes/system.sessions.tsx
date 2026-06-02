@@ -732,7 +732,7 @@ function SummaryCard({
   border,
   suffix,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   value: number;
   label: string;
   border: string;
