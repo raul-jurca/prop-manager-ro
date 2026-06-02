@@ -50,7 +50,7 @@ const NOTIFICATIONS_BY_ROLE: Record<Role, Notification[]> = {
     { id: "n4", type: "success", message: "5 listing-uri au fost publicate cu succes.", timeAgo: "ieri", read: true },
     { id: "n5", type: "info", message: "Raport săptămânal de aprobări disponibil.", timeAgo: "acum 2 zile", read: true },
   ],
-  SUPER_USER: [
+  ORG_ADMIN: [
     { id: "n1", type: "info", message: "Organizație nouă înregistrată: Mountain Stays SRL.", timeAgo: "acum 30 min", read: false },
     { id: "n2", type: "warning", message: "Plan Enterprise expiră în 7 zile pentru Sunset Apartments.", timeAgo: "acum 2 ore", read: false },
     { id: "n3", type: "danger", message: "Tentativă de autentificare eșuată de 5 ori pentru radu@dev.ro.", timeAgo: "acum 5 ore", read: false },
