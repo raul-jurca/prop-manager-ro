@@ -52,11 +52,11 @@ import { LogoBrand } from "@/components/shared/logo-brand";
 import { cn } from "@/lib/utils";
 import { OrganizationFormDrawer } from "@/components/system/organization-form-drawer";
 import {
-  getSystemOrganizations,
-  upsertSystemOrganization,
-  deleteSystemOrganization,
-  type SystemOrganization,
-} from "@/data/mock-system-organizations";
+  useOrganizations,
+  useUpsertOrganization,
+  useDeleteOrganization,
+} from "@/hooks/queries/use-organizations";
+import type { SystemOrganization } from "@/types/organization.types";
 
 export const Route = createFileRoute("/system/organizations")({
   component: OrganizationsPage,
