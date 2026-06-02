@@ -5,11 +5,8 @@ import { toast } from "sonner";
 import { Upload, Trash2, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
-import {
-  MOCK_BRANDING,
-  DEFAULT_BRANDING,
-  saveBranding,
-} from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/data/mock-branding";
+import { useBranding, useUpdateBranding } from "@/hooks/queries/use-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import { LogoBrand } from "@/components/shared/logo-brand";
 
