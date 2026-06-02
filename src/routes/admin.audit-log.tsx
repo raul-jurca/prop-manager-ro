@@ -347,7 +347,7 @@ function AuditLogPage() {
                   <SelectItem value="OWNER">Proprietar</SelectItem>
                   <SelectItem value="AGENT">Agent</SelectItem>
                   <SelectItem value="PUBLISHING_MANAGER">Manager Publicare</SelectItem>
-                  <SelectItem value="ORG_ADMIN">Super Utilizator</SelectItem>
+                  <SelectItem value="ORG_ADMIN">Administrator Organizație</SelectItem>
                   <SelectItem value="DEVELOPER">Developer</SelectItem>
                   <SelectItem value="SYSTEM">Sistem</SelectItem>
                 </SelectContent>
