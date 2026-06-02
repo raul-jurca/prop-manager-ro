@@ -68,7 +68,7 @@ type SortKey = "NAME_ASC" | "NAME_DESC" | "NEWEST" | "MOST_USERS" | "USAGE";
 
 function OrganizationsPage() {
   const navigate = useNavigate();
-  const { data: orgsData, isLoading } = useOrganizations();
+  const { data: orgsData } = useOrganizations();
   const orgs = useMemo(() => orgsData ?? [], [orgsData]);
   const upsertOrg = useUpsertOrganization();
   const deleteOrg = useDeleteOrganization();
