@@ -38,10 +38,9 @@ export function ActiveSessionDialog({
   return (
     <Dialog open={open}>
       <DialogContent
-        className="sm:max-w-md backdrop-blur-sm"
+        className="sm:max-w-md [&>button[aria-label='Close']]:hidden [&>button:last-child]:hidden"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
-        showCloseButton={false}
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-left">
