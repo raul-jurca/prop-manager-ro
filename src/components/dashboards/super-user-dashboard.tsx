@@ -34,8 +34,8 @@ interface KPI {
 
 export function SuperUserDashboard() {
   // Scope all data to the current Org Admin's organization.
-  // Falls back to the first org if unresolved (defensive only).
-  const orgId = organizations[1]?.id ?? organizations[0]?.id ?? "";
+  const { currentUser } = useAuth();
+  const orgId = currentUser.organization_id;
   const org = organizations.find((o) => o.id === orgId);
   const orgUsers = users.filter((u) => u.organization_id === orgId);
   const orgProperties = properties.filter((p) => p.organization_id === orgId);
