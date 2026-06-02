@@ -5,11 +5,8 @@ import { toast } from "sonner";
 import { Upload, Trash2, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
-import {
-  MOCK_BRANDING,
-  DEFAULT_BRANDING,
-  saveBranding,
-} from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/data/mock-branding";
+import { useBranding, useUpdateBranding } from "@/hooks/queries/use-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import { LogoBrand } from "@/components/shared/logo-brand";
 
@@ -46,17 +43,19 @@ function OrgBrandingPage() {
   const { organization } = useAuth();
   const orgId = organization!.id;
 
+  const { data: brandingData } = useBranding(orgId);
+  const updateBranding = useUpdateBranding();
+
   const initial: TenantBranding = useMemo(() => {
-    return (
-      MOCK_BRANDING[orgId] ?? {
-        ...DEFAULT_BRANDING,
-        organizationId: orgId,
-        slug: slugify(organization?.name ?? orgId),
-        organizationName: organization?.name ?? "Organization",
-        logoAltText: organization?.name ?? "Organization",
-      }
-    );
-  }, [orgId, organization]);
+    if (brandingData) return brandingData;
+    return {
+      ...DEFAULT_BRANDING,
+      organizationId: orgId,
+      slug: slugify(organization?.name ?? orgId),
+      organizationName: organization?.name ?? "Organization",
+      logoAltText: organization?.name ?? "Organization",
+    };
+  }, [brandingData, orgId, organization]);
 
   const [draft, setDraft] = useState<TenantBranding>(initial);
   const [useUrl, setUseUrl] = useState(false);
@@ -89,8 +88,8 @@ function OrgBrandingPage() {
     setDraft((d) => ({ ...d, loginImageUrl: url }));
   };
 
-  const onSave = () => {
-    saveBranding(orgId, draft);
+  const onSave = async () => {
+    await updateBranding.mutateAsync({ orgId, data: draft });
     toast.success(t("admin.brandingSaved"));
   };
 

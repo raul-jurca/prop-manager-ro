@@ -3,7 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Bed, MapPin, Maximize, Search, Users } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
-import { properties, users } from "@/data/mockData";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { useUsers } from "@/hooks/queries/use-users";
 
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,10 +20,8 @@ function OrgPropertiesPage() {
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
 
-  const orgProperties = useMemo(
-    () => properties.filter((p) => p.organization_id === orgId),
-    [orgId],
-  );
+  const { data: orgProperties = [] } = useProperties(orgId);
+  const { data: allUsers = [] } = useUsers();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -35,7 +34,7 @@ function OrgPropertiesPage() {
   }, [orgProperties, search]);
 
   const ownerName = (id: string) =>
-    users.find((u) => u.id === id)?.name ?? "—";
+    allUsers.find((u) => u.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-6">

@@ -3,7 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
-import { listings, properties, users } from "@/data/mockData";
+import { useListings } from "@/hooks/queries/use-listings";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { useUsers } from "@/hooks/queries/use-users";
 
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,15 +28,9 @@ function OrgListingsPage() {
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
 
-  const orgPropIds = useMemo(
-    () => new Set(properties.filter((p) => p.organization_id === orgId).map((p) => p.id)),
-    [orgId],
-  );
-
-  const orgListings = useMemo(
-    () => listings.filter((l) => orgPropIds.has(l.property_id)),
-    [orgPropIds],
-  );
+  const { data: orgListings = [] } = useListings(orgId);
+  const { data: orgProperties = [] } = useProperties(orgId);
+  const { data: allUsers = [] } = useUsers();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -43,9 +39,9 @@ function OrgListingsPage() {
   }, [orgListings, search]);
 
   const propertyName = (id: string) =>
-    properties.find((p) => p.id === id)?.name ?? "—";
+    orgProperties.find((p) => p.id === id)?.name ?? "—";
   const agentName = (id: string) =>
-    users.find((u) => u.id === id)?.name ?? "—";
+    allUsers.find((u) => u.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-6">

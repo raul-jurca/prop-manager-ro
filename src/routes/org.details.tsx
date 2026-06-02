@@ -3,7 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth-context";
-import { organizations, type Organization } from "@/data/mockData";
+import { organizations } from "@/data/mockData";
+import type { Organization } from "@/types/organization.types";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +23,9 @@ function OrgDetailsPage() {
   const [draft, setDraft] = useState<Organization>({ ...org });
 
   const save = () => {
-    // Mutate in place — mock storage.
+    // Mock in-memory persistence — the org-admin's "own org" lives in the
+    // legacy `organizations` array which is keyed differently from the
+    // SystemOrganization registry; we keep that direct mutation here.
     const idx = organizations.findIndex((o) => o.id === org.id);
     if (idx >= 0) organizations[idx] = { ...draft };
     toast.success("Detaliile organizației au fost salvate.");

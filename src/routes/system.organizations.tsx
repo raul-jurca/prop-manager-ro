@@ -52,11 +52,11 @@ import { LogoBrand } from "@/components/shared/logo-brand";
 import { cn } from "@/lib/utils";
 import { OrganizationFormDrawer } from "@/components/system/organization-form-drawer";
 import {
-  getSystemOrganizations,
-  upsertSystemOrganization,
-  deleteSystemOrganization,
-  type SystemOrganization,
-} from "@/data/mock-system-organizations";
+  useOrganizations,
+  useUpsertOrganization,
+  useDeleteOrganization,
+} from "@/hooks/queries/use-organizations";
+import type { SystemOrganization } from "@/types/organization.types";
 
 export const Route = createFileRoute("/system/organizations")({
   component: OrganizationsPage,
@@ -68,8 +68,10 @@ type SortKey = "NAME_ASC" | "NAME_DESC" | "NEWEST" | "MOST_USERS" | "USAGE";
 
 function OrganizationsPage() {
   const navigate = useNavigate();
-  const [version, setVersion] = useState(0);
-  const orgs = useMemo(() => [...getSystemOrganizations()], [version]);
+  const { data: orgsData } = useOrganizations();
+  const orgs = useMemo(() => orgsData ?? [], [orgsData]);
+  const upsertOrg = useUpsertOrganization();
+  const deleteOrg = useDeleteOrganization();
 
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState<PlanFilter>("ALL");
@@ -120,18 +122,23 @@ function OrganizationsPage() {
     setDrawerOpen(true);
   };
 
-  const handleSave = (org: SystemOrganization, isNew: boolean, invitedEmail?: string) => {
-    upsertSystemOrganization(org);
-    setVersion((v) => v + 1);
+  const handleSave = async (
+    org: SystemOrganization,
+    isNew: boolean,
+    invitedEmail?: string,
+  ) => {
+    await upsertOrg.mutateAsync(org);
     toast.success("Organization saved successfully.");
     if (isNew && invitedEmail) {
-      setTimeout(() => toast.success(`Invitation email sent to ${invitedEmail}.`), 400);
+      setTimeout(
+        () => toast.success(`Invitation email sent to ${invitedEmail}.`),
+        400,
+      );
     }
   };
 
-  const handleSuspend = (org: SystemOrganization) => {
-    upsertSystemOrganization({ ...org, status: "SUSPENDED" });
-    setVersion((v) => v + 1);
+  const handleSuspend = async (org: SystemOrganization) => {
+    await upsertOrg.mutateAsync({ ...org, status: "SUSPENDED" });
     toast.success(`${org.name} suspended.`);
   };
 
@@ -143,10 +150,9 @@ function OrganizationsPage() {
     toast.success(`Password reset email sent to ${org.superUser.email}.`);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget || deleteConfirm !== deleteTarget.name) return;
-    deleteSystemOrganization(deleteTarget.id);
-    setVersion((v) => v + 1);
+    await deleteOrg.mutateAsync(deleteTarget.id);
     toast.success(`${deleteTarget.name} deleted.`);
     setDeleteTarget(null);
     setDeleteConfirm("");
