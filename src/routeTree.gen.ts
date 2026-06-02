@@ -48,6 +48,7 @@ import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as OrgUsersRouteImport } from './routes/org.users'
 import { Route as OrgPropertiesRouteImport } from './routes/org.properties'
+import { Route as OrgListingsRouteImport } from './routes/org.listings'
 import { Route as OrgDetailsRouteImport } from './routes/org.details'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
@@ -56,6 +57,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin.settings.index'
+import { Route as OrgSettingsBrandingRouteImport } from './routes/org.settings.branding'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as AdminSettingsCommissionsRouteImport } from './routes/admin.settings.commissions'
 import { Route as AdminSettingsBrandingRouteImport } from './routes/admin.settings.branding'
@@ -257,6 +259,11 @@ const OrgPropertiesRoute = OrgPropertiesRouteImport.update({
   path: '/properties',
   getParentRoute: () => OrgRoute,
 } as any)
+const OrgListingsRoute = OrgListingsRouteImport.update({
+  id: '/listings',
+  path: '/listings',
+  getParentRoute: () => OrgRoute,
+} as any)
 const OrgDetailsRoute = OrgDetailsRouteImport.update({
   id: '/details',
   path: '/details',
@@ -296,6 +303,11 @@ const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminSettingsRoute,
+} as any)
+const OrgSettingsBrandingRoute = OrgSettingsBrandingRouteImport.update({
+  id: '/settings/branding',
+  path: '/settings/branding',
+  getParentRoute: () => OrgRoute,
 } as any)
 const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   id: '/listings/$id/edit',
@@ -353,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
   '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -374,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -405,6 +419,7 @@ export interface FileRoutesByTo {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
   '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -426,6 +441,7 @@ export interface FileRoutesByTo {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -460,6 +476,7 @@ export interface FileRoutesById {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
   '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
@@ -481,6 +498,7 @@ export interface FileRoutesById {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -516,6 +534,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/listings'
     | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
@@ -537,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -568,6 +588,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/listings'
     | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
@@ -589,6 +610,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -622,6 +644,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/listings'
     | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
@@ -643,6 +666,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -961,6 +985,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgPropertiesRouteImport
       parentRoute: typeof OrgRoute
     }
+    '/org/listings': {
+      id: '/org/listings'
+      path: '/listings'
+      fullPath: '/org/listings'
+      preLoaderRoute: typeof OrgListingsRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/org/details': {
       id: '/org/details'
       path: '/details'
@@ -1017,6 +1048,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsIndexRouteImport
       parentRoute: typeof AdminSettingsRoute
     }
+    '/org/settings/branding': {
+      id: '/org/settings/branding'
+      path: '/settings/branding'
+      fullPath: '/org/settings/branding'
+      preLoaderRoute: typeof OrgSettingsBrandingRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/listings/$id/edit': {
       id: '/listings/$id/edit'
       path: '/listings/$id/edit'
@@ -1057,14 +1095,18 @@ declare module '@tanstack/react-router' {
 
 interface OrgRouteChildren {
   OrgDetailsRoute: typeof OrgDetailsRoute
+  OrgListingsRoute: typeof OrgListingsRoute
   OrgPropertiesRoute: typeof OrgPropertiesRoute
   OrgUsersRoute: typeof OrgUsersRoute
+  OrgSettingsBrandingRoute: typeof OrgSettingsBrandingRoute
 }
 
 const OrgRouteChildren: OrgRouteChildren = {
   OrgDetailsRoute: OrgDetailsRoute,
+  OrgListingsRoute: OrgListingsRoute,
   OrgPropertiesRoute: OrgPropertiesRoute,
   OrgUsersRoute: OrgUsersRoute,
+  OrgSettingsBrandingRoute: OrgSettingsBrandingRoute,
 }
 
 const OrgRouteWithChildren = OrgRoute._addFileChildren(OrgRouteChildren)
@@ -1156,3 +1198,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
