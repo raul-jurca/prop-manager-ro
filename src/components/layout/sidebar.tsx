@@ -7,7 +7,6 @@ import { Building2, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { SidebarShortcuts } from "./sidebar-shortcuts";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 
 function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
@@ -20,7 +19,7 @@ function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
   return (
     <span
       className={cn(
-        "ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+        "ml-auto self-start mt-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
         cls,
       )}
     >
@@ -40,34 +39,44 @@ function NavRow({
 }) {
   const { t } = useTranslation();
   const Icon = item.icon;
+  const caption = item.captionKey ? t(item.captionKey, item.caption ?? "") : item.caption;
   return (
     <Link
       to={item.to as string}
       onClick={onNavigate}
       className={cn(
-        "group relative flex items-center gap-3 rounded-md pl-3 pr-2 py-2 text-sm transition-all duration-150",
+        "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150",
         active
-          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium shadow-sm"
+          ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
           : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
       )}
     >
       {active && (
         <span
           aria-hidden
-          className="absolute -left-3 top-1/2 -translate-y-1/2 h-6 w-[3px] rounded-r-full bg-primary"
+          className="absolute -left-3 top-1/2 -translate-y-1/2 h-7 w-[3px] rounded-r-full bg-primary"
         />
       )}
       <span
         className={cn(
-          "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors",
           active
             ? "bg-primary/15 text-primary ring-1 ring-primary/25"
             : "bg-sidebar-accent/40 text-sidebar-foreground/70 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground",
         )}
       >
-        <Icon className="h-4 w-4" />
+        <Icon className="h-5 w-5" />
       </span>
-      <span className="truncate">{t(item.labelKey, item.label)}</span>
+      <span className="flex-1 min-w-0 leading-tight">
+        <span className={cn("block truncate text-sm", active ? "font-semibold" : "font-medium")}>
+          {t(item.labelKey, item.label)}
+        </span>
+        {caption && (
+          <span className="block truncate text-[11px] text-sidebar-foreground/55 mt-0.5">
+            {caption}
+          </span>
+        )}
+      </span>
       {item.badge && <NavBadge badge={item.badge} />}
     </Link>
   );
@@ -93,24 +102,23 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="px-3 py-4">
-          <div className="px-2 pb-2 text-[11px] uppercase tracking-wider text-sidebar-foreground/50">
-            {t(`roles.${role}`)}
-          </div>
-          <nav className="space-y-1">
-            {items.map((item) => (
-              <NavRow
-                key={item.to}
-                item={item}
-                active={pathname === item.to}
-                onNavigate={onNavigate}
-              />
-            ))}
-          </nav>
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
+        <div
+          className="px-2 pb-2 text-[11px] uppercase tracking-wider text-sidebar-foreground/50"
+          suppressHydrationWarning
+        >
+          {t(`roles.${role}`)}
         </div>
-
-        <SidebarShortcuts onNavigate={onNavigate} />
+        <nav className="space-y-1.5" suppressHydrationWarning>
+          {items.map((item) => (
+            <NavRow
+              key={item.to}
+              item={item}
+              active={pathname === item.to}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </nav>
       </div>
 
       <SidebarUserMenu onNavigate={onNavigate} />

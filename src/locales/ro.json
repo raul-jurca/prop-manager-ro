@@ -60,37 +60,40 @@
     "settings": "Setări platformă",
     "systemLogs": "Loguri sistem",
     "apiMonitor": "Monitor API",
-    "errorTracker": "Tracker erori",
-    "quickAccess": "Acces rapid"
+    "errorTracker": "Tracker erori"
   },
-  "shortcuts": {
+  "navCaption": {
     "owner": {
-      "calendar": "Vezi rezervări",
-      "messages": "Mesaje noi",
-      "reports": "Raport luna",
-      "properties": "Adaugă"
+      "dashboard": "Vedere generală",
+      "properties": "Listă completă",
+      "calendar": "Rezervări & blocuri",
+      "reports": "Rapoarte financiare",
+      "messages": "Conversații recente"
     },
     "agent": {
-      "photos": "Încarcă set",
-      "checklist": "Finalizează",
-      "submit": "Spre aprobare",
-      "listings": "Editează"
+      "dashboard": "Vedere generală",
+      "properties": "Alocate ție",
+      "listings": "În lucru",
+      "photos": "Bibliotecă media",
+      "checklist": "Pași rămași",
+      "submit": "Trimise managerului"
     },
     "manager": {
-      "approvals": "Cozi azi",
-      "published": "Status OTA",
-      "ota": "Conectări",
-      "alerts": "Alerte"
+      "dashboard": "Vedere generală",
+      "approvals": "Cozi de revizuit",
+      "published": "Live pe OTA",
+      "ota": "Conexiuni canale"
     },
     "orgAdmin": {
-      "invite": "Invită membru",
-      "properties": "Listă",
-      "branding": "Branding",
-      "listings": "Toate"
+      "dashboard": "Vedere generală",
+      "org": "Detalii & branding",
+      "users": "Membri & roluri",
+      "properties": "Toate adresele",
+      "listings": "Status portofoliu"
     },
     "dev": {
-      "logs": "Ultimele erori",
-      "alerts": "Alerte sistem"
+      "dashboard": "Vedere generală",
+      "logs": "Diagnostice & erori"
     }
   },
   "auth": {
