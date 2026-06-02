@@ -97,7 +97,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/owner/properties", label: "Proprietățile mele", labelKey: "nav.myProperties", icon: Building2 },
     { to: "/owner/calendar", label: "Calendar", labelKey: "nav.calendar", icon: CalendarDays },
     { to: "/owner/reports", label: "Venituri", labelKey: "nav.reports", icon: Wallet },
-    { to: "/owner/messages", label: "Comunicare", labelKey: "nav.messages", icon: MessageSquare },
+    { to: "/owner/messages", label: "Comunicare", labelKey: "nav.messages", icon: MessageSquare, badge: { value: 3, tone: "info" } },
   ],
 
   AGENT: [
