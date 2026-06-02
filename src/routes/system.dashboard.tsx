@@ -265,7 +265,7 @@ function SystemDashboardPage() {
               value={kpis.sessions}
               label={t("system.activeSessions")}
               sub={
-                <span className="text-red-400 font-semibold">
+                <span className="text-red-400 font-semibold animate-pulse">
                   ⚠ {t("system.concurrentSessionsAlert", { n: kpis.concurrent })}
                 </span>
               }
