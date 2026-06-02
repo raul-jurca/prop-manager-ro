@@ -85,6 +85,7 @@ export interface NavItem {
   /** i18n key, e.g. "nav.dashboard". */
   labelKey: string;
   icon: LucideIcon;
+  badge?: { value: string | number; tone?: "default" | "warning" | "info" };
 }
 
 export const ROLE_NAV: Record<Role, NavItem[]> = {
