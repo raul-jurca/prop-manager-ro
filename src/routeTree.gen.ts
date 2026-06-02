@@ -47,6 +47,7 @@ import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
 import { Route as OrgUsersRouteImport } from './routes/org.users'
+import { Route as OrgPropertiesRouteImport } from './routes/org.properties'
 import { Route as OrgDetailsRouteImport } from './routes/org.details'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
@@ -251,6 +252,11 @@ const OrgUsersRoute = OrgUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => OrgRoute,
 } as any)
+const OrgPropertiesRoute = OrgPropertiesRouteImport.update({
+  id: '/properties',
+  path: '/properties',
+  getParentRoute: () => OrgRoute,
+} as any)
 const OrgDetailsRoute = OrgDetailsRouteImport.update({
   id: '/details',
   path: '/details',
@@ -347,6 +353,7 @@ export interface FileRoutesByFullPath {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
@@ -398,6 +405,7 @@ export interface FileRoutesByTo {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
@@ -452,6 +460,7 @@ export interface FileRoutesById {
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
   '/org/details': typeof OrgDetailsRoute
+  '/org/properties': typeof OrgPropertiesRoute
   '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
@@ -507,6 +516,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
@@ -558,6 +568,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
@@ -611,6 +622,7 @@ export interface FileRouteTypes {
     | '/agent/properties'
     | '/manager/ota'
     | '/org/details'
+    | '/org/properties'
     | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
@@ -942,6 +954,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgUsersRouteImport
       parentRoute: typeof OrgRoute
     }
+    '/org/properties': {
+      id: '/org/properties'
+      path: '/properties'
+      fullPath: '/org/properties'
+      preLoaderRoute: typeof OrgPropertiesRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/org/details': {
       id: '/org/details'
       path: '/details'
@@ -1038,11 +1057,13 @@ declare module '@tanstack/react-router' {
 
 interface OrgRouteChildren {
   OrgDetailsRoute: typeof OrgDetailsRoute
+  OrgPropertiesRoute: typeof OrgPropertiesRoute
   OrgUsersRoute: typeof OrgUsersRoute
 }
 
 const OrgRouteChildren: OrgRouteChildren = {
   OrgDetailsRoute: OrgDetailsRoute,
+  OrgPropertiesRoute: OrgPropertiesRoute,
   OrgUsersRoute: OrgUsersRoute,
 }
 
