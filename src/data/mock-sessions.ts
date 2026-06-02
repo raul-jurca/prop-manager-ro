@@ -44,7 +44,7 @@ const SEEDS: Seed[] = [
     ],
   },
   {
-    userId: "u-admin-1", email: "admin@coastalvillas.ro", name: "Elena Vasile", role: "SUPER_USER",
+    userId: "u-admin-1", email: "admin@coastalvillas.ro", name: "Elena Vasile", role: "ORG_ADMIN",
     orgId: "coastal-villas", orgName: "Coastal Villas",
     sessions: [
       { browser: "Chrome 124", os: "Windows 11", ipAddress: "82.77.xx.xx", location: "Constanța, RO", lastActivityMinAgo: 120, loginMinAgo: 360, deviceType: "desktop" },

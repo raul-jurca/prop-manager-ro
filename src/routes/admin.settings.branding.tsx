@@ -104,7 +104,7 @@ function BrandingPage() {
     toast.success(t("admin.brandingSaved"));
   };
 
-  if (role !== "SUPER_USER") {
+  if (role !== "ORG_ADMIN") {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">

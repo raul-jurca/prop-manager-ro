@@ -41,7 +41,7 @@ export const Route = createFileRoute("/system/sessions")({
 
 type ViewFilter = "all" | "concurrent" | "flagged" | "mine";
 
-const ROLES_LIST: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER", "SUPER_USER", "DEVELOPER"];
+const ROLES_LIST: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER", "ORG_ADMIN", "DEVELOPER"];
 
 function timeAgo(iso: string): string {
   const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));

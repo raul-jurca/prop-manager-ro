@@ -125,7 +125,7 @@ function AdminUsersPage() {
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState<AdminUser | null>(null);
 
-  if (role !== "SUPER_USER") {
+  if (role !== "ORG_ADMIN") {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">

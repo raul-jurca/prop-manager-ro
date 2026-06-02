@@ -32,7 +32,7 @@ const DEMO_ROLES: { role: Role; label: string }[] = [
   { role: "OWNER", label: "Owner" },
   { role: "AGENT", label: "Agent" },
   { role: "PUBLISHING_MANAGER", label: "Manager" },
-  { role: "SUPER_USER", label: "Super User" },
+  { role: "ORG_ADMIN", label: "Super User" },
   { role: "DEVELOPER", label: "Developer" },
 ];
 
@@ -66,7 +66,7 @@ function LoginPage() {
 
   const goToDashboardFor = (role: Role) => {
     if (role === "SYSTEM_ADMINISTRATOR") navigate({ to: "/system/dashboard" });
-    else if (role === "SUPER_USER") navigate({ to: "/admin/organizations" });
+    else if (role === "ORG_ADMIN") navigate({ to: "/admin/organizations" });
     else if (role === "DEVELOPER") navigate({ to: "/loguri" });
     else navigate({ to: "/" });
   };
