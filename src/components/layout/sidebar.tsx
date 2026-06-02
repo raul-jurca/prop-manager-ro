@@ -45,7 +45,7 @@ function NavRow({
       to={item.to as string}
       onClick={onNavigate}
       className={cn(
-        "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150",
+        "group relative flex flex-col items-center justify-center gap-2 rounded-lg px-3 py-4 text-center transition-all duration-150",
         active
           ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
           : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
@@ -54,12 +54,17 @@ function NavRow({
       {active && (
         <span
           aria-hidden
-          className="absolute -left-3 top-1/2 -translate-y-1/2 h-7 w-[3px] rounded-r-full bg-primary"
+          className="absolute left-0 top-1/2 -translate-y-1/2 h-10 w-[3px] rounded-r-full bg-primary"
         />
+      )}
+      {item.badge && (
+        <span className="absolute top-2 right-2">
+          <NavBadge badge={item.badge} />
+        </span>
       )}
       <span
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors",
+          "flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors",
           active
             ? "bg-primary/15 text-primary ring-1 ring-primary/25"
             : "bg-sidebar-accent/40 text-sidebar-foreground/70 group-hover:bg-sidebar-accent group-hover:text-sidebar-accent-foreground",
@@ -67,17 +72,16 @@ function NavRow({
       >
         <Icon className="h-5 w-5" />
       </span>
-      <span className="flex-1 min-w-0 leading-tight">
-        <span className={cn("block truncate text-sm", active ? "font-semibold" : "font-medium")}>
+      <span className="flex flex-col items-center leading-tight w-full px-1">
+        <span className={cn("block truncate max-w-full text-sm", active ? "font-semibold" : "font-medium")}>
           {t(item.labelKey, item.label)}
         </span>
         {caption && (
-          <span className="block truncate text-[11px] text-sidebar-foreground/55 mt-0.5">
+          <span className="block truncate max-w-full text-[11px] text-sidebar-foreground/55 mt-0.5">
             {caption}
           </span>
         )}
       </span>
-      {item.badge && <NavBadge badge={item.badge} />}
     </Link>
   );
 }
