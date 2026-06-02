@@ -265,7 +265,7 @@ function SystemDashboardPage() {
               value={kpis.sessions}
               label={t("system.activeSessions")}
               sub={
-                <span className="text-red-400 font-semibold">
+                <span className="text-red-400 font-semibold animate-pulse">
                   ⚠ {t("system.concurrentSessionsAlert", { n: kpis.concurrent })}
                 </span>
               }
@@ -573,18 +573,37 @@ function SystemDashboardPage() {
                 </button>
               </div>
               <ul className="space-y-3.5">
-                {EVENTS.map((e, i) => (
-                  <li key={i} className="flex items-start gap-3">
-                    <span
-                      className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", EVENT_DOT[e.type])}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm text-slate-100 font-medium">{e.action}</div>
-                      <div className="text-xs text-slate-500 mt-0.5">{e.detail}</div>
-                    </div>
-                    <span className="text-xs text-slate-500 whitespace-nowrap">{e.time}</span>
-                  </li>
-                ))}
+                {EVENTS.map((e, i) => {
+                  const clickable = e.type === "security";
+                  return (
+                    <li
+                      key={i}
+                      className={cn(
+                        "flex items-start gap-3 rounded-md -mx-2 px-2 py-1",
+                        clickable && "cursor-pointer hover:bg-slate-800/40",
+                      )}
+                      onClick={
+                        clickable ? () => navigate({ to: "/system/sessions" }) : undefined
+                      }
+                    >
+                      <span
+                        className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", EVENT_DOT[e.type])}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div
+                          className={cn(
+                            "text-sm font-medium",
+                            clickable ? "text-indigo-300 hover:underline" : "text-slate-100",
+                          )}
+                        >
+                          {e.action}
+                        </div>
+                        <div className="text-xs text-slate-500 mt-0.5">{e.detail}</div>
+                      </div>
+                      <span className="text-xs text-slate-500 whitespace-nowrap">{e.time}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </CardContent>
           </Card>
