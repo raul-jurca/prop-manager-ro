@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   AlertTriangle,
@@ -475,9 +475,8 @@ function SystemSessionsPage() {
                     new Date(a.lastActivityAt) > new Date(b.lastActivityAt) ? a : b,
                   );
                   return (
-                    <>
+                    <Fragment key={g.userId}>
                       <tr
-                        key={g.userId}
                         className="border-b border-slate-800/60 cursor-pointer hover:bg-slate-800/30"
                         onClick={() => setExpandedUser(isOpen ? null : g.userId)}
                       >
@@ -572,7 +571,7 @@ function SystemSessionsPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })}
               </tbody>
