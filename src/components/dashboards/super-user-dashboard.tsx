@@ -33,66 +33,69 @@ interface KPI {
 }
 
 export function SuperUserDashboard() {
-  const liveCount = listings.filter((l) => l.status === "LIVE").length;
+  // Scope all data to the current Org Admin's organization.
+  // Falls back to the first org if unresolved (defensive only).
+  const orgId = organizations[1]?.id ?? organizations[0]?.id ?? "";
+  const org = organizations.find((o) => o.id === orgId);
+  const orgUsers = users.filter((u) => u.organization_id === orgId);
+  const orgProperties = properties.filter((p) => p.organization_id === orgId);
+  const orgListings = listings.filter((l) =>
+    orgProperties.some((p) => p.id === l.property_id),
+  );
+  const liveCount = orgListings.filter((l) => l.status === "LIVE").length;
 
   const kpis: KPI[] = [
     {
-      label: "Total organizații",
-      value: String(Math.max(organizations.length, 2)),
-      hint: "Companii active pe platformă",
-      icon: Building,
-    },
-    {
-      label: "Total utilizatori",
-      value: String(Math.max(users.length, 8)),
-      hint: "Conturi în toate organizațiile",
+      label: "Utilizatori",
+      value: String(orgUsers.length),
+      hint: "Conturi în organizație",
       icon: Users,
     },
     {
-      label: "Total proprietăți",
-      value: "12",
-      hint: `Înregistrate: ${properties.length}`,
+      label: "Proprietăți",
+      value: String(orgProperties.length),
+      hint: "Înregistrate în organizație",
       icon: Home,
     },
     {
-      label: "Listing-uri live",
-      value: String(Math.max(liveCount, 8)),
+      label: "Anunțuri live",
+      value: String(liveCount),
       hint: "Publicate pe canale OTA",
       icon: Globe2,
     },
     {
-      label: "Venituri platformă",
-      value: "45.230 RON",
-      hint: "Comisioane luna curentă",
+      label: "Total anunțuri",
+      value: String(orgListings.length),
+      hint: "Toate statusurile",
+      icon: Building,
+    },
+    {
+      label: "Venituri organizație",
+      value: "12.840 RON",
+      hint: "Luna curentă",
       icon: Wallet,
     },
     {
-      label: "Erori OTA",
+      label: "Incidente OTA",
       value: "0",
       hint: "Ultimele 24 de ore",
       icon: AlertTriangle,
     },
   ];
 
-  const orgRows = organizations.map((o) => {
-    const orgUsers = users.filter((u) => u.organization_id === o.id);
-    const orgProps = properties.filter((p) => p.organization_id === o.id);
-    return {
-      ...o,
-      userCount: orgUsers.length,
-      propCount: orgProps.length,
-    };
-  });
+  const orgRows = org
+    ? [{ ...org, userCount: orgUsers.length, propCount: orgProperties.length }]
+    : [];
 
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Panou Super Utilizator
+            Panou Administrator Organizație
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Vedere de ansamblu asupra întregii platforme StayManager.
+            Vedere de ansamblu asupra organizației tale {org ? `— ${org.name}` : ""}.
           </p>
         </div>
         <Badge variant="outline">Mockup</Badge>
