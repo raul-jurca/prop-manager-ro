@@ -60,11 +60,45 @@
     "settings": "Setări platformă",
     "systemLogs": "Loguri sistem",
     "apiMonitor": "Monitor API",
-    "errorTracker": "Tracker erori"
+    "errorTracker": "Tracker erori",
+    "quickAccess": "Acces rapid"
+  },
+  "shortcuts": {
+    "owner": {
+      "calendar": "Vezi rezervări",
+      "messages": "Mesaje noi",
+      "reports": "Raport luna",
+      "properties": "Adaugă"
+    },
+    "agent": {
+      "photos": "Încarcă set",
+      "checklist": "Finalizează",
+      "submit": "Spre aprobare",
+      "listings": "Editează"
+    },
+    "manager": {
+      "approvals": "Cozi azi",
+      "published": "Status OTA",
+      "ota": "Conectări",
+      "alerts": "Alerte"
+    },
+    "orgAdmin": {
+      "invite": "Invită membru",
+      "properties": "Listă",
+      "branding": "Branding",
+      "listings": "Toate"
+    },
+    "dev": {
+      "logs": "Ultimele erori",
+      "alerts": "Alerte sistem"
+    }
   },
   "auth": {
     "login": "Autentificare",
     "logout": "Deconectare",
+    "accountSettings": "Setări cont",
+    "accountMenu": "Meniu cont",
+    "switchRole": "Schimbă rolul",
     "email": "Adresă de email",
     "password": "Parolă",
     "forgotPassword": "Ai uitat parola?",

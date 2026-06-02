@@ -85,6 +85,7 @@ export interface NavItem {
   /** i18n key, e.g. "nav.dashboard". */
   labelKey: string;
   icon: LucideIcon;
+  badge?: { value: string | number; tone?: "default" | "warning" | "info" };
 }
 
 export const ROLE_NAV: Record<Role, NavItem[]> = {
@@ -96,7 +97,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/owner/properties", label: "Proprietățile mele", labelKey: "nav.myProperties", icon: Building2 },
     { to: "/owner/calendar", label: "Calendar", labelKey: "nav.calendar", icon: CalendarDays },
     { to: "/owner/reports", label: "Venituri", labelKey: "nav.reports", icon: Wallet },
-    { to: "/owner/messages", label: "Comunicare", labelKey: "nav.messages", icon: MessageSquare },
+    { to: "/owner/messages", label: "Comunicare", labelKey: "nav.messages", icon: MessageSquare, badge: { value: 3, tone: "info" } },
   ],
 
   AGENT: [
@@ -105,11 +106,11 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/anunturi", label: "Anunțuri", labelKey: "nav.listings", icon: Home },
     { to: "/fotografii", label: "Fotografii", labelKey: "nav.photos", icon: Camera },
     { to: "/checklist", label: "Checklist", labelKey: "nav.checklist", icon: ListChecks },
-    { to: "/trimitere", label: "Trimite spre aprobare", labelKey: "nav.submitForApproval", icon: Send },
+    { to: "/trimitere", label: "Trimite spre aprobare", labelKey: "nav.submitForApproval", icon: Send, badge: { value: 2, tone: "warning" } },
   ],
   PUBLISHING_MANAGER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
-    { to: "/aprobari", label: "Aprobări", labelKey: "nav.approvals", icon: CheckCircle2 },
+    { to: "/aprobari", label: "Aprobări", labelKey: "nav.approvals", icon: CheckCircle2, badge: { value: 8, tone: "warning" } },
     { to: "/publicate", label: "Publicate", labelKey: "nav.published", icon: Globe2 },
     { to: "/manager/ota", label: "Platforme OTA", labelKey: "nav.otaManagement", icon: Building },
   ],

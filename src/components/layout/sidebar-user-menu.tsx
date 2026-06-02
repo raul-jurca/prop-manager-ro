@@ -1,0 +1,109 @@
+import { useAuth } from "@/lib/auth-context";
+import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Check, ChevronUp, LogOut, Settings, UserCog } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAppTranslation } from "@/hooks/use-app-translation";
+
+export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
+  const { role, setRole, currentUser, organization, logout } = useAuth();
+  const { t } = useAppTranslation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    onNavigate?.();
+    navigate({ to: "/login" });
+  };
+
+  return (
+    <div className="px-3 py-3 border-t border-sidebar-border">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            className="w-full flex items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent transition-colors"
+            aria-label={t("auth.accountMenu", "Account menu")}
+          >
+            <Avatar className="h-9 w-9 shrink-0">
+              <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
+                {currentUser.avatar_initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="text-sm font-medium text-sidebar-foreground truncate">
+                {currentUser.name}
+              </div>
+              <div className="text-[11px] text-sidebar-foreground/60 truncate">
+                {organization?.name ?? currentUser.email}
+              </div>
+            </div>
+            <ChevronUp className="h-4 w-4 text-sidebar-foreground/50 shrink-0" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" className="w-60">
+          <DropdownMenuLabel className="font-normal">
+            <div className="font-medium text-sm">{currentUser.name}</div>
+            <div className="text-xs text-muted-foreground truncate">
+              {currentUser.email}
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/settings/profile" onClick={onNavigate} className="cursor-pointer">
+              <Settings className="h-4 w-4 mr-2" />
+              {t("auth.accountSettings", "Setări cont")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="cursor-pointer">
+              <UserCog className="h-4 w-4 mr-2" />
+              {t("auth.switchRole", "Schimbă rolul")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-64">
+              {ROLE_ORDER.map((r: Role) => {
+                const m = ROLES[r];
+                const active = r === role;
+                return (
+                  <DropdownMenuItem
+                    key={r}
+                    onSelect={() => setRole(r)}
+                    className="flex items-start gap-2 py-2"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{m.label}</span>
+                        {active && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {m.description}
+                      </div>
+                    </div>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onSelect={handleLogout}
+            className="text-destructive cursor-pointer"
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            {t("auth.logout")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
