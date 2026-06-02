@@ -96,6 +96,9 @@
   "auth": {
     "login": "Autentificare",
     "logout": "Deconectare",
+    "accountSettings": "Setări cont",
+    "accountMenu": "Meniu cont",
+    "switchRole": "Schimbă rolul",
     "email": "Adresă de email",
     "password": "Parolă",
     "forgotPassword": "Ai uitat parola?",
