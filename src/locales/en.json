@@ -53,6 +53,8 @@
     "notifications": "Notifications",
     "users": "Users",
     "organizations": "Organizations",
+    "myOrganization": "My Organization",
+    "branding": "Branding",
     "analytics": "Analytics",
     "auditLog": "Audit Log",
     "settings": "Platform Settings",
