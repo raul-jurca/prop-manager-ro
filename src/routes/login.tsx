@@ -32,7 +32,7 @@ const DEMO_ROLES: { role: Role; label: string }[] = [
   { role: "OWNER", label: "Owner" },
   { role: "AGENT", label: "Agent" },
   { role: "PUBLISHING_MANAGER", label: "Manager" },
-  { role: "ORG_ADMIN", label: "Super User" },
+  { role: "ORG_ADMIN", label: "Org Admin" },
   { role: "DEVELOPER", label: "Developer" },
 ];
 
