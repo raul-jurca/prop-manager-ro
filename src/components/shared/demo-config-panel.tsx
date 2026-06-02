@@ -98,6 +98,17 @@ export function DemoConfigPanel() {
               );
             })}
           </div>
+          <div className="mt-4 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => emitSessionTerminated()}
+            >
+              {t("auth.simulateTerminated")}
+            </Button>
+          </div>
         </PopoverContent>
       </Popover>
     </div>
