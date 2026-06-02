@@ -1,10 +1,13 @@
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth-context";
-import { users } from "@/data/mockData";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import {
+  useUsers,
+  useUpdateUserRole,
+  useDeactivateUser,
+} from "@/hooks/queries/use-users";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -29,7 +32,6 @@ export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
 });
 
-// Roles assignable inside an organization (no SYSTEM_ADMINISTRATOR).
 const ASSIGNABLE_ROLES: Role[] = ROLE_ORDER.filter(
   (r) => r !== "SYSTEM_ADMINISTRATOR",
 );
@@ -37,26 +39,19 @@ const ASSIGNABLE_ROLES: Role[] = ROLE_ORDER.filter(
 function OrgUsersPage() {
   const { organization } = useAuth();
   const orgId = organization!.id;
-  const [, bump] = useState(0);
-  const rerender = () => bump((n) => n + 1);
+  const { data: orgUsers = [], isLoading } = useUsers(orgId);
+  const updateRole = useUpdateUserRole();
+  const toggleActive = useDeactivateUser();
 
-  const orgUsers = users.filter((u) => u.organization_id === orgId);
-
-  const setRole = (userId: string, role: Role) => {
-    const u = users.find((x) => x.id === userId);
-    if (!u) return;
-    u.role = role;
-    rerender();
+  const setRole = async (userId: string, role: Role) => {
+    await updateRole.mutateAsync({ id: userId, role });
     toast.success(`Rol actualizat: ${ROLES[role].label}`);
   };
 
-  const toggleStatus = (userId: string) => {
-    const u = users.find((x) => x.id === userId);
-    if (!u) return;
-    u.status = u.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-    rerender();
+  const toggleStatus = async (userId: string, currentStatus?: string) => {
+    await toggleActive.mutateAsync(userId);
     toast.success(
-      u.status === "ACTIVE" ? "Utilizator activat" : "Utilizator dezactivat",
+      currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
     );
   };
 
@@ -131,7 +126,7 @@ function OrgUsersPage() {
                           size="sm"
                           variant="outline"
                           className="border-red-300 text-red-700 hover:bg-red-50"
-                          onClick={() => toggleStatus(u.id)}
+                          onClick={() => toggleStatus(u.id, u.status)}
                         >
                           Dezactivează
                         </Button>
@@ -139,7 +134,7 @@ function OrgUsersPage() {
                         <Button
                           size="sm"
                           className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => toggleStatus(u.id)}
+                          onClick={() => toggleStatus(u.id, u.status)}
                         >
                           Activează
                         </Button>
@@ -148,10 +143,17 @@ function OrgUsersPage() {
                   </TableCell>
                 </TableRow>
               ))}
-              {orgUsers.length === 0 && (
+              {orgUsers.length === 0 && !isLoading && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
                     Niciun utilizator în organizație încă.
+                  </TableCell>
+                </TableRow>
+              )}
+              {isLoading && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                    Se încarcă…
                   </TableCell>
                 </TableRow>
               )}
