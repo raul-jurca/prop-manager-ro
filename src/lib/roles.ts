@@ -110,7 +110,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
   ],
   PUBLISHING_MANAGER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
-    { to: "/aprobari", label: "Aprobări", labelKey: "nav.approvals", icon: CheckCircle2 },
+    { to: "/aprobari", label: "Aprobări", labelKey: "nav.approvals", icon: CheckCircle2, badge: { value: 8, tone: "warning" } },
     { to: "/publicate", label: "Publicate", labelKey: "nav.published", icon: Globe2 },
     { to: "/manager/ota", label: "Platforme OTA", labelKey: "nav.otaManagement", icon: Building },
   ],
