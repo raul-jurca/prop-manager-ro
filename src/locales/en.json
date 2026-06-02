@@ -60,37 +60,40 @@
     "settings": "Platform Settings",
     "systemLogs": "System Logs",
     "apiMonitor": "API Monitor",
-    "errorTracker": "Error Tracker",
-    "quickAccess": "Quick access"
+    "errorTracker": "Error Tracker"
   },
-  "shortcuts": {
+  "navCaption": {
     "owner": {
-      "calendar": "View bookings",
-      "messages": "New messages",
-      "reports": "Monthly report",
-      "properties": "Add new"
+      "dashboard": "Overview",
+      "properties": "Full list",
+      "calendar": "Bookings & blocks",
+      "reports": "Financial reports",
+      "messages": "Recent conversations"
     },
     "agent": {
-      "photos": "Upload set",
-      "checklist": "Finalize",
-      "submit": "For approval",
-      "listings": "Edit"
+      "dashboard": "Overview",
+      "properties": "Assigned to you",
+      "listings": "In progress",
+      "photos": "Media library",
+      "checklist": "Remaining steps",
+      "submit": "Sent to manager"
     },
     "manager": {
-      "approvals": "Queues today",
-      "published": "OTA status",
-      "ota": "Connections",
-      "alerts": "Alerts"
+      "dashboard": "Overview",
+      "approvals": "Queues to review",
+      "published": "Live on OTAs",
+      "ota": "Channel connections"
     },
     "orgAdmin": {
-      "invite": "Invite member",
-      "properties": "All list",
-      "branding": "Branding",
-      "listings": "All"
+      "dashboard": "Overview",
+      "org": "Details & branding",
+      "users": "Members & roles",
+      "properties": "All addresses",
+      "listings": "Portfolio status"
     },
     "dev": {
-      "logs": "Latest errors",
-      "alerts": "System alerts"
+      "dashboard": "Overview",
+      "logs": "Diagnostics & errors"
     }
   },
   "auth": {
