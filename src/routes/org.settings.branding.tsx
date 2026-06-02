@@ -43,17 +43,19 @@ function OrgBrandingPage() {
   const { organization } = useAuth();
   const orgId = organization!.id;
 
+  const { data: brandingData } = useBranding(orgId);
+  const updateBranding = useUpdateBranding();
+
   const initial: TenantBranding = useMemo(() => {
-    return (
-      MOCK_BRANDING[orgId] ?? {
-        ...DEFAULT_BRANDING,
-        organizationId: orgId,
-        slug: slugify(organization?.name ?? orgId),
-        organizationName: organization?.name ?? "Organization",
-        logoAltText: organization?.name ?? "Organization",
-      }
-    );
-  }, [orgId, organization]);
+    if (brandingData) return brandingData;
+    return {
+      ...DEFAULT_BRANDING,
+      organizationId: orgId,
+      slug: slugify(organization?.name ?? orgId),
+      organizationName: organization?.name ?? "Organization",
+      logoAltText: organization?.name ?? "Organization",
+    };
+  }, [brandingData, orgId, organization]);
 
   const [draft, setDraft] = useState<TenantBranding>(initial);
   const [useUrl, setUseUrl] = useState(false);
@@ -86,8 +88,8 @@ function OrgBrandingPage() {
     setDraft((d) => ({ ...d, loginImageUrl: url }));
   };
 
-  const onSave = () => {
-    saveBranding(orgId, draft);
+  const onSave = async () => {
+    await updateBranding.mutateAsync({ orgId, data: draft });
     toast.success(t("admin.brandingSaved"));
   };
 
