@@ -66,7 +66,7 @@ function LoginPage() {
 
   const goToDashboardFor = (role: Role) => {
     if (role === "SYSTEM_ADMINISTRATOR") navigate({ to: "/system/dashboard" });
-    else if (role === "ORG_ADMIN") navigate({ to: "/admin/organizations" });
+    else if (role === "ORG_ADMIN") navigate({ to: "/org/details" });
     else if (role === "DEVELOPER") navigate({ to: "/loguri" });
     else navigate({ to: "/" });
   };
