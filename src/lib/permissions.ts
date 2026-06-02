@@ -6,7 +6,7 @@ import type { Role } from "@/lib/roles";
  */
 export const ROLE_HIERARCHY: Record<Role, number> = {
   SYSTEM_ADMINISTRATOR: 100,
-  SUPER_USER: 80,
+  ORG_ADMIN: 80,
   PUBLISHING_MANAGER: 40,
   AGENT: 20,
   OWNER: 15,

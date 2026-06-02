@@ -20,6 +20,7 @@ import { Route as PublicateRouteImport } from './routes/publicate'
 import { Route as ProprietatiRouteImport } from './routes/proprietati'
 import { Route as PlatformeRouteImport } from './routes/platforme'
 import { Route as OrganizatiiRouteImport } from './routes/organizatii'
+import { Route as OrgRouteImport } from './routes/org'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LoguriRouteImport } from './routes/loguri'
 import { Route as LoginRouteImport } from './routes/login'
@@ -45,6 +46,10 @@ import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
+import { Route as OrgUsersRouteImport } from './routes/org.users'
+import { Route as OrgPropertiesRouteImport } from './routes/org.properties'
+import { Route as OrgListingsRouteImport } from './routes/org.listings'
+import { Route as OrgDetailsRouteImport } from './routes/org.details'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
@@ -52,6 +57,7 @@ import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminOrganizationsRouteImport } from './routes/admin.organizations'
 import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin.settings.index'
+import { Route as OrgSettingsBrandingRouteImport } from './routes/org.settings.branding'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
 import { Route as AdminSettingsCommissionsRouteImport } from './routes/admin.settings.commissions'
 import { Route as AdminSettingsBrandingRouteImport } from './routes/admin.settings.branding'
@@ -111,6 +117,11 @@ const PlatformeRoute = PlatformeRouteImport.update({
 const OrganizatiiRoute = OrganizatiiRouteImport.update({
   id: '/organizatii',
   path: '/organizatii',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrgRoute = OrgRouteImport.update({
+  id: '/org',
+  path: '/org',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -238,6 +249,26 @@ const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
   path: '/owner/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrgUsersRoute = OrgUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgPropertiesRoute = OrgPropertiesRouteImport.update({
+  id: '/properties',
+  path: '/properties',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgListingsRoute = OrgListingsRouteImport.update({
+  id: '/listings',
+  path: '/listings',
+  getParentRoute: () => OrgRoute,
+} as any)
+const OrgDetailsRoute = OrgDetailsRouteImport.update({
+  id: '/details',
+  path: '/details',
+  getParentRoute: () => OrgRoute,
+} as any)
 const ManagerOtaRoute = ManagerOtaRouteImport.update({
   id: '/manager/ota',
   path: '/manager/ota',
@@ -272,6 +303,11 @@ const AdminSettingsIndexRoute = AdminSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminSettingsRoute,
+} as any)
+const OrgSettingsBrandingRoute = OrgSettingsBrandingRouteImport.update({
+  id: '/settings/branding',
+  path: '/settings/branding',
+  getParentRoute: () => OrgRoute,
 } as any)
 const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   id: '/listings/$id/edit',
@@ -310,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -327,6 +364,10 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
+  '/org/properties': typeof OrgPropertiesRoute
+  '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -346,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -360,6 +402,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -375,6 +418,10 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
+  '/org/properties': typeof OrgPropertiesRoute
+  '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -394,6 +441,7 @@ export interface FileRoutesByTo {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -409,6 +457,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -426,6 +475,10 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
+  '/org/listings': typeof OrgListingsRoute
+  '/org/properties': typeof OrgPropertiesRoute
+  '/org/users': typeof OrgUsersRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -445,6 +498,7 @@ export interface FileRoutesById {
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
   '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
+  '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
   '/manager/listings/$id/review': typeof ManagerListingsIdReviewRoute
   '/owner/listings/$id/preview': typeof OwnerListingsIdPreviewRoute
@@ -461,6 +515,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -478,6 +533,10 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
+    | '/org/listings'
+    | '/org/properties'
+    | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -497,6 +556,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -511,6 +571,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -526,6 +587,10 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
+    | '/org/listings'
+    | '/org/properties'
+    | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -545,6 +610,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -559,6 +625,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -576,6 +643,10 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
+    | '/org/listings'
+    | '/org/properties'
+    | '/org/users'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -595,6 +666,7 @@ export interface FileRouteTypes {
     | '/admin/settings/branding'
     | '/admin/settings/commissions'
     | '/listings/$id/edit'
+    | '/org/settings/branding'
     | '/admin/settings/'
     | '/manager/listings/$id/review'
     | '/owner/listings/$id/preview'
@@ -610,6 +682,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   LoguriRoute: typeof LoguriRoute
   NotificationsRoute: typeof NotificationsRoute
+  OrgRoute: typeof OrgRouteWithChildren
   OrganizatiiRoute: typeof OrganizatiiRoute
   PlatformeRoute: typeof PlatformeRoute
   ProprietatiRoute: typeof ProprietatiRoute
@@ -714,6 +787,13 @@ declare module '@tanstack/react-router' {
       path: '/organizatii'
       fullPath: '/organizatii'
       preLoaderRoute: typeof OrganizatiiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/org': {
+      id: '/org'
+      path: '/org'
+      fullPath: '/org'
+      preLoaderRoute: typeof OrgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -891,6 +971,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/org/users': {
+      id: '/org/users'
+      path: '/users'
+      fullPath: '/org/users'
+      preLoaderRoute: typeof OrgUsersRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/org/properties': {
+      id: '/org/properties'
+      path: '/properties'
+      fullPath: '/org/properties'
+      preLoaderRoute: typeof OrgPropertiesRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/org/listings': {
+      id: '/org/listings'
+      path: '/listings'
+      fullPath: '/org/listings'
+      preLoaderRoute: typeof OrgListingsRouteImport
+      parentRoute: typeof OrgRoute
+    }
+    '/org/details': {
+      id: '/org/details'
+      path: '/details'
+      fullPath: '/org/details'
+      preLoaderRoute: typeof OrgDetailsRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/manager/ota': {
       id: '/manager/ota'
       path: '/manager/ota'
@@ -940,6 +1048,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsIndexRouteImport
       parentRoute: typeof AdminSettingsRoute
     }
+    '/org/settings/branding': {
+      id: '/org/settings/branding'
+      path: '/settings/branding'
+      fullPath: '/org/settings/branding'
+      preLoaderRoute: typeof OrgSettingsBrandingRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/listings/$id/edit': {
       id: '/listings/$id/edit'
       path: '/listings/$id/edit'
@@ -977,6 +1092,24 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface OrgRouteChildren {
+  OrgDetailsRoute: typeof OrgDetailsRoute
+  OrgListingsRoute: typeof OrgListingsRoute
+  OrgPropertiesRoute: typeof OrgPropertiesRoute
+  OrgUsersRoute: typeof OrgUsersRoute
+  OrgSettingsBrandingRoute: typeof OrgSettingsBrandingRoute
+}
+
+const OrgRouteChildren: OrgRouteChildren = {
+  OrgDetailsRoute: OrgDetailsRoute,
+  OrgListingsRoute: OrgListingsRoute,
+  OrgPropertiesRoute: OrgPropertiesRoute,
+  OrgUsersRoute: OrgUsersRoute,
+  OrgSettingsBrandingRoute: OrgSettingsBrandingRoute,
+}
+
+const OrgRouteWithChildren = OrgRoute._addFileChildren(OrgRouteChildren)
 
 interface SystemRouteChildren {
   SystemAccessControlRoute: typeof SystemAccessControlRoute
@@ -1035,6 +1168,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   LoguriRoute: LoguriRoute,
   NotificationsRoute: NotificationsRoute,
+  OrgRoute: OrgRouteWithChildren,
   OrganizatiiRoute: OrganizatiiRoute,
   PlatformeRoute: PlatformeRoute,
   ProprietatiRoute: ProprietatiRoute,

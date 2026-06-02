@@ -113,7 +113,7 @@ export const users: User[] = [
     id: "user-super",
     name: "Elena Vasile",
     email: "elena@staymanager.ro",
-    role: "SUPER_USER",
+    role: "ORG_ADMIN",
     organization_id: "org-2",
     avatar_initials: "EV",
     status: "ACTIVE",

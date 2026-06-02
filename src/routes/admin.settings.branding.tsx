@@ -104,11 +104,11 @@ function BrandingPage() {
     toast.success(t("admin.brandingSaved"));
   };
 
-  if (role !== "SUPER_USER") {
+  if (role !== "SYSTEM_ADMINISTRATOR") {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">
-          Acces restricționat. Doar Super Utilizatorul poate vedea această pagină.
+          Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.
         </CardContent>
       </Card>
     );

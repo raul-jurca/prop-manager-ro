@@ -53,6 +53,8 @@
     "notifications": "Notificări",
     "users": "Utilizatori",
     "organizations": "Organizații",
+    "myOrganization": "Organizația mea",
+    "branding": "Branding",
     "analytics": "Analitică",
     "auditLog": "Audit Log",
     "settings": "Setări platformă",
@@ -83,9 +85,9 @@
     "OWNER": "Proprietar",
     "AGENT": "Agent",
     "PUBLISHING_MANAGER": "Manager Publicare",
-    "SUPER_USER": "Super Utilizator",
-    "SUPER_USER_ORG": "Super Utilizator",
-    "SUPER_USER_GLOBAL": "Super Utilizator Global",
+    "ORG_ADMIN": "Administrator Organizație",
+    "SUPER_USER_ORG": "Administrator Organizație",
+    "SUPER_USER_GLOBAL": "Administrator de Sistem",
     "DEVELOPER": "Developer"
   },
   "roleDescriptions": {
@@ -93,7 +95,7 @@
     "OWNER": "Gestionează proprietățile și veniturile",
     "AGENT": "Pregătește anunțurile pentru publicare",
     "PUBLISHING_MANAGER": "Aprobă și publică pe platformele OTA",
-    "SUPER_USER": "Administrare platformă și organizații",
+    "ORG_ADMIN": "Administrează propria organizație, utilizatorii și proprietățile ei",
     "DEVELOPER": "Acces la jurnale și diagnostice"
   },
   "system": {

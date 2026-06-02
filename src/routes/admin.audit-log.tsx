@@ -124,7 +124,7 @@ const ENTRIES: AuditEntry[] = [
     id: "log-6",
     timestamp: "2025-05-14T19:22:00",
     user: "Elena Vasile",
-    role: "SUPER_USER",
+    role: "ORG_ADMIN",
     action: "USER_ROLE_CHANGED",
     resource: "Radu Marin",
     description: "Super User Elena Vasile a schimbat rolul lui Radu Marin în DEVELOPER",
@@ -154,7 +154,7 @@ const ENTRIES: AuditEntry[] = [
     id: "log-9",
     timestamp: "2025-05-14T14:00:00",
     user: "Elena Vasile",
-    role: "SUPER_USER",
+    role: "ORG_ADMIN",
     action: "USER_ACTIVATED",
     resource: "Diana Toma",
     description: "Super User Elena Vasile a activat contul Dianei Toma",
@@ -194,7 +194,7 @@ const ENTRIES: AuditEntry[] = [
     id: "log-13",
     timestamp: "2025-05-13T16:08:00",
     user: "Elena Vasile",
-    role: "SUPER_USER",
+    role: "ORG_ADMIN",
     action: "USER_DEACTIVATED",
     resource: "Radu Marin",
     description: "Super User Elena Vasile a dezactivat contul lui Radu Marin",
@@ -264,7 +264,7 @@ const ENTRIES: AuditEntry[] = [
     id: "log-20",
     timestamp: "2025-05-12T08:42:00",
     user: "Elena Vasile",
-    role: "SUPER_USER",
+    role: "ORG_ADMIN",
     action: "LOGIN",
     resource: "Panou Admin",
     description: "Super User Elena Vasile s-a autentificat în panoul de admin",
@@ -347,7 +347,7 @@ function AuditLogPage() {
                   <SelectItem value="OWNER">Proprietar</SelectItem>
                   <SelectItem value="AGENT">Agent</SelectItem>
                   <SelectItem value="PUBLISHING_MANAGER">Manager Publicare</SelectItem>
-                  <SelectItem value="SUPER_USER">Super Utilizator</SelectItem>
+                  <SelectItem value="ORG_ADMIN">Administrator Organizație</SelectItem>
                   <SelectItem value="DEVELOPER">Developer</SelectItem>
                   <SelectItem value="SYSTEM">Sistem</SelectItem>
                 </SelectContent>

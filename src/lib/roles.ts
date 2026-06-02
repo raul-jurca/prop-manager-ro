@@ -22,7 +22,7 @@ export type Role =
   | "OWNER"
   | "AGENT"
   | "PUBLISHING_MANAGER"
-  | "SUPER_USER"
+  | "ORG_ADMIN"
   | "DEVELOPER";
 
 export interface RoleMeta {
@@ -62,11 +62,11 @@ export const ROLES: Record<Role, RoleMeta> = {
     initials: "MP",
     user: { name: "Cristian Dumitru", email: "cristian@publicare.ro" },
   },
-  SUPER_USER: {
-    label: "Super Utilizator",
-    shortLabel: "Admin",
-    description: "Administrare platformă și organizații",
-    initials: "SU",
+  ORG_ADMIN: {
+    label: "Administrator Organizație",
+    shortLabel: "Org Admin",
+    description: "Administrează propria organizație, utilizatorii și proprietățile ei",
+    initials: "OA",
     user: { name: "Elena Vasile", email: "elena@admin.ro" },
   },
   DEVELOPER: {
@@ -113,12 +113,13 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/publicate", label: "Publicate", labelKey: "nav.published", icon: Globe2 },
     { to: "/manager/ota", label: "Platforme OTA", labelKey: "nav.otaManagement", icon: Building },
   ],
-  SUPER_USER: [
+  ORG_ADMIN: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
-    { to: "/admin/organizations", label: "Organizații", labelKey: "nav.organizations", icon: Building },
-    { to: "/admin/users", label: "Utilizatori", labelKey: "nav.users", icon: Users },
-    { to: "/admin/audit-log", label: "Audit Log", labelKey: "nav.auditLog", icon: ScrollText },
-    { to: "/admin/settings", label: "Setări platformă", labelKey: "nav.settings", icon: ListChecks },
+    { to: "/org/details", label: "Organizația mea", labelKey: "nav.myOrganization", icon: Building },
+    { to: "/org/users", label: "Utilizatori", labelKey: "nav.users", icon: Users },
+    { to: "/org/properties", label: "Proprietăți", labelKey: "nav.properties", icon: Building2 },
+    { to: "/org/listings", label: "Anunțuri", labelKey: "nav.listings", icon: Home },
+    { to: "/org/settings/branding", label: "Branding", labelKey: "nav.branding", icon: ListChecks },
   ],
   DEVELOPER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
@@ -128,7 +129,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
 
 export const ROLE_ORDER: Role[] = [
   "SYSTEM_ADMINISTRATOR",
-  "SUPER_USER",
+  "ORG_ADMIN",
   "PUBLISHING_MANAGER",
   "AGENT",
   "OWNER",

@@ -1,0 +1,113 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Bed, MapPin, Maximize, Search, Users } from "lucide-react";
+
+import { useAuth } from "@/lib/auth-context";
+import { properties, users } from "@/data/mockData";
+
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+
+export const Route = createFileRoute("/org/properties")({
+  component: OrgPropertiesPage,
+});
+
+function OrgPropertiesPage() {
+  const { organization } = useAuth();
+  const orgId = organization!.id;
+  const [search, setSearch] = useState("");
+
+  const orgProperties = useMemo(
+    () => properties.filter((p) => p.organization_id === orgId),
+    [orgId],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return orgProperties;
+    return orgProperties.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q),
+    );
+  }, [orgProperties, search]);
+
+  const ownerName = (id: string) =>
+    users.find((u) => u.id === id)?.name ?? "—";
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Proprietăți</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Toate proprietățile din organizația ta ({orgProperties.length}).
+        </p>
+      </div>
+
+      <Card>
+        <CardContent className="p-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Caută după nume sau adresă..."
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={MapPin}
+          title="Nicio proprietate"
+          description="Nu există proprietăți care să corespundă filtrelor."
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((p) => (
+            <Card key={p.id} className="overflow-hidden flex flex-col">
+              <img
+                src={p.thumbnail_url}
+                alt={p.name}
+                className="h-[180px] w-full object-cover"
+                loading="lazy"
+              />
+              <CardContent className="flex flex-1 flex-col gap-3 p-4">
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-foreground leading-tight">
+                    {p.name}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">{p.address}</p>
+                </div>
+                <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Bed className="h-4 w-4" />
+                    {p.rooms ?? 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="h-4 w-4" />
+                    {p.max_guests ?? 0}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Maximize className="h-4 w-4" />
+                    {p.floor_area ?? 0} mp
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-auto">
+                  <Badge variant="secondary">{p.property_type}</Badge>
+                  <span className="text-xs text-muted-foreground">
+                    Proprietar: {ownerName(p.owner_id)}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

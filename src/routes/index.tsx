@@ -47,7 +47,7 @@ const STATS: Record<Role, Stat[]> = {
     { label: "Publicate pe OTA", value: "42", hint: "Booking, Airbnb", icon: Globe2 },
     { label: "Respinse", value: "2", hint: "Necesită corecții", icon: ListChecks },
   ],
-  SUPER_USER: [
+  ORG_ADMIN: [
     { label: "Utilizatori activi", value: "128", hint: "Pe 14 organizații", icon: Users },
     { label: "Organizații", value: "14", hint: "+1 luna aceasta", icon: Building2 },
     { label: "Incidente", value: "0", hint: "Ultimele 7 zile", icon: ScrollText },
@@ -72,7 +72,7 @@ function Index() {
   if (role === "OWNER") return <OwnerDashboard />;
   if (role === "AGENT") return <AgentDashboard />;
   if (role === "PUBLISHING_MANAGER") return <PublishingManagerDashboard />;
-  if (role === "SUPER_USER") return <SuperUserDashboard />;
+  if (role === "ORG_ADMIN") return <SuperUserDashboard />;
 
   return (
     <div className="space-y-6">

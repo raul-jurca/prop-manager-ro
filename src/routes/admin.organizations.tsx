@@ -210,11 +210,11 @@ function OrganizationsPage() {
     });
   }, [orgs, search, statusFilter, planFilter]);
 
-  if (role !== "SUPER_USER") {
+  if (role !== "SYSTEM_ADMINISTRATOR") {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">
-          Acces restricționat. Doar Super Utilizatorul poate vedea această pagină.
+          Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.
           <div className="mt-4">
             <Button asChild variant="outline">
               <Link to="/">Înapoi la dashboard</Link>

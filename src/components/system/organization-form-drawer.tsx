@@ -643,7 +643,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <div>
-                          The created user will have role <strong>SUPER_USER_ORG</strong> within this organization
+                          The created user will have role <strong>ORG_ADMIN</strong> within this organization
                           and can manage users up to the max limit defined in Organization Details.
                         </div>
                       </div>
