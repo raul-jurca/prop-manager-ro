@@ -158,7 +158,7 @@ export function MobileSidebarTrigger() {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="p-0 w-72 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col"
+        className="p-0 w-52 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col"
       >
         <SidebarNav onNavigate={() => setOpen(false)} />
       </SheetContent>
