@@ -1,70 +1,84 @@
-# Refactor "Super Utilizator" → "Organization Admin"
 
-Rename the role and restrict its scope: an Organization Admin can only see and manage **their own organization** (details, users, properties, listings) and a single Branding settings page for that organization. Platform-wide management stays exclusive to SYSTEM_ADMINISTRATOR.
+# Service Layer Refactor — Plan
 
-## 1. Role rename
+Goal: every component reads/writes data through `src/hooks/queries/*` → `src/services/*` → either mocks (with simulated latency) or `apiClient`. No component imports `@/data/*` directly after the refactor.
 
-- `src/lib/roles.ts`: rename `SUPER_USER` → `ORG_ADMIN` in the `Role` union, `ROLES` map, `ROLE_NAV`, and `ROLE_ORDER`.
-  - Label: "Organization Admin" (ro: "Administrator Organizație"), shortLabel "Org Admin", initials "OA".
-- `src/lib/permissions.ts`: rename the hierarchy key (`ORG_ADMIN: 80`); SYSTEM_ADMINISTRATOR still sits above.
-- `src/lib/auth-context.tsx`: update `VALID_ROLES`.
-- Update every remaining reference (`src/data/mockData.ts`, `src/data/mock-sessions.ts`, `src/routes/login.tsx`, `src/routes/index.tsx`, `src/routes/admin.audit-log.tsx` mock rows, `src/components/system/organization-form-drawer.tsx`, `src/components/layout/notifications-bell.tsx`, `src/components/dashboards/super-user-dashboard.tsx`, `src/routes/system.sessions.tsx`). Rename `SuperUserDashboard` → `OrgAdminDashboard` (file kept, content relabeled).
-- i18n: replace "Super Utilizator" / "Super User" strings in `src/locales/{en,ro}.json` with "Organization Admin" / "Administrator Organizație"; add a new `nav.branding` if missing.
+## 1. Infrastructure
 
-## 2. Sidebar nav for ORG_ADMIN
+**`src/lib/api-client.ts`** — fetch wrapper exactly as specified (auth token + `X-Organization-Id` headers, `ApiError` class, `get/post/put/patch/delete`).
 
-Replace the current SUPER_USER nav with an org-scoped one:
+**`src/lib/use-mocks.ts`** — `export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';`
 
+**`src/lib/delay.ts`** — small helper `delay(ms)` used by every mock branch (the spec uses `delay(...)` but doesn't define it).
+
+**Env files** — `.env.local` (`VITE_USE_MOCKS=true`, `VITE_API_URL=http://localhost:3000/api`) and `.env.production` (`VITE_USE_MOCKS=false`, `VITE_API_URL=https://api.yourdomain.ro`).
+
+> Note: `.env.local` is `.gitignored` by default in Vite projects; we'll also add `.env` with the dev defaults so the preview works out of the box.
+
+## 2. Types consolidation (`src/types/`)
+
+Today shapes live in `src/data/mockData.ts` and `src/data/mock-system-organizations.ts`. We'll add thin type modules so services don't import from `@/data`:
+
+- `src/types/organization.types.ts` — re-export `Organization`, `SystemOrganization`, `CreateOrganizationDto` (= `Omit<SystemOrganization,'id'|'createdAt'>`).
+- `src/types/listing.types.ts` — `Listing`, `ListingStatus`, DTOs.
+- `src/types/property.types.ts` — `Property`, `PropertyStatus`, `PropertyType`, DTOs.
+- `src/types/user.types.ts` — `User`, `InviteUserDto`.
+- `src/types/report.types.ts` — `DateRange`, `RevenueReport`, `OccupancyReport`.
+- (existing) `session.types.ts`, `tenant-branding.types.ts` stay.
+
+Mock arrays remain in `src/data/*` as the in-memory store the mock branches mutate.
+
+## 3. Services (`src/services/`)
+
+One file per domain, every method shaped as:
+
+```ts
+if (USE_MOCKS) { await delay(...); /* read/mutate mock array */ return ...; }
+return apiClient.<verb>(...);
 ```
-Dashboard            → /
-My Organization      → /org/details
-Users                → /org/users
-Properties           → /org/properties
-Listings             → /org/listings
-Settings → Branding  → /org/settings/branding
-```
 
-Drop "Audit Log", "Platform Settings", "Commissions", and the cross-org "Organizations" list — those become SYSTEM_ADMINISTRATOR-only.
+Files:
+- `organizations.service.ts` — `getAll / getById / create / update / delete` against `SystemOrganization` list in `mock-system-organizations.ts`.
+- `listings.service.ts` — `getAll(orgId) / getById / create / update / transitionStatus(id,status) / getChecklist(id)`.
+- `properties.service.ts` — `getAll(orgId) / getById / create / update`.
+- `users.service.ts` — `getAll(orgId) / getById / invite / updateRole / deactivate`.
+- `sessions.service.ts` — `getAll / getConcurrent / terminate / terminateAll / notifyUser` (backed by `mock-sessions.ts`).
+- `branding.service.ts` — `getByOrgId / update` (backed by `mock-branding.ts`).
+- `reports.service.ts` — `getRevenue(orgId, range) / getOccupancy(orgId, range)` (derived from listings/properties mocks).
+- `auth.service.ts` — `login / logout / resetPassword / refreshToken`; mock branch keeps the current demo-role/localStorage behavior so `auth-context` keeps working.
 
-## 3. New org-scoped routes
+## 4. Query hooks (`src/hooks/queries/`)
 
-Add a layout + pages under `src/routes/org.*.tsx`:
+One file per service, each exporting a `*Keys` object plus `useX` queries and `useCreate/Update/Delete X` mutations that invalidate the right keys. Files:
 
-- `org.tsx` — pathless layout that guards `role === "ORG_ADMIN"` (redirect to `/unauthorized` otherwise), resolves the current org from `useAuth().organization`, and renders `<Outlet />`. Provides an `OrgScopeContext` with `organizationId`.
-- `org.details.tsx` — view/edit own organization (reuse fields from `organization-form-drawer.tsx`, but inline and scoped to the user's org; no plan/limits editing — those stay SYSTEM_ADMINISTRATOR only).
-- `org.users.tsx` — wrap `UsersTable`, filtered by `organization_id`. No "create user across orgs" affordance.
-- `org.properties.tsx` — list/manage properties filtered by `organization_id` (reuse mock property data + existing property components).
-- `org.listings.tsx` — list/manage listings filtered by `organization_id`.
-- `org.settings.tsx` — layout with a single "Branding" sidebar item (no General, no Commissions tabs).
-- `org.settings.branding.tsx` — copy the existing `admin.settings.branding.tsx` logic but **lock** the org selector to the current user's org (no tab bar across orgs), update the gate to `role === "ORG_ADMIN" || role === "SYSTEM_ADMINISTRATOR"`.
+- `use-organizations.ts`, `use-listings.ts`, `use-properties.ts`, `use-users.ts`, `use-sessions.ts`, `use-branding.ts`, `use-reports.ts`, `use-auth.ts`.
 
-All org-scoped pages read the org id from `useAuth().organization?.id` — never accept it via URL param so users can't pivot to another org by typing a URL.
+Mutations use `queryClient.invalidateQueries` on the list + detail keys they affect. Queries default to `staleTime: 5 * 60 * 1000` unless the domain needs fresher data (sessions: 30s).
 
-## 4. Lock down the old `/admin/*` routes
+QueryClientProvider already exists at the root, so hooks just work.
 
-The `/admin/*` routes contain platform-wide tooling (cross-org list, audit log, commissions, platform settings). Restrict them to SYSTEM_ADMINISTRATOR only:
+## 5. Component migration
 
-- `admin.organizations.tsx`, `admin.users.tsx`, `admin.audit-log.tsx`, `admin.settings.tsx` (and its children): change the role gate from `role !== "SUPER_USER"` to `!isSystemAdmin(role)` (use `src/lib/permissions.ts`). On fail, `<Navigate to="/unauthorized" />` instead of inline message.
-- Leave a follow-up note: SYSTEM_ADMINISTRATOR navigation already lives under `/system/*`; the `/admin/*` set will eventually be merged there. Not in scope for this change.
+Replace every direct mock import with the hooks. Files to update (from the grep above):
 
-## 5. Dashboard + landing
+- Routes: `system.organizations.tsx`, `system.sessions.tsx`, `admin.organizations.tsx`, `admin.users.tsx`, `admin.settings.branding.tsx`, `org.details.tsx`, `org.users.tsx`, `org.properties.tsx`, `org.listings.tsx`, `org.settings.branding.tsx`, `agent.properties.tsx`, `owner.properties.tsx`, `owner.calendar.tsx`, `owner.listings.$id.preview.tsx`, `manager.ota.tsx`, `manager.listings.$id.review.tsx`, `listings.$id.edit.tsx`, `anunturi.tsx`, `aprobari.tsx`.
+- Components: `components/admin/users-table.tsx`, `components/system/organization-form-drawer.tsx`, `components/properties/add-property-dialog.tsx`, `components/dashboards/*-dashboard.tsx`, `components/shared/demo-config-panel.tsx`, `components/listings/listing-status-badge.tsx` (only types — keep type import, drop value import), `hooks/use-tenant-branding.ts`, `lib/auth-context.tsx` (move to `auth.service` + `users.service`).
 
-`src/routes/index.tsx`:
-- Replace `SUPER_USER` branch with `ORG_ADMIN` → renders the renamed dashboard component, but the cards/metrics shown are scoped to the user's org only (filter mock data by `organization_id`). Remove any "all organizations" widgets.
+Each call site:
+- Reads: `const { data, isLoading, error } = useX()` with skeleton + error fallback (reuse existing `loading-skeletons.tsx` and `empty-state`).
+- Writes: `const m = useUpdateX(); await m.mutateAsync(...)` instead of mutating `MOCK_*` arrays inline.
 
-## 6. Cleanup / safety
+Type-only imports from `@/data/mockData` are rewritten to import from the new `@/types/*` modules. After migration, `src/data/*` is only imported by `src/services/*`.
 
-- Search the repo for any remaining literal `"SUPER_USER"`, `"Super Utilizator"`, `Super User` and replace appropriately (audit-log mock rows can keep historical descriptions but the role enum value must be `ORG_ADMIN`).
-- Confirm `src/routes/system.*` references still compile (they currently use `SUPER_USER` only in mock session/audit data).
-- `localStorage` key `demo-role`: on load, migrate stored `"SUPER_USER"` → `"ORG_ADMIN"` inside `readStoredRole` so existing demo sessions don't get bounced to OWNER.
+## 6. Verification
+
+- Type-check (auto by harness) passes.
+- Navigate the existing pages in preview: list pages still render data, drawers/forms still save, sessions page still flags concurrent logins.
+- Grep guard: `rg "from '@/data/" src --glob '!src/services/**'` returns nothing.
 
 ## Out of scope
 
-- Real backend authorization / RLS — this is mock-data only.
-- Merging `/admin/*` into `/system/*`.
-- Changing SYSTEM_ADMINISTRATOR pages.
-
-## Files touched (summary)
-
-- Edit: `src/lib/roles.ts`, `src/lib/permissions.ts`, `src/lib/auth-context.tsx`, `src/routes/index.tsx`, `src/routes/login.tsx`, `src/routes/admin.organizations.tsx`, `src/routes/admin.users.tsx`, `src/routes/admin.audit-log.tsx`, `src/routes/admin.settings.tsx` (+ children), `src/components/dashboards/super-user-dashboard.tsx`, `src/components/system/organization-form-drawer.tsx`, `src/components/layout/notifications-bell.tsx`, `src/data/mockData.ts`, `src/data/mock-sessions.ts`, `src/routes/system.sessions.tsx`, `src/locales/en.json`, `src/locales/ro.json`.
-- Create: `src/routes/org.tsx`, `src/routes/org.details.tsx`, `src/routes/org.users.tsx`, `src/routes/org.properties.tsx`, `src/routes/org.listings.tsx`, `src/routes/org.settings.tsx`, `src/routes/org.settings.branding.tsx`.
+- Real backend wiring (the `else` branches just call `apiClient`; no endpoints are implemented).
+- Renaming existing mock files or changing their shapes beyond extracting types.
+- Auth flow changes beyond routing them through `auth.service`.
+- Replacing TanStack Router loaders with hooks where loaders aren't currently used.
