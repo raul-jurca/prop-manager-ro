@@ -119,7 +119,6 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
     { to: "/org/users", label: "Utilizatori", labelKey: "nav.users", icon: Users },
     { to: "/org/properties", label: "Proprietăți", labelKey: "nav.properties", icon: Building2 },
     { to: "/org/listings", label: "Anunțuri", labelKey: "nav.listings", icon: Home },
-    { to: "/org/settings/branding", label: "Branding", labelKey: "nav.branding", icon: ListChecks },
   ],
   DEVELOPER: [
     { to: "/", label: "Panou principal", labelKey: "nav.dashboard", icon: LayoutDashboard },
