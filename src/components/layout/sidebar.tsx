@@ -136,7 +136,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function Sidebar() {
   return (
-    <aside className="hidden md:flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+    <aside className="hidden md:flex w-44 shrink-0 flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
       <SidebarNav />
     </aside>
   );
@@ -158,7 +158,7 @@ export function MobileSidebarTrigger() {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="p-0 w-72 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col"
+        className="p-0 w-52 bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col"
       >
         <SidebarNav onNavigate={() => setOpen(false)} />
       </SheetContent>

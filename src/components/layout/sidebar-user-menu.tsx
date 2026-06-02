@@ -32,23 +32,23 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="w-full flex items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent transition-colors"
+            className="group relative w-full flex flex-col items-center justify-center gap-2 rounded-lg px-3 py-4 text-center text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground transition-all duration-150"
             aria-label={t("auth.accountMenu", "Account menu")}
           >
-            <Avatar className="h-9 w-9 shrink-0">
-              <AvatarFallback className="bg-primary text-primary-foreground text-xs font-medium">
+            <ChevronUp className="absolute top-2 right-2 h-3.5 w-3.5 text-sidebar-foreground/50" />
+            <Avatar className="h-11 w-11 shrink-0 ring-1 ring-sidebar-border">
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
                 {currentUser.avatar_initials}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0 flex-1 leading-tight">
-              <div className="text-sm font-medium text-sidebar-foreground truncate">
+            <div className="flex flex-col items-center leading-tight w-full px-1">
+              <span className="block truncate max-w-full text-sm font-medium text-sidebar-foreground">
                 {currentUser.name}
-              </div>
-              <div className="text-[11px] text-sidebar-foreground/60 truncate">
+              </span>
+              <span className="block truncate max-w-full text-[11px] text-sidebar-foreground/60 mt-0.5">
                 {organization?.name ?? currentUser.email}
-              </div>
+              </span>
             </div>
-            <ChevronUp className="h-4 w-4 text-sidebar-foreground/50 shrink-0" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start" className="w-60">
