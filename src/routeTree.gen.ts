@@ -20,6 +20,7 @@ import { Route as PublicateRouteImport } from './routes/publicate'
 import { Route as ProprietatiRouteImport } from './routes/proprietati'
 import { Route as PlatformeRouteImport } from './routes/platforme'
 import { Route as OrganizatiiRouteImport } from './routes/organizatii'
+import { Route as OrgRouteImport } from './routes/org'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LoguriRouteImport } from './routes/loguri'
 import { Route as LoginRouteImport } from './routes/login'
@@ -45,6 +46,7 @@ import { Route as OwnerReportsRouteImport } from './routes/owner.reports'
 import { Route as OwnerPropertiesRouteImport } from './routes/owner.properties'
 import { Route as OwnerMessagesRouteImport } from './routes/owner.messages'
 import { Route as OwnerCalendarRouteImport } from './routes/owner.calendar'
+import { Route as OrgDetailsRouteImport } from './routes/org.details'
 import { Route as ManagerOtaRouteImport } from './routes/manager.ota'
 import { Route as AgentPropertiesRouteImport } from './routes/agent.properties'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
@@ -111,6 +113,11 @@ const PlatformeRoute = PlatformeRouteImport.update({
 const OrganizatiiRoute = OrganizatiiRouteImport.update({
   id: '/organizatii',
   path: '/organizatii',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrgRoute = OrgRouteImport.update({
+  id: '/org',
+  path: '/org',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -238,6 +245,11 @@ const OwnerCalendarRoute = OwnerCalendarRouteImport.update({
   path: '/owner/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrgDetailsRoute = OrgDetailsRouteImport.update({
+  id: '/details',
+  path: '/details',
+  getParentRoute: () => OrgRoute,
+} as any)
 const ManagerOtaRoute = ManagerOtaRouteImport.update({
   id: '/manager/ota',
   path: '/manager/ota',
@@ -310,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -327,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -360,6 +374,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -375,6 +390,7 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -409,6 +425,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/loguri': typeof LoguriRoute
   '/notifications': typeof NotificationsRoute
+  '/org': typeof OrgRouteWithChildren
   '/organizatii': typeof OrganizatiiRoute
   '/platforme': typeof PlatformeRoute
   '/proprietati': typeof ProprietatiRoute
@@ -426,6 +443,7 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/agent/properties': typeof AgentPropertiesRoute
   '/manager/ota': typeof ManagerOtaRoute
+  '/org/details': typeof OrgDetailsRoute
   '/owner/calendar': typeof OwnerCalendarRoute
   '/owner/messages': typeof OwnerMessagesRoute
   '/owner/properties': typeof OwnerPropertiesRoute
@@ -461,6 +479,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -478,6 +497,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -511,6 +531,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -526,6 +547,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -559,6 +581,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/loguri'
     | '/notifications'
+    | '/org'
     | '/organizatii'
     | '/platforme'
     | '/proprietati'
@@ -576,6 +599,7 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/agent/properties'
     | '/manager/ota'
+    | '/org/details'
     | '/owner/calendar'
     | '/owner/messages'
     | '/owner/properties'
@@ -610,6 +634,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   LoguriRoute: typeof LoguriRoute
   NotificationsRoute: typeof NotificationsRoute
+  OrgRoute: typeof OrgRouteWithChildren
   OrganizatiiRoute: typeof OrganizatiiRoute
   PlatformeRoute: typeof PlatformeRoute
   ProprietatiRoute: typeof ProprietatiRoute
@@ -714,6 +739,13 @@ declare module '@tanstack/react-router' {
       path: '/organizatii'
       fullPath: '/organizatii'
       preLoaderRoute: typeof OrganizatiiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/org': {
+      id: '/org'
+      path: '/org'
+      fullPath: '/org'
+      preLoaderRoute: typeof OrgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -891,6 +923,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OwnerCalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/org/details': {
+      id: '/org/details'
+      path: '/details'
+      fullPath: '/org/details'
+      preLoaderRoute: typeof OrgDetailsRouteImport
+      parentRoute: typeof OrgRoute
+    }
     '/manager/ota': {
       id: '/manager/ota'
       path: '/manager/ota'
@@ -978,6 +1017,16 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface OrgRouteChildren {
+  OrgDetailsRoute: typeof OrgDetailsRoute
+}
+
+const OrgRouteChildren: OrgRouteChildren = {
+  OrgDetailsRoute: OrgDetailsRoute,
+}
+
+const OrgRouteWithChildren = OrgRoute._addFileChildren(OrgRouteChildren)
+
 interface SystemRouteChildren {
   SystemAccessControlRoute: typeof SystemAccessControlRoute
   SystemActivityRoute: typeof SystemActivityRoute
@@ -1035,6 +1084,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   LoguriRoute: LoguriRoute,
   NotificationsRoute: NotificationsRoute,
+  OrgRoute: OrgRouteWithChildren,
   OrganizatiiRoute: OrganizatiiRoute,
   PlatformeRoute: PlatformeRoute,
   ProprietatiRoute: ProprietatiRoute,
@@ -1064,3 +1114,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
