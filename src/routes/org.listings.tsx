@@ -1,0 +1,123 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Search } from "lucide-react";
+
+import { useAuth } from "@/lib/auth-context";
+import { listings, properties, users } from "@/data/mockData";
+
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
+
+export const Route = createFileRoute("/org/listings")({
+  component: OrgListingsPage,
+});
+
+function OrgListingsPage() {
+  const { organization } = useAuth();
+  const orgId = organization!.id;
+  const [search, setSearch] = useState("");
+
+  const orgPropIds = useMemo(
+    () => new Set(properties.filter((p) => p.organization_id === orgId).map((p) => p.id)),
+    [orgId],
+  );
+
+  const orgListings = useMemo(
+    () => listings.filter((l) => orgPropIds.has(l.property_id)),
+    [orgPropIds],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return orgListings;
+    return orgListings.filter((l) => l.title.toLowerCase().includes(q));
+  }, [orgListings, search]);
+
+  const propertyName = (id: string) =>
+    properties.find((p) => p.id === id)?.name ?? "—";
+  const agentName = (id: string) =>
+    users.find((u) => u.id === id)?.name ?? "—";
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Anunțuri</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Toate anunțurile organizației tale ({orgListings.length}).
+        </p>
+      </div>
+
+      <Card>
+        <CardContent className="p-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Caută după titlu..."
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Listă anunțuri</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Titlu</TableHead>
+                <TableHead>Proprietate</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Agent</TableHead>
+                <TableHead>Actualizat</TableHead>
+                <TableHead>OTA</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell className="font-medium">{l.title}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {propertyName(l.property_id)}
+                  </TableCell>
+                  <TableCell>
+                    <ListingStatusBadge status={l.status} />
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {agentName(l.assigned_agent_id)}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {l.updated_at}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {l.ota_platforms.length ? l.ota_platforms.join(", ") : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+              {filtered.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
+                    Niciun anunț.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
