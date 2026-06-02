@@ -60,7 +60,38 @@
     "settings": "Platform Settings",
     "systemLogs": "System Logs",
     "apiMonitor": "API Monitor",
-    "errorTracker": "Error Tracker"
+    "errorTracker": "Error Tracker",
+    "quickAccess": "Quick access"
+  },
+  "shortcuts": {
+    "owner": {
+      "calendar": "View bookings",
+      "messages": "New messages",
+      "reports": "Monthly report",
+      "properties": "Add new"
+    },
+    "agent": {
+      "photos": "Upload set",
+      "checklist": "Finalize",
+      "submit": "For approval",
+      "listings": "Edit"
+    },
+    "manager": {
+      "approvals": "Queues today",
+      "published": "OTA status",
+      "ota": "Connections",
+      "alerts": "Alerts"
+    },
+    "orgAdmin": {
+      "invite": "Invite member",
+      "properties": "All list",
+      "branding": "Branding",
+      "listings": "All"
+    },
+    "dev": {
+      "logs": "Latest errors",
+      "alerts": "System alerts"
+    }
   },
   "auth": {
     "login": "Sign In",
