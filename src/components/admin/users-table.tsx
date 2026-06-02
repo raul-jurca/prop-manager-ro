@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -18,35 +17,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { users, organizations } from "@/data/mockData";
+import {
+  useUsers,
+  useUpdateUserRole,
+  useDeactivateUser,
+} from "@/hooks/queries/use-users";
+import { useOrganizations } from "@/hooks/queries/use-organizations";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
 
 export function UsersTable() {
-  const [, bump] = useState(0);
-  const rerender = () => bump((n) => n + 1);
+  const { data: users = [] } = useUsers();
+  const { data: orgs = [] } = useOrganizations();
+  const updateRole = useUpdateUserRole();
+  const toggleActive = useDeactivateUser();
 
-  const handleRoleChange = (userId: string, role: Role) => {
-    const u = users.find((x) => x.id === userId);
-    if (!u) return;
-    u.role = role;
-    rerender();
+  const handleRoleChange = async (userId: string, role: Role) => {
+    await updateRole.mutateAsync({ id: userId, role });
     toast.success(`Rol actualizat: ${ROLES[role].label}`);
   };
 
-  const toggleStatus = (userId: string) => {
-    const u = users.find((x) => x.id === userId);
-    if (!u) return;
-    u.status = u.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-    rerender();
+  const toggleStatus = async (userId: string, currentStatus?: string) => {
+    await toggleActive.mutateAsync(userId);
     toast.success(
-      u.status === "ACTIVE"
-        ? "Utilizator activat"
-        : "Utilizator dezactivat",
+      currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
     );
   };
 
   const orgName = (id: string) =>
-    organizations.find((o) => o.id === id)?.name ?? "—";
+    orgs.find((o) => o.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-6">
@@ -127,7 +125,7 @@ export function UsersTable() {
                           size="sm"
                           variant="outline"
                           className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
-                          onClick={() => toggleStatus(u.id)}
+                          onClick={() => toggleStatus(u.id, u.status)}
                         >
                           Dezactivează
                         </Button>
@@ -135,7 +133,7 @@ export function UsersTable() {
                         <Button
                           size="sm"
                           className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => toggleStatus(u.id)}
+                          onClick={() => toggleStatus(u.id, u.status)}
                         >
                           Activează
                         </Button>
