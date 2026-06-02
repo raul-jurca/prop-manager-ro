@@ -13,6 +13,7 @@ import {
   ChatSkeleton,
 } from "@/components/ui/skeletons";
 import { DemoConfigPanel } from "@/components/shared/demo-config-panel";
+import { SessionTerminatedOverlay } from "@/components/auth/session-terminated-overlay";
 
 
 const AUTH_ROUTES = ["/login", "/reset-password", "/unauthorized"];
@@ -99,6 +100,7 @@ export function AppShell() {
         <ShellSwitch />
         <Toaster />
         <DemoConfigPanel />
+        <SessionTerminatedOverlay />
       </AuthProvider>
     </ThemeProvider>
   );

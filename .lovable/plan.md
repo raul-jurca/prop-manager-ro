@@ -1,84 +1,49 @@
+## Goal
 
-# Service Layer Refactor — Plan
+Add active-session conflict handling to login (mocked 409 for `demo.conflict@viloana.ro`), plus a global "session terminated" overlay for User A.
 
-Goal: every component reads/writes data through `src/hooks/queries/*` → `src/services/*` → either mocks (with simulated latency) or `apiClient`. No component imports `@/data/*` directly after the refactor.
+## Changes
 
-## 1. Infrastructure
+### 1. `src/services/auth.service.ts`
+- Add types: `ActiveSessionInfo`, `ActiveSessionConflict { code: 'ACTIVE_SESSION_EXISTS'; confirmToken; existingSession }`, `LoginResult = AuthSession | ActiveSessionConflict`.
+- Update `login()` mock: when `email === 'demo.conflict@viloana.ro'`, return the `MOCK_409_RESPONSE` (no token set).
+- Add `confirmSessionOverride(confirmToken: string)` — mock writes token, emits session-terminated event for the "other" session, returns `AuthSession`. Real path: `POST /auth/confirm-session-override`.
 
-**`src/lib/api-client.ts`** — fetch wrapper exactly as specified (auth token + `X-Organization-Id` headers, `ApiError` class, `get/post/put/patch/delete`).
+### 2. `src/lib/session-events.ts` (new)
+- Lightweight pub/sub (module-level `Set<() => void>`): `emitSessionTerminated()`, `onSessionTerminated(cb)` returning unsubscribe.
+- Used by both auth service and AppShell. (Context not needed since it's a singleton bus; simpler and SSR-safe.)
 
-**`src/lib/use-mocks.ts`** — `export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';`
+### 3. `src/lib/time-ago.ts` (new)
+- `formatTimeAgo(iso: string, t)` → "just now" / "X minutes ago" / "X hours ago" / "X days ago", localized via i18next keys.
 
-**`src/lib/delay.ts`** — small helper `delay(ms)` used by every mock branch (the spec uses `delay(...)` but doesn't define it).
+### 4. `src/components/auth/active-session-dialog.tsx` (new)
+- Shadcn `Dialog`, non-dismissible (`onInteractOutside` + `onEscapeKeyDown` prevented, no close X).
+- Props: `open`, `session: ActiveSessionInfo`, `onCancel`, `onConfirm`, `confirming`.
+- Layout per spec: amber `AlertTriangle` title, info card with `Monitor`/`MapPin`/`Clock`/`LogIn` rows using `formatTimeAgo`, warning body, two full-width buttons side by side ("Cancel" outline, "Continue & Sign Out Other Session" indigo with spinner).
+- Backdrop blur via Dialog overlay (the Dialog overlay already covers the page; add `backdrop-blur-sm` class).
 
-**Env files** — `.env.local` (`VITE_USE_MOCKS=true`, `VITE_API_URL=http://localhost:3000/api`) and `.env.production` (`VITE_USE_MOCKS=false`, `VITE_API_URL=https://api.yourdomain.ro`).
+### 5. `src/components/auth/session-terminated-overlay.tsx` (new)
+- Fixed full-screen `z-50 bg-black/60 backdrop-blur-sm`, centered card.
+- Lock icon, title, body, warning, two buttons: "Sign In Again" → `/login`, "Change Password" → `/reset-password`. Both clear auth state (`localStorage.removeItem('auth-token')`, `setRole(null)` via `useAuth`, set `pms.signedOut`).
+- Not dismissible.
 
-> Note: `.env.local` is `.gitignored` by default in Vite projects; we'll also add `.env` with the dev defaults so the preview works out of the box.
+### 6. `src/components/layout/app-shell.tsx`
+- Mount `<SessionTerminatedOverlay />` listening via `onSessionTerminated` (useEffect subscribe). Shows when triggered.
 
-## 2. Types consolidation (`src/types/`)
+### 7. `src/routes/login.tsx`
+- Replace mock `onSubmit` with real call to `authService.login(email, password)`.
+- If result `code === 'ACTIVE_SESSION_EXISTS'`: store `activeSessionData` + `confirmToken`, show `ActiveSessionDialog`, blur form (wrap form in a div with conditional `blur-sm pointer-events-none`).
+- On Cancel: close dialog, clear conflict state, keep email in form, show 4s auto-dismissing info banner ("loginCancelled", `text-blue-600`).
+- On Confirm: call `authService.confirmSessionOverride(confirmToken)`, on success run existing role/redirect logic (default OWNER for mock), on error close dialog and show error alert.
+- Keep existing dev role buttons untouched.
 
-Today shapes live in `src/data/mockData.ts` and `src/data/mock-system-organizations.ts`. We'll add thin type modules so services don't import from `@/data`:
+### 8. `src/components/system/demo-config-panel.tsx`
+- Add a button "Simulate session terminated" → calls `emitSessionTerminated()` from `session-events`.
 
-- `src/types/organization.types.ts` — re-export `Organization`, `SystemOrganization`, `CreateOrganizationDto` (= `Omit<SystemOrganization,'id'|'createdAt'>`).
-- `src/types/listing.types.ts` — `Listing`, `ListingStatus`, DTOs.
-- `src/types/property.types.ts` — `Property`, `PropertyStatus`, `PropertyType`, DTOs.
-- `src/types/user.types.ts` — `User`, `InviteUserDto`.
-- `src/types/report.types.ts` — `DateRange`, `RevenueReport`, `OccupancyReport`.
-- (existing) `session.types.ts`, `tenant-branding.types.ts` stay.
-
-Mock arrays remain in `src/data/*` as the in-memory store the mock branches mutate.
-
-## 3. Services (`src/services/`)
-
-One file per domain, every method shaped as:
-
-```ts
-if (USE_MOCKS) { await delay(...); /* read/mutate mock array */ return ...; }
-return apiClient.<verb>(...);
-```
-
-Files:
-- `organizations.service.ts` — `getAll / getById / create / update / delete` against `SystemOrganization` list in `mock-system-organizations.ts`.
-- `listings.service.ts` — `getAll(orgId) / getById / create / update / transitionStatus(id,status) / getChecklist(id)`.
-- `properties.service.ts` — `getAll(orgId) / getById / create / update`.
-- `users.service.ts` — `getAll(orgId) / getById / invite / updateRole / deactivate`.
-- `sessions.service.ts` — `getAll / getConcurrent / terminate / terminateAll / notifyUser` (backed by `mock-sessions.ts`).
-- `branding.service.ts` — `getByOrgId / update` (backed by `mock-branding.ts`).
-- `reports.service.ts` — `getRevenue(orgId, range) / getOccupancy(orgId, range)` (derived from listings/properties mocks).
-- `auth.service.ts` — `login / logout / resetPassword / refreshToken`; mock branch keeps the current demo-role/localStorage behavior so `auth-context` keeps working.
-
-## 4. Query hooks (`src/hooks/queries/`)
-
-One file per service, each exporting a `*Keys` object plus `useX` queries and `useCreate/Update/Delete X` mutations that invalidate the right keys. Files:
-
-- `use-organizations.ts`, `use-listings.ts`, `use-properties.ts`, `use-users.ts`, `use-sessions.ts`, `use-branding.ts`, `use-reports.ts`, `use-auth.ts`.
-
-Mutations use `queryClient.invalidateQueries` on the list + detail keys they affect. Queries default to `staleTime: 5 * 60 * 1000` unless the domain needs fresher data (sessions: 30s).
-
-QueryClientProvider already exists at the root, so hooks just work.
-
-## 5. Component migration
-
-Replace every direct mock import with the hooks. Files to update (from the grep above):
-
-- Routes: `system.organizations.tsx`, `system.sessions.tsx`, `admin.organizations.tsx`, `admin.users.tsx`, `admin.settings.branding.tsx`, `org.details.tsx`, `org.users.tsx`, `org.properties.tsx`, `org.listings.tsx`, `org.settings.branding.tsx`, `agent.properties.tsx`, `owner.properties.tsx`, `owner.calendar.tsx`, `owner.listings.$id.preview.tsx`, `manager.ota.tsx`, `manager.listings.$id.review.tsx`, `listings.$id.edit.tsx`, `anunturi.tsx`, `aprobari.tsx`.
-- Components: `components/admin/users-table.tsx`, `components/system/organization-form-drawer.tsx`, `components/properties/add-property-dialog.tsx`, `components/dashboards/*-dashboard.tsx`, `components/shared/demo-config-panel.tsx`, `components/listings/listing-status-badge.tsx` (only types — keep type import, drop value import), `hooks/use-tenant-branding.ts`, `lib/auth-context.tsx` (move to `auth.service` + `users.service`).
-
-Each call site:
-- Reads: `const { data, isLoading, error } = useX()` with skeleton + error fallback (reuse existing `loading-skeletons.tsx` and `empty-state`).
-- Writes: `const m = useUpdateX(); await m.mutateAsync(...)` instead of mutating `MOCK_*` arrays inline.
-
-Type-only imports from `@/data/mockData` are rewritten to import from the new `@/types/*` modules. After migration, `src/data/*` is only imported by `src/services/*`.
-
-## 6. Verification
-
-- Type-check (auto by harness) passes.
-- Navigate the existing pages in preview: list pages still render data, drawers/forms still save, sessions page still flags concurrent logins.
-- Grep guard: `rg "from '@/data/" src --glob '!src/services/**'` returns nothing.
+### 9. Translations
+- Add the listed keys under `auth` namespace to `src/locales/en.json` and `src/locales/ro.json`, plus time-ago helper keys (`justNow`, `minutesAgo`, `hoursAgo`, `daysAgo`) for both languages.
 
 ## Out of scope
-
-- Real backend wiring (the `else` branches just call `apiClient`; no endpoints are implemented).
-- Renaming existing mock files or changing their shapes beyond extracting types.
-- Auth flow changes beyond routing them through `auth.service`.
-- Replacing TanStack Router loaders with hooks where loaders aren't currently used.
+- Real backend wiring (the 409 path remains mock-only; real endpoint stubbed).
+- Cross-tab BroadcastChannel sync (single-tab demo via Demo Config trigger is sufficient per spec).
+- Changing the role chosen on successful login (keeps current OWNER default for the form path).

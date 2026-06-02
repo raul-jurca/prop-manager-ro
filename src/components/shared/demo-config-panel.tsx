@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Settings2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import {
   Popover,
   PopoverContent,
@@ -12,6 +13,7 @@ import {
   setDemoOrgId,
 } from "@/hooks/use-tenant-branding";
 import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
+import { emitSessionTerminated } from "@/lib/session-events";
 
 const OPTIONS: { id: string | null; label: string; color: string }[] = [
   { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
@@ -28,6 +30,7 @@ const OPTIONS: { id: string | null; label: string; color: string }[] = [
 ];
 
 export function DemoConfigPanel() {
+  const { t } = useTranslation();
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,6 +97,17 @@ export function DemoConfigPanel() {
                 </button>
               );
             })}
+          </div>
+          <div className="mt-4 border-t pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => emitSessionTerminated()}
+            >
+              {t("auth.simulateTerminated")}
+            </Button>
           </div>
         </PopoverContent>
       </Popover>
