@@ -83,9 +83,9 @@
     "OWNER": "Owner",
     "AGENT": "Agent",
     "PUBLISHING_MANAGER": "Publishing Manager",
-    "SUPER_USER": "Super User",
-    "SUPER_USER_ORG": "Super User",
-    "SUPER_USER_GLOBAL": "Global Super User",
+    "ORG_ADMIN": "Organization Admin",
+    "SUPER_USER_ORG": "Organization Admin",
+    "SUPER_USER_GLOBAL": "System Administrator",
     "DEVELOPER": "Developer"
   },
   "roleDescriptions": {
@@ -93,7 +93,7 @@
     "OWNER": "Manages properties and revenue",
     "AGENT": "Prepares listings for publication",
     "PUBLISHING_MANAGER": "Approves and publishes on OTA platforms",
-    "SUPER_USER": "Platform and organization administration",
+    "ORG_ADMIN": "Manages own organization, its users and properties",
     "DEVELOPER": "Access to logs and diagnostics"
   },
   "system": {
