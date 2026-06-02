@@ -34,17 +34,15 @@ function readStoredRole(): Role {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [role, setRoleState] = useState<Role>("OWNER");
-  const [hydrated, setHydrated] = useState(false);
+  const [role, setRoleState] = useState<Role>(() => readStoredRole());
   const [isLoading, setIsLoading] = useState(false);
   const [impersonatedOrg, setImpersonatedOrg] = useState<{ id: string; name: string } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Hydrate from localStorage after mount to survive reloads / SSR.
+  // Re-sync from localStorage after hydration (in case SSR served a different default).
   useEffect(() => {
     const stored = readStoredRole();
-    if (stored !== role) setRoleState(stored);
-    setHydrated(true);
+    setRoleState((current) => (stored !== current ? stored : current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
