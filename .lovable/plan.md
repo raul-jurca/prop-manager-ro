@@ -1,50 +1,58 @@
-# Sidebar — replace nav rows with tile-style single-column items
+## Goal
 
-## Changes
+Create `README.md` at the repo root — a complete developer + stakeholder reference for the platform.
 
-### 1. Remove the Quick Access section
-- Delete `src/components/layout/sidebar-shortcuts.tsx`.
-- In `src/components/layout/sidebar.tsx`: remove the `SidebarShortcuts` import and its render call, and drop the inner `px-3 py-4` wrapper now that the nav fills the scrollable area on its own.
+## File
 
-### 2. New nav row visual
-`NavRow` becomes a vertical tile (single column, full sidebar width):
+- `README.md` (new, root).
 
-```
-[ 40×40 icon tile ]  [ Label (sm/medium)        [ badge ]
-                      Caption (10–11px muted) ]
-```
+## Sections
 
-- Container: `flex items-center gap-3 rounded-lg px-3 py-2.5`, full width.
-- Icon tile: 40×40 `rounded-md`, `bg-primary/10 ring-1 ring-primary/20 text-primary` when **active**; `bg-sidebar-accent/40 text-sidebar-foreground/70` when inactive. Hover lifts to `bg-sidebar-accent`.
-- Text block: `flex-1 min-w-0 leading-tight`. Label is `text-sm font-medium`; caption is `text-[11px] text-sidebar-foreground/55` truncated.
-- Active row: `bg-sidebar-accent shadow-sm` plus the existing 3px left primary accent bar (kept).
-- Inactive row: hover → `bg-sidebar-accent/60`.
-- Spacing between rows: `space-y-1.5` (slightly looser than before since each row is taller).
-- Badge: keep current `NavBadge`, render on the far right (`ml-auto self-start mt-0.5`).
+1. **Overview** — multi-tenant real-estate / OTA publishing platform. Owners list properties, Agents prepare listings, Publishing Managers approve & publish to OTA channels, Org Admins run their org, System Admins run the platform, Developers inspect logs.
 
-### 3. Captions on nav items
-Add an optional `captionKey?: string` + `caption?: string` (fallback) to `NavItem` in `src/lib/roles.ts`, then seed a short caption (2–3 words) per item for every role. Examples:
-- OWNER → Dashboard "Vedere generală", My Properties "Listă completă", Calendar "Rezervări & blocuri", Reports "Venituri & rapoarte", Messages "Conversații".
-- AGENT → similar short captions for each item.
-- PUBLISHING_MANAGER, ORG_ADMIN, DEVELOPER → same.
+2. **Tech Stack** — TanStack Start v1, React 19, TanStack Router (file-based) + TanStack Query, Vite 7, Tailwind v4 + shadcn/ui, i18next (RO default, EN), React Hook Form + Zod, Recharts, Cloudflare Workers (`@cloudflare/vite-plugin`), TypeScript strict.
 
-If `captionKey` is missing, the second line is omitted (label renders centered vertically). Translations added to `src/locales/{en,ro}.json` under `navCaption.<role>.<key>`.
+3. **Setup**
+   - Prereqs: Node 20+, Bun.
+   - `bun install`, `bun run dev`.
+   - `.env` keys: `VITE_USE_MOCKS=true`, `VITE_API_URL`.
+   - Scripts: `dev`, `build`, `build:dev`, `preview`, `lint`, `format`.
+   - Demo login: any credentials in mock mode; switch role from the sidebar user menu (persisted to `localStorage` as `demo-role`).
 
-### 4. Section label
-Keep the role label at the top of the nav (`uppercase tracking-wider`). No other section dividers.
+4. **Project Structure** — tree of `src/` (routes/, components/{layout,dashboards,ui}, lib/{auth-context,roles,permissions,i18n}, data/mockData, hooks/queries, services, locales). Note flat-dot route naming (`owner.calendar.tsx` → `/owner/calendar`) and that `src/routeTree.gen.ts` is auto-generated.
 
-### 5. Hydration mismatch (pre-existing)
-The role label / nav contents come from `localStorage` and mismatch SSR. Suppress hydration warning on the two text nodes that depend on stored role:
-- The role label `<div>` → add `suppressHydrationWarning`.
-- Render the nav list initially with `role = "OWNER"` SSR default; this already matches the auth-context default, so the mismatch only surfaces after the user switched roles. Adding `suppressHydrationWarning` on the role label `div` and on the nav `<nav>` element is the minimal fix.
+5. **Authentication & Role Switching** — describe `useAuth()` / `useRole()`, `setRole`, `startImpersonation`/`stopImpersonation`, `logout`. Include the role-hierarchy table from `src/lib/permissions.ts` (SYSTEM_ADMINISTRATOR 100 > ORG_ADMIN 80 > PUBLISHING_MANAGER 40 > AGENT 20 > OWNER 15 > DEVELOPER 10) and the `hasMinimumRole` helper.
+
+6. **Roles & Permissions Matrix** — single table, columns = roles, rows = capabilities (dashboard, view/edit properties, edit listings, upload photos, run checklist, submit for approval, approve & publish, manage OTA, calendar/bookings, revenue reports, messaging, manage own org, manage org users, manage organizations platform-wide, impersonate, platform users/sessions/audit, security & access control, platform settings, system logs). Cells: ✅ / 🟡 (partial — own scope) / ❌, with footnotes for "own properties only" cases.
+
+7. **Navigation per Role** — one small table per role pulled from `ROLE_NAV` in `src/lib/roles.ts` (Owner, Agent, Publishing Manager, Org Admin, System Administrator under `/system/*`, Developer). Columns: Item, Route, Purpose.
+
+8. **User Flows per Role** — short ASCII flow per role:
+   - Owner: Login → Dashboard → Properties → Calendar → Reports → Messages.
+   - Agent: Login → Properties → Listing edit → Photos → Checklist → Submit.
+   - Publishing Manager: Login → Approvals → Review → Publish → Published list → OTA channels.
+   - Org Admin: Login → Org details → Users → Properties → Listings.
+   - System Admin: Login → System Dashboard → Organizations (impersonate) → Users/Sessions/Security/Access control/Audit/Activity/Logs/Settings.
+   - Developer: Login → Dashboard → System logs.
+
+9. **Listing Lifecycle** — ASCII diagram: Draft (Agent) → Photos & Checklist → Submitted → Approved (Manager) → Live on OTA, with reject loop back to Agent.
+
+10. **Internationalization** — locales in `src/locales/{en,ro}.json`, default RO, `useTranslation()` usage example, reminder to add `labelKey`/`captionKey` for new nav items in both locale files.
+
+11. **Theming** — oklch tokens in `src/styles.css`; sidebar tokens; dark mode via `theme-context`. Rule: never hardcode colors — use semantic tokens.
+
+12. **Data Layer** — mock mode via `src/data/mockData.ts` + `src/services/*.service.ts`; live mode via `VITE_USE_MOCKS=false` and `src/lib/api-client.ts`. React Query hooks under `src/hooks/queries/*` (one file per domain).
+
+13. **Routing** — file-based, flat-dot convention; layout files (`__root.tsx`, `org.tsx`, `system.tsx`, `admin.settings.tsx`) render `<Outlet />`; `/unauthorized` redirect; never edit `routeTree.gen.ts`.
+
+14. **Build & Deploy** — `bun run build` produces a Cloudflare Worker bundle (`wrangler.jsonc`, `@cloudflare/vite-plugin`); `bun run preview` for local prod preview.
+
+15. **Conventions** — strict TS, add routes under `src/routes/` and a `ROLE_NAV` entry, prefer React Query for server state, Tailwind v4 + semantic tokens, run `bun run format` + `bun run lint` before committing.
+
+16. **License** — internal / proprietary.
 
 ## Out of scope
-- Captions wording polish beyond initial pass — easy to tweak later.
-- Mobile drawer changes (inherits new layout automatically).
-- Topbar changes.
 
-## Files touched
-- `src/lib/roles.ts` — add `captionKey`/`caption`, seed captions.
-- `src/components/layout/sidebar.tsx` — new `NavRow` markup, remove shortcuts mount, hydration suppression.
-- `src/components/layout/sidebar-shortcuts.tsx` — delete.
-- `src/locales/{en,ro}.json` — add `navCaption.*` keys, remove now-unused `shortcuts.*` and `nav.quickAccess`.
+- No source-code changes — only the new `README.md`.
+- English only (Romanian translation of the README can be a follow-up).
+- No screenshots — ASCII diagrams only.
