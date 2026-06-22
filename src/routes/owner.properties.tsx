@@ -1,7 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Bed, MapPin, Maximize, Plus, Search, Send, Users } from "lucide-react";
+import {
+  Bed,
+  LayoutGrid,
+  MapPin,
+  Maximize,
+  Plus,
+  Rows3,
+  Search,
+  Send,
+  Users,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +34,22 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
@@ -40,6 +66,9 @@ import {
 export const Route = createFileRoute("/owner/properties")({
   component: OwnerPropertiesPage,
 });
+
+type ViewMode = "card" | "table";
+const VIEW_STORAGE_KEY = "owner-properties-view";
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "all", label: "Toate" },
@@ -85,6 +114,23 @@ function OwnerPropertiesPage() {
   const [cityFilter, setCityFilter] = useState<string>("Toate");
   const [addOpen, setAddOpen] = useState(false);
   const [contactProp, setContactProp] = useState<Property | null>(null);
+  const [view, setView] = useState<ViewMode>(() => {
+    if (typeof window === "undefined") return "card";
+    const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
+    return saved === "table" ? "table" : "card";
+  });
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setIsLoading(false), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, view);
+    }
+  }, [view]);
 
   const ownerProps = useMemo(
     () => properties.filter((p) => p.owner_id === currentUser.id),
@@ -169,20 +215,55 @@ function OwnerPropertiesPage() {
               ))}
             </SelectContent>
           </Select>
+          <TooltipProvider delayDuration={200}>
+            <ToggleGroup
+              type="single"
+              value={view}
+              onValueChange={(v) => v && setView(v as ViewMode)}
+              variant="outline"
+              size="sm"
+              className="md:ml-auto"
+            >
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <ToggleGroupItem value="card" aria-label="Vizualizare card">
+                    <LayoutGrid className="h-4 w-4" />
+                  </ToggleGroupItem>
+                </TooltipTrigger>
+                <TooltipContent>Vizualizare card</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <ToggleGroupItem value="table" aria-label="Vizualizare tabel">
+                    <Rows3 className="h-4 w-4" />
+                  </ToggleGroupItem>
+                </TooltipTrigger>
+                <TooltipContent>Vizualizare tabel</TooltipContent>
+              </Tooltip>
+            </ToggleGroup>
+          </TooltipProvider>
         </CardContent>
       </Card>
 
       <div className="text-sm text-muted-foreground">
-        {filtered.length} {filtered.length === 1 ? "proprietate găsită" : "proprietăți găsite"}
+        {isLoading
+          ? "Se încarcă..."
+          : `${filtered.length} ${filtered.length === 1 ? "proprietate găsită" : "proprietăți găsite"}`}
       </div>
 
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        view === "card" ? (
+          <PropertyCardSkeletonGrid />
+        ) : (
+          <PropertyTableSkeleton />
+        )
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={MapPin}
           title="Nicio proprietate"
           description="Ajustează filtrele sau adaugă o proprietate nouă."
         />
-      ) : (
+      ) : view === "card" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p) => (
             <PropertyCard
@@ -193,6 +274,12 @@ function OwnerPropertiesPage() {
             />
           ))}
         </div>
+      ) : (
+        <PropertyTable
+          rows={filtered}
+          onContact={(p) => setContactProp(p)}
+          onDetails={() => navigate({ to: "/" })}
+        />
       )}
 
       <AddPropertyDialog
@@ -276,6 +363,182 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
           </Button>
         </div>
       </CardContent>
+    </Card>
+  );
+}
+
+interface PropertyTableProps {
+  rows: Property[];
+  onContact: (p: Property) => void;
+  onDetails: (p: Property) => void;
+}
+
+function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
+  return (
+    <Card className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Proprietate</TableHead>
+              <TableHead>Oraș</TableHead>
+              <TableHead className="text-right">Camere</TableHead>
+              <TableHead className="text-right">Oaspeți</TableHead>
+              <TableHead className="text-right">Suprafață</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-[180px]">Ocupare</TableHead>
+              <TableHead className="text-right">Venituri</TableHead>
+              <TableHead className="text-right">Acțiuni</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((p) => {
+              const occupancy = OCCUPANCY[p.id] ?? 60;
+              const revenue = REVENUE[p.id] ?? 2000;
+              const listingStatus = getListingStatus(p.id);
+              return (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={p.thumbnail_url}
+                        alt={p.name}
+                        className="h-10 w-10 rounded-md object-cover"
+                        loading="lazy"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-medium text-foreground truncate">{p.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">{p.address}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{p.city}</TableCell>
+                  <TableCell className="text-right tabular-nums">{p.rooms ?? 0}</TableCell>
+                  <TableCell className="text-right tabular-nums">{p.max_guests ?? 0}</TableCell>
+                  <TableCell className="text-right tabular-nums">{p.floor_area ?? 0} mp</TableCell>
+                  <TableCell>
+                    <ListingStatusBadge status={listingStatus} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Progress value={occupancy} className="h-1.5 flex-1" />
+                      <span className="text-xs tabular-nums text-foreground w-9 text-right">
+                        {occupancy}%
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right text-sm font-semibold text-emerald-600 tabular-nums">
+                    {ronFormatter.format(revenue)} RON
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => onDetails(p)}>
+                        Detalii
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => onContact(p)}>
+                        Contactează
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </Card>
+  );
+}
+
+function PropertyCardSkeletonGrid() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Card key={i} className="overflow-hidden flex flex-col">
+          <Skeleton className="h-[180px] w-full rounded-none" />
+          <CardContent className="flex flex-1 flex-col gap-3 p-4">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+            <div className="flex gap-3">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-4 w-12" />
+            </div>
+            <Skeleton className="h-5 w-20 rounded-full" />
+            <div className="space-y-1">
+              <div className="flex justify-between">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3 w-8" />
+              </div>
+              <Skeleton className="h-1.5 w-full" />
+            </div>
+            <Skeleton className="h-4 w-32" />
+            <div className="mt-auto flex gap-2 pt-2">
+              <Skeleton className="h-8 flex-1" />
+              <Skeleton className="h-8 flex-1" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function PropertyTableSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Proprietate</TableHead>
+              <TableHead>Oraș</TableHead>
+              <TableHead className="text-right">Camere</TableHead>
+              <TableHead className="text-right">Oaspeți</TableHead>
+              <TableHead className="text-right">Suprafață</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-[180px]">Ocupare</TableHead>
+              <TableHead className="text-right">Venituri</TableHead>
+              <TableHead className="text-right">Acțiuni</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <TableRow key={i}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-md" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-3 w-32" />
+                      <Skeleton className="h-3 w-40" />
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell><Skeleton className="h-3 w-20" /></TableCell>
+                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-6" /></TableCell>
+                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-6" /></TableCell>
+                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-10" /></TableCell>
+                <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-1.5 flex-1" />
+                    <Skeleton className="h-3 w-8" />
+                  </div>
+                </TableCell>
+                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-20" /></TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Skeleton className="h-8 w-16" />
+                    <Skeleton className="h-8 w-24" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </Card>
   );
 }
