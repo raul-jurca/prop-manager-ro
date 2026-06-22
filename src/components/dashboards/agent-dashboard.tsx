@@ -53,7 +53,7 @@ const CHECKLIST_PROGRESS: Record<string, number> = {
 };
 
 const FILTERABLE_STATUSES: { value: "ALL" | ListingStatus; label: string }[] = [
-  { value: "ALL", label: "Toate statusurile" },
+  { value: "ALL", label: "All statuses" },
   { value: "IN_PROGRESS", label: getListingStatusLabel("IN_PROGRESS") },
   { value: "READY_FOR_APPROVAL", label: getListingStatusLabel("READY_FOR_APPROVAL") },
   { value: "PENDING_APPROVAL", label: getListingStatusLabel("PENDING_APPROVAL") },
@@ -186,10 +186,10 @@ export function AgentDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Bine ai venit, {currentUser.name.split(" ")[0]}
+            Welcome, {currentUser.name.split(" ")[0]}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Panou agent — gestionează listing-urile atribuite.
+            Agent dashboard — manage your assigned listings.
           </p>
         </div>
         <Badge variant="outline">Mockup</Badge>
@@ -203,14 +203,14 @@ export function AgentDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Listing-uri în lucru
+                Listings in Progress
               </CardTitle>
               <ListChecks className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Necesită atenție
+                Need attention
               </p>
             </CardContent>
           </Card>
@@ -218,14 +218,14 @@ export function AgentDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Trimise spre aprobare
+                Submitted for Approval
               </CardTitle>
               <Send className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Așteaptă decizia managerului
+                Awaiting manager's decision
               </p>
             </CardContent>
           </Card>
@@ -233,7 +233,7 @@ export function AgentDashboard() {
           <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
-                Returnate pentru corecții
+                Returned for Corrections
               </CardTitle>
               <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
             </CardHeader>
@@ -243,7 +243,7 @@ export function AgentDashboard() {
               </div>
               <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
                 <ArrowUpRight className="h-3 w-3" />
-                Necesită corecții urgente
+                Need urgent corrections
               </p>
             </CardContent>
           </Card>
@@ -253,7 +253,7 @@ export function AgentDashboard() {
       {/* Filter + Table */}
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <CardTitle className="text-base">Listing-urile mele</CardTitle>
+          <CardTitle className="text-base">My Listings</CardTitle>
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select
@@ -261,7 +261,7 @@ export function AgentDashboard() {
               onValueChange={(v) => setStatusFilter(v as "ALL" | ListingStatus)}
             >
               <SelectTrigger className="w-[220px]">
-                <SelectValue placeholder="Filtrează după status" />
+                <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
                 {FILTERABLE_STATUSES.map((s) => (
@@ -279,11 +279,11 @@ export function AgentDashboard() {
           ) : allRows.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="Nu ai niciun listing încă"
-              description="Începe prin a crea primul tău listing pentru o proprietate atribuită."
+              title="You have no listings yet"
+              description="Start by creating your first listing for an assigned property."
               action={
                 <Button asChild>
-                  <Link to="/anunturi">Creează primul tău listing</Link>
+                  <Link to="/anunturi">Create your first listing</Link>
                 </Button>
               }
             />
@@ -291,17 +291,17 @@ export function AgentDashboard() {
             <EmptyState
               icon={Filter}
               title="Niciun rezultat"
-              description="Nicio listare găsită pentru filtrul selectat."
+              description="No listings found for the selected filter."
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Proprietate</TableHead>
+                  <TableHead>Property</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="w-[200px]">Progres checklist</TableHead>
-                  <TableHead>Ultima modificare</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead className="w-[200px]">Checklist Progress</TableHead>
+                  <TableHead>Last Updated</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

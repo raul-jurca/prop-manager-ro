@@ -162,8 +162,8 @@ function AgentPropertiesPage() {
   if (role !== "AGENT") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Agent."
+        title="Access Restricted"
+        description="This page is only available for the Agent role."
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
             Înapoi la panou
@@ -194,10 +194,10 @@ function AgentPropertiesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Proprietăți
+          Properties
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Toate proprietățile atribuite ție pentru pregătirea anunțurilor.
+          All properties assigned to you for listing preparation.
         </p>
       </div>
 
@@ -205,20 +205,19 @@ function AgentPropertiesPage() {
       <Card>
         <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
           <span className="font-semibold text-foreground">
-            {total} proprietăți
+            {total} properties
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-emerald-600">{complete}</span>{" "}
-            listing-uri complete
+            complete listings
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-amber-600">{inProgress}</span>{" "}
-            listing{inProgress === 1 ? "" : "-uri"} în lucru
+            {inProgress === 1 ? "listing" : "listings"} in progress
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-indigo-600">{newListings}</span>{" "}
-            listing{newListings === 1 ? "" : "-uri"} nou
-            {newListings === 1 ? "" : "i"}
+            new {newListings === 1 ? "listing" : "listings"}
           </span>
         </CardContent>
       </Card>
@@ -229,7 +228,7 @@ function AgentPropertiesPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Caută după proprietate, proprietar sau oraș..."
+              placeholder="Search by property, owner or city..."
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -261,21 +260,21 @@ function AgentPropertiesPage() {
             <div className="p-6">
               <EmptyState
                 icon={Filter}
-                title="Niciun rezultat"
-                description="Ajustează filtrele pentru a vedea proprietățile."
+                title="No results"
+                description="Adjust the filters to see properties."
               />
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Proprietate</TableHead>
-                  <TableHead>Proprietar</TableHead>
-                  <TableHead>Oraș</TableHead>
-                  <TableHead>Status listing</TableHead>
-                  <TableHead className="w-[180px]">Progres checklist</TableHead>
-                  <TableHead>Ultima activitate</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead>Property</TableHead>
+                  <TableHead>Owner</TableHead>
+                  <TableHead>City</TableHead>
+                  <TableHead>Listing Status</TableHead>
+                  <TableHead className="w-[180px]">Checklist Progress</TableHead>
+                  <TableHead>Last Activity</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -308,7 +307,7 @@ function AgentPropertiesPage() {
                                 className="mt-1 border-orange-300 dark:border-orange-700 bg-orange-100 text-orange-800 dark:text-orange-200 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                               >
                                 <AlertTriangle className="h-3 w-3" />
-                                Necesită atenție
+                                Needs Attention
                               </Badge>
                             )}
                           </div>
@@ -355,7 +354,7 @@ function AgentPropertiesPage() {
                                 <span>
                                   <Button size="sm" disabled>
                                     <Pencil className="h-3.5 w-3.5" />
-                                    Editează listing
+                                    Edit Listing
                                   </Button>
                                 </span>
                               </TooltipTrigger>
@@ -374,7 +373,7 @@ function AgentPropertiesPage() {
                               }
                             >
                               <Pencil className="h-3.5 w-3.5" />
-                              Editează listing
+                              Edit Listing
                             </Button>
                           )}
                           <Button
@@ -383,7 +382,7 @@ function AgentPropertiesPage() {
                             onClick={() => setContactProp(r.property)}
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
-                            Contactează proprietarul
+                            Contact Owner
                           </Button>
                         </div>
                       </TableCell>
@@ -421,7 +420,7 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
     if (!property || !message.trim()) return;
     addPropertyMessage(property.id, currentUser.id, message.trim());
     toast.success("Mesaj trimis proprietarului", {
-      description: `Către ${owner?.name ?? "proprietar"} despre "${property.name}".`,
+      description: `Către ${owner?.name ?? "proprietar"} about "${property.name}".`,
     });
     setMessage("");
     onOpenChange(false);
@@ -437,27 +436,27 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Contactează proprietarul</DialogTitle>
+          <DialogTitle>Contact Owner</DialogTitle>
         </DialogHeader>
         {property && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Trimite un mesaj către{" "}
+              Send a message to{" "}
               <span className="font-medium text-foreground">
                 {owner?.name ?? "proprietar"}
               </span>{" "}
-              despre{" "}
+              about{" "}
               <span className="font-medium text-foreground">
                 {property.name}
               </span>
               .
             </p>
             <div className="space-y-2">
-              <Label htmlFor="owner-message">Mesaj</Label>
+              <Label htmlFor="owner-message">Message</Label>
               <Textarea
                 id="owner-message"
                 rows={5}
-                placeholder="Scrie mesajul tău aici..."
+                placeholder="Write your message here..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
