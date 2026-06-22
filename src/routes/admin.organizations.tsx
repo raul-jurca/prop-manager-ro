@@ -608,7 +608,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                       <Calendar
                         mode="single"
                         selected={renewal}
-                        onSelect={(d) =>
+                        onSelect={(d: Date | undefined) =>
                           set("renewalAt", d ? d.toISOString().slice(0, 10) : "")
                         }
                         className={cn("p-3 pointer-events-auto")}
