@@ -103,7 +103,7 @@ function OtaManagementPage() {
 
   const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
   const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState("acum 14 min");
+  const [lastSync, setLastSync] = useState("14 min ago");
   const [pending, setPending] = useState<
     | { listingId: string; platform: OtaPlatform; nextState: OtaState }
     | null
@@ -118,8 +118,8 @@ function OtaManagementPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Manager Publicare."
+        title="Access Restricted"
+        description="This page is only available for the Publishing Manager role."
       />
     );
   }
@@ -146,9 +146,9 @@ function OtaManagementPage() {
     setSyncing(true);
     setTimeout(() => {
       setSyncing(false);
-      setLastSync("acum câteva secunde");
-      toast.success("Sincronizare completă", {
-        description: "Toate listing-urile au fost sincronizate cu canalele OTA.",
+      setLastSync("a few seconds ago");
+      toast.success("Sync complete", {
+        description: "All listings have been synced with OTA channels.",
       });
     }, 1400);
   };
@@ -186,8 +186,8 @@ function OtaManagementPage() {
       const platformLabel = PLATFORMS.find((p) => p.key === platform)?.label;
       toast.success(
         nextState === "on"
-          ? `Publicat pe ${platformLabel}`
-          : `Scos de pe ${platformLabel}`,
+          ? `Published on ${platformLabel}`
+          : `Removed from ${platformLabel}`,
         { description: row?.title },
       );
     }, 1100);
@@ -209,20 +209,20 @@ function OtaManagementPage() {
             : r,
         ),
       );
-      toast.success("Sincronizare reușită");
+      toast.success("Sync successful");
     }, 1200);
   };
 
   const overallStatus = (r: OtaRow) => {
     const vals = Object.values(r.states);
     if (vals.some((v) => v === "error"))
-      return { label: "Erori", variant: "destructive" as const };
+      return { label: "Errors", variant: "destructive" as const };
     if (vals.some((v) => v === "syncing"))
-      return { label: "Sincronizare", variant: "secondary" as const };
+      return { label: "Syncing", variant: "secondary" as const };
     const onCount = vals.filter((v) => v === "on").length;
-    if (onCount === 0) return { label: "Inactiv", variant: "outline" as const };
+    if (onCount === 0) return { label: "Inactive", variant: "outline" as const };
     return {
-      label: `Live pe ${onCount}/${vals.length}`,
+      label: `Live on ${onCount}/${vals.length}`,
       variant: "default" as const,
     };
   };
@@ -238,10 +238,10 @@ function OtaManagementPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Gestionare platforme OTA
+            OTA Platform Management
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Controlează publicarea listing-urilor pe canalele de distribuție.
+            Control listing publication on distribution channels.
           </p>
         </div>
         <Button onClick={handleSyncAll} disabled={syncing}>
@@ -262,7 +262,7 @@ function OtaManagementPage() {
             <span className="font-medium">Conectat (Hostaway)</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Ultima sincronizare:</span>
+            <span className="text-muted-foreground">Last sync:</span>
             <span className="font-medium">{lastSync}</span>
           </div>
         </CardContent>
@@ -272,7 +272,7 @@ function OtaManagementPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Listing-uri & canale</CardTitle>
+              <CardTitle className="text-base">Listings & Channels</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
@@ -284,7 +284,7 @@ function OtaManagementPage() {
                         {p.label}
                       </TableHead>
                     ))}
-                    <TableHead>Stare generală</TableHead>
+                    <TableHead>Overall Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -327,13 +327,13 @@ function OtaManagementPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2 text-orange-700 dark:text-orange-400">
                   <AlertTriangle className="h-4 w-4" />
-                  Erori de sincronizare
+                  Sync Errors
                 </CardTitle>
                 <div className="text-sm text-muted-foreground">
                   {Array.from(errorsByPlatform.entries()).map(
                     ([platform, count]) => (
                       <div key={platform}>
-                        {count} listing-uri au erori de sincronizare pe{" "}
+                        {count} listing(s) have sync errors on{" "}
                         <strong>{platform}</strong>
                       </div>
                     ),
@@ -345,9 +345,9 @@ function OtaManagementPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Listing</TableHead>
-                      <TableHead>Platformă</TableHead>
-                      <TableHead>Eroare</TableHead>
-                      <TableHead className="text-right">Acțiuni</TableHead>
+                      <TableHead>Platform</TableHead>
+                      <TableHead>Error</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -385,7 +385,7 @@ function OtaManagementPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Selectează listing</Label>
+              <Label>Select listing</Label>
               <Select
                 value={selectedListing}
                 onValueChange={setSelectedListing}
@@ -413,7 +413,7 @@ function OtaManagementPage() {
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{p.label}</span>
                       <span className="text-muted-foreground">
-                        {selectedRow.basePrice} RON/noapte
+                        {selectedRow.basePrice} RON/night
                       </span>
                     </div>
                     <Input
@@ -436,15 +436,15 @@ function OtaManagementPage() {
             )}
 
             <p className="text-xs text-muted-foreground">
-              Prețul override se aplică doar pe această platformă. Modificările
-              se sincronizează automat.
+              The override price applies only on this platform. Changes
+              sync automatically.
             </p>
 
             <Button
               className="w-full"
               onClick={() =>
-                toast.success("Override-uri salvate", {
-                  description: "Prețurile vor fi sincronizate la următorul ciclu.",
+                toast.success("Overrides saved", {
+                  description: "Prices will be synced on the next cycle.",
                 })
               }
             >
@@ -461,18 +461,18 @@ function OtaManagementPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pending?.nextState === "on" ? "Publici" : "Scoți"}{" "}
-              {pendingRow?.title} {pending?.nextState === "on" ? "pe" : "de pe"}{" "}
+              {pending?.nextState === "on" ? "Publish" : "Remove"}{" "}
+              {pendingRow?.title} {pending?.nextState === "on" ? "on" : "from"}{" "}
               {pendingPlatform?.label}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pending?.nextState === "on"
-                ? "Listing-ul va deveni vizibil pe această platformă în câteva minute."
-                : "Listing-ul va fi retras din distribuție pe această platformă."}
+                ? "The listing will become visible on this platform in a few minutes."
+                : "The listing will be withdrawn from distribution on this platform."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={confirmToggle}>
               Confirmă
             </AlertDialogAction>

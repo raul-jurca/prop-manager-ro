@@ -85,12 +85,12 @@ export function PublishingManagerDashboard() {
 
   // Mock OTA sync status keyed by listing id
   const otaStatus: Record<string, { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }> = {
-    "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "acum 12 min" },
+    "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "12 min ago" },
   };
 
   // Mock suspension metadata
   const suspensionInfo: Record<string, { reason: string; date: string }> = {
-    "list-6": { reason: "Solicitarea proprietarului — renovare extinsă", date: "2025-03-01" },
+    "list-6": { reason: "Owner request — extensive renovation", date: "2025-03-01" },
   };
 
   // Mock recent activity timeline (last 10)
@@ -101,16 +101,16 @@ export function PublishingManagerDashboard() {
     when: string;
     listingId?: string;
   }> = [
-    { id: "a1", type: "approved", text: "Ai aprobat listing-ul Vila Oana", when: "acum 2 ore", listingId: "list-1" },
-    { id: "a2", type: "published", text: "Ai publicat pe OTA Vila Oana", when: "acum 2 ore", listingId: "list-1" },
-    { id: "a3", type: "returned", text: "Ai returnat listing-ul Casă tradițională Sibiu", when: "acum 5 ore", listingId: "list-4" },
-    { id: "a4", type: "approved", text: "Ai aprobat Apartament Lipscani", when: "ieri, 16:42", listingId: "list-6" },
-    { id: "a5", type: "suspended", text: "Ai suspendat Apartament Lipscani", when: "ieri, 17:10", listingId: "list-6" },
-    { id: "a6", type: "approved", text: "Ai aprobat Studio modern Herăstrău", when: "ieri, 11:08", listingId: "list-3" },
-    { id: "a7", type: "published", text: "Ai publicat pe Booking Apartament boutique", when: "acum 2 zile", listingId: "list-2" },
-    { id: "a8", type: "returned", text: "Ai returnat Vila Oana - pachet iarnă", when: "acum 2 zile", listingId: "list-5" },
-    { id: "a9", type: "approved", text: "Ai aprobat Vila Oana - pachet iarnă", when: "acum 3 zile", listingId: "list-5" },
-    { id: "a10", type: "published", text: "Ai publicat pe Airbnb Studio modern", when: "acum 3 zile", listingId: "list-3" },
+    { id: "a1", type: "approved", text: "You approved listing Vila Oana", when: "2 hours ago", listingId: "list-1" },
+    { id: "a2", type: "published", text: "You published Vila Oana on OTA", when: "2 hours ago", listingId: "list-1" },
+    { id: "a3", type: "returned", text: "You returned listing Traditional House Sibiu", when: "acum 5 ore", listingId: "list-4" },
+    { id: "a4", type: "approved", text: "You approved Apartament Lipscani", when: "yesterday, 16:42", listingId: "list-6" },
+    { id: "a5", type: "suspended", text: "You suspended Apartament Lipscani", when: "yesterday, 17:10", listingId: "list-6" },
+    { id: "a6", type: "approved", text: "You approved Studio modern Herăstrău", when: "yesterday, 11:08", listingId: "list-3" },
+    { id: "a7", type: "published", text: "You published Apartament boutique on Booking", when: "2 days ago", listingId: "list-2" },
+    { id: "a8", type: "returned", text: "You returned Vila Oana - winter package", when: "2 days ago", listingId: "list-5" },
+    { id: "a9", type: "approved", text: "You approved Vila Oana - winter package", when: "3 days ago", listingId: "list-5" },
+    { id: "a10", type: "published", text: "You published Studio modern on Airbnb", when: "3 days ago", listingId: "list-3" },
   ];
 
   // Mock weekly stats
@@ -159,7 +159,7 @@ export function PublishingManagerDashboard() {
     setReturnTarget(null);
     setReturnReason("");
     rerender();
-    toast.success("Listing-ul a fost returnat agentului pentru corecții.");
+    toast.success("Listing has been returned to the agent for corrections.");
   };
 
   const handlePublish = (l: Listing) => {
@@ -195,7 +195,7 @@ export function PublishingManagerDashboard() {
     setSuspendTarget(null);
     setSuspendReason("");
     rerender();
-    toast.success("Listing-ul a fost suspendat.");
+    toast.success("Listing has been suspended.");
   };
 
   const handleReactivate = (l: Listing) => {
@@ -204,12 +204,12 @@ export function PublishingManagerDashboard() {
     target.status = "LIVE";
     target.updated_at = new Date().toISOString().slice(0, 10);
     rerender();
-    toast.success(`${target.title} a fost reactivat.`);
+    toast.success(`${target.title} has been reactivated.`);
   };
 
   const handleConfirmOverridePrice = () => {
     if (!priceTarget || !overridePrice) return;
-    toast.success(`Preț override aplicat pentru ${priceTarget.title}: ${overridePrice} RON/noapte`);
+    toast.success(`Price override applied for ${priceTarget.title}: ${overridePrice} RON/night`);
     setPriceTarget(null);
     setOverridePrice("");
   };
@@ -228,10 +228,10 @@ export function PublishingManagerDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Panou Publishing Manager
+            Publishing Manager Dashboard
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Aprobă listing-urile trimise de agenți și publică-le pe canalele OTA.
+            Approve listings submitted by agents and publish them on OTA channels.
           </p>
         </div>
         <Badge variant="outline">Mockup</Badge>
@@ -245,7 +245,7 @@ export function PublishingManagerDashboard() {
           <Card className="border-orange-200 dark:border-orange-800 bg-orange-50/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-orange-900">
-                De aprobat
+                To Approve
               </CardTitle>
               <AlertCircle className="h-4 w-4 text-orange-600" />
             </CardHeader>
@@ -254,7 +254,7 @@ export function PublishingManagerDashboard() {
                 {pendingCount}
               </div>
               <p className="text-xs text-orange-700/80 mt-1">
-                Necesită atenție urgentă
+                Requires urgent attention
               </p>
             </CardContent>
           </Card>
@@ -262,7 +262,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Aprobate azi
+                Approved Today
               </CardTitle>
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -271,7 +271,7 @@ export function PublishingManagerDashboard() {
                 {approvedToday}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Procesate în ultimele 24h
+                Processed in the last 24h
               </p>
             </CardContent>
           </Card>
@@ -279,7 +279,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Publicate pe OTA
+                Published on OTA
               </CardTitle>
               <Globe2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -288,7 +288,7 @@ export function PublishingManagerDashboard() {
                 {publishedCount}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Booking, Airbnb și altele
+                Booking, Airbnb and others
               </p>
             </CardContent>
           </Card>
@@ -300,7 +300,7 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Activity className="h-4 w-4 text-muted-foreground" />
-            Activitate recentă
+            Recent Activity
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -334,7 +334,7 @@ export function PublishingManagerDashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Coadă de aprobare</CardTitle>
+          <CardTitle className="text-base">Approval Queue</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -343,8 +343,8 @@ export function PublishingManagerDashboard() {
             <EmptyState
               icon={PartyPopper}
               tone="success"
-              title="Nu există listing-uri de aprobat. Bună treabă! ✓"
-              description="Coada de aprobare este goală. Toate cererile au fost procesate."
+              title="No listings to approve. Great job! ✓"
+              description="The approval queue is empty. All requests have been processed."
             />
           ) : (
             <Table>
@@ -352,9 +352,9 @@ export function PublishingManagerDashboard() {
                 <TableRow>
                   <TableHead>Listing</TableHead>
                   <TableHead>Agent</TableHead>
-                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Owner</TableHead>
                   <TableHead>Data trimiterii</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -410,7 +410,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => setPreviewTarget(l)}
                           >
                             <Eye className="h-4 w-4 mr-1" />
-                            Vezi detalii
+                            View Details
                           </Button>
                         </div>
                       </TableCell>
@@ -427,7 +427,7 @@ export function PublishingManagerDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Aprobate — gata de publicat
+            Approved — Ready to Publish
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -436,8 +436,8 @@ export function PublishingManagerDashboard() {
           ) : readyToPublish.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="Niciun listing aprobat în așteptare"
-              description="Listing-urile aprobate vor apărea aici, gata de publicare pe OTA."
+              title="No approved listings pending"
+              description="Approved listings will appear here, ready to publish on OTA."
             />
           ) : (
             <Table>
@@ -445,9 +445,9 @@ export function PublishingManagerDashboard() {
                 <TableRow>
                   <TableHead>Listing</TableHead>
                   <TableHead>Agent</TableHead>
-                  <TableHead>Proprietar</TableHead>
-                  <TableHead>Aprobat la</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead>Owner</TableHead>
+                  <TableHead>Approved On</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -476,7 +476,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => handlePublish(l)}
                           >
                             <Globe2 className="h-4 w-4 mr-1" />
-                            Publică pe OTA
+                            Publish on OTA
                           </Button>
                         </div>
                       </TableCell>
@@ -494,27 +494,27 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Globe2 className="h-4 w-4 text-muted-foreground" />
-            Listing-uri Live — monitorizare
+            Live Listings — Monitoring
           </CardTitle>
         </CardHeader>
         <CardContent>
           {liveListings.length === 0 ? (
             <EmptyState
               icon={Globe2}
-              title="Niciun listing live"
-              description="Listing-urile publicate pe OTA vor apărea aici."
+              title="No live listings"
+              description="Listings published on OTA will appear here."
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Listing</TableHead>
-                  <TableHead>Proprietar</TableHead>
+                  <TableHead>Owner</TableHead>
                   <TableHead className="text-center">Airbnb</TableHead>
                   <TableHead className="text-center">Booking</TableHead>
                   <TableHead className="text-center">Vrbo</TableHead>
-                  <TableHead>Ultima sincronizare</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead>Last Sync</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -564,15 +564,15 @@ export function PublishingManagerDashboard() {
                             }}
                           >
                             <DollarSign className="h-3.5 w-3.5 mr-1" />
-                            Override preț
+                            Override Price
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => toast.info(`Mock: deschide ${l.title} pe OTA`)}
+                            onClick={() => toast.info(`Mock: open ${l.title} on OTA`)}
                           >
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                            Vezi pe OTA
+                            View on OTA
                           </Button>
                         </div>
                       </TableCell>
@@ -590,7 +590,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Aprobate (săpt.)
+              Approved (week)
             </CardTitle>
             <CheckCircle2 className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -601,7 +601,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Returnate (săpt.)
+              Returned (week)
             </CardTitle>
             <RotateCcw className="h-4 w-4 text-orange-600" />
           </CardHeader>
@@ -612,7 +612,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Publicate OTA (săpt.)
+              Published OTA (week)
             </CardTitle>
             <Globe2 className="h-4 w-4 text-blue-600" />
           </CardHeader>
@@ -623,17 +623,17 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Timp mediu aprobare
+              Avg. Approval Time
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold text-foreground">
-              {weeklyStats.avgApprovalHours} ore
+              {weeklyStats.avgApprovalHours} hrs
             </div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              vs 5.1 ore săpt. trecută
+              vs 5.1 hrs last week
             </p>
           </CardContent>
         </Card>
@@ -650,7 +650,7 @@ export function PublishingManagerDashboard() {
                 ) : (
                   <ChevronRight className="h-4 w-4" />
                 )}
-                Listing-uri suspendate/arhivate
+                Suspended/Archived Listings
                 <Badge variant="outline" className="ml-2">
                   {suspendedListings.length}
                 </Badge>
@@ -662,8 +662,8 @@ export function PublishingManagerDashboard() {
               {suspendedListings.length === 0 ? (
                 <EmptyState
                   icon={Inbox}
-                  title="Niciun listing suspendat sau arhivat"
-                  description="Listing-urile suspendate sau arhivate vor apărea aici."
+                  title="No suspended or archived listings"
+                  description="Suspended or archived listings will appear here."
                 />
               ) : (
                 <div className="space-y-3">
@@ -680,7 +680,7 @@ export function PublishingManagerDashboard() {
                             <ListingStatusBadge status={l.status} />
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {info?.date ?? l.updated_at} · {info?.reason ?? "Fără motiv specificat"}
+                            {info?.date ?? l.updated_at} · {info?.reason ?? "No reason specified"}
                           </div>
                         </div>
                         <Button
@@ -690,7 +690,7 @@ export function PublishingManagerDashboard() {
                           onClick={() => handleReactivate(l)}
                         >
                           <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                          Reactivează
+                          Reactivate
                         </Button>
                       </div>
                     );
@@ -715,25 +715,25 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Returnează listing pentru corecții</DialogTitle>
+            <DialogTitle>Return Listing for Corrections</DialogTitle>
             <DialogDescription>
               {returnTarget?.title}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="return-reason">
-              Motiv returnare <span className="text-red-600">*</span>
+              Return Reason <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="return-reason"
-              placeholder="Explică ce trebuie corectat de agent..."
+              placeholder="Explain what needs to be corrected by the agent..."
               value={returnReason}
               onChange={(e) => setReturnReason(e.target.value)}
               rows={5}
             />
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">
-                Minim 20 caractere
+                Minimum 20 characters
               </span>
               <span
                 className={
@@ -768,8 +768,8 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Previzualizare listing</DialogTitle>
-            <DialogDescription>Vizualizare read-only</DialogDescription>
+            <DialogTitle>Listing Preview</DialogTitle>
+            <DialogDescription>Read-only view</DialogDescription>
           </DialogHeader>
           {previewTarget && (() => {
             const prop = getProperty(previewTarget.property_id);
@@ -794,23 +794,23 @@ export function PublishingManagerDashboard() {
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <dt className="text-muted-foreground">Proprietate</dt>
+                    <dt className="text-muted-foreground">Property</dt>
                     <dd className="text-foreground">{prop?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Adresă</dt>
+                    <dt className="text-muted-foreground">Address</dt>
                     <dd className="text-foreground">
                       {prop ? `${prop.address}, ${prop.city}` : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Tip</dt>
+                    <dt className="text-muted-foreground">Type</dt>
                     <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Capacitate</dt>
+                    <dt className="text-muted-foreground">Capacity</dt>
                     <dd className="text-foreground">
-                      {prop?.max_guests ? `${prop.max_guests} oaspeți` : "—"}
+                      {prop?.max_guests ? `${prop.max_guests} guests` : "—"}
                     </dd>
                   </div>
                   <div>
@@ -818,7 +818,7 @@ export function PublishingManagerDashboard() {
                     <dd className="text-foreground">{agent?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Proprietar</dt>
+                    <dt className="text-muted-foreground">Owner</dt>
                     <dd className="text-foreground">{owner?.name ?? "—"}</dd>
                   </div>
                 </dl>
@@ -827,7 +827,7 @@ export function PublishingManagerDashboard() {
           })()}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewTarget(null)}>
-              Închide
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -850,17 +850,17 @@ export function PublishingManagerDashboard() {
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="suspend-reason">
-              Motiv suspendare <span className="text-red-600">*</span>
+              Suspension Reason <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="suspend-reason"
-              placeholder="De ce suspenzi acest listing?"
+              placeholder="Why are you suspending this listing?"
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               rows={4}
             />
             <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">Minim 10 caractere</span>
+              <span className="text-muted-foreground">Minimum 10 characters</span>
               <span
                 className={
                   suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
@@ -897,11 +897,11 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Override preț</DialogTitle>
+            <DialogTitle>Override Price</DialogTitle>
             <DialogDescription>{priceTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="override-price">Preț nou (RON / noapte)</Label>
+            <Label htmlFor="override-price">New Price (RON / night)</Label>
             <Input
               id="override-price"
               type="number"
@@ -911,7 +911,7 @@ export function PublishingManagerDashboard() {
               onChange={(e) => setOverridePrice(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Prețul va fi suprascris pe toate platformele OTA conectate.
+              The price will be overridden on all connected OTA platforms.
             </p>
           </div>
           <DialogFooter>
@@ -922,7 +922,7 @@ export function PublishingManagerDashboard() {
               disabled={!overridePrice || Number(overridePrice) <= 0}
               onClick={handleConfirmOverridePrice}
             >
-              Aplică override
+              Apply Override
             </Button>
           </DialogFooter>
         </DialogContent>
