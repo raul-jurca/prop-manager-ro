@@ -35,7 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+
 import {
   Table,
   TableBody,
@@ -216,31 +216,26 @@ function OwnerPropertiesPage() {
             </SelectContent>
           </Select>
           <TooltipProvider delayDuration={200}>
-            <ToggleGroup
-              type="single"
-              value={view}
-              onValueChange={(v) => v && setView(v as ViewMode)}
-              variant="outline"
-              size="sm"
-              className="md:ml-auto"
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <ToggleGroupItem value="card" aria-label="Vizualizare card">
-                    <LayoutGrid className="h-4 w-4" />
-                  </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>Vizualizare card</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <ToggleGroupItem value="table" aria-label="Vizualizare tabel">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="md:ml-auto shrink-0"
+                  aria-label={view === "card" ? "Table view" : "Card view"}
+                  onClick={() => setView(view === "card" ? "table" : "card")}
+                >
+                  {view === "card" ? (
                     <Rows3 className="h-4 w-4" />
-                  </ToggleGroupItem>
-                </TooltipTrigger>
-                <TooltipContent>Vizualizare tabel</TooltipContent>
-              </Tooltip>
-            </ToggleGroup>
+                  ) : (
+                    <LayoutGrid className="h-4 w-4" />
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {view === "card" ? "Table view" : "Card view"}
+              </TooltipContent>
+            </Tooltip>
           </TooltipProvider>
         </CardContent>
       </Card>
