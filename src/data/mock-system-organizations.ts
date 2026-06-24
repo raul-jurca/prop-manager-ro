@@ -284,6 +284,29 @@ export function deleteSystemOrganization(id: string) {
   _orgs = _orgs.filter((o) => o.id !== id);
 }
 
+export const ORG_LIMITS_UPDATE_EVENT = "org-limits-change";
+
+function emitLimitsChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(ORG_LIMITS_UPDATE_EVENT));
+  }
+}
+
+export function setOrgMaxUsers(id: string, maxUsers: number) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.maxUsers = maxUsers;
+  emitLimitsChange();
+}
+
+export function setOrgCurrentUserCount(id: string, count: number) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.currentUserCount = count;
+  org.totalUsers = count;
+  emitLimitsChange();
+}
+
 export const ROMANIAN_COUNTIES = [
   "Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani",
   "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași",
