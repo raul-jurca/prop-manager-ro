@@ -95,17 +95,13 @@ function OrgUsersPage() {
 
   if (isLoading) return <OrgUsersSkeleton />;
 
-  const setRole = async (userId: string, role: Role) => {
-    await updateRole.mutateAsync({ id: userId, role });
-    toast.success(`Rol actualizat: ${ROLES[role].label}`);
-  };
-
   const toggleStatus = async (userId: string, currentStatus?: string) => {
     await toggleActive.mutateAsync(userId);
     toast.success(
       currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
     );
   };
+
 
   const handleUserAdded = (id: string) => {
     setHighlightedId(id);
