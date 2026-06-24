@@ -191,7 +191,8 @@
       "savedSuccess": "Organizația a fost salvată cu succes.",
       "inviteSent": "Email de invitație trimis către {{email}}.",
       "deleteConfirm": "Tastează numele organizației pentru a confirma ștergerea:",
-      "errorsInTab": "{{count}} erori"
+      "errorsInTab": "{{count}} erori",
+      "limitUpdated": "Limita de utilizatori actualizată la {{value}} pentru {{orgName}}."
     },
     "allUsers": "Toți utilizatorii",
     "sessionsNav": "Sesiuni",
