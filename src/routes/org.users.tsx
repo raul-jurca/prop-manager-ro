@@ -305,6 +305,18 @@ function OrgUsersPage() {
         onUserAdded={handleUserAdded}
       />
 
+      <AddUserModal
+        open={!!editingUser}
+        onOpenChange={(o) => !o && setEditingUser(null)}
+        user={editingUser}
+        onUserUpdated={(id) => {
+          setEditingUser(null);
+          setHighlightedId(id);
+          setTimeout(() => setHighlightedId(null), 3000);
+        }}
+      />
+
+
       <AlertDialog
         open={!!revokeTarget}
         onOpenChange={(o) => !o && setRevokeTarget(null)}
