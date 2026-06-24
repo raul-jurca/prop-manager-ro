@@ -344,3 +344,25 @@ export function addPropertyMessage(
   propertyMessages.push(msg);
   return msg;
 }
+
+export const USERS_UPDATE_EVENT = "users-list-change";
+function emitUsersChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(USERS_UPDATE_EVENT));
+  }
+}
+
+export function addUserToMock(user: User): User {
+  users.unshift(user);
+  emitUsersChange();
+  return user;
+}
+
+export function removeUserFromMock(id: string): User | null {
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx === -1) return null;
+  const [removed] = users.splice(idx, 1);
+  emitUsersChange();
+  return removed;
+}
+
