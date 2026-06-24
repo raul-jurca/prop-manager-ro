@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "@/lib/auth-context";
@@ -14,6 +15,7 @@ import { properties, type Property } from "@/data/mockData";
 export const Route = createFileRoute("/owner/calendar")({
   component: OwnerCalendarPage,
 });
+
 
 type BookingSource = "Airbnb" | "Booking";
 interface Booking {
