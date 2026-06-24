@@ -101,6 +101,50 @@ export function DemoConfigPanel() {
               );
             })}
           </div>
+          <div className="mt-4 border-t pt-3 space-y-2">
+            <div className="text-xs font-semibold text-foreground">
+              Test limit scenarios
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Adjusts Vila Oana SRL current user count.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 300);
+                toast.success("Vila Oana set to 100% full (300/300).");
+              }}
+            >
+              Set Vila Oana to 100% full
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 285);
+                toast.success("Vila Oana set to 95% near limit (285/300).");
+              }}
+            >
+              Set Vila Oana to 95% near limit
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 150);
+                toast.success("Vila Oana set to 50% healthy (150/300).");
+              }}
+            >
+              Set Vila Oana to 50% healthy
+            </Button>
+          </div>
           <div className="mt-4 border-t pt-3">
             <Button
               type="button"
