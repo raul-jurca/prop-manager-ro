@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { OrgBrandingSection } from "@/components/org/org-branding-section";
 
 export const Route = createFileRoute("/org/details")({
@@ -23,12 +24,21 @@ function OrgDetailsPage() {
   const org = organization!;
 
   const [draft, setDraft] = useState<Organization>({ ...org });
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(t);
+  }, []);
 
   const save = () => {
     const idx = organizations.findIndex((o) => o.id === org.id);
     if (idx >= 0) organizations[idx] = { ...draft };
     toast.success("Detaliile organizației au fost salvate.");
   };
+
+  if (isLoading) return <OrgDetailsSkeleton />;
+
 
   return (
     <div className="space-y-8">
