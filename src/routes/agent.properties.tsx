@@ -450,13 +450,7 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
         {property && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              <Trans
-                i18nKey="agent.properties.contact.sendTo"
-                values={{
-                  owner: owner?.name ?? t("agent.editor.general.unknownOwner"),
-                  property: property.name,
-                }}
-              />{" "}
+              {t("agent.properties.contact.sendTo")}{" "}
               <span className="font-medium text-foreground">
                 {owner?.name ?? t("agent.editor.general.unknownOwner")}
               </span>{" "}
@@ -466,6 +460,7 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
               </span>
               .
             </p>
+
             <div className="space-y-2">
               <Label htmlFor="owner-message">{t("agent.properties.contact.messageLabel")}</Label>
               <Textarea
