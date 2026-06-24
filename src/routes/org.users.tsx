@@ -201,21 +201,9 @@ function OrgUsersPage() {
                       <div className="text-xs text-muted-foreground">{u.email}</div>
                     </TableCell>
                     <TableCell>
-                      <Select
-                        value={u.role}
-                        onValueChange={(v) => setRole(u.id, v as Role)}
-                      >
-                        <SelectTrigger className="h-8 w-[200px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ASSIGNABLE_ROLES.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {ROLES[r].label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Badge variant="outline" className="font-medium">
+                        {ROLES[u.role as Role]?.label ?? u.role}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       {isInvited ? (
@@ -262,26 +250,40 @@ function OrgUsersPage() {
                               {t("orgAdmin.addUser.revokeInvitation")}
                             </Button>
                           </>
-                        ) : u.status === "ACTIVE" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-red-300 text-red-700 hover:bg-red-50"
-                            onClick={() => toggleStatus(u.id, u.status)}
-                          >
-                            Dezactivează
-                          </Button>
                         ) : (
-                          <Button
-                            size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => toggleStatus(u.id, u.status)}
-                          >
-                            Activează
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5"
+                              onClick={() => setEditingUser(u as User)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                            {u.status === "ACTIVE" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-red-300 text-red-700 hover:bg-red-50"
+                                onClick={() => toggleStatus(u.id, u.status)}
+                              >
+                                Dezactivează
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                className="bg-green-600 hover:bg-green-700 text-white"
+                                onClick={() => toggleStatus(u.id, u.status)}
+                              >
+                                Activează
+                              </Button>
+                            )}
+                          </>
                         )}
                       </div>
                     </TableCell>
+
                   </TableRow>
                 );
               })}
