@@ -501,33 +501,33 @@ function ListingEditorPage() {
                     {/* Property type + offer */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Property type</Label>
+                        <Label>{t("agent.editor.general.propertyType")}</Label>
                         <Select
                           value={state.propertyType}
                           onValueChange={(v) => setState((s) => ({ ...s, propertyType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select" />
+                            <SelectValue placeholder={t("agent.editor.general.select")} />
                           </SelectTrigger>
                           <SelectContent>
-                            {PROPERTY_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            {PROPERTY_TYPES.map((pt) => (
+                              <SelectItem key={pt} value={pt}>{t(`agent.editor.propertyTypes.${pt}`)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Offer type</Label>
+                        <Label>{t("agent.editor.general.offerType")}</Label>
                         <Select
                           value={state.offerType}
                           onValueChange={(v) => setState((s) => ({ ...s, offerType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select" />
+                            <SelectValue placeholder={t("agent.editor.general.select")} />
                           </SelectTrigger>
                           <SelectContent>
-                            {OFFER_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            {OFFER_TYPES.map((ot) => (
+                              <SelectItem key={ot} value={ot}>{t(`agent.editor.offerTypes.${ot}`)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -536,10 +536,10 @@ function ListingEditorPage() {
 
                     {/* Section: Location */}
                     <div className="space-y-4">
-                      <SectionDivider title="Location" />
+                      <SectionDivider title={t("agent.editor.general.location")} />
                       <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                         <div className="space-y-2 sm:col-span-4">
-                          <Label htmlFor="street">Street address</Label>
+                          <Label htmlFor="street">{t("agent.editor.general.street")}</Label>
                           <Input
                             id="street"
                             value={state.street}
@@ -547,7 +547,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="streetNumber">Number</Label>
+                          <Label htmlFor="streetNumber">{t("agent.editor.general.number")}</Label>
                           <Input
                             id="streetNumber"
                             value={state.streetNumber}
@@ -555,7 +555,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="city">City</Label>
+                          <Label htmlFor="city">{t("common.city")}</Label>
                           <Input
                             id="city"
                             value={state.city}
@@ -563,13 +563,13 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label>County</Label>
+                          <Label>{t("agent.editor.general.county")}</Label>
                           <Select
                             value={state.county}
                             onValueChange={(v) => setState((s) => ({ ...s, county: v }))}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Select county" />
+                              <SelectValue placeholder={t("agent.editor.general.selectCounty")} />
                             </SelectTrigger>
                             <SelectContent>
                               {ROMANIAN_COUNTIES.map((c) => (
@@ -579,7 +579,7 @@ function ListingEditorPage() {
                           </Select>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="postalCode">Postal code</Label>
+                          <Label htmlFor="postalCode">{t("agent.editor.general.postalCode")}</Label>
                           <Input
                             id="postalCode"
                             value={state.postalCode}
@@ -594,44 +594,44 @@ function ListingEditorPage() {
                             setState((s) => ({ ...s, showExactAddress: c === true }))
                           }
                         />
-                        <span>Show exact address on OTA</span>
+                        <span>{t("agent.editor.general.showExact")}</span>
                       </label>
                     </div>
 
                     {/* Section: Capacitate */}
                     <div className="space-y-4">
-                      <SectionDivider title="Capacity" />
+                      <SectionDivider title={t("agent.editor.general.capacity")} />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <NumberStepper
-                          label="Maximum guests"
+                          label={t("agent.editor.general.maxGuests")}
                           value={state.maxGuests}
                           min={1}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, maxGuests: v }))}
                         />
                         <NumberStepper
-                          label="Bedrooms"
+                          label={t("agent.editor.general.bedrooms")}
                           value={state.bedrooms}
                           min={0}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, bedrooms: v }))}
                         />
                         <NumberStepper
-                          label="Beds"
+                          label={t("agent.editor.general.beds")}
                           value={state.beds}
                           min={1}
                           max={30}
                           onChange={(v) => setState((s) => ({ ...s, beds: v }))}
                         />
                         <NumberStepper
-                          label="Bathrooms"
+                          label={t("agent.editor.general.bathrooms")}
                           value={state.bathrooms}
                           min={0}
                           max={10}
                           onChange={(v) => setState((s) => ({ ...s, bathrooms: v }))}
                         />
                         <NumberStepper
-                          label="Area"
+                          label={t("agent.editor.general.area")}
                           value={state.area}
                           min={1}
                           max={2000}
@@ -643,7 +643,7 @@ function ListingEditorPage() {
 
                     {/* Section: Proprietar */}
                     <div className="space-y-4">
-                      <SectionDivider title="Owner" />
+                      <SectionDivider title={t("agent.editor.general.owner")} />
                       <div className="rounded-lg border bg-muted/20 p-4 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="h-10 w-10 rounded-full bg-primary/10 text-primary grid place-content-center text-sm font-semibold shrink-0">
@@ -651,7 +651,7 @@ function ListingEditorPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-medium truncate">
-                              {owner?.name ?? "Unknown owner"}
+                              {owner?.name ?? t("agent.editor.general.unknownOwner")}
                             </div>
                             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                               <Mail className="h-3 w-3 shrink-0" />
@@ -662,7 +662,7 @@ function ListingEditorPage() {
                         {ownerVerified && (
                           <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 gap-1">
                             <ShieldCheck className="h-3.5 w-3.5" />
-                            Verified details
+                            {t("agent.editor.general.verifiedDetails")}
                           </Badge>
                         )}
                       </div>
@@ -671,18 +671,19 @@ function ListingEditorPage() {
                     {/* Auto-save row */}
                     <div className="flex items-center justify-between pt-2 border-t">
                       <span className="text-xs text-muted-foreground">
-                        Auto-saved 2 minutes ago
+                        {t("agent.editor.general.autoSaved")}
                       </span>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => toast.success("Changes saved.")}
+                        onClick={() => toast.success(t("agent.editor.general.changesSaved"))}
                       >
                         <Save className="h-4 w-4 mr-2" />
-                        Save now
+                        {t("agent.editor.general.saveNow")}
                       </Button>
                     </div>
                   </TabsContent>
+
 
                   {/* Photos */}
                   <TabsContent value="photos" className="mt-6 space-y-4">
