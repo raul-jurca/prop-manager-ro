@@ -182,8 +182,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
       ? "text-amber-600 dark:text-amber-400"
       : "text-muted-foreground";
 
-  const mfaPhoneWarning =
-    selectedMfa === "phone" && (!phoneValue || !ROMANIAN_PHONE.test(phoneValue.replace(/\s+/g, "")));
+  void phoneValue;
+
 
   const resetAll = () => {
     if (objectUrlRef.current) {
