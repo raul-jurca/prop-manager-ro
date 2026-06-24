@@ -397,12 +397,17 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
           {/* Header */}
           <div className="border-b px-6 py-4">
             <h2 className="text-lg font-semibold leading-none tracking-tight">
-              {t("orgAdmin.addUser.title")}
+              {isEdit
+                ? `Edit user: ${user?.name ?? ""}`
+                : t("orgAdmin.addUser.title")}
             </h2>
-            <p className={cn("mt-1.5 text-sm", subtitleColor)}>
-              {t("orgAdmin.addUser.subtitle", { remaining })}
-            </p>
+            {!isEdit && (
+              <p className={cn("mt-1.5 text-sm", subtitleColor)}>
+                {t("orgAdmin.addUser.subtitle", { remaining })}
+              </p>
+            )}
           </div>
+
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
