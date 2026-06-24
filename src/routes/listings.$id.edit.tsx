@@ -382,30 +382,31 @@ function ListingEditorPage() {
             </Button>
             <div>
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                Edit Listing
+                {t("agent.editor.title")}
               </h2>
               <p className="text-sm text-muted-foreground mt-1">
                 {property?.name ?? listing.title} · {property?.city}
               </p>
             </div>
           </div>
-          <Badge variant="outline">Mockup</Badge>
+          <Badge variant="outline">{t("common.demo")}</Badge>
         </div>
 
         {currentStatus === "RETURNED_TO_AGENT" && listing.return_reason && (
           <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4 space-y-2">
             <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-semibold">
               <AlertTriangle className="h-4 w-4" />
-              Listing returned for corrections
+              {t("agent.editor.returnedBanner")}
             </div>
             <blockquote className="border-l-4 border-red-400 pl-3 text-sm text-red-900/90 dark:text-red-200/90 italic">
               {listing.return_reason}
             </blockquote>
             <p className="text-xs text-red-700 dark:text-red-300/80">
-              Apply the requested changes, then resubmit the listing for approval.
+              {t("agent.editor.returnedHint")}
             </p>
           </div>
         )}
+
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* LEFT: 60% (3 of 5) */}
