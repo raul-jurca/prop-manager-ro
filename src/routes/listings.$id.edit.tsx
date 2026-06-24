@@ -689,7 +689,7 @@ function ListingEditorPage() {
                   <TabsContent value="photos" className="mt-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">
-                        Upload at least {REQUIRED_PHOTOS} quality photos.
+                        {t("agent.editor.photos.uploadHint", { count: REQUIRED_PHOTOS })}
                       </p>
                       <span className="text-sm font-medium">
                         {photoCount} / {REQUIRED_PHOTOS}
@@ -712,19 +712,19 @@ function ListingEditorPage() {
                             <>
                               <img
                                 src={photo}
-                                alt={`Photo ${idx + 1}`}
+                                alt={t("agent.editor.photos.altPhoto", { n: idx + 1 })}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-colors">
                                 <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-medium">
-                                  Click to remove
+                                  {t("agent.editor.photos.clickToRemove")}
                                 </span>
                               </div>
                             </>
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
                               <ImageIcon className="h-6 w-6" />
-                              <span className="text-xs">Add photo</span>
+                              <span className="text-xs">{t("agent.editor.photos.addPhoto")}</span>
                             </div>
                           )}
                         </button>
@@ -754,7 +754,7 @@ function ListingEditorPage() {
                               }))
                             }
                           />
-                          <span className="text-sm font-medium">{a}</span>
+                          <span className="text-sm font-medium">{t(`listingPreview.amenities.${a}`, a)}</span>
                         </label>
                       ))}
                     </div>
@@ -777,16 +777,16 @@ function ListingEditorPage() {
                       return (
                         <>
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Base prices</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.basePrices")}</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Nightly price (RON)" value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
-                              <PricingField label="Minimum price (RON)" value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
-                              <PricingField label="Maximum price (RON)" value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.nightlyPrice")} value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.minPrice")} value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.maxPrice")} value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Weekend price</Label>
+                                  <Label>{t("agent.editor.pricing.weekendPrice")}</Label>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs text-muted-foreground">+weekend pricing</span>
+                                    <span className="text-xs text-muted-foreground">{t("agent.editor.pricing.weekendPricingHint")}</span>
                                     <Switch checked={p.weekendEnabled} onCheckedChange={(v) => setP({ weekendEnabled: v })} />
                                   </div>
                                 </div>
@@ -798,11 +798,11 @@ function ListingEditorPage() {
                                 )}
                               </div>
                               <div className="space-y-2">
-                                <Label>Minimum stay (nights)</Label>
+                                <Label>{t("agent.editor.pricing.minStay")}</Label>
                                 <Input type="number" min={1} value={p.minStay} onChange={(e) => setP({ minStay: e.target.value })} />
                               </div>
                               <div className="space-y-2">
-                                <Label>Maximum stay (nights)</Label>
+                                <Label>{t("agent.editor.pricing.maxStay")}</Label>
                                 <Input type="number" min={1} value={p.maxStay} onChange={(e) => setP({ maxStay: e.target.value })} />
                               </div>
                             </div>
@@ -811,20 +811,20 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Additional fees</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.additionalFees")}</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Cleaning fee (RON)" value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
+                              <PricingField label={t("agent.editor.pricing.cleaningFee")} value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
                               <div className="space-y-2">
-                                <Label>City tax / tourist tax (%)</Label>
+                                <Label>{t("agent.editor.pricing.cityTax")}</Label>
                                 <div className="relative">
                                   <Input type="number" min={0} value={p.cityTax} onChange={(e) => setP({ cityTax: e.target.value })} className="pr-8" placeholder="0" />
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                                 </div>
                               </div>
-                              <PricingField label="Security deposit (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
+                              <PricingField label={t("agent.editor.pricing.deposit")} value={p.deposit} onChange={(v) => setP({ deposit: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Pet fee</Label>
+                                  <Label>{t("agent.editor.pricing.petFee")}</Label>
                                   <Switch checked={p.petFeeEnabled} onCheckedChange={(v) => setP({ petFeeEnabled: v })} />
                                 </div>
                                 {p.petFeeEnabled && (
@@ -840,32 +840,33 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Platform commissions</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.commissions")}</h3>
                             <div className="rounded-lg border bg-muted/50 p-4 space-y-2 text-sm text-muted-foreground">
-                              <div className="flex justify-between"><span>Airbnb commission</span><span className="font-medium text-foreground">3% (auto-calculated)</span></div>
-                              <div className="flex justify-between"><span>Booking.com commission</span><span className="font-medium text-foreground">15% (auto-calculated)</span></div>
-                              <div className="flex justify-between"><span>Platform commission</span><span className="font-medium text-foreground">10% (set by organization)</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.airbnbCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.autoCalc", { pct: 3 })}</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.bookingCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.autoCalc", { pct: 15 })}</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.platformCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.platformSet", { pct: 10 })}</span></div>
                             </div>
                           </section>
 
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Price preview</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.preview")}</h3>
                             <div className="rounded-lg border p-4 space-y-2 text-sm">
-                              <div className="text-xs text-muted-foreground mb-2">Example: 3-night stay</div>
-                              <div className="flex justify-between"><span>{nights} × {nightly} RON</span><span>{stay} RON</span></div>
-                              <div className="flex justify-between"><span>Cleaning fee</span><span>{cleaning} RON</span></div>
-                              <div className="flex justify-between"><span>City tax</span><span>{cityTaxAmt} RON</span></div>
+                              <div className="text-xs text-muted-foreground mb-2">{t("agent.editor.pricing.exampleStay")}</div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.stayLine", { nights, nightly })}</span><span>{stay} RON</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.cleaning")}</span><span>{cleaning} RON</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.cityTaxShort")}</span><span>{cityTaxAmt} RON</span></div>
                               <Separator className="my-2" />
-                              <div className="flex justify-between font-semibold"><span>Guest total</span><span>{guestTotal} RON</span></div>
-                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>Owner net (after commissions)</span><span>{ownerNet} RON</span></div>
+                              <div className="flex justify-between font-semibold"><span>{t("agent.editor.pricing.guestTotal")}</span><span>{guestTotal} RON</span></div>
+                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>{t("agent.editor.pricing.ownerNet")}</span><span>{ownerNet} RON</span></div>
                             </div>
                           </section>
                         </>
                       );
                     })()}
                   </TabsContent>
+
 
 
                   {/* House rules */}
