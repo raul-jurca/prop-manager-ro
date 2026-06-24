@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import { addUserToMock, users as MOCK_USERS, type User } from "@/data/mockData";
+import { addUserToMock, updateUserInMock, users as MOCK_USERS, type User } from "@/data/mockData";
 import { incrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useAuth } from "@/lib/auth-context";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
