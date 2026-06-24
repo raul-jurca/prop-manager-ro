@@ -33,7 +33,12 @@
     "required": "Required",
     "optional": "Optional",
     "noResults": "No results found.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "demo": "Demo",
+    "openMenu": "Open menu",
+    "remove": "Remove",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password"
   },
   "nav": {
     "dashboard": "Dashboard",

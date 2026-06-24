@@ -33,7 +33,12 @@
     "required": "Obligatoriu",
     "optional": "Opțional",
     "noResults": "Nu s-au găsit rezultate.",
-    "loadMore": "Încarcă mai multe"
+    "loadMore": "Încarcă mai multe",
+    "demo": "Demo",
+    "openMenu": "Deschide meniul",
+    "remove": "Elimină",
+    "hidePassword": "Ascunde parola",
+    "showPassword": "Arată parola"
   },
   "nav": {
     "dashboard": "Panou principal",
