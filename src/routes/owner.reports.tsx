@@ -26,12 +26,79 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useAuth } from "@/lib/auth-context";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/owner/reports")({
   component: OwnerReportsPage,
 });
+
+function ReportsPageSkeleton() {
+  return (
+    <div className="space-y-8">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-64" />
+        <Skeleton className="h-4 w-96" />
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-4 rounded" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-7 w-28" />
+              <Skeleton className="h-3 w-36 mt-2" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Charts */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <Card key={i}>
+            <CardHeader>
+              <Skeleton className="h-5 w-48" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-[260px] w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Transactions table */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-8 w-28" />
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="px-6 py-3 border-b grid grid-cols-5 gap-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-4 w-20" />
+            ))}
+          </div>
+          {Array.from({ length: 6 }).map((_, r) => (
+            <div key={r} className="px-6 py-4 border-b last:border-b-0 grid grid-cols-5 gap-4 items-center">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-4 w-16 justify-self-end" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 const REVENUE_DATA = [
   { month: "Ian", value: 8200 },
@@ -97,6 +164,12 @@ function getStatusBadge(status: Transaction["status"]) {
 function OwnerReportsPage() {
   const { role } = useAuth();
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(t);
+  }, []);
 
   const totalRevenue = useMemo(
     () => REVENUE_DATA.reduce((sum, d) => sum + d.value, 0),
@@ -107,6 +180,10 @@ function OwnerReportsPage() {
     () => Math.round(totalRevenue / 14),
     [totalRevenue],
   );
+
+  if (isLoading) {
+    return <ReportsPageSkeleton />;
+  }
 
   if (role !== "OWNER") {
     return (

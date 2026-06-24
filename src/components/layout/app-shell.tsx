@@ -48,7 +48,7 @@ function RouteSkeleton({ pathname }: { pathname: string }) {
 }
 
 // Routes that render their own skeleton — skip the shell-level skeleton.
-const ROUTES_WITH_OWN_SKELETON = [/^\/owner\/properties\/?$/, /^\/owner\/calendar\/?$/];
+const ROUTES_WITH_OWN_SKELETON = [/^\/owner\/properties\/?$/, /^\/owner\/calendar\/?$/, /^\/owner\/reports\/?$/];
 
 function MainContent() {
   const { isPageLoading, pathname } = useLoading();
