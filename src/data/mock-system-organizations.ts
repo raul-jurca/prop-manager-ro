@@ -29,6 +29,8 @@ export interface SystemOrganization {
   subdomain: string;
   plan: SystemOrgPlan;
   maxUsers: number;
+  /** Total active users in the organization. Drives user-limit UI. */
+  currentUserCount: number;
   maxProperties: number; // -1 = unlimited
   maxListingsPerProperty: number;
   status: SystemOrgStatus;
