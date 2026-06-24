@@ -665,7 +665,23 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
 
           {/* Footer */}
           <div className="flex items-center justify-between gap-3 border-t bg-background px-6 py-4">
-            <p className="text-xs text-muted-foreground">* Required fields</p>
+            {isEdit ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDeactivate}
+                disabled={submitting}
+                className={
+                  user?.status === "INACTIVE"
+                    ? "border-green-300 text-green-700 hover:bg-green-50"
+                    : "border-red-300 text-red-700 hover:bg-red-50"
+                }
+              >
+                {user?.status === "INACTIVE" ? "Activate user" : "Deactivate user"}
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground">* Required fields</p>
+            )}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
                 Cancel
@@ -681,17 +697,18 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {t("orgAdmin.addUser.addingButton")}
+                    {isEdit ? "Saving..." : t("orgAdmin.addUser.addingButton")}
                   </>
                 ) : (
                   <>
-                    {t("orgAdmin.addUser.addButton")}
-                    <span aria-hidden>→</span>
+                    {isEdit ? "Save changes" : t("orgAdmin.addUser.addButton")}
+                    {!isEdit && <span aria-hidden>→</span>}
                   </>
                 )}
               </Button>
             </div>
           </div>
+
         </form>
       </DialogContent>
     </Dialog>
