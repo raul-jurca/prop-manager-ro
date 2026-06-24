@@ -31,7 +31,7 @@ export interface User {
   /** Empty string for platform-level users (e.g. SYSTEM_ADMINISTRATOR). */
   organization_id: string;
   avatar_initials: string;
-  status?: "ACTIVE" | "INACTIVE" | "INVITED";
+  status?: "ACTIVE" | "INACTIVE" | "INVITED" | "REMOVED";
   last_active?: string;
   // Extended fields for "Add User" flow
   firstName?: string;
