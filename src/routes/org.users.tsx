@@ -117,6 +117,23 @@ function OrgUsersPage() {
     setRevokeTarget(null);
   };
 
+  const handleRemoveUser = (u: { id: string; name: string; status?: string }) => {
+    updateUserInMock(u.id, { status: "REMOVED" });
+    if (u.status !== "INACTIVE" && limits.organizationId) {
+      // free up a slot
+      decrementOrgUserCount(limits.organizationId, 1);
+    }
+    toast.success(`User ${u.name} removed.`);
+  };
+
+  const handleUndoRemove = (u: { id: string; name: string }) => {
+    updateUserInMock(u.id, { status: "ACTIVE" });
+    if (limits.organizationId) {
+      incrementOrgUserCount(limits.organizationId, 1);
+    }
+    toast.success(`Removal of ${u.name} undone.`);
+  };
+
   const addButton = (
     <Button
       onClick={() => setModalOpen(true)}
