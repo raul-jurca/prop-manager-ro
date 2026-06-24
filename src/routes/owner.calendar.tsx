@@ -100,6 +100,13 @@ function OwnerCalendarPage() {
   const [selectedId, setSelectedId] = useState<string>(ownerProps[0]?.id ?? "");
   const [viewYear, setViewYear] = useState(CUR_Y);
   const [viewMonth, setViewMonth] = useState(CUR_M);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setIsLoading(false), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+
 
   if (role !== "OWNER") {
     return (
