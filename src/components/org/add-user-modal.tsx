@@ -202,9 +202,26 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
   };
 
   useEffect(() => {
-    if (!open) resetAll();
+    if (!open) {
+      resetAll();
+      return;
+    }
+    if (user) {
+      reset({
+        avatar: user.avatarUrl ?? undefined,
+        firstName: user.firstName ?? user.name.split(" ")[0] ?? "",
+        lastName: user.lastName ?? user.name.split(" ").slice(1).join(" ") ?? "",
+        email: user.email,
+        phone: user.phone ?? "",
+        role: (["PUBLISHING_MANAGER", "AGENT", "OWNER"].includes(user.role)
+          ? user.role
+          : undefined) as unknown as SelectableRole,
+        mfaMethod: user.mfaMethod,
+      });
+      setAvatarPreview(user.avatarUrl ?? null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, user]);
 
   const handleClose = () => {
     onOpenChange(false);
