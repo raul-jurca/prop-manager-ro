@@ -60,38 +60,38 @@ export const Route = createFileRoute("/manager/listings/$id/review")({
 });
 
 const REQUIRED_DOCS = [
-  { key: "contract", name: "Contract proprietate" },
-  { key: "autorizatie", name: "Autorizație regim hotelier" },
-  { key: "energetic", name: "Certificat energetic" },
-  { key: "buletin", name: "Buletin proprietar" },
-  { key: "iban", name: "IBAN proprietar" },
+  { key: "contract", name: "Property contract" },
+  { key: "autorizatie", name: "Hotel authorization" },
+  { key: "energetic", name: "Energy certificate" },
+  { key: "buletin", name: "Owner ID card" },
+  { key: "iban", name: "Owner IBAN" },
 ] as const;
 
 const CHECKLIST_ITEMS = [
-  { key: "general", label: "Informații generale" },
-  { key: "photos", label: "Poze (minim 8)" },
-  { key: "amenities", label: "Facilități" },
-  { key: "pricing", label: "Prețuri" },
-  { key: "rules", label: "Reguli casă" },
+  { key: "general", label: "General info" },
+  { key: "photos", label: "Photos (min. 8)" },
+  { key: "amenities", label: "Amenities" },
+  { key: "pricing", label: "Pricing" },
+  { key: "rules", label: "House rules" },
   { key: "calendar", label: "Calendar & check-in" },
-  { key: "documents", label: "Documente obligatorii" },
+  { key: "documents", label: "Required documents" },
 ] as const;
 
 const AMENITIES = [
-  "WiFi rapid",
-  "Parcare gratuită",
-  "Aer condiționat",
+  "Fast WiFi",
+  "Free parking",
+  "Air conditioning",
   "Smart TV",
-  "Bucătărie utilată",
-  "Mașină de spălat",
+  "Equipped kitchen",
+  "Washing machine",
 ];
 
 const HOUSE_RULES = [
-  "Check-in: după ora 15:00",
-  "Check-out: înainte de ora 11:00",
-  "Fumatul interzis în interior",
-  "Animale acceptate cu acord prealabil",
-  "Liniște între 22:00 și 08:00",
+  "Check-in: after 15:00",
+  "Check-out: before 11:00",
+  "No smoking indoors",
+  "Pets accepted with prior agreement",
+  "Quiet hours between 22:00 and 08:00",
 ];
 
 type HistoryEvent = {
@@ -109,73 +109,73 @@ type HistoryEvent = {
 const HISTORY_EVENTS: HistoryEvent[] = [
   {
     id: 1,
-    date: "24 mai 2025",
+    date: "May 24, 2025",
     time: "10:30",
-    relativeTime: "3 zile în urmă",
+    relativeTime: "3 days ago",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a creat listing-ul",
+    action: "created the listing",
     type: "agent",
   },
   {
     id: 2,
-    date: "24 mai 2025",
+    date: "May 24, 2025",
     time: "11:15",
-    relativeTime: "3 zile în urmă",
+    relativeTime: "3 days ago",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a încărcat 8 poze",
+    action: "uploaded 8 photos",
     type: "agent",
   },
   {
     id: 3,
-    date: "25 mai 2025",
+    date: "May 25, 2025",
     time: "09:00",
-    relativeTime: "2 zile în urmă",
+    relativeTime: "2 days ago",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a completat checklist-ul 100%",
+    action: "completed checklist 100%",
     type: "agent",
   },
   {
     id: 4,
-    date: "25 mai 2025",
+    date: "May 25, 2025",
     time: "14:20",
-    relativeTime: "2 zile în urmă",
+    relativeTime: "2 days ago",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a trimis spre aprobare",
+    action: "submitted for approval",
     type: "agent",
   },
   {
     id: 5,
-    date: "26 mai 2025",
+    date: "May 26, 2025",
     time: "16:45",
-    relativeTime: "ieri",
+    relativeTime: "yesterday",
     user: "Maria Ionescu",
     role: "Manager",
-    action: "a returnat pentru corecții",
-    note: "Lipsesc 2 poze din dormitorul 2",
+    action: "returned for corrections",
+    note: "2 photos missing from bedroom 2",
     type: "manager",
   },
   {
     id: 6,
-    date: "26 mai 2025",
+    date: "May 26, 2025",
     time: "18:10",
-    relativeTime: "ieri",
+    relativeTime: "yesterday",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a adăugat 2 poze",
+    action: "added 2 poze",
     type: "agent",
   },
   {
     id: 7,
-    date: "27 mai 2025",
+    date: "May 27, 2025",
     time: "08:30",
-    relativeTime: "acum 3 ore",
+    relativeTime: "3 hours ago",
     user: "Ion Popescu",
     role: "Agent",
-    action: "a retrimis spre aprobare",
+    action: "resubmitted for approval",
     type: "agent",
   },
 ];
@@ -213,11 +213,11 @@ function ManagerReviewPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Manager Publicare."
+        title="Access restricted"
+        description="This page is only available for the Publishing Manager role."
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            Back to dashboard
           </Button>
         }
       />
@@ -227,11 +227,11 @@ function ManagerReviewPage() {
   if (!listing || !property) {
     return (
       <EmptyState
-        title="Listing inexistent"
-        description="Acest listing nu a fost găsit."
+        title="Listing not found"
+        description="This listing could not be found."
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/aprobari" })}>
-            Înapoi la aprobări
+            Back to approvals
           </Button>
         }
       />
@@ -261,30 +261,30 @@ function ManagerReviewPage() {
 
   const handleApprove = () => {
     updateListingStatus("APPROVED");
-    toast.success("Listing aprobat cu succes", {
-      description: "Listing-ul a fost mutat în coada de publicare.",
+    toast.success("Listing approved", {
+      description: "The listing has been moved to the publishing queue.",
     });
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleReturn = () => {
     if (returnReason.trim().length < 20) {
-      toast.error("Motivul trebuie să aibă cel puțin 20 de caractere.");
+      toast.error("The reason must be at least 20 characters.");
       return;
     }
     updateListingStatus("RETURNED_TO_AGENT", returnReason.trim());
-    toast.success("Listing returnat agentului pentru corecții.");
+    toast.success("Listing returned to agent for corrections.");
     setReturnOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleSuspend = () => {
     if (suspendReason.trim().length < 10) {
-      toast.error("Motivul suspendării este obligatoriu.");
+      toast.error("Suspension reason is required.");
       return;
     }
     updateListingStatus("SUSPENDED", suspendReason.trim());
-    toast.success("Listing suspendat.");
+    toast.success("Listing suspended.");
     setSuspendOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
@@ -315,11 +315,11 @@ function ManagerReviewPage() {
               </div>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2 flex-wrap">
                 <span>
-                  Trimis de:{" "}
+                  Submitted by:{" "}
                   <span className="font-medium text-foreground">{agent?.name ?? "—"}</span>
                 </span>
                 <span>·</span>
-                <span>Trimis acum 3 ore</span>
+                <span>Submitted 3 hours ago</span>
               </div>
             </div>
           </div>
@@ -329,7 +329,7 @@ function ManagerReviewPage() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <Check className="h-4 w-4 mr-1.5" />
-              Aprobă
+              Approve
             </Button>
             <Button
               variant="outline"
@@ -337,11 +337,11 @@ function ManagerReviewPage() {
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
               <Undo2 className="h-4 w-4 mr-1.5" />
-              Returnează
+              Return
             </Button>
             <Button variant="ghost" onClick={() => navigate({ to: "/aprobari" })}>
               <ArrowLeft className="h-4 w-4 mr-1.5" />
-              Înapoi
+              Back
             </Button>
           </div>
         </div>
@@ -353,46 +353,46 @@ function ManagerReviewPage() {
               <CardContent className="p-6">
                 <Tabs defaultValue="info">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="info">Informații</TabsTrigger>
-                    <TabsTrigger value="photos">Poze</TabsTrigger>
-                    <TabsTrigger value="amenities">Facilități</TabsTrigger>
-                    <TabsTrigger value="pricing">Prețuri</TabsTrigger>
-                    <TabsTrigger value="rules">Reguli</TabsTrigger>
+                    <TabsTrigger value="info">Info</TabsTrigger>
+                    <TabsTrigger value="photos">Photos</TabsTrigger>
+                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
+                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
+                    <TabsTrigger value="rules">Rules</TabsTrigger>
                     <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documente</TabsTrigger>
+                    <TabsTrigger value="documents">Documents</TabsTrigger>
                   </TabsList>
 
                   {/* INFO */}
                   <TabsContent value="info" className="mt-6 space-y-5">
-                    <ReadField label="Titlu listing" value={listing.title} />
+                    <ReadField label="Listing title" value={listing.title} />
                     <ReadField
-                      label="Titlu scurt (tagline)"
-                      value="Vilă elegantă cu vedere panoramică"
+                      label="Short title (tagline)"
+                      value="Elegant villa with panoramic view"
                     />
                     <ReadField
-                      label="Descriere completă"
-                      value="Proprietate elegantă, perfect amenajată pentru a oferi confort și relaxare. Spațiul este luminos, modern și complet utilat. Locație excelentă, aproape de principalele atracții turistice și mijloace de transport."
+                      label="Full description"
+                      value="Elegant property, perfectly furnished for comfort and relaxation. The space is bright, modern and fully equipped. Excellent location, close to the main tourist attractions and transport links."
                       multiline
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Tip proprietate" value={property.property_type ?? "—"} />
-                      <ReadField label="Tip ofertă" value="Toată proprietatea" />
+                      <ReadField label="Property type" value={property.property_type ?? "—"} />
+                      <ReadField label="Offer type" value="Entire property" />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Adresă" value={property.address ?? "—"} />
-                      <ReadField label="Oraș" value={property.city ?? "—"} />
-                      <ReadField label="Județ" value={property.county ?? "—"} />
-                      <ReadField label="Cod poștal" value="500001" />
+                      <ReadField label="Address" value={property.address ?? "—"} />
+                      <ReadField label="City" value={property.city ?? "—"} />
+                      <ReadField label="County" value={property.county ?? "—"} />
+                      <ReadField label="Postal code" value="500001" />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <ReadField label="Oaspeți" value={String(property.max_guests ?? 0)} />
-                      <ReadField label="Dormitoare" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Paturi" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Băi" value={String(property.bathrooms ?? 0)} />
+                      <ReadField label="Guests" value={String(property.max_guests ?? 0)} />
+                      <ReadField label="Bedrooms" value={String(property.rooms ?? 0)} />
+                      <ReadField label="Beds" value={String(property.rooms ?? 0)} />
+                      <ReadField label="Bathrooms" value={String(property.bathrooms ?? 0)} />
                     </div>
-                    <ReadField label="Suprafață" value={`${property.floor_area ?? 0} mp`} />
+                    <ReadField label="Area" value={`${property.floor_area ?? 0} sqm`} />
                   </TabsContent>
 
                   {/* PHOTOS */}
@@ -407,7 +407,7 @@ function ManagerReviewPage() {
                         >
                           <img
                             src={src}
-                            alt={`Poza ${i + 1}`}
+                            alt={`Photo ${i + 1}`}
                             className="w-full h-full object-cover transition-transform group-hover:scale-105"
                             loading="lazy"
                           />
@@ -437,14 +437,14 @@ function ManagerReviewPage() {
                   {/* PRICING */}
                   <TabsContent value="pricing" className="mt-6 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Preț pe noapte" value="189 RON" />
-                      <ReadField label="Preț weekend" value="229 RON" />
-                      <ReadField label="Preț minim" value="149 RON" />
-                      <ReadField label="Preț maxim" value="349 RON" />
-                      <ReadField label="Durată minimă" value="1 noapte" />
-                      <ReadField label="Durată maximă" value="30 nopți" />
-                      <ReadField label="Taxă curățenie" value="80 RON" />
-                      <ReadField label="Taxă oraș" value="1% / noapte" />
+                      <ReadField label="Nightly price" value="189 RON" />
+                      <ReadField label="Weekend price" value="229 RON" />
+                      <ReadField label="Minimum price" value="149 RON" />
+                      <ReadField label="Maximum price" value="349 RON" />
+                      <ReadField label="Minimum stay" value="1 night" />
+                      <ReadField label="Maximum stay" value="30 nights" />
+                      <ReadField label="Cleaning fee" value="80 RON" />
+                      <ReadField label="City tax" value="1% / night" />
                     </div>
                   </TabsContent>
 
@@ -466,16 +466,16 @@ function ManagerReviewPage() {
                   {/* CALENDAR */}
                   <TabsContent value="calendar" className="mt-6 space-y-3">
                     <ReadField
-                      label="Disponibilitate implicită"
-                      value="Blocată — activare manuală pe perioade"
+                      label="Default availability"
+                      value="Blocked — manual activation per period"
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Check-in de la" value="15:00" />
-                      <ReadField label="Check-out până la" value="11:00" />
+                      <ReadField label="Check-in from" value="15:00" />
+                      <ReadField label="Check-out until" value="11:00" />
                     </div>
                     <ReadField
-                      label="Instrucțiuni check-in"
-                      value="Cheia este în cutia poștală cu codul 1234. Parcare gratuită în fața casei."
+                      label="Check-in instructions"
+                      value="The key is in the mailbox with code 1234. Free parking in front of the house."
                       multiline
                     />
                   </TabsContent>
@@ -494,7 +494,7 @@ function ManagerReviewPage() {
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">{d.name}</div>
                               <div className="text-xs text-muted-foreground">
-                                {d.key}-document.pdf · încărcat 12 mai 2025
+                                {d.key}-document.pdf · uploaded May 12 2025
                               </div>
                             </div>
                           </div>
@@ -505,7 +505,7 @@ function ManagerReviewPage() {
                                 className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 gap-1"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
-                                Verificat · {currentUser.avatar_initials ?? "MP"}
+                                Verified · {currentUser.avatar_initials ?? "MP"}
                               </Badge>
                             ) : (
                               <Button
@@ -516,7 +516,7 @@ function ManagerReviewPage() {
                                 }
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
-                                Verifică
+                                Check
                               </Button>
                             )}
                           </div>
@@ -547,7 +547,7 @@ function ManagerReviewPage() {
                             : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200",
                       )}
                     >
-                      Scor QA: {qaScore}/100
+                      QA Score: {qaScore}/100
                     </Badge>
                   </div>
                   <Progress value={qaScore} className="mt-2 h-1.5" />
@@ -578,7 +578,7 @@ function ManagerReviewPage() {
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
                               </TooltipTrigger>
-                              <TooltipContent>Adaugă notă</TooltipContent>
+                              <TooltipContent>Add note</TooltipContent>
                             </Tooltip>
                             <button
                               type="button"
@@ -592,14 +592,14 @@ function ManagerReviewPage() {
                                   : "bg-muted text-muted-foreground border-border hover:bg-muted/70",
                               )}
                             >
-                              {checked ? "✓ Verificat" : "Verifică"}
+                              {checked ? "✓ Verified" : "Verify"}
                             </button>
                           </div>
                           {isEditing && (
                             <Textarea
                               autoFocus
                               rows={2}
-                              placeholder="Notă pentru această secțiune..."
+                              placeholder="Note for this section..."
                               value={note}
                               onChange={(e) =>
                                 setItemNotes((p) => ({ ...p, [item.key]: e.target.value }))
@@ -623,17 +623,17 @@ function ManagerReviewPage() {
                   <div className="space-y-2">
                     <Label htmlFor="internal-note" className="text-sm flex items-center gap-1.5">
                       <MessageSquare className="h-3.5 w-3.5" />
-                      Notă internă
+                      Internal note
                     </Label>
                     <Textarea
                       id="internal-note"
                       rows={3}
-                      placeholder="Scrie o notă internă..."
+                      placeholder="Write an internal note..."
                       value={internalNote}
                       onChange={(e) => setInternalNote(e.target.value)}
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      Vizibilă doar pentru manager și super user. Agentul nu o va vedea.
+                      Visible only to manager and super user. The agent will not see this.
                     </p>
                   </div>
 
@@ -646,7 +646,7 @@ function ManagerReviewPage() {
                       onClick={handleApprove}
                     >
                       <Check className="h-4 w-4 mr-1.5" />
-                      Aprobă listing-ul
+                      Approve listing
                     </Button>
                     <Button
                       variant="outline"
@@ -655,7 +655,7 @@ function ManagerReviewPage() {
                       onClick={() => setReturnOpen(true)}
                     >
                       <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Returnează cu motive
+                      Return with reasons
                     </Button>
                     <button
                       type="button"
@@ -663,7 +663,7 @@ function ManagerReviewPage() {
                       className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Suspendă listing-ul
+                      Suspend listing
                     </button>
                   </div>
                 </CardContent>
@@ -677,7 +677,7 @@ function ManagerReviewPage() {
                       <button className="w-full flex items-center justify-between text-left">
                         <CardTitle className="text-base flex items-center gap-2">
                           <History className="h-4 w-4 text-muted-foreground" />
-                          Istoric acțiuni
+                          Action history
                         </CardTitle>
                         <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform data-[state=open]:rotate-180" />
                       </button>
@@ -755,13 +755,13 @@ function ManagerReviewPage() {
         <Dialog open={photoZoom !== null} onOpenChange={(o) => !o && setPhotoZoom(null)}>
           <DialogContent className="max-w-4xl p-2">
             <DialogHeader className="sr-only">
-              <DialogTitle>Vizualizare poză</DialogTitle>
+              <DialogTitle>View photo</DialogTitle>
             </DialogHeader>
             {photoZoom !== null && (
               <div className="relative">
                 <img
                   src={photos[photoZoom]}
-                  alt={`Poza ${photoZoom + 1}`}
+                  alt={`Photo ${photoZoom + 1}`}
                   className="w-full max-h-[80vh] object-contain rounded"
                 />
                 <div className="absolute inset-y-0 left-0 flex items-center">
@@ -808,20 +808,20 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Returnează listing-ul agentului</DialogTitle>
+              <DialogTitle>Return listing to agent</DialogTitle>
               <DialogDescription>
-                Explică agentului exact ce trebuie corectat. Motivul va fi afișat în
-                editorul de listing.
+                Explain exactly what needs to be corrected. The reason will be shown in
+                the listing editor.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="return-reason">
-                Motiv returnare <span className="text-red-600">*</span>
+                Return reason <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="return-reason"
                 rows={5}
-                placeholder="Ex: Pozele dormitorului sunt prea întunecate. Reîncarcă poze făcute pe timpul zilei..."
+                placeholder="E.g.: Bedroom photos are too dark. Re-upload photos taken during the day..."
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
               />
@@ -833,12 +833,12 @@ function ManagerReviewPage() {
                     : "text-emerald-600",
                 )}
               >
-                {returnReason.trim().length}/20 caractere minime
+                {returnReason.trim().length}/20 minimum characters
               </p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReturnOpen(false)}>
-                Anulează
+                Cancel
               </Button>
               <Button
                 onClick={handleReturn}
@@ -846,7 +846,7 @@ function ManagerReviewPage() {
                 className="bg-orange-600 hover:bg-orange-700 text-white"
               >
                 <Undo2 className="h-4 w-4 mr-1.5" />
-                Trimite înapoi
+                Send back
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -862,27 +862,26 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Suspendă listing-ul</DialogTitle>
+              <DialogTitle>Suspend listing</DialogTitle>
               <DialogDescription>
-                Suspendarea oprește orice activitate pe listing și notifică agentul și
-                proprietarul.
+                Suspension stops all activity on the listing and notifies the agent and owner.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="suspend-reason">
-                Motiv suspendare <span className="text-red-600">*</span>
+                Suspension reason <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="suspend-reason"
                 rows={4}
-                placeholder="Ex: Documentele nu pot fi verificate cu autoritățile..."
+                placeholder="E.g.: Documents cannot be verified with the authorities..."
                 value={suspendReason}
                 onChange={(e) => setSuspendReason(e.target.value)}
               />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSuspendOpen(false)}>
-                Anulează
+                Cancel
               </Button>
               <Button
                 onClick={handleSuspend}
@@ -890,7 +889,7 @@ function ManagerReviewPage() {
                 variant="destructive"
               >
                 <X className="h-4 w-4 mr-1.5" />
-                Suspendă
+                Suspend
               </Button>
             </DialogFooter>
           </DialogContent>
