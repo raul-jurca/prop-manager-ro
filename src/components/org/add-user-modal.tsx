@@ -29,7 +29,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import type { Role } from "@/lib/roles";
 
-type SelectableRole = "PUBLISHING_MANAGER" | "AGENT" | "OWNER" | "DEVELOPER";
+type SelectableRole = "PUBLISHING_MANAGER" | "AGENT" | "OWNER";
 type MfaMethod = "email" | "phone";
 
 const ROMANIAN_PHONE = /^(\+40\d{9}|07\d{8})$/;
@@ -54,27 +54,17 @@ const schema = z
     phone: z
       .string()
       .trim()
-      .optional()
+      .min(1, { message: "Phone number is required." })
       .refine(
-        (v) => !v || ROMANIAN_PHONE.test(v.replace(/\s+/g, "")),
+        (v) => ROMANIAN_PHONE.test(v.replace(/\s+/g, "")),
         { message: "Please enter a valid phone number." },
       ),
-    role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER", "DEVELOPER"], {
+    role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER"], {
       message: "Please select a role",
     }),
-    mfaMethod: z.enum(["email", "phone"]),
-  })
-  .refine(
-    (data) =>
-      !(
-        data.mfaMethod === "phone" &&
-        (!data.phone || !ROMANIAN_PHONE.test(data.phone.replace(/\s+/g, "")))
-      ),
-    {
-      message: "Phone number is required for SMS verification.",
-      path: ["phone"],
-    },
-  );
+    mfaMethod: z.enum(["email", "phone"]).optional(),
+  });
+
 
 type FormValues = z.infer<typeof schema>;
 
