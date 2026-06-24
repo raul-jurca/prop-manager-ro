@@ -264,21 +264,21 @@ function AgentPropertiesPage() {
             <div className="p-6">
               <EmptyState
                 icon={Filter}
-                title="No results"
-                description="Adjust the filters to see properties."
+                title={t("agent.properties.noResultsTitle")}
+                description={t("agent.properties.noResultsDesc")}
               />
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Property</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>City</TableHead>
-                  <TableHead>Listing Status</TableHead>
-                  <TableHead className="w-[180px]">Checklist Progress</TableHead>
-                  <TableHead>Last Activity</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("agent.properties.colProperty")}</TableHead>
+                  <TableHead>{t("agent.properties.colOwner")}</TableHead>
+                  <TableHead>{t("agent.properties.colCity")}</TableHead>
+                  <TableHead>{t("agent.properties.colListingStatus")}</TableHead>
+                  <TableHead className="w-[180px]">{t("agent.properties.colChecklist")}</TableHead>
+                  <TableHead>{t("agent.properties.colLastActivity")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -311,7 +311,7 @@ function AgentPropertiesPage() {
                                 className="mt-1 border-orange-300 dark:border-orange-700 bg-orange-100 text-orange-800 dark:text-orange-200 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
                               >
                                 <AlertTriangle className="h-3 w-3" />
-                                Needs Attention
+                                {t("agent.properties.needsAttention")}
                               </Badge>
                             )}
                           </div>
@@ -328,7 +328,7 @@ function AgentPropertiesPage() {
                           <ListingStatusBadge status={r.listing.status} />
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            Fără listing
+                            {t("agent.properties.noListing")}
                           </span>
                         )}
                       </TableCell>
@@ -358,11 +358,11 @@ function AgentPropertiesPage() {
                                 <span>
                                   <Button size="sm" disabled>
                                     <Pencil className="h-3.5 w-3.5" />
-                                    Edit Listing
+                                    {t("agent.properties.editListing")}
                                   </Button>
                                 </span>
                               </TooltipTrigger>
-                              <TooltipContent>În așteptarea aprobării</TooltipContent>
+                              <TooltipContent>{t("agent.properties.waitingApproval")}</TooltipContent>
                             </Tooltip>
                           ) : (
                             <Button
@@ -377,7 +377,7 @@ function AgentPropertiesPage() {
                               }
                             >
                               <Pencil className="h-3.5 w-3.5" />
-                              Edit Listing
+                              {t("agent.properties.editListing")}
                             </Button>
                           )}
                           <Button
@@ -386,7 +386,7 @@ function AgentPropertiesPage() {
                             onClick={() => setContactProp(r.property)}
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
-                            Contact Owner
+                            {t("agent.properties.contactOwner")}
                           </Button>
                         </div>
                       </TableCell>
@@ -396,6 +396,7 @@ function AgentPropertiesPage() {
               </TableBody>
             </Table>
           )}
+
         </CardContent>
       </Card>
 
