@@ -307,6 +307,23 @@ export function setOrgCurrentUserCount(id: string, count: number) {
   emitLimitsChange();
 }
 
+export function incrementOrgUserCount(id: string, by = 1) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.currentUserCount = Math.min(org.maxUsers, org.currentUserCount + by);
+  org.totalUsers = org.currentUserCount;
+  emitLimitsChange();
+}
+
+export function decrementOrgUserCount(id: string, by = 1) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.currentUserCount = Math.max(0, org.currentUserCount - by);
+  org.totalUsers = org.currentUserCount;
+  emitLimitsChange();
+}
+
+
 export const ROMANIAN_COUNTIES = [
   "Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani",
   "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași",

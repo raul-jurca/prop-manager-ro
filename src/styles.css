@@ -197,4 +197,29 @@
   .progress-flash {
     animation: progress-flash 800ms ease-out;
   }
+
+  @keyframes shake-x {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .animate-shake {
+    animation: shake-x 380ms ease-in-out;
+  }
+
+  @keyframes row-highlight-fade {
+    0% { background-color: rgb(238 242 255); }
+    100% { background-color: transparent; }
+  }
+  .row-highlight {
+    animation: row-highlight-fade 3000ms ease-out forwards;
+  }
+  .dark .row-highlight {
+    animation: row-highlight-fade-dark 3000ms ease-out forwards;
+  }
+  @keyframes row-highlight-fade-dark {
+    0% { background-color: rgb(49 46 129 / 0.35); }
+    100% { background-color: transparent; }
+  }
 }
+

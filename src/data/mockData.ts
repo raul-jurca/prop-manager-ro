@@ -31,9 +31,18 @@ export interface User {
   /** Empty string for platform-level users (e.g. SYSTEM_ADMINISTRATOR). */
   organization_id: string;
   avatar_initials: string;
-  status?: "ACTIVE" | "INACTIVE";
+  status?: "ACTIVE" | "INACTIVE" | "INVITED";
   last_active?: string;
+  // Extended fields for "Add User" flow
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  mfaMethod?: "email" | "phone";
+  createdAt?: string;
+  lastLoginAt?: string | null;
 }
+
 
 export interface Property {
   id: string;
@@ -335,3 +344,25 @@ export function addPropertyMessage(
   propertyMessages.push(msg);
   return msg;
 }
+
+export const USERS_UPDATE_EVENT = "users-list-change";
+function emitUsersChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(USERS_UPDATE_EVENT));
+  }
+}
+
+export function addUserToMock(user: User): User {
+  users.unshift(user);
+  emitUsersChange();
+  return user;
+}
+
+export function removeUserFromMock(id: string): User | null {
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx === -1) return null;
+  const [removed] = users.splice(idx, 1);
+  emitUsersChange();
+  return removed;
+}
+
