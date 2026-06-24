@@ -464,7 +464,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                 )}
               </div>
               <div className="space-y-1.5" data-field-error={!!errors.phone}>
-                <Label htmlFor="phone">{t("orgAdmin.addUser.phoneNumber")}</Label>
+                <Label htmlFor="phone">
+                  {t("orgAdmin.addUser.phoneNumber")} <span className="text-red-500">*</span>
+                </Label>
                 <Input
                   id="phone"
                   placeholder="+40 7XX XXX XXX"
@@ -473,15 +475,13 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                       if (selectedMfa === "phone") trigger("phone");
                     },
                   })}
-                  className={cn(
-                    errors.phone && "border-red-500",
-                    !errors.phone && mfaPhoneWarning && "border-amber-500 focus-visible:ring-amber-500",
-                  )}
+                  className={cn(errors.phone && "border-red-500")}
                 />
                 {errors.phone && (
                   <p className="text-xs text-red-600">{errors.phone.message}</p>
                 )}
               </div>
+
             </section>
 
             {/* Role */}
