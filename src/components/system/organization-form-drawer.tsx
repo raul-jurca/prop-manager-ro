@@ -262,6 +262,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
         website: data.website || "",
         subdomain: data.subdomain.toLowerCase(),
         plan: data.plan, maxUsers: Number(data.maxUsers),
+        currentUserCount: organization?.currentUserCount ?? 0,
         maxProperties: Number(data.maxProperties),
         maxListingsPerProperty: Number(data.maxListingsPerProperty),
         status: data.status,
