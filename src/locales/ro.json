@@ -191,7 +191,8 @@
       "savedSuccess": "Organizația a fost salvată cu succes.",
       "inviteSent": "Email de invitație trimis către {{email}}.",
       "deleteConfirm": "Tastează numele organizației pentru a confirma ștergerea:",
-      "errorsInTab": "{{count}} erori"
+      "errorsInTab": "{{count}} erori",
+      "limitUpdated": "Limita de utilizatori actualizată la {{value}} pentru {{orgName}}."
     },
     "allUsers": "Toți utilizatorii",
     "sessionsNav": "Sesiuni",
@@ -587,6 +588,16 @@
     "ready": "Ești gata!",
     "goToDashboard": "Mergi la panou",
     "resetOnboarding": "Resetează onboarding-ul"
+  },
+  "orgAdmin": {
+    "users": {
+      "limitBar": "{{current}} / {{max}} utilizatori",
+      "limitBarRemaining": "{{current}} / {{max}} utilizatori · {{remaining}} locuri disponibile",
+      "limitBarFull": "{{max}} / {{max}} utilizatori · Niciun loc disponibil",
+      "nearLimitWarning": "Mai sunt doar {{remaining}} locuri de utilizator disponibile. Contactează administratorul de sistem pentru a mări limita.",
+      "atLimitWarning": "Limita de utilizatori atinsă ({{max}}/{{max}}). Nu poți adăuga utilizatori noi până când limita nu este mărită de un administrator de sistem.",
+      "addUserDisabledTooltip": "Limita de utilizatori atinsă ({{max}}/{{max}}). Contactează administratorul de sistem pentru a mări limita."
+    }
   },
   "app": {
     "brand": "StayManager",

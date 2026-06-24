@@ -29,6 +29,8 @@ export interface SystemOrganization {
   subdomain: string;
   plan: SystemOrgPlan;
   maxUsers: number;
+  /** Total active users in the organization. Drives user-limit UI. */
+  currentUserCount: number;
   maxProperties: number; // -1 = unlimited
   maxListingsPerProperty: number;
   status: SystemOrgStatus;
@@ -72,6 +74,7 @@ let _orgs: SystemOrganization[] = [
     subdomain: "viloana",
     plan: "Pro",
     maxUsers: 300,
+    currentUserCount: 287,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "ACTIVE",
@@ -105,13 +108,14 @@ let _orgs: SystemOrganization[] = [
     contactPhone: "+40 733 222 333",
     website: "https://sunsetapartments.ro",
     subdomain: "sunsetapt",
-    plan: "Enterprise",
-    maxUsers: 1000,
+    plan: "Pro",
+    maxUsers: 300,
+    currentUserCount: 145,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "ACTIVE",
     createdAt: "2024-06-04",
-    totalUsers: 612,
+    totalUsers: 145,
     totalOwners: 41,
     superUser: {
       id: "su-2",
@@ -140,13 +144,14 @@ let _orgs: SystemOrganization[] = [
     contactPhone: "+40 744 333 444",
     website: "https://carpathianstays.ro",
     subdomain: "carpathian",
-    plan: "Pro",
-    maxUsers: 300,
+    plan: "Basic",
+    maxUsers: 100,
+    currentUserCount: 100,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "ACTIVE",
     createdAt: "2024-11-22",
-    totalUsers: 156,
+    totalUsers: 100,
     totalOwners: 9,
     superUser: {
       id: "su-3",
@@ -175,13 +180,14 @@ let _orgs: SystemOrganization[] = [
     contactPhone: "+40 755 444 555",
     website: "",
     subdomain: "blacksea",
-    plan: "Basic",
-    maxUsers: 100,
+    plan: "Enterprise",
+    maxUsers: 1000,
+    currentUserCount: 543,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "PENDING",
     createdAt: "2025-04-18",
-    totalUsers: 8,
+    totalUsers: 543,
     totalOwners: 3,
     superUser: null,
     billingEmail: "contact@blacksearentals.ro",
@@ -205,11 +211,12 @@ let _orgs: SystemOrganization[] = [
     subdomain: "deltaescapes",
     plan: "Basic",
     maxUsers: 100,
+    currentUserCount: 34,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "SUSPENDED",
     createdAt: "2024-03-09",
-    totalUsers: 42,
+    totalUsers: 34,
     totalOwners: 4,
     superUser: {
       id: "su-5",
@@ -238,13 +245,14 @@ let _orgs: SystemOrganization[] = [
     contactPhone: "+40 777 666 777",
     website: "https://transylvaniahosts.ro",
     subdomain: "transylvania",
-    plan: "Enterprise",
-    maxUsers: 1000,
+    plan: "Pro",
+    maxUsers: 300,
+    currentUserCount: 201,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "ACTIVE",
     createdAt: "2023-12-01",
-    totalUsers: 945,
+    totalUsers: 201,
     totalOwners: 58,
     superUser: {
       id: "su-6",
@@ -274,6 +282,29 @@ export function upsertSystemOrganization(org: SystemOrganization) {
 
 export function deleteSystemOrganization(id: string) {
   _orgs = _orgs.filter((o) => o.id !== id);
+}
+
+export const ORG_LIMITS_UPDATE_EVENT = "org-limits-change";
+
+function emitLimitsChange() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(ORG_LIMITS_UPDATE_EVENT));
+  }
+}
+
+export function setOrgMaxUsers(id: string, maxUsers: number) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.maxUsers = maxUsers;
+  emitLimitsChange();
+}
+
+export function setOrgCurrentUserCount(id: string, count: number) {
+  const org = _orgs.find((o) => o.id === id);
+  if (!org) return;
+  org.currentUserCount = count;
+  org.totalUsers = count;
+  emitLimitsChange();
 }
 
 export const ROMANIAN_COUNTIES = [

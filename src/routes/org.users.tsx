@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { Plus } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
@@ -8,6 +9,7 @@ import {
   useUpdateUserRole,
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
+import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,7 +29,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserLimitBar } from "@/components/shared/user-limit-bar";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
@@ -43,8 +53,11 @@ function OrgUsersPage() {
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
   const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
+  const limits = useOrganizationLimits();
 
   if (isLoading) return <OrgUsersSkeleton />;
+
+
 
 
   const setRole = async (userId: string, role: Role) => {
@@ -59,14 +72,66 @@ function OrgUsersPage() {
     );
   };
 
+  const handleAddUser = () => {
+    if (!limits.canAddUser) return;
+    toast.info("Add User flow is mocked in this demo.");
+  };
+
+  const addButton = (
+    <Button
+      onClick={handleAddUser}
+      disabled={!limits.canAddUser}
+      className={cn(
+        "relative",
+        limits.canAddUser
+          ? "bg-indigo-600 text-white hover:bg-indigo-700"
+          : "bg-gray-300 text-gray-600 cursor-not-allowed hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-500",
+      )}
+    >
+      <Plus className="h-4 w-4" />
+      Add User
+      {limits.limitStatus === "near" && (
+        <span
+          aria-hidden
+          className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background"
+        />
+      )}
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Utilizatori</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Administrează conturile și permisiunile din organizația ta.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Utilizatori</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {limits.currentUserCount} users in {organization?.name}
+          </p>
+        </div>
+        {limits.isAtLimit ? (
+          <TooltipProvider delayDuration={150}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}>{addButton}</span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-xs text-xs">
+                User limit reached ({limits.maxUsers}/{limits.maxUsers}).
+                Contact your System Administrator to increase the limit.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          addButton
+        )}
       </div>
+
+      <UserLimitBar
+        maxUsers={limits.maxUsers}
+        currentUserCount={limits.currentUserCount}
+        showWarning
+      />
+
+
 
       <Card>
         <CardHeader>

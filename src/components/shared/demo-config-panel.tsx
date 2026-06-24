@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   Popover,
   PopoverContent,
@@ -14,6 +15,8 @@ import {
 } from "@/hooks/use-tenant-branding";
 import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
+import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
+
 
 const OPTIONS: { id: string | null; label: string; color: string }[] = [
   { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
@@ -97,6 +100,50 @@ export function DemoConfigPanel() {
                 </button>
               );
             })}
+          </div>
+          <div className="mt-4 border-t pt-3 space-y-2">
+            <div className="text-xs font-semibold text-foreground">
+              Test limit scenarios
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Adjusts Vila Oana SRL current user count.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 300);
+                toast.success("Vila Oana set to 100% full (300/300).");
+              }}
+            >
+              Set Vila Oana to 100% full
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 285);
+                toast.success("Vila Oana set to 95% near limit (285/300).");
+              }}
+            >
+              Set Vila Oana to 95% near limit
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full justify-start"
+              onClick={() => {
+                setOrgCurrentUserCount("sysorg-1", 150);
+                toast.success("Vila Oana set to 50% healthy (150/300).");
+              }}
+            >
+              Set Vila Oana to 50% healthy
+            </Button>
           </div>
           <div className="mt-4 border-t pt-3">
             <Button
