@@ -371,6 +371,55 @@
     "addProperty": "Adaugă proprietate",
     "myProperties": "Proprietățile mele",
     "allProperties": "Toate proprietățile",
+    "subtitleOwner": "Gestionează proprietățile tale și urmărește performanța lor.",
+    "noneFound": "Nicio proprietate",
+    "noneFoundDesc": "Ajustează filtrele sau adaugă o proprietate nouă.",
+    "noneAdded": "Nicio proprietate adăugată",
+    "noneAddedDesc": "Adaugă prima ta proprietate pentru a începe.",
+    "searchPlaceholder": "Caută după nume sau adresă...",
+    "viewDetails": "Vezi detalii",
+    "contactAgent": "Contactează agentul",
+    "contact": "Contactează",
+    "cardView": "Vizualizare carduri",
+    "tableView": "Vizualizare tabel",
+    "countFound_one": "{{count}} proprietate găsită",
+    "countFound_other": "{{count}} proprietăți găsite",
+    "card": {
+      "rooms": "{{count}} camere",
+      "guests": "{{count}} oaspeți",
+      "sqm": "{{value}} mp",
+      "occupancyThisMonth": "Ocupare luna aceasta",
+      "revenue": "Venituri: {{value}} RON"
+    },
+    "table": {
+      "property": "Proprietate",
+      "city": "Oraș",
+      "rooms": "Camere",
+      "guests": "Oaspeți",
+      "area": "Suprafață",
+      "status": "Status",
+      "occupancy": "Ocupare",
+      "revenue": "Venituri",
+      "listingStatus": "Status listing",
+      "monthlyRevenue": "Venituri luna"
+    },
+    "filters": {
+      "all": "Toate",
+      "active": "Activ",
+      "inApproval": "În aprobare",
+      "suspended": "Suspendat",
+      "cityPlaceholder": "Oraș",
+      "statusPlaceholder": "Status",
+      "cityAll": "Toate"
+    },
+    "contactDialog": {
+      "title": "Contactează agentul",
+      "body": "Trimite un mesaj despre <strong>{{name}}</strong>.",
+      "messageLabel": "Mesaj",
+      "messagePlaceholder": "Scrie mesajul tău aici...",
+      "sentToast": "Mesaj trimis agentului",
+      "sentDesc": "Pentru \"{{name}}\"."
+    },
     "propertyType": {
       "apartment": "Apartament",
       "villa": "Vilă",
@@ -387,16 +436,48 @@
       "step1": "Informații de bază",
       "step2": "Detalii",
       "step3": "Confirmare",
-      "save": "Salvează proprietatea"
+      "save": "Salvează proprietatea",
+      "dialogTitle": "Adaugă proprietate",
+      "nameLabel": "Denumire proprietate",
+      "namePlaceholder": "ex. Vila Oana - Poiana Brașov",
+      "addressLabel": "Adresă (stradă, număr)",
+      "addressPlaceholder": "ex. Strada Poiana Soarelui 12",
+      "cityLabel": "Oraș",
+      "cityPlaceholder": "ex. Brașov",
+      "countyLabel": "Județ",
+      "countyPlaceholder": "ex. Brașov",
+      "typeLabel": "Tip proprietate",
+      "typePlaceholder": "Selectează tipul",
+      "roomsLabel": "Număr camere",
+      "bathroomsLabel": "Număr băi",
+      "guestsLabel": "Număr maxim de oaspeți",
+      "areaLabel": "Suprafață utilă (m²)",
+      "summaryTitle": "Rezumat proprietate",
+      "summary": {
+        "name": "Denumire",
+        "address": "Adresă",
+        "city": "Oraș",
+        "county": "Județ",
+        "type": "Tip",
+        "rooms": "Camere",
+        "bathrooms": "Băi",
+        "guests": "Oaspeți max.",
+        "area": "Suprafață"
+      }
     }
   },
   "dashboard": {
     "owner": {
       "title": "Panoul meu",
+      "welcome": "Bine ai venit, {{name}}",
+      "welcomeSubtitle": "Vizualizezi panoul de proprietar.",
       "totalProperties": "Total proprietăți",
-      "revenueThisMonth": "Venit luna aceasta",
-      "occupancyRate": "Grad de ocupare",
-      "activeListings": "Anunțuri active",
+      "totalPropertiesHint": "În București și Brașov",
+      "revenueThisMonth": "Venituri luna aceasta",
+      "revenueChange": "+8,2% vs luna trecută",
+      "occupancyRate": "Grad ocupare",
+      "activeListings": "Listing-uri active",
+      "activeListingsHint": "Publicate pe OTA",
       "myProperties": "Proprietățile mele",
       "recentActivity": "Activitate recentă"
     },
@@ -434,18 +515,68 @@
     "actionHistory": "Istoric acțiuni"
   },
   "reports": {
-    "title": "Venituri și rapoarte",
-    "revenueThisMonth": "Venit luna aceasta",
-    "revenueThisYear": "Venit anul acesta",
-    "bookingsThisMonth": "Rezervări luna aceasta",
+    "title": "Venituri & Rapoarte",
+    "subtitle": "Urmărește performanța financiară a proprietăților tale.",
+    "revenueThisMonth": "Venituri luna aceasta",
+    "revenueThisYear": "Venituri anul acesta",
+    "bookingsThisMonth": "Număr rezervări luna aceasta",
     "averageBookingValue": "Valoare medie rezervare",
+    "revenueChange": "+18% față de luna trecută",
+    "totalAccumulated": "Total acumulat",
+    "fromAllProperties": "Din toate proprietățile",
+    "monthlyAverage": "Medie lunară",
     "revenueChart": "Evoluție venituri (RON)",
-    "occupancyChart": "Grad de ocupare (%)",
+    "occupancyChart": "Grad ocupare (%)",
     "recentTransactions": "Tranzacții recente",
     "exportPdf": "Exportă PDF",
-    "exportSuccess": "Raportul se generează. Vei fi notificat."
+    "exportPending": "Raportul se generează...",
+    "exportPendingDesc": "Vei fi notificat când este gata.",
+    "exportSuccess": "Raportul se generează. Vei fi notificat.",
+    "tooltipRevenue": "Venituri",
+    "tooltipOccupancy": "Ocupare",
+    "table": {
+      "date": "Data",
+      "property": "Proprietate",
+      "type": "Tip",
+      "amount": "Sumă"
+    },
+    "txStatus": {
+      "paid": "Plătit",
+      "pending": "În așteptare",
+      "refunded": "Returnat"
+    },
+    "txType": {
+      "booking": "Rezervare",
+      "cancellation": "Anulare"
+    }
   },
   "calendar": {
+    "title": "Ocupare & Calendar",
+    "subtitle": "Vezi disponibilitatea și rezervările pentru fiecare proprietate.",
+    "yourProperties": "Proprietățile tale",
+    "noneShort": "Nicio proprietate",
+    "noneDesc": "Adaugă o proprietate pentru a vedea calendarul.",
+    "selectProperty": "Selectează o proprietate",
+    "selectPropertyDesc": "Alege o proprietate din stânga pentru a vedea calendarul.",
+    "occupancyShort": "Ocupare: {{value}}%",
+    "summary": "Rezumat luna curentă",
+    "legend": {
+      "booked": "Rezervat",
+      "available": "Disponibil",
+      "blocked": "Blocat / Mentenanță",
+      "today": "Azi"
+    },
+    "popover": {
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "total": "Total",
+      "source": "Sursă"
+    },
+    "months": [
+      "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
+      "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie"
+    ],
+    "days": ["Lun", "Mar", "Mie", "Joi", "Vin", "Sâm", "Dum"],
     "available": "Disponibil",
     "blocked": "Blocat",
     "booked": "Rezervat",
