@@ -143,7 +143,15 @@
     "hoursAgo_one": "acum {{count}} oră",
     "hoursAgo_other": "acum {{count}} ore",
     "daysAgo_one": "acum {{count}} zi",
-    "daysAgo_other": "acum {{count}} zile"
+    "daysAgo_other": "acum {{count}} zile",
+    "welcomeBack": "Bine ai revenit. Conectează-te pentru a continua.",
+    "resetEnterEmail": "Introdu adresa de email și îți vom trimite un link de resetare.",
+    "resetEmailCheckInbox": "Verifică-ți căsuța de email și urmează instrucțiunile.",
+    "sendingDots": "Se trimite...",
+    "invalidCredentials": "Email sau parolă invalidă. Te rugăm să încerci din nou.",
+    "sessionConfirmationFailed": "Confirmarea sesiunii a eșuat. Te rugăm să încerci din nou.",
+    "orContinueAs": "sau continuă ca",
+    "demoCredentials": "Demo: {{email}} / orice parolă"
   },
   "roles": {
     "SYSTEM_ADMINISTRATOR": "Administrator de Sistem",
@@ -173,6 +181,9 @@
     "security": "Securitate",
     "dashboard": "Panou principal",
     "activityFeed": "Flux activitate",
+    "systemBadge": "SISTEM",
+    "systemLabel": "Sistem",
+    "systemAdmin": "Admin Sistem",
     "organizations": {
       "title": "Organizații",
       "subtitle": "{{count}} organizații înregistrate pe platformă",
@@ -469,6 +480,10 @@
     "title": "Notificări",
     "markAllRead": "Marchează toate ca citite",
     "deleteRead": "Șterge citite",
+    "allRead": "Toate citite",
+    "unreadCount_one": "{{count}} necitită",
+    "unreadCount_other": "{{count}} necitite",
+    "viewAll": "Vezi toate notificările",
     "types": {
       "approval": "Aprobare",
       "listing": "Anunț",
