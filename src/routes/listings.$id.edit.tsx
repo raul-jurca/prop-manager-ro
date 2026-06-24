@@ -1089,11 +1089,6 @@ function ChecklistRow({
 
 type CalendarState = FormState["calendar"];
 
-const RO_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
 function toISODate(d: Date) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -1101,17 +1096,18 @@ function toISODate(d: Date) {
   return `${y}-${m}-${day}`;
 }
 
-function fmtRange(start: string, end: string) {
+function fmtRange(start: string, end: string, monthLabels: string[]) {
   const s = new Date(start);
   const e = new Date(end);
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear();
   if (sameMonth) {
     return s.getDate() === e.getDate()
-      ? `${s.getDate()} ${RO_MONTHS[s.getMonth()]}`
-      : `${s.getDate()}-${e.getDate()} ${RO_MONTHS[s.getMonth()]}`;
+      ? `${s.getDate()} ${monthLabels[s.getMonth()]}`
+      : `${s.getDate()}-${e.getDate()} ${monthLabels[s.getMonth()]}`;
   }
-  return `${s.getDate()} ${RO_MONTHS[s.getMonth()]} - ${e.getDate()} ${RO_MONTHS[e.getMonth()]}`;
+  return `${s.getDate()} ${monthLabels[s.getMonth()]} - ${e.getDate()} ${monthLabels[e.getMonth()]}`;
 }
+
 
 function isInPeriod(iso: string, periods: CalendarState["blockedPeriods"]) {
   return periods.some((p) => iso >= p.start && iso <= p.end);
