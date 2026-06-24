@@ -64,7 +64,7 @@ function ResetPasswordPage() {
           {t("auth.resetPassword")}
         </h1>
         <p className="mt-1 text-sm text-gray-500">
-          Enter your email and we'll send you a reset link.
+          {t("auth.resetEnterEmail")}
         </p>
       </div>
 
@@ -76,8 +76,7 @@ function ResetPasswordPage() {
               {t("auth.checkEmail")}
             </h2>
             <p className="mt-2 text-sm text-gray-500">
-              {t("auth.resetEmailSent", { email: sentEmail })} Check your inbox
-              and follow the instructions.
+              {t("auth.resetEmailSent", { email: sentEmail })} {t("auth.resetEmailCheckInbox")}
             </p>
             <Button
               variant="outline"
@@ -115,7 +114,7 @@ function ResetPasswordPage() {
               {submitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending...
+                  {t("auth.sendingDots")}
                 </>
               ) : (
                 t("auth.sendResetLink")

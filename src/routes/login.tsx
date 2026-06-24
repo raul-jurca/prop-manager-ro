@@ -33,13 +33,13 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-const DEMO_ROLES: { role: Role; label: string }[] = [
-  { role: "SYSTEM_ADMINISTRATOR", label: "System Admin" },
-  { role: "OWNER", label: "Owner" },
-  { role: "AGENT", label: "Agent" },
-  { role: "PUBLISHING_MANAGER", label: "Manager" },
-  { role: "ORG_ADMIN", label: "Org Admin" },
-  { role: "DEVELOPER", label: "Developer" },
+const DEMO_ROLES: { role: Role }[] = [
+  { role: "SYSTEM_ADMINISTRATOR" },
+  { role: "OWNER" },
+  { role: "AGENT" },
+  { role: "PUBLISHING_MANAGER" },
+  { role: "ORG_ADMIN" },
+  { role: "DEVELOPER" },
 ];
 
 function LoginPage() {
@@ -104,7 +104,7 @@ function LoginPage() {
       }
       finalizeLogin();
     } catch {
-      setSubmitError("Invalid email or password. Please try again.");
+      setSubmitError(t("auth.invalidCredentials"));
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +128,7 @@ function LoginPage() {
     } catch {
       setActiveSession(null);
       setConfirmToken(null);
-      setSubmitError("Session confirmation failed. Please try again.");
+      setSubmitError(t("auth.sessionConfirmationFailed"));
     } finally {
       setConfirming(false);
     }
@@ -157,7 +157,7 @@ function LoginPage() {
             {t("auth.login")}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
-            Welcome back. Sign in to continue.
+            {t("auth.welcomeBack")}
           </p>
         </div>
 
@@ -199,7 +199,7 @@ function LoginPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? t("common.hidePassword") : t("common.showPassword")}
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -229,7 +229,7 @@ function LoginPage() {
             {submitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Signing in...
+                {t("auth.signingIn")}
               </>
             ) : (
               t("auth.loginButton")
@@ -251,12 +251,12 @@ function LoginPage() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-white dark:bg-gray-950 px-2 text-gray-400">
-                  or continue as
+                  {t("auth.orContinueAs")}
                 </span>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {DEMO_ROLES.map(({ role, label }) => (
+              {DEMO_ROLES.map(({ role }) => (
                 <Button
                   key={role}
                   type="button"
@@ -264,12 +264,12 @@ function LoginPage() {
                   size="sm"
                   onClick={() => mockLogin(role)}
                 >
-                  {label}
+                  {t(`roles.${role}`)}
                 </Button>
               ))}
             </div>
             <p className="mt-2 text-center text-[11px] text-gray-400">
-              Demo: {ROLES.OWNER.user.email} / any password
+              {t("auth.demoCredentials", { email: ROLES.OWNER.user.email })}
             </p>
           </div>
         )}

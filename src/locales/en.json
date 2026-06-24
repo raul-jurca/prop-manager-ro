@@ -33,7 +33,12 @@
     "required": "Required",
     "optional": "Optional",
     "noResults": "No results found.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "demo": "Demo",
+    "openMenu": "Open menu",
+    "remove": "Remove",
+    "hidePassword": "Hide password",
+    "showPassword": "Show password"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -138,7 +143,15 @@
     "hoursAgo_one": "{{count}} hour ago",
     "hoursAgo_other": "{{count}} hours ago",
     "daysAgo_one": "{{count}} day ago",
-    "daysAgo_other": "{{count}} days ago"
+    "daysAgo_other": "{{count}} days ago",
+    "welcomeBack": "Welcome back. Sign in to continue.",
+    "resetEnterEmail": "Enter your email and we'll send you a reset link.",
+    "resetEmailCheckInbox": "Check your inbox and follow the instructions.",
+    "sendingDots": "Sending...",
+    "invalidCredentials": "Invalid email or password. Please try again.",
+    "sessionConfirmationFailed": "Session confirmation failed. Please try again.",
+    "orContinueAs": "or continue as",
+    "demoCredentials": "Demo: {{email}} / any password"
   },
   "roles": {
     "SYSTEM_ADMINISTRATOR": "System Administrator",
@@ -168,6 +181,9 @@
     "security": "Security",
     "dashboard": "Dashboard",
     "activityFeed": "Activity Feed",
+    "systemBadge": "SYSTEM",
+    "systemLabel": "System",
+    "systemAdmin": "System Admin",
     "organizations": {
       "title": "Organizations",
       "subtitle": "{{count}} organizations registered on the platform",
@@ -464,6 +480,10 @@
     "title": "Notifications",
     "markAllRead": "Mark all as read",
     "deleteRead": "Delete read",
+    "allRead": "All read",
+    "unreadCount_one": "{{count}} unread",
+    "unreadCount_other": "{{count}} unread",
+    "viewAll": "View all notifications",
     "types": {
       "approval": "Approval",
       "listing": "Listing",

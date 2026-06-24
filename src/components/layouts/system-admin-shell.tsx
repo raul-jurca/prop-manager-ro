@@ -108,13 +108,13 @@ function SystemSidebar() {
               {t("app.brand")}
             </div>
             <div className="text-[10px] uppercase tracking-wider text-red-500 font-semibold">
-              System
+              {t("system.systemLabel")}
             </div>
           </div>
         </div>
         <div className="mt-3 inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-500/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-300">
           <ShieldAlert className="h-3 w-3" />
-          System Administrator
+          {t("roles.SYSTEM_ADMINISTRATOR")}
         </div>
       </div>
 
@@ -149,7 +149,7 @@ function SystemSidebar() {
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0 text-xs leading-tight">
-            <div className="font-medium text-slate-100 truncate">System Admin</div>
+            <div className="font-medium text-slate-100 truncate">{t("system.systemAdmin")}</div>
             <div className="text-slate-500">{t("system.platformLevel")}</div>
           </div>
         </div>
@@ -182,7 +182,7 @@ function SystemTopbar() {
       <div className="flex items-center gap-3 min-w-0">
         <span className="inline-flex items-center gap-1 rounded bg-red-500 text-white text-[10px] font-bold tracking-wider px-2 py-0.5">
           <ShieldAlert className="h-3 w-3" />
-          SYSTEM
+          {t("system.systemBadge")}
         </span>
         <div className="text-sm text-slate-300 truncate">
           <span className="text-slate-500">/ </span>
@@ -195,7 +195,7 @@ function SystemTopbar() {
           variant="ghost"
           size="icon"
           className="text-slate-400 hover:text-slate-100 hover:bg-slate-800"
-          aria-label="Notifications"
+          aria-label={t("nav.notifications")}
         >
           <Bell className="h-5 w-5" />
         </Button>

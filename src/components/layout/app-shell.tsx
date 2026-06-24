@@ -1,4 +1,5 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { LoadingProvider, useLoading } from "@/lib/loading-context";
 import { ThemeProvider } from "@/lib/theme-context";
@@ -21,12 +22,13 @@ const BARE_PREFIXES = ["/system"];
 
 function ImpersonationBanner() {
   const { impersonatedOrg, stopImpersonation } = useAuth();
+  const { t } = useTranslation();
   if (!impersonatedOrg) return null;
   return (
     <div className="bg-yellow-300 text-yellow-950 border-b border-yellow-500 px-4 py-2 flex items-center justify-between gap-3 text-sm font-medium">
       <div className="flex items-center gap-2">
         <AlertTriangle className="h-4 w-4" />
-        <span>MOD IMPERSONARE ACTIV — Organizația: {impersonatedOrg.name}</span>
+        <span>{t("admin.impersonateActive", { org: impersonatedOrg.name })}</span>
       </div>
       <Button
         size="sm"
@@ -34,7 +36,7 @@ function ImpersonationBanner() {
         className="h-7 bg-yellow-100 dark:bg-yellow-900/40 border-yellow-600 text-yellow-950 hover:bg-yellow-200"
         onClick={stopImpersonation}
       >
-        Ieși din organizație
+        {t("admin.exitImpersonation")}
       </Button>
     </div>
   );
