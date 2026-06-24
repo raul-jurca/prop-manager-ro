@@ -595,12 +595,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                   );
                 })}
               </div>
-              {mfaPhoneWarning && (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {t("orgAdmin.addUser.mfaPhoneRequired")}
-                </p>
-              )}
             </section>
+
           </div>
 
           {/* Footer */}
