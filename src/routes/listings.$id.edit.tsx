@@ -94,7 +94,7 @@ const MIN_DESCRIPTION_CHARS = 200;
 
 const MOCK_DOCUMENTS = [
   { name: "Contract proprietate.pdf", size: "245 KB" },
-  { name: "Autorizație turism.pdf", size: "182 KB" },
+  { name: "Tourism authorization.pdf", size: "182 KB" },
   { name: "Buletin proprietar.pdf", size: "98 KB" },
 ];
 
@@ -236,7 +236,7 @@ function ListingEditorPage() {
   const [submitPhase, setSubmitPhase] = useState<"confirm" | "loading" | "success">("confirm");
 
   const [state, setState] = useState<FormState>(() =>
-    initialState(listing?.title ?? "Listare nouă", property),
+    initialState(listing?.title ?? "New listing", property),
   );
 
   const photoCount = state.photos.filter(Boolean).length;
@@ -288,7 +288,7 @@ function ListingEditorPage() {
         },
         {
           key: "rules",
-          label: "Reguli casă",
+          label: "House rules",
           status: state.houseRules.trim().length > 20 ? "done" : "missing",
           hint: state.houseRules.trim().length > 20 ? "complete" : "incomplete",
         },
@@ -492,7 +492,7 @@ function ListingEditorPage() {
                       )}
                     </div>
 
-                    {/* Tip proprietate + ofertă */}
+                    {/* Property type + offer */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label>Property type</Label>
@@ -528,7 +528,7 @@ function ListingEditorPage() {
                       </div>
                     </div>
 
-                    {/* Section: Locație */}
+                    {/* Section: Location */}
                     <div className="space-y-4">
                       <SectionDivider title="Location" />
                       <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
@@ -814,7 +814,7 @@ function ListingEditorPage() {
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                                 </div>
                               </div>
-                              <PricingField label="Depozit de garanție (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
+                              <PricingField label="Security deposit (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                   <Label>Pet fee</Label>
@@ -1188,7 +1188,7 @@ function CalendarTab({
 
   return (
     <div className="space-y-8" onMouseUp={commitDrag} onMouseLeave={() => dragStart && commitDrag()}>
-      {/* Disponibilitate implicită */}
+      {/* Default availability */}
       <section className="space-y-3">
         <SectionDivider title="Default availability" />
         <RadioGroup
@@ -1215,7 +1215,7 @@ function CalendarTab({
         </RadioGroup>
       </section>
 
-      {/* Configurează disponibilitate */}
+      {/* Configure availability */}
       <section className="space-y-4">
         <SectionDivider title="Configure availability" />
         <div className="grid gap-6 md:grid-cols-2">
@@ -1327,7 +1327,7 @@ function CalendarTab({
                   setRangeLabel("Blocked");
                 }}
               >
-                Adaugă
+                Add
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1396,7 +1396,7 @@ function CalendarTab({
         </div>
       </section>
 
-      {/* Instrucțiuni */}
+      {/* Instructions */}
       <section className="space-y-4">
         <SectionDivider title="Check-in instructions" />
         <div className="space-y-2">
@@ -1665,7 +1665,7 @@ function DocumentsTab({
                         onClick={() => toast.info("Download (mock)")}
                         className="text-primary hover:underline"
                       >
-                        Descarcă
+                        Download
                       </button>
                     </div>
                   )}
@@ -1739,7 +1739,7 @@ function SubmitForApprovalDialog({
               You will be notified when the manager makes a decision.
             </p>
             <Button onClick={onClose} className="mt-2 w-full">
-              Închide
+              Close
             </Button>
           </div>
         ) : phase === "loading" ? (

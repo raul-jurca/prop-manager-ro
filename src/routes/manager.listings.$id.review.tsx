@@ -109,7 +109,7 @@ type HistoryEvent = {
 const HISTORY_EVENTS: HistoryEvent[] = [
   {
     id: 1,
-    date: "24 mai 2025",
+    date: "May 24, 2025",
     time: "10:30",
     relativeTime: "3 days ago",
     user: "Ion Popescu",
@@ -119,7 +119,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 2,
-    date: "24 mai 2025",
+    date: "May 24, 2025",
     time: "11:15",
     relativeTime: "3 days ago",
     user: "Ion Popescu",
@@ -129,9 +129,9 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 3,
-    date: "25 mai 2025",
+    date: "May 25, 2025",
     time: "09:00",
-    relativeTime: "2 zile în urmă",
+    relativeTime: "2 days ago",
     user: "Ion Popescu",
     role: "Agent",
     action: "completed checklist 100%",
@@ -139,9 +139,9 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 4,
-    date: "25 mai 2025",
+    date: "May 25, 2025",
     time: "14:20",
-    relativeTime: "2 zile în urmă",
+    relativeTime: "2 days ago",
     user: "Ion Popescu",
     role: "Agent",
     action: "submitted for approval",
@@ -149,7 +149,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 5,
-    date: "26 mai 2025",
+    date: "May 26, 2025",
     time: "16:45",
     relativeTime: "yesterday",
     user: "Maria Ionescu",
@@ -160,7 +160,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 6,
-    date: "26 mai 2025",
+    date: "May 26, 2025",
     time: "18:10",
     relativeTime: "yesterday",
     user: "Ion Popescu",
@@ -170,7 +170,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
   },
   {
     id: 7,
-    date: "27 mai 2025",
+    date: "May 27, 2025",
     time: "08:30",
     relativeTime: "3 hours ago",
     user: "Ion Popescu",
@@ -217,7 +217,7 @@ function ManagerReviewPage() {
         description="This page is only available for the Publishing Manager role."
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            Back to dashboard
           </Button>
         }
       />
@@ -231,7 +231,7 @@ function ManagerReviewPage() {
         description="This listing could not be found."
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/aprobari" })}>
-            Înapoi la aprobări
+            Back to approvals
           </Button>
         }
       />
@@ -329,7 +329,7 @@ function ManagerReviewPage() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <Check className="h-4 w-4 mr-1.5" />
-              Aprobă
+              Approve
             </Button>
             <Button
               variant="outline"
@@ -337,11 +337,11 @@ function ManagerReviewPage() {
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
               <Undo2 className="h-4 w-4 mr-1.5" />
-              Returnează
+              Return
             </Button>
             <Button variant="ghost" onClick={() => navigate({ to: "/aprobari" })}>
               <ArrowLeft className="h-4 w-4 mr-1.5" />
-              Înapoi
+              Back
             </Button>
           </div>
         </div>
@@ -516,7 +516,7 @@ function ManagerReviewPage() {
                                 }
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
-                                Verifică
+                                Check
                               </Button>
                             )}
                           </div>
@@ -646,7 +646,7 @@ function ManagerReviewPage() {
                       onClick={handleApprove}
                     >
                       <Check className="h-4 w-4 mr-1.5" />
-                      Aprobă listing-ul
+                      Approve listing
                     </Button>
                     <Button
                       variant="outline"
@@ -655,7 +655,7 @@ function ManagerReviewPage() {
                       onClick={() => setReturnOpen(true)}
                     >
                       <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Returnează cu motive
+                      Return with reasons
                     </Button>
                     <button
                       type="button"
@@ -663,7 +663,7 @@ function ManagerReviewPage() {
                       className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Suspendă listing-ul
+                      Suspend listing
                     </button>
                   </div>
                 </CardContent>
@@ -838,7 +838,7 @@ function ManagerReviewPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReturnOpen(false)}>
-                Anulează
+                Cancel
               </Button>
               <Button
                 onClick={handleReturn}
@@ -846,7 +846,7 @@ function ManagerReviewPage() {
                 className="bg-orange-600 hover:bg-orange-700 text-white"
               >
                 <Undo2 className="h-4 w-4 mr-1.5" />
-                Trimite înapoi
+                Send back
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -881,7 +881,7 @@ function ManagerReviewPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSuspendOpen(false)}>
-                Anulează
+                Cancel
               </Button>
               <Button
                 onClick={handleSuspend}
@@ -889,7 +889,7 @@ function ManagerReviewPage() {
                 variant="destructive"
               >
                 <X className="h-4 w-4 mr-1.5" />
-                Suspendă
+                Suspend
               </Button>
             </DialogFooter>
           </DialogContent>
