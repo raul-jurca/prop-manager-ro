@@ -183,11 +183,9 @@ function OwnerPropertiesPage() {
       {isLoading ? (
         <>
           <FilterBarSkeleton />
-          <div className="text-sm text-muted-foreground">
-            <Skeleton className="h-4 w-32" />
-          </div>
           {view === "card" ? <PropertyCardSkeletonGrid /> : <PropertyTableSkeleton />}
         </>
+
       ) : (
         <>
           <Card>
