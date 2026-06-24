@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
@@ -42,6 +43,9 @@ function OrgUsersPage() {
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
   const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
+
+  if (isLoading) return <OrgUsersSkeleton />;
+
 
   const setRole = async (userId: string, role: Role) => {
     await updateRole.mutateAsync({ id: userId, role });
@@ -164,3 +168,51 @@ function OrgUsersPage() {
     </div>
   );
 }
+
+function OrgUsersSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-4 w-80" />
+      </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-64" />
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead><Skeleton className="h-4 w-24" /></TableHead>
+                <TableHead><Skeleton className="h-4 w-16" /></TableHead>
+                <TableHead><Skeleton className="h-4 w-16" /></TableHead>
+                <TableHead><Skeleton className="h-4 w-32" /></TableHead>
+                <TableHead className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <Skeleton className="h-4 w-32 mb-1.5" />
+                    <Skeleton className="h-3 w-48" />
+                  </TableCell>
+                  <TableCell><Skeleton className="h-8 w-[200px]" /></TableCell>
+                  <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell>
+                    <div className="flex justify-end">
+                      <Skeleton className="h-8 w-28" />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
