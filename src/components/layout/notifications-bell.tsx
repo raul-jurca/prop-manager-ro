@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Bell } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -73,6 +74,7 @@ const NOTIFICATIONS_BY_ROLE: Record<Role, Notification[]> = {
 
 export function NotificationsBell() {
   const { role } = useRole();
+  const { t } = useTranslation();
   const initial = useMemo(() => NOTIFICATIONS_BY_ROLE[role], [role]);
   const [items, setItems] = useState<Notification[]>(initial);
 
@@ -101,7 +103,7 @@ export function NotificationsBell() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Notificări"
+          aria-label={t("nav.notifications")}
           className="relative"
         >
           <Bell className="h-4 w-4" />
@@ -116,12 +118,12 @@ export function NotificationsBell() {
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>
             <div className="font-semibold text-sm text-foreground">
-              Notificări
+              {t("notifications.title")}
             </div>
             <div className="text-xs text-muted-foreground">
               {unreadCount > 0
-                ? `${unreadCount} necitite`
-                : "Toate citite"}
+                ? t("notifications.unreadCount", { count: unreadCount })
+                : t("notifications.allRead")}
             </div>
           </div>
           <Button
@@ -131,7 +133,7 @@ export function NotificationsBell() {
             onClick={markAllRead}
             disabled={unreadCount === 0}
           >
-            Marchează toate ca citite
+            {t("notifications.markAllRead")}
           </Button>
         </div>
 
@@ -177,7 +179,7 @@ export function NotificationsBell() {
             to="/notifications"
             className="block text-center text-sm text-primary hover:underline py-1.5"
           >
-            Vezi toate notificările
+            {t("notifications.viewAll")}
           </Link>
         </div>
       </DropdownMenuContent>
