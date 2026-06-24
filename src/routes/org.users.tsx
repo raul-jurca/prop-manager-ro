@@ -1,6 +1,8 @@
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Mail, Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
@@ -10,6 +12,12 @@ import {
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
+import {
+  removeUserFromMock,
+  USERS_UPDATE_EVENT,
+} from "@/data/mockData";
+import { decrementOrgUserCount } from "@/data/mock-system-organizations";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -35,8 +43,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserLimitBar } from "@/components/shared/user-limit-bar";
+import { AddUserModal } from "@/components/org/add-user-modal";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/org/users")({
@@ -48,17 +67,37 @@ const ASSIGNABLE_ROLES: Role[] = ROLE_ORDER.filter(
 );
 
 function OrgUsersPage() {
+  const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
   const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
   const limits = useOrganizationLimits();
+  const queryClient = useQueryClient();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<{ id: string; email: string } | null>(null);
+
+  // refresh list when mock users change
+  useEffect(() => {
+    const refresh = () => queryClient.invalidateQueries({ queryKey: ["users"] });
+    window.addEventListener(USERS_UPDATE_EVENT, refresh);
+    return () => window.removeEventListener(USERS_UPDATE_EVENT, refresh);
+  }, [queryClient]);
+
+  // Sort: invited users on top
+  const sortedUsers = useMemo(() => {
+    return [...orgUsers].sort((a, b) => {
+      const ai = a.status === "INVITED" ? 0 : 1;
+      const bi = b.status === "INVITED" ? 0 : 1;
+      if (ai !== bi) return ai - bi;
+      return 0;
+    });
+  }, [orgUsers]);
 
   if (isLoading) return <OrgUsersSkeleton />;
-
-
-
 
   const setRole = async (userId: string, role: Role) => {
     await updateRole.mutateAsync({ id: userId, role });
@@ -72,17 +111,29 @@ function OrgUsersPage() {
     );
   };
 
-  const handleAddUser = () => {
-    if (!limits.canAddUser) return;
-    toast.info("Add User flow is mocked in this demo.");
+  const handleUserAdded = (id: string) => {
+    setHighlightedId(id);
+    setTimeout(() => setHighlightedId(null), 3000);
+  };
+
+  const handleResend = (email: string) => {
+    toast.success(t("orgAdmin.addUser.invitationResent", { email }));
+  };
+
+  const handleRevoke = () => {
+    if (!revokeTarget) return;
+    removeUserFromMock(revokeTarget.id);
+    if (limits.organizationId) decrementOrgUserCount(limits.organizationId, 1);
+    toast.success(t("orgAdmin.addUser.invitationRevoked"));
+    setRevokeTarget(null);
   };
 
   const addButton = (
     <Button
-      onClick={handleAddUser}
+      onClick={() => setModalOpen(true)}
       disabled={!limits.canAddUser}
       className={cn(
-        "relative",
+        "gap-2 relative",
         limits.canAddUser
           ? "bg-indigo-600 text-white hover:bg-indigo-700"
           : "bg-gray-300 text-gray-600 cursor-not-allowed hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-500",
@@ -90,7 +141,7 @@ function OrgUsersPage() {
     >
       <Plus className="h-4 w-4" />
       Add User
-      {limits.limitStatus === "near" && (
+      {limits.limitStatus === "near" && limits.canAddUser && (
         <span
           aria-hidden
           className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background"
@@ -103,7 +154,7 @@ function OrgUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Utilizatori</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {limits.currentUserCount} users in {organization?.name}
           </p>
@@ -115,8 +166,7 @@ function OrgUsersPage() {
                 <span tabIndex={0}>{addButton}</span>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-xs text-xs">
-                User limit reached ({limits.maxUsers}/{limits.maxUsers}).
-                Contact your System Administrator to increase the limit.
+                {t("orgAdmin.users.addUserDisabledTooltip", { max: limits.maxUsers })}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -131,12 +181,10 @@ function OrgUsersPage() {
         showWarning
       />
 
-
-
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Utilizatori în organizație ({orgUsers.length})
+            Utilizatori în organizație ({sortedUsers.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -151,78 +199,104 @@ function OrgUsersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orgUsers.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{u.name}</div>
-                    <div className="text-xs text-muted-foreground">{u.email}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={u.role}
-                      onValueChange={(v) => setRole(u.id, v as Role)}
-                    >
-                      <SelectTrigger className="h-8 w-[200px]">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ASSIGNABLE_ROLES.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {ROLES[r].label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    {u.status === "INACTIVE" ? (
-                      <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
-                        Inactiv
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
-                        Activ
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {u.last_active ?? "—"}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end">
-                      {u.status === "ACTIVE" ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-red-300 text-red-700 hover:bg-red-50"
-                          onClick={() => toggleStatus(u.id, u.status)}
-                        >
-                          Dezactivează
-                        </Button>
+              {sortedUsers.map((u) => {
+                const isInvited = u.status === "INVITED";
+                const isHighlighted = highlightedId === u.id;
+                return (
+                  <TableRow key={u.id} className={cn(isHighlighted && "row-highlight")}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{u.name}</div>
+                      <div className="text-xs text-muted-foreground">{u.email}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={u.role}
+                        onValueChange={(v) => setRole(u.id, v as Role)}
+                      >
+                        <SelectTrigger className="h-8 w-[200px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ASSIGNABLE_ROLES.map((r) => (
+                            <SelectItem key={r} value={r}>
+                              {ROLES[r].label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      {isInvited ? (
+                        <Badge className="gap-1 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">
+                          <Mail className="h-3 w-3" />
+                          {t("orgAdmin.addUser.invitedStatus")}
+                        </Badge>
+                      ) : u.status === "INACTIVE" ? (
+                        <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
+                          Inactiv
+                        </Badge>
                       ) : (
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => toggleStatus(u.id, u.status)}
-                        >
-                          Activează
-                        </Button>
+                        <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
+                          Activ
+                        </Badge>
                       )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {orgUsers.length === 0 && !isLoading && (
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {isInvited ? (
+                        <span className="italic">
+                          {t("orgAdmin.addUser.pendingInvitation")}
+                        </span>
+                      ) : (
+                        u.last_active ?? "—"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
+                        {isInvited ? (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleResend(u.email)}
+                            >
+                              {t("orgAdmin.addUser.resendInvitation")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="border-red-300 text-red-700 hover:bg-red-50"
+                              onClick={() => setRevokeTarget({ id: u.id, email: u.email })}
+                            >
+                              {t("orgAdmin.addUser.revokeInvitation")}
+                            </Button>
+                          </>
+                        ) : u.status === "ACTIVE" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-300 text-red-700 hover:bg-red-50"
+                            onClick={() => toggleStatus(u.id, u.status)}
+                          >
+                            Dezactivează
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => toggleStatus(u.id, u.status)}
+                          >
+                            Activează
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {sortedUsers.length === 0 && !isLoading && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
                     Niciun utilizator în organizație încă.
-                  </TableCell>
-                </TableRow>
-              )}
-              {isLoading && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
-                    Se încarcă…
                   </TableCell>
                 </TableRow>
               )}
@@ -230,6 +304,36 @@ function OrgUsersPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <AddUserModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        onUserAdded={handleUserAdded}
+      />
+
+      <AlertDialog
+        open={!!revokeTarget}
+        onOpenChange={(o) => !o && setRevokeTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("orgAdmin.addUser.revokeInvitation")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {revokeTarget &&
+                t("orgAdmin.addUser.revokeConfirm", { email: revokeTarget.email })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleRevoke}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {t("orgAdmin.addUser.revokeInvitation")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -280,4 +384,3 @@ function OrgUsersSkeleton() {
     </div>
   );
 }
-
