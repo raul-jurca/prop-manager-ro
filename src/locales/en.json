@@ -38,7 +38,14 @@
     "openMenu": "Open menu",
     "remove": "Remove",
     "hidePassword": "Hide password",
-    "showPassword": "Show password"
+    "showPassword": "Show password",
+    "details": "Details",
+    "continue": "Continue",
+    "accessRestricted": "Access denied",
+    "accessRestrictedOwner": "This page is available only for Owner role.",
+    "backToDashboard": "Back to dashboard",
+    "send": "Send",
+    "saved": "Saved"
   },
   "nav": {
     "dashboard": "Dashboard",
