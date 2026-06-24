@@ -1404,26 +1404,26 @@ function CalendarTab({
 
       {/* Instructions */}
       <section className="space-y-4">
-        <SectionDivider title="Check-in instructions" />
+        <SectionDivider title={t("agent.editor.calendar.instructions")} />
         <div className="space-y-2">
-          <Label htmlFor="checkin-info">Instructions for guests on arrival</Label>
+          <Label htmlFor="checkin-info">{t("agent.editor.calendar.checkinInfo")}</Label>
           <Textarea
             id="checkin-info"
             rows={5}
-            placeholder="E.g.: The key is in the entrance safe, code: 1234. Parking available behind the building. Call on arrival..."
+            placeholder={t("agent.editor.calendar.checkinInfoPlaceholder")}
             value={value.checkinInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkinInfo: e.target.value }))}
           />
           <div className="text-xs text-muted-foreground text-right">
-            {value.checkinInfo.length} characters (min. 20)
+            {t("agent.editor.calendar.charsMin", { count: value.checkinInfo.length })}
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="checkout-info">Departure instructions</Label>
+          <Label htmlFor="checkout-info">{t("agent.editor.calendar.checkoutInfo")}</Label>
           <Textarea
             id="checkout-info"
             rows={4}
-            placeholder="E.g.: Leave the keys on the kitchen table. Used towels in the bathroom basket. Close the windows..."
+            placeholder={t("agent.editor.calendar.checkoutInfoPlaceholder")}
             value={value.checkoutInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkoutInfo: e.target.value }))}
           />
@@ -1452,13 +1452,15 @@ function MiniMonth({
   onMouseDownDay: (iso: string) => void;
   onMouseEnterDay: (iso: string) => void;
 }) {
-  const label = `${RO_MONTHS[month.getMonth()]} ${month.getFullYear()}`;
+  const { t } = useTranslation();
+  const label = `${t(`agent.editor.months.${month.getMonth()}`)} ${month.getFullYear()}`;
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const firstDay = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
+  const weekdayShort = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
   return (
     <div className="rounded-lg border p-3 select-none">
@@ -1472,10 +1474,11 @@ function MiniMonth({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground mb-1">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <div key={i} className="py-1">{d}</div>
+        {weekdayShort.map((k, i) => (
+          <div key={i} className="py-1">{t(`agent.editor.weekdays.${k}`).slice(0, 1)}</div>
         ))}
       </div>
+
       <div className="grid grid-cols-7 gap-1">
         {cells.map((c, i) => {
           if (c === null) return <div key={i} />;
