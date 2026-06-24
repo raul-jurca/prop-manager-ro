@@ -47,11 +47,15 @@ function RouteSkeleton({ pathname }: { pathname: string }) {
   return <DashboardSkeleton />;
 }
 
+// Routes that render their own skeleton — skip the shell-level skeleton.
+const ROUTES_WITH_OWN_SKELETON = [/^\/owner\/properties\/?$/];
+
 function MainContent() {
   const { isPageLoading, pathname } = useLoading();
+  const hasOwnSkeleton = ROUTES_WITH_OWN_SKELETON.some((r) => r.test(pathname));
   return (
     <main className="flex-1 p-4 md:p-6 lg:p-8">
-      {isPageLoading ? (
+      {isPageLoading && !hasOwnSkeleton ? (
         <div key={`skel-${pathname}`} className="animate-in fade-in duration-150">
           <RouteSkeleton pathname={pathname} />
         </div>
@@ -63,6 +67,7 @@ function MainContent() {
     </main>
   );
 }
+
 
 function ShellSwitch() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
