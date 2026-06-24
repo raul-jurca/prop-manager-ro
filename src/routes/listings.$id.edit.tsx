@@ -61,8 +61,8 @@ import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
-const PROPERTY_TYPES = ["Apartament", "Vilă", "Casă", "Cameră", "Studio"] as const;
-const OFFER_TYPES = ["Toată proprietatea", "Cameră privată", "Cameră comună"] as const;
+const PROPERTY_TYPES = ["Apartment", "Villa", "House", "Room", "Studio"] as const;
+const OFFER_TYPES = ["Entire property", "Private room", "Shared room"] as const;
 const ROMANIAN_COUNTIES = [
   "Alba","Arad","Argeș","Bacău","Bihor","Bistrița-Năsăud","Botoșani","Brașov","Brăila","București",
   "Buzău","Caraș-Severin","Călărași","Cluj","Constanța","Covasna","Dâmbovița","Dolj","Galați","Giurgiu",
@@ -79,13 +79,13 @@ export const Route = createFileRoute("/listings/$id/edit")({
 
 const AMENITIES = [
   "WiFi",
-  "Parcare",
-  "Piscină",
+  "Parking",
+  "Pool",
   "AC",
-  "Bucătărie",
-  "Mașină spălat",
+  "Kitchen",
+  "Washing machine",
   "TV",
-  "Balcon",
+  "Balcony",
 ] as const;
 
 const PHOTO_SLOTS = 8;
@@ -149,13 +149,13 @@ interface FormState {
 }
 
 export const REQUIRED_DOCS = [
-  { key: "contract", name: "Contract proprietate", desc: "Actul de proprietate sau contract de închiriere", required: true },
-  { key: "autorizatie", name: "Autorizație regim hotelier", desc: "Autorizație funcționare", required: true },
-  { key: "energetic", name: "Certificat energetic", desc: "Clasa energetică a proprietății", required: true },
-  { key: "buletin", name: "Buletin proprietar", desc: "Copie CI proprietar", required: true },
-  { key: "iban", name: "IBAN proprietar", desc: "Document bancar pentru plăți", required: true },
-  { key: "asigurare", name: "Asigurare proprietate", desc: "Poliță de asigurare", required: false },
-  { key: "poze-pro", name: "Poze interioare profesionale", desc: "Poze de la fotograf profesionist", required: false },
+  { key: "contract", name: "Property contract", desc: "Ownership deed or rental contract", required: true },
+  { key: "autorizatie", name: "Hotel authorization", desc: "Operating license", required: true },
+  { key: "energetic", name: "Energy certificate", desc: "Property energy class", required: true },
+  { key: "buletin", name: "Owner ID card", desc: "Copy of owner's ID", required: true },
+  { key: "iban", name: "Owner IBAN", desc: "Bank document for payments", required: true },
+  { key: "asigurare", name: "Property insurance", desc: "Insurance policy", required: false },
+  { key: "poze-pro", name: "Professional interior photos", desc: "Photos by professional photographer", required: false },
 ] as const;
 
 function initialState(title: string, property?: { city?: string; county?: string; address?: string; property_type?: string; rooms?: number; bathrooms?: number; max_guests?: number; floor_area?: number }): FormState {
@@ -164,7 +164,7 @@ function initialState(title: string, property?: { city?: string; county?: string
     tagline: "",
     description: "",
     propertyType: property?.property_type ?? "",
-    offerType: "Toată proprietatea",
+    offerType: "Entire property",
     street: property?.address ?? "",
     streetNumber: "",
     city: property?.city ?? "",
@@ -200,8 +200,8 @@ function initialState(title: string, property?: { city?: string; county?: string
     calendar: {
       defaultAvailability: "blocked",
       blockedPeriods: [
-        { id: "bp-1", start: "2025-07-15", end: "2025-07-20", label: "Blocat" },
-        { id: "bp-2", start: "2025-08-01", end: "2025-08-05", label: "Mentenanță" },
+        { id: "bp-1", start: "2025-07-15", end: "2025-07-20", label: "Blocked" },
+        { id: "bp-2", start: "2025-08-01", end: "2025-08-05", label: "Maintenance" },
       ],
       checkinFrom: "15:00",
       checkoutUntil: "11:00",
@@ -259,13 +259,13 @@ function ListingEditorPage() {
       return [
         {
           key: "general",
-          label: "Informații generale",
+          label: "General Info",
           status: generalDone ? "done" : "missing",
-          hint: generalDone ? "completat" : "necompletat",
+          hint: generalDone ? "complete" : "incomplete",
         },
         {
           key: "photos",
-          label: "Poze",
+          label: "Photos",
           status:
             photoCount >= REQUIRED_PHOTOS
               ? "done"
@@ -276,13 +276,13 @@ function ListingEditorPage() {
         },
         {
           key: "amenities",
-          label: "Facilități",
+          label: "Amenities",
           status: amenitiesChecked >= 3 ? "done" : "missing",
-          hint: amenitiesChecked >= 3 ? "completat" : `${amenitiesChecked} selectate`,
+          hint: amenitiesChecked >= 3 ? "complete" : `${amenitiesChecked} selected`,
         },
         {
           key: "pricing",
-          label: "Prețuri",
+          label: "Pricing",
           status: pricingDone ? "done" : "missing",
           hint: pricingDone ? "completat" : "necompletat",
         },
@@ -290,7 +290,7 @@ function ListingEditorPage() {
           key: "rules",
           label: "Reguli casă",
           status: state.houseRules.trim().length > 20 ? "done" : "missing",
-          hint: state.houseRules.trim().length > 20 ? "completat" : "necompletat",
+          hint: state.houseRules.trim().length > 20 ? "complete" : "incomplete",
         },
         (() => {
           const cal = state.calendar;
@@ -301,7 +301,7 @@ function ListingEditorPage() {
             key: "calendar",
             label: "Calendar",
             status: calendarDone ? "done" : "missing",
-            hint: calendarDone ? "completat" : "necompletat",
+            hint: calendarDone ? "complete" : "incomplete",
           } as const;
         })(),
         (() => {
@@ -310,9 +310,9 @@ function ListingEditorPage() {
           const done = uploadedReq === requiredKeys.length;
           return {
             key: "documents",
-            label: "Documente",
+            label: "Documents",
             status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as "done" | "partial" | "missing",
-            hint: `${uploadedReq}/${requiredKeys.length} obligatorii`,
+            hint: `${uploadedReq}/${requiredKeys.length} required`,
           } as const;
         })(),
       ] as const;
@@ -323,12 +323,12 @@ function ListingEditorPage() {
   if (role !== "AGENT") {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Acces restricționat</h2>
+        <h2 className="text-xl font-semibold">Access restricted</h2>
         <p className="text-muted-foreground">
-          Doar utilizatorii cu rol Agent pot edita listing-uri.
+          Only users with the Agent role can edit listings.
         </p>
         <Button asChild variant="outline">
-          <Link to="/">Înapoi la panou</Link>
+          <Link to="/">Back to dashboard</Link>
         </Button>
       </div>
     );
@@ -337,9 +337,9 @@ function ListingEditorPage() {
   if (!listing) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Listare inexistentă</h2>
+        <h2 className="text-xl font-semibold">Listing not found</h2>
         <Button asChild variant="outline">
-          <Link to="/">Înapoi la panou</Link>
+          <Link to="/">Back to dashboard</Link>
         </Button>
       </div>
     );
@@ -378,7 +378,7 @@ function ListingEditorPage() {
             </Button>
             <div>
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                Editare listing
+                Edit Listing
               </h2>
               <p className="text-sm text-muted-foreground mt-1">
                 {property?.name ?? listing.title} · {property?.city}
@@ -392,13 +392,13 @@ function ListingEditorPage() {
           <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4 space-y-2">
             <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-semibold">
               <AlertTriangle className="h-4 w-4" />
-              Listing returnat pentru corecții
+              Listing returned for corrections
             </div>
             <blockquote className="border-l-4 border-red-400 pl-3 text-sm text-red-900/90 dark:text-red-200/90 italic">
               {listing.return_reason}
             </blockquote>
             <p className="text-xs text-red-700 dark:text-red-300/80">
-              Aplică modificările cerute, apoi retrimite listing-ul spre aprobare.
+              Apply the requested changes, then resubmit the listing for approval.
             </p>
           </div>
         )}
@@ -413,13 +413,13 @@ function ListingEditorPage() {
                 ) : (
                 <Tabs defaultValue="general">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="general">Informații generale</TabsTrigger>
-                    <TabsTrigger value="photos">Poze</TabsTrigger>
-                    <TabsTrigger value="amenities">Facilități</TabsTrigger>
-                    <TabsTrigger value="pricing">Prețuri</TabsTrigger>
-                    <TabsTrigger value="rules">Reguli casă</TabsTrigger>
+                    <TabsTrigger value="general">General Info</TabsTrigger>
+                    <TabsTrigger value="photos">Photos</TabsTrigger>
+                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
+                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
+                    <TabsTrigger value="rules">House Rules</TabsTrigger>
                     <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documente</TabsTrigger>
+                    <TabsTrigger value="documents">Documents</TabsTrigger>
                   </TabsList>
 
                   {/* General */}
@@ -427,7 +427,7 @@ function ListingEditorPage() {
                     {/* Titlu listing */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="title">Titlu listing</Label>
+                        <Label htmlFor="title">Listing title</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.title.length}/{MAX_TITLE}
                         </span>
@@ -443,7 +443,7 @@ function ListingEditorPage() {
                     {/* Tagline */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="tagline">Titlu scurt / tagline</Label>
+                        <Label htmlFor="tagline">Short title / tagline</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.tagline.length}/{MAX_TAGLINE}
                         </span>
@@ -451,24 +451,24 @@ function ListingEditorPage() {
                       <Input
                         id="tagline"
                         maxLength={MAX_TAGLINE}
-                        placeholder="Ex: Apartament boutique, 5 min de centru"
+                        placeholder="E.g.: Boutique apartment, 5 min from centre"
                         value={state.tagline}
                         onChange={(e) => setState((s) => ({ ...s, tagline: e.target.value }))}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Afișat pe cardurile OTA.
+                        Displayed on OTA cards.
                       </p>
                     </div>
 
                     {/* Descriere */}
                     <div className="space-y-2">
-                      <Label htmlFor="description">Descriere completă</Label>
+                      <Label htmlFor="description">Full description</Label>
                       <div className="relative">
                         <Textarea
                           id="description"
                           rows={10}
                           maxLength={MAX_DESCRIPTION}
-                          placeholder="Descrie proprietatea, camerele, vecinătatea, atracțiile turistice din apropiere..."
+                          placeholder="Describe the property, rooms, neighbourhood, nearby tourist attractions..."
                           value={state.description}
                           onChange={(e) =>
                             setState((s) => ({ ...s, description: e.target.value }))
@@ -487,7 +487,7 @@ function ListingEditorPage() {
                       </div>
                       {state.description.length < MIN_DESCRIPTION_CHARS && (
                         <p className="text-xs text-muted-foreground">
-                          Mai sunt {MIN_DESCRIPTION_CHARS - state.description.length} caractere până la minimul de {MIN_DESCRIPTION_CHARS}.
+                          {MIN_DESCRIPTION_CHARS - state.description.length} characters remaining to reach the minimum of {MIN_DESCRIPTION_CHARS}.
                         </p>
                       )}
                     </div>
@@ -495,13 +495,13 @@ function ListingEditorPage() {
                     {/* Tip proprietate + ofertă */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Tip proprietate</Label>
+                        <Label>Property type</Label>
                         <Select
                           value={state.propertyType}
                           onValueChange={(v) => setState((s) => ({ ...s, propertyType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Selectează" />
+                            <SelectValue placeholder="Select" />
                           </SelectTrigger>
                           <SelectContent>
                             {PROPERTY_TYPES.map((t) => (
@@ -511,13 +511,13 @@ function ListingEditorPage() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Tip ofertă</Label>
+                        <Label>Offer type</Label>
                         <Select
                           value={state.offerType}
                           onValueChange={(v) => setState((s) => ({ ...s, offerType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Selectează" />
+                            <SelectValue placeholder="Select" />
                           </SelectTrigger>
                           <SelectContent>
                             {OFFER_TYPES.map((t) => (
@@ -530,10 +530,10 @@ function ListingEditorPage() {
 
                     {/* Section: Locație */}
                     <div className="space-y-4">
-                      <SectionDivider title="Locație" />
+                      <SectionDivider title="Location" />
                       <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                         <div className="space-y-2 sm:col-span-4">
-                          <Label htmlFor="street">Adresă stradă</Label>
+                          <Label htmlFor="street">Street address</Label>
                           <Input
                             id="street"
                             value={state.street}
@@ -541,7 +541,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="streetNumber">Număr</Label>
+                          <Label htmlFor="streetNumber">Number</Label>
                           <Input
                             id="streetNumber"
                             value={state.streetNumber}
@@ -549,7 +549,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="city">Oraș</Label>
+                          <Label htmlFor="city">City</Label>
                           <Input
                             id="city"
                             value={state.city}
@@ -557,13 +557,13 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label>Județ</Label>
+                          <Label>County</Label>
                           <Select
                             value={state.county}
                             onValueChange={(v) => setState((s) => ({ ...s, county: v }))}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Selectează județul" />
+                              <SelectValue placeholder="Select county" />
                             </SelectTrigger>
                             <SelectContent>
                               {ROMANIAN_COUNTIES.map((c) => (
@@ -573,7 +573,7 @@ function ListingEditorPage() {
                           </Select>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="postalCode">Cod poștal</Label>
+                          <Label htmlFor="postalCode">Postal code</Label>
                           <Input
                             id="postalCode"
                             value={state.postalCode}
@@ -588,44 +588,44 @@ function ListingEditorPage() {
                             setState((s) => ({ ...s, showExactAddress: c === true }))
                           }
                         />
-                        <span>Afișează adresa exactă pe OTA</span>
+                        <span>Show exact address on OTA</span>
                       </label>
                     </div>
 
                     {/* Section: Capacitate */}
                     <div className="space-y-4">
-                      <SectionDivider title="Capacitate" />
+                      <SectionDivider title="Capacity" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <NumberStepper
-                          label="Număr maxim oaspeți"
+                          label="Maximum guests"
                           value={state.maxGuests}
                           min={1}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, maxGuests: v }))}
                         />
                         <NumberStepper
-                          label="Dormitoare"
+                          label="Bedrooms"
                           value={state.bedrooms}
                           min={0}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, bedrooms: v }))}
                         />
                         <NumberStepper
-                          label="Paturi"
+                          label="Beds"
                           value={state.beds}
                           min={1}
                           max={30}
                           onChange={(v) => setState((s) => ({ ...s, beds: v }))}
                         />
                         <NumberStepper
-                          label="Băi"
+                          label="Bathrooms"
                           value={state.bathrooms}
                           min={0}
                           max={10}
                           onChange={(v) => setState((s) => ({ ...s, bathrooms: v }))}
                         />
                         <NumberStepper
-                          label="Suprafață"
+                          label="Area"
                           value={state.area}
                           min={1}
                           max={2000}
@@ -637,7 +637,7 @@ function ListingEditorPage() {
 
                     {/* Section: Proprietar */}
                     <div className="space-y-4">
-                      <SectionDivider title="Proprietar" />
+                      <SectionDivider title="Owner" />
                       <div className="rounded-lg border bg-muted/20 p-4 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="h-10 w-10 rounded-full bg-primary/10 text-primary grid place-content-center text-sm font-semibold shrink-0">
@@ -645,7 +645,7 @@ function ListingEditorPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-medium truncate">
-                              {owner?.name ?? "Proprietar necunoscut"}
+                              {owner?.name ?? "Unknown owner"}
                             </div>
                             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                               <Mail className="h-3 w-3 shrink-0" />
@@ -656,7 +656,7 @@ function ListingEditorPage() {
                         {ownerVerified && (
                           <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 gap-1">
                             <ShieldCheck className="h-3.5 w-3.5" />
-                            Date verificate
+                            Verified details
                           </Badge>
                         )}
                       </div>
@@ -665,15 +665,15 @@ function ListingEditorPage() {
                     {/* Auto-save row */}
                     <div className="flex items-center justify-between pt-2 border-t">
                       <span className="text-xs text-muted-foreground">
-                        Salvat automat acum 2 minute
+                        Auto-saved 2 minutes ago
                       </span>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => toast.success("Modificările au fost salvate.")}
+                        onClick={() => toast.success("Changes saved.")}
                       >
                         <Save className="h-4 w-4 mr-2" />
-                        Salvează manual
+                        Save now
                       </Button>
                     </div>
                   </TabsContent>
@@ -682,7 +682,7 @@ function ListingEditorPage() {
                   <TabsContent value="photos" className="mt-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">
-                        Încarcă cel puțin {REQUIRED_PHOTOS} poze de calitate.
+                        Upload at least {REQUIRED_PHOTOS} quality photos.
                       </p>
                       <span className="text-sm font-medium">
                         {photoCount} / {REQUIRED_PHOTOS}
@@ -705,19 +705,19 @@ function ListingEditorPage() {
                             <>
                               <img
                                 src={photo}
-                                alt={`Fotografie ${idx + 1}`}
+                                alt={`Photo ${idx + 1}`}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-colors">
                                 <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-medium">
-                                  Click pentru a șterge
+                                  Click to remove
                                 </span>
                               </div>
                             </>
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
                               <ImageIcon className="h-6 w-6" />
-                              <span className="text-xs">Adaugă foto</span>
+                              <span className="text-xs">Add photo</span>
                             </div>
                           )}
                         </button>
@@ -770,14 +770,14 @@ function ListingEditorPage() {
                       return (
                         <>
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Prețuri de bază</h3>
+                            <h3 className="text-base font-semibold">Base prices</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Preț pe noapte (RON)" value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
-                              <PricingField label="Preț minim (RON)" value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
-                              <PricingField label="Preț maxim (RON)" value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
+                              <PricingField label="Nightly price (RON)" value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
+                              <PricingField label="Minimum price (RON)" value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
+                              <PricingField label="Maximum price (RON)" value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Preț weekend</Label>
+                                  <Label>Weekend price</Label>
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs text-muted-foreground">+weekend pricing</span>
                                     <Switch checked={p.weekendEnabled} onCheckedChange={(v) => setP({ weekendEnabled: v })} />
@@ -791,11 +791,11 @@ function ListingEditorPage() {
                                 )}
                               </div>
                               <div className="space-y-2">
-                                <Label>Durată minimă ședere (nopți)</Label>
+                                <Label>Minimum stay (nights)</Label>
                                 <Input type="number" min={1} value={p.minStay} onChange={(e) => setP({ minStay: e.target.value })} />
                               </div>
                               <div className="space-y-2">
-                                <Label>Durată maximă ședere (nopți)</Label>
+                                <Label>Maximum stay (nights)</Label>
                                 <Input type="number" min={1} value={p.maxStay} onChange={(e) => setP({ maxStay: e.target.value })} />
                               </div>
                             </div>
@@ -804,11 +804,11 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Tarife suplimentare</h3>
+                            <h3 className="text-base font-semibold">Additional fees</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Taxă curățenie (RON)" value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
+                              <PricingField label="Cleaning fee (RON)" value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
                               <div className="space-y-2">
-                                <Label>Taxă oraș / taxă turist (%)</Label>
+                                <Label>City tax / tourist tax (%)</Label>
                                 <div className="relative">
                                   <Input type="number" min={0} value={p.cityTax} onChange={(e) => setP({ cityTax: e.target.value })} className="pr-8" placeholder="0" />
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
@@ -817,7 +817,7 @@ function ListingEditorPage() {
                               <PricingField label="Depozit de garanție (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Taxă animale de companie</Label>
+                                  <Label>Pet fee</Label>
                                   <Switch checked={p.petFeeEnabled} onCheckedChange={(v) => setP({ petFeeEnabled: v })} />
                                 </div>
                                 {p.petFeeEnabled && (
@@ -833,26 +833,26 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Comisioane platformă</h3>
+                            <h3 className="text-base font-semibold">Platform commissions</h3>
                             <div className="rounded-lg border bg-muted/50 p-4 space-y-2 text-sm text-muted-foreground">
-                              <div className="flex justify-between"><span>Comision Airbnb</span><span className="font-medium text-foreground">3% (calculat automat)</span></div>
-                              <div className="flex justify-between"><span>Comision Booking.com</span><span className="font-medium text-foreground">15% (calculat automat)</span></div>
-                              <div className="flex justify-between"><span>Comision platformă</span><span className="font-medium text-foreground">10% (configurat de organizație)</span></div>
+                              <div className="flex justify-between"><span>Airbnb commission</span><span className="font-medium text-foreground">3% (auto-calculated)</span></div>
+                              <div className="flex justify-between"><span>Booking.com commission</span><span className="font-medium text-foreground">15% (auto-calculated)</span></div>
+                              <div className="flex justify-between"><span>Platform commission</span><span className="font-medium text-foreground">10% (set by organization)</span></div>
                             </div>
                           </section>
 
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Previzualizare preț</h3>
+                            <h3 className="text-base font-semibold">Price preview</h3>
                             <div className="rounded-lg border p-4 space-y-2 text-sm">
-                              <div className="text-xs text-muted-foreground mb-2">Exemplu rezervare 3 nopți</div>
+                              <div className="text-xs text-muted-foreground mb-2">Example: 3-night stay</div>
                               <div className="flex justify-between"><span>{nights} × {nightly} RON</span><span>{stay} RON</span></div>
-                              <div className="flex justify-between"><span>Taxă curățenie</span><span>{cleaning} RON</span></div>
-                              <div className="flex justify-between"><span>Taxă oraș</span><span>{cityTaxAmt} RON</span></div>
+                              <div className="flex justify-between"><span>Cleaning fee</span><span>{cleaning} RON</span></div>
+                              <div className="flex justify-between"><span>City tax</span><span>{cityTaxAmt} RON</span></div>
                               <Separator className="my-2" />
-                              <div className="flex justify-between font-semibold"><span>Total oaspete</span><span>{guestTotal} RON</span></div>
-                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>Net proprietar (după comisioane)</span><span>{ownerNet} RON</span></div>
+                              <div className="flex justify-between font-semibold"><span>Guest total</span><span>{guestTotal} RON</span></div>
+                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>Owner net (after commissions)</span><span>{ownerNet} RON</span></div>
                             </div>
                           </section>
                         </>
@@ -863,11 +863,11 @@ function ListingEditorPage() {
 
                   {/* House rules */}
                   <TabsContent value="rules" className="mt-6 space-y-2">
-                    <Label htmlFor="rules">Reguli casă</Label>
+                    <Label htmlFor="rules">House rules</Label>
                     <Textarea
                       id="rules"
                       rows={10}
-                      placeholder="Ex: Nu se fumează în interior. Animalele de companie sunt acceptate cu acord prealabil. Check-in după ora 15:00..."
+                      placeholder="E.g.: No smoking indoors. Pets are accepted with prior agreement. Check-in after 15:00..."
                       value={state.houseRules}
                       onChange={(e) =>
                         setState((s) => ({ ...s, houseRules: e.target.value }))
@@ -907,14 +907,14 @@ function ListingEditorPage() {
             <div className="lg:sticky lg:top-6 space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Checklist completare</CardTitle>
+                  <CardTitle className="text-base">Completion checklist</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-muted-foreground">Progres total</span>
+                      <span className="text-sm text-muted-foreground">Overall progress</span>
                       <span className="text-sm font-semibold tabular-nums">
-                        {overallProgress}% completat
+                        {overallProgress}% complete
                       </span>
                     </div>
                     <Progress value={overallProgress} />
@@ -939,10 +939,10 @@ function ListingEditorPage() {
                           className="border-amber-300 dark:border-amber-700 bg-amber-50 text-amber-800 dark:text-amber-200 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
                         >
                           <Clock className="h-3 w-3" />
-                          În așteptare
+                          Pending
                         </Badge>
                         <p className="text-xs text-muted-foreground text-center">
-                          Listing trimis spre aprobare. Managerul va revizui în 24–48 ore.
+                          Listing submitted for approval. The manager will review within 24–48 hours.
                         </p>
                       </div>
                     ) : canSubmit ? (
@@ -956,8 +956,8 @@ function ListingEditorPage() {
                       >
                         <Send className="h-4 w-4 mr-2" />
                         {currentStatus === "RETURNED_TO_AGENT"
-                          ? "Retrimite spre aprobare"
-                          : "Trimite spre aprobare"}
+                          ? "Resubmit for approval"
+                          : "Submit for approval"}
                       </Button>
                     ) : (
                       <Tooltip>
@@ -977,7 +977,7 @@ function ListingEditorPage() {
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
-                          Completează toate secțiunile pentru a putea trimite ({overallProgress}%
+                          Complete all sections to submit ({overallProgress}%
                           / 100%)
                         </TooltipContent>
                       </Tooltip>
@@ -1082,8 +1082,8 @@ function ChecklistRow({
 type CalendarState = FormState["calendar"];
 
 const RO_MONTHS = [
-  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
-  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 function toISODate(d: Date) {
@@ -1123,7 +1123,7 @@ function CalendarTab({
   const [rangeDialog, setRangeDialog] = useState(false);
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [rangeLabel, setRangeLabel] = useState("Blocat");
+  const [rangeLabel, setRangeLabel] = useState("Blocked");
 
   const todayIso = toISODate(today);
   const nextMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 1);
@@ -1154,7 +1154,7 @@ function CalendarTab({
         ...prev,
         blockedPeriods: [
           ...prev.blockedPeriods,
-          { id: `bp-${Date.now()}`, start: iso, end: iso, label: "Blocat" },
+          { id: `bp-${Date.now()}`, start: iso, end: iso, label: "Blocked" },
         ],
       };
     });
@@ -1183,14 +1183,14 @@ function CalendarTab({
     "mon", "tue", "wed", "thu", "fri", "sat", "sun",
   ];
   const weekdayLabels: Record<string, string> = {
-    mon: "Lun", tue: "Mar", wed: "Mie", thu: "Joi", fri: "Vin", sat: "Sâm", sun: "Dum",
+    mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
   };
 
   return (
     <div className="space-y-8" onMouseUp={commitDrag} onMouseLeave={() => dragStart && commitDrag()}>
       {/* Disponibilitate implicită */}
       <section className="space-y-3">
-        <SectionDivider title="Disponibilitate implicită" />
+        <SectionDivider title="Default availability" />
         <RadioGroup
           value={value.defaultAvailability}
           onValueChange={(v) =>
@@ -1201,15 +1201,15 @@ function CalendarTab({
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="available" id="avail-available" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Proprietatea este disponibilă implicit</div>
-              <div className="text-xs text-muted-foreground">Oaspeții pot rezerva dacă nu e blocată</div>
+              <div className="text-sm font-medium">Property is available by default</div>
+              <div className="text-xs text-muted-foreground">Guests can book unless blocked</div>
             </div>
           </label>
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="blocked" id="avail-blocked" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Proprietatea este blocată implicit</div>
-              <div className="text-xs text-muted-foreground">Trebuie activată manual per perioadă</div>
+              <div className="text-sm font-medium">Property is blocked by default</div>
+              <div className="text-xs text-muted-foreground">Must be manually activated per period</div>
             </div>
           </label>
         </RadioGroup>
@@ -1217,7 +1217,7 @@ function CalendarTab({
 
       {/* Configurează disponibilitate */}
       <section className="space-y-4">
-        <SectionDivider title="Configurează disponibilitate" />
+        <SectionDivider title="Configure availability" />
         <div className="grid gap-6 md:grid-cols-2">
           <MiniMonth
             month={baseMonth}
@@ -1243,29 +1243,29 @@ function CalendarTab({
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> Blocat
+            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> Blocked
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> Disponibil
+            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> Available
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> Astăzi
+            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> Today
           </span>
         </div>
 
         {/* Blocked period chips */}
         <div className="flex flex-wrap gap-2">
           {value.blockedPeriods.length === 0 && (
-            <span className="text-xs text-muted-foreground">Nicio perioadă blocată.</span>
+            <span className="text-xs text-muted-foreground">No blocked periods.</span>
           )}
           {value.blockedPeriods.map((p) => (
             <Badge key={p.id} variant="secondary" className="gap-2 py-1.5 pl-3 pr-1.5 text-xs font-medium">
-              {fmtRange(p.start, p.end)} · {p.label ?? "Blocat"}
+              {fmtRange(p.start, p.end)} · {p.label ?? "Blocked"}
               <button
                 type="button"
                 onClick={() => removePeriod(p.id)}
                 className="rounded-sm p-0.5 hover:bg-background/60"
-                aria-label="Elimină perioada"
+                aria-label="Remove period"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1277,17 +1277,17 @@ function CalendarTab({
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
               <CalendarPlus className="h-4 w-4 mr-2" />
-              Adaugă perioadă blocată
+              Add blocked period
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Adaugă perioadă blocată</DialogTitle>
+              <DialogTitle>Add blocked period</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="range-start">Început</Label>
+                  <Label htmlFor="range-start">Start</Label>
                   <Input
                     id="range-start"
                     type="date"
@@ -1296,7 +1296,7 @@ function CalendarTab({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="range-end">Sfârșit</Label>
+                  <Label htmlFor="range-end">End</Label>
                   <Input
                     id="range-end"
                     type="date"
@@ -1306,25 +1306,25 @@ function CalendarTab({
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="range-label">Motiv (opțional)</Label>
+                <Label htmlFor="range-label">Reason (optional)</Label>
                 <Input
                   id="range-label"
                   value={rangeLabel}
                   onChange={(e) => setRangeLabel(e.target.value)}
-                  placeholder="Mentenanță, uz personal..."
+                  placeholder="Maintenance, personal use..."
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setRangeDialog(false)}>Anulează</Button>
+              <Button variant="ghost" onClick={() => setRangeDialog(false)}>Cancel</Button>
               <Button
                 onClick={() => {
                   if (!rangeStart || !rangeEnd) return;
-                  addPeriod(rangeStart, rangeEnd, rangeLabel || "Blocat");
+                  addPeriod(rangeStart, rangeEnd, rangeLabel || "Blocked");
                   setRangeDialog(false);
                   setRangeStart("");
                   setRangeEnd("");
-                  setRangeLabel("Blocat");
+                  setRangeLabel("Blocked");
                 }}
               >
                 Adaugă
@@ -1336,10 +1336,10 @@ function CalendarTab({
 
       {/* Check-in / Check-out */}
       <section className="space-y-4">
-        <SectionDivider title="Setări check-in / check-out" />
+        <SectionDivider title="Check-in / check-out settings" />
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="checkin-from">Check-in de la</Label>
+            <Label htmlFor="checkin-from">Check-in from</Label>
             <Input
               id="checkin-from"
               type="time"
@@ -1348,7 +1348,7 @@ function CalendarTab({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="checkout-until">Check-out până la</Label>
+            <Label htmlFor="checkout-until">Check-out until</Label>
             <Input
               id="checkout-until"
               type="time"
@@ -1359,7 +1359,7 @@ function CalendarTab({
         </div>
 
         <div className="space-y-2">
-          <Label>Zile de check-in permise</Label>
+          <Label>Allowed check-in days</Label>
           <div className="flex flex-wrap gap-3">
             {weekdayKeys.map((k) => (
               <label key={k} className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer hover:bg-muted/30">
@@ -1379,7 +1379,7 @@ function CalendarTab({
         </div>
 
         <div className="space-y-2 max-w-sm">
-          <Label>Timp de pregătire între rezervări</Label>
+          <Label>Preparation time between bookings</Label>
           <Select
             value={value.prepTime}
             onValueChange={(v) => onChange((p) => ({ ...p, prepTime: v as "0" | "1" | "2" }))}
@@ -1388,9 +1388,9 @@ function CalendarTab({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">Niciuna</SelectItem>
-              <SelectItem value="1">1 zi</SelectItem>
-              <SelectItem value="2">2 zile</SelectItem>
+              <SelectItem value="0">None</SelectItem>
+              <SelectItem value="1">1 day</SelectItem>
+              <SelectItem value="2">2 days</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -1398,26 +1398,26 @@ function CalendarTab({
 
       {/* Instrucțiuni */}
       <section className="space-y-4">
-        <SectionDivider title="Instrucțiuni check-in" />
+        <SectionDivider title="Check-in instructions" />
         <div className="space-y-2">
-          <Label htmlFor="checkin-info">Instrucțiuni pentru oaspeți la sosire</Label>
+          <Label htmlFor="checkin-info">Instructions for guests on arrival</Label>
           <Textarea
             id="checkin-info"
             rows={5}
-            placeholder="Ex: Cheia este în safe-ul de la intrare, codul: 1234. Parcare disponibilă în spatele clădirii. Sunați la sosire..."
+            placeholder="E.g.: The key is in the entrance safe, code: 1234. Parking available behind the building. Call on arrival..."
             value={value.checkinInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkinInfo: e.target.value }))}
           />
           <div className="text-xs text-muted-foreground text-right">
-            {value.checkinInfo.length} caractere (min. 20)
+            {value.checkinInfo.length} characters (min. 20)
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="checkout-info">Instrucțiuni la plecare</Label>
+          <Label htmlFor="checkout-info">Departure instructions</Label>
           <Textarea
             id="checkout-info"
             rows={4}
-            placeholder="Ex: Lăsați cheile pe masa din bucătărie. Prosoapele folosite în coșul din baie. Închideți ferestrele..."
+            placeholder="E.g.: Leave the keys on the kitchen table. Used towels in the bathroom basket. Close the windows..."
             value={value.checkoutInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkoutInfo: e.target.value }))}
           />
@@ -1466,7 +1466,7 @@ function MiniMonth({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground mb-1">
-        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
+        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
           <div key={i} className="py-1">{d}</div>
         ))}
       </div>
@@ -1599,7 +1599,7 @@ function DocumentsTab({
         uploadedAt: new Date().toISOString().slice(0, 10),
       },
     });
-    toast.success("Document încărcat");
+    toast.success("Document uploaded");
     setUploadKey(null);
   };
 
@@ -1607,9 +1607,9 @@ function DocumentsTab({
     <div className="space-y-4">
       <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
         <div>
-          <div className="text-sm font-medium">Progres documente obligatorii</div>
+          <div className="text-sm font-medium">Required documents progress</div>
           <div className="text-xs text-muted-foreground">
-            {uploadedReq}/{totalReq} documente obligatorii încărcate
+            {uploadedReq}/{totalReq} required documents uploaded
           </div>
         </div>
         <div className="w-48">
@@ -1638,31 +1638,31 @@ function DocumentsTab({
                           : "text-muted-foreground"
                       }
                     >
-                      {doc.required ? "Obligatoriu" : "Opțional"}
+                      {doc.required ? "Required" : "Optional"}
                     </Badge>
                     {uploaded ? (
                       <Badge
                         variant="outline"
                         className="text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 gap-1"
                       >
-                        <CheckCircle2 className="h-3 w-3" /> Încărcat
+                        <CheckCircle2 className="h-3 w-3" /> Uploaded
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
                         className="text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 gap-1"
                       >
-                        <XCircle className="h-3 w-3" /> Lipsă
+                        <XCircle className="h-3 w-3" /> Missing
                       </Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">{doc.desc}</p>
                   {uploaded && (
                     <div className="text-xs text-muted-foreground mt-1.5">
-                      {uploaded.fileName} · încărcat {uploaded.uploadedAt} ·{" "}
+                      {uploaded.fileName} · uploaded {uploaded.uploadedAt} ·{" "}
                       <button
                         type="button"
-                        onClick={() => toast.info("Descărcare (mock)")}
+                        onClick={() => toast.info("Download (mock)")}
                         className="text-primary hover:underline"
                       >
                         Descarcă
@@ -1678,7 +1678,7 @@ function DocumentsTab({
                 className="shrink-0"
               >
                 <Upload className="h-3.5 w-3.5 mr-1.5" />
-                {uploaded ? "Înlocuiește" : "Încarcă"}
+                {uploaded ? "Replace" : "Upload"}
               </Button>
             </div>
           );
@@ -1688,18 +1688,18 @@ function DocumentsTab({
       <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Încarcă {target?.name}</DialogTitle>
+            <DialogTitle>Upload {target?.name}</DialogTitle>
           </DialogHeader>
           <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
             <Upload className="h-7 w-7" />
-            <span className="text-sm font-medium">Trage fișierul aici sau click</span>
+            <span className="text-sm font-medium">Drag file here or click</span>
             <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUploadKey(null)}>
-              Anulează
+              Cancel
             </Button>
-            <Button onClick={confirmUpload}>Confirmă încărcarea</Button>
+            <Button onClick={confirmUpload}>Confirm upload</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1733,10 +1733,10 @@ function SubmitForApprovalDialog({
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
             </div>
             <DialogHeader>
-              <DialogTitle className="text-center">Listing trimis cu succes!</DialogTitle>
+              <DialogTitle className="text-center">Listing submitted successfully!</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              Vei fi notificat când managerul ia o decizie.
+              You will be notified when the manager makes a decision.
             </p>
             <Button onClick={onClose} className="mt-2 w-full">
               Închide
@@ -1745,12 +1745,12 @@ function SubmitForApprovalDialog({
         ) : phase === "loading" ? (
           <div className="flex flex-col items-center gap-3 py-10">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Se trimite listing-ul...</p>
+            <p className="text-sm text-muted-foreground">Submitting listing...</p>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Ești sigur că vrei să trimiți spre aprobare?</DialogTitle>
+              <DialogTitle>Are you sure you want to submit for approval?</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div className="rounded-lg border bg-muted/30 p-3">
@@ -1761,7 +1761,7 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-lg border p-3 space-y-1.5">
                 <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Checklist complet
+                  Complete checklist
                 </div>
                 <ul className="space-y-1">
                   {sections.map((label) => (
@@ -1774,20 +1774,20 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs text-blue-800 dark:text-blue-300 flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5" />
-                Managerul va revizui în 24–48 ore
+                The manager will review within 24–48 hours
               </div>
               <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                După trimitere nu vei mai putea edita listing-ul până la decizia managerului.
+                After submitting, you won't be able to edit the listing until the manager makes a decision.
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Anulează
+                Cancel
               </Button>
               <Button onClick={onConfirm}>
                 <Send className="h-4 w-4 mr-2" />
-                Confirmă trimiterea
+                Confirm submission
               </Button>
             </DialogFooter>
           </>
