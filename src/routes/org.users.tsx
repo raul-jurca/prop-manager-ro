@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Mail, Pencil, Plus } from "lucide-react";
+import { Mail, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
@@ -13,10 +13,14 @@ import {
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
   removeUserFromMock,
+  updateUserInMock,
   USERS_UPDATE_EVENT,
   type User,
 } from "@/data/mockData";
-import { decrementOrgUserCount } from "@/data/mock-system-organizations";
+import {
+  decrementOrgUserCount,
+  incrementOrgUserCount,
+} from "@/data/mock-system-organizations";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,6 +117,23 @@ function OrgUsersPage() {
     setRevokeTarget(null);
   };
 
+  const handleRemoveUser = (u: { id: string; name: string; status?: string }) => {
+    updateUserInMock(u.id, { status: "REMOVED" });
+    if (u.status !== "INACTIVE" && limits.organizationId) {
+      // free up a slot
+      decrementOrgUserCount(limits.organizationId, 1);
+    }
+    toast.success(`User ${u.name} removed.`);
+  };
+
+  const handleUndoRemove = (u: { id: string; name: string }) => {
+    updateUserInMock(u.id, { status: "ACTIVE" });
+    if (limits.organizationId) {
+      incrementOrgUserCount(limits.organizationId, 1);
+    }
+    toast.success(`Removal of ${u.name} undone.`);
+  };
+
   const addButton = (
     <Button
       onClick={() => setModalOpen(true)}
@@ -204,6 +225,10 @@ function OrgUsersPage() {
                           <Mail className="h-3 w-3" />
                           {t("orgAdmin.addUser.invitedStatus")}
                         </Badge>
+                      ) : u.status === "REMOVED" ? (
+                        <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">
+                          Eliminat
+                        </Badge>
                       ) : u.status === "INACTIVE" ? (
                         <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
                           Inactiv
@@ -243,6 +268,16 @@ function OrgUsersPage() {
                               {t("orgAdmin.addUser.revokeInvitation")}
                             </Button>
                           </>
+                        ) : u.status === "REMOVED" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5 border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                            onClick={() => handleUndoRemove({ id: u.id, name: u.name })}
+                          >
+                            <Undo2 className="h-3.5 w-3.5" />
+                            Undo
+                          </Button>
                         ) : (
                           <>
                             <Button
@@ -272,10 +307,22 @@ function OrgUsersPage() {
                                 Activează
                               </Button>
                             )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5 border-red-300 text-red-700 hover:bg-red-50"
+                              onClick={() =>
+                                handleRemoveUser({ id: u.id, name: u.name, status: u.status })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Remove
+                            </Button>
                           </>
                         )}
                       </div>
                     </TableCell>
+
 
                   </TableRow>
                 );
