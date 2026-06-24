@@ -225,6 +225,10 @@ function OrgUsersPage() {
                           <Mail className="h-3 w-3" />
                           {t("orgAdmin.addUser.invitedStatus")}
                         </Badge>
+                      ) : u.status === "REMOVED" ? (
+                        <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">
+                          Eliminat
+                        </Badge>
                       ) : u.status === "INACTIVE" ? (
                         <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
                           Inactiv
@@ -264,6 +268,16 @@ function OrgUsersPage() {
                               {t("orgAdmin.addUser.revokeInvitation")}
                             </Button>
                           </>
+                        ) : u.status === "REMOVED" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="gap-1.5 border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                            onClick={() => handleUndoRemove({ id: u.id, name: u.name })}
+                          >
+                            <Undo2 className="h-3.5 w-3.5" />
+                            Undo
+                          </Button>
                         ) : (
                           <>
                             <Button
@@ -293,10 +307,22 @@ function OrgUsersPage() {
                                 Activează
                               </Button>
                             )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5 border-red-300 text-red-700 hover:bg-red-50"
+                              onClick={() =>
+                                handleRemoveUser({ id: u.id, name: u.name, status: u.status })
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Remove
+                            </Button>
                           </>
                         )}
                       </div>
                     </TableCell>
+
 
                   </TableRow>
                 );
