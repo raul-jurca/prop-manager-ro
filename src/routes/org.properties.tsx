@@ -116,3 +116,42 @@ function OrgPropertiesPage() {
     </div>
   );
 }
+
+function OrgPropertiesSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-4 w-72" />
+      </div>
+      <Card>
+        <CardContent className="p-4">
+          <Skeleton className="h-10 w-full" />
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Card key={i} className="overflow-hidden flex flex-col">
+            <Skeleton className="h-[180px] w-full rounded-none" />
+            <CardContent className="flex flex-1 flex-col gap-3 p-4">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-14" />
+              </div>
+              <div className="flex items-center justify-between mt-auto">
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
