@@ -366,3 +366,12 @@ export function removeUserFromMock(id: string): User | null {
   return removed;
 }
 
+export function updateUserInMock(id: string, patch: Partial<User>): User | null {
+  const idx = users.findIndex((u) => u.id === id);
+  if (idx === -1) return null;
+  users[idx] = { ...users[idx], ...patch };
+  emitUsersChange();
+  return users[idx];
+}
+
+
