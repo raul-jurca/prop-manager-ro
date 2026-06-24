@@ -127,8 +127,16 @@ function OrganizationsPage() {
     isNew: boolean,
     invitedEmail?: string,
   ) => {
+    const prev = orgs.find((o) => o.id === org.id);
+    const maxUsersChanged = !isNew && prev && prev.maxUsers !== org.maxUsers;
     await upsertOrg.mutateAsync(org);
-    toast.success("Organization saved successfully.");
+    if (maxUsersChanged) {
+      toast.success(
+        `User limit updated to ${org.maxUsers} for ${org.name}.`,
+      );
+    } else {
+      toast.success("Organization saved successfully.");
+    }
     if (isNew && invitedEmail) {
       setTimeout(
         () => toast.success(`Invitation email sent to ${invitedEmail}.`),
