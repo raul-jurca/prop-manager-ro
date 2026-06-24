@@ -164,6 +164,12 @@ function getStatusBadge(status: Transaction["status"]) {
 function OwnerReportsPage() {
   const { role } = useAuth();
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(t);
+  }, []);
 
   const totalRevenue = useMemo(
     () => REVENUE_DATA.reduce((sum, d) => sum + d.value, 0),
@@ -174,6 +180,10 @@ function OwnerReportsPage() {
     () => Math.round(totalRevenue / 14),
     [totalRevenue],
   );
+
+  if (isLoading) {
+    return <ReportsPageSkeleton />;
+  }
 
   if (role !== "OWNER") {
     return (
