@@ -74,6 +74,7 @@ let _orgs: SystemOrganization[] = [
     subdomain: "viloana",
     plan: "Pro",
     maxUsers: 300,
+    currentUserCount: 287,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "ACTIVE",
