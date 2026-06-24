@@ -211,11 +211,12 @@ let _orgs: SystemOrganization[] = [
     subdomain: "deltaescapes",
     plan: "Basic",
     maxUsers: 100,
+    currentUserCount: 34,
     maxProperties: -1,
     maxListingsPerProperty: 5,
     status: "SUSPENDED",
     createdAt: "2024-03-09",
-    totalUsers: 42,
+    totalUsers: 34,
     totalOwners: 4,
     superUser: {
       id: "su-5",
