@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/org/properties")({
   component: OrgPropertiesPage,
@@ -20,8 +21,10 @@ function OrgPropertiesPage() {
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
 
-  const { data: orgProperties = [] } = useProperties(orgId);
-  const { data: allUsers = [] } = useUsers();
+  const { data: orgProperties = [], isLoading: propsLoading } = useProperties(orgId);
+  const { data: allUsers = [], isLoading: usersLoading } = useUsers();
+  const isLoading = propsLoading || usersLoading;
+
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -36,9 +39,12 @@ function OrgPropertiesPage() {
   const ownerName = (id: string) =>
     allUsers.find((u) => u.id === id)?.name ?? "—";
 
+  if (isLoading) return <OrgPropertiesSkeleton />;
+
   return (
     <div className="space-y-6">
       <div>
+
         <h1 className="text-2xl font-semibold tracking-tight">Proprietăți</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Toate proprietățile din organizația ta ({orgProperties.length}).
@@ -110,3 +116,42 @@ function OrgPropertiesPage() {
     </div>
   );
 }
+
+function OrgPropertiesSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-4 w-72" />
+      </div>
+      <Card>
+        <CardContent className="p-4">
+          <Skeleton className="h-10 w-full" />
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Card key={i} className="overflow-hidden flex flex-col">
+            <Skeleton className="h-[180px] w-full rounded-none" />
+            <CardContent className="flex flex-1 flex-col gap-3 p-4">
+              <div className="space-y-2">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="h-4 w-2/3" />
+              </div>
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-14" />
+              </div>
+              <div className="flex items-center justify-between mt-auto">
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
