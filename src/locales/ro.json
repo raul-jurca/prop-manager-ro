@@ -792,6 +792,63 @@
       "invitationRevoked": "Invitație revocată."
     }
   },
+  "messages": {
+    "title": "Comunicare",
+    "restrictedDesc": "Această pagină este disponibilă doar pentru proprietari.",
+    "conversations": "Conversații",
+    "messagePlaceholder": "Scrie un mesaj...",
+    "secondsAgo": "acum câteva secunde",
+    "online": "Online acum",
+    "lastSeenYesterday": "Ultima dată ieri",
+    "lastSeenDaysAgo": "Ultima dată acum {{count}} zile"
+  },
+  "listingPreview": {
+    "banner": "Previzualizare — Aceasta este o previzualizare a listing-ului tău (doar citire)",
+    "close": "Închide",
+    "notFoundTitle": "Listing inexistent",
+    "notFoundDesc": "Acest listing nu a fost găsit.",
+    "backToProperties": "Înapoi la proprietăți",
+    "notYours": "Această proprietate nu îți aparține.",
+    "country": "România",
+    "reviews_one": "({{count}} recenzie)",
+    "reviews_other": "({{count}} recenzii)",
+    "hostedBy": "Găzduit de",
+    "unknownAgent": "Agent necunoscut",
+    "guests": "oaspeți",
+    "bedrooms": "dormitoare",
+    "bathrooms": "băi",
+    "sqm": "mp",
+    "aboutProperty": "Despre proprietate",
+    "facilities": "Facilități",
+    "houseRules": "Reguli casei",
+    "perNight": "/ noapte",
+    "cleaningFee": "Taxă de curățenie",
+    "total": "Total",
+    "bookNow": "Rezervă acum",
+    "decorativeButton": "Buton decorativ — previzualizare",
+    "nightsMath": "{{price}} RON × {{nights}} nopți",
+    "description": "Bine ai venit în această proprietate elegantă, perfect amenajată pentru a-ți oferi confortul unei case departe de casă. Spațiul este luminos și aerisit, cu mobilier modern și finisaje de calitate superioară. Bucătăria complet utilată îți permite să prepari mese delicioase, iar zona de living invită la relaxare după o zi plină. Dormitorul principal dispune de un pat king-size cu lenjerie premium, garantând un somn odihnitor. Locația este excelentă, la doar câteva minute de principalele atracții turistice, restaurante și magazine. Transportul public este la îndemână, iar zona este sigură și liniștită. Indiferent dacă vii pentru o vacanță cu familia, o escapadă romantică sau o călătorie de afaceri, această proprietate îți va depăși așteptările. Te așteptăm cu drag!",
+    "facilitiesList": {
+      "wifi": "WiFi rapid",
+      "parking": "Parcare gratuită",
+      "ac": "Aer condiționat",
+      "tv": "Smart TV",
+      "coffee": "Espressor",
+      "kitchen": "Bucătărie utilată",
+      "washer": "Mașină de spălat",
+      "heating": "Încălzire"
+    },
+    "houseRulesList": [
+      "Check-in: după ora 15:00",
+      "Check-out: înainte de ora 11:00",
+      "Fumatul este interzis în interior",
+      "Nu sunt permise petrecerile sau evenimentele",
+      "Animalele de companie nu sunt acceptate",
+      "Liniștea trebuie respectată între 22:00 și 08:00"
+    ]
+  },
+
+
 
   "app": {
     "brand": "StayManager",
