@@ -264,7 +264,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
       setEmailError(null);
       return;
     }
-    const duplicate = MOCK_USERS.some((u) => u.email.toLowerCase() === value);
+    const duplicate = MOCK_USERS.some(
+      (u) => u.email.toLowerCase() === value && u.id !== user?.id,
+    );
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
       setEmailError(msg);
@@ -278,7 +280,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
   const onValid = async (values: FormValues) => {
     // Re-check duplicates at submit time
     const duplicate = MOCK_USERS.some(
-      (u) => u.email.toLowerCase() === values.email.trim().toLowerCase(),
+      (u) =>
+        u.email.toLowerCase() === values.email.trim().toLowerCase() &&
+        u.id !== user?.id,
     );
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
@@ -295,6 +299,24 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     const initialsStr =
       (values.firstName.trim()[0] ?? "").toUpperCase() +
       (values.lastName.trim()[0] ?? "").toUpperCase();
+
+    if (isEdit && user) {
+      updateUserInMock(user.id, {
+        name: fullName,
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim(),
+        role: values.role as Role,
+        avatar_initials: initialsStr || "??",
+        avatarUrl: values.avatar ?? null,
+        phone: values.phone?.trim() || null,
+        mfaMethod: values.mfaMethod,
+      });
+      toast.success(`User ${fullName} updated.`);
+      onUserUpdated?.(user.id);
+      onOpenChange(false);
+      return;
+    }
 
     const newUser: User = {
       id: `user_${Date.now()}`,
@@ -328,6 +350,18 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     onUserAdded?.(newUser.id);
     onOpenChange(false);
   };
+
+  const handleDeactivate = () => {
+    if (!user) return;
+    const nextStatus = user.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
+    updateUserInMock(user.id, { status: nextStatus });
+    toast.success(
+      nextStatus === "INACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
+    );
+    onUserUpdated?.(user.id);
+    onOpenChange(false);
+  };
+
 
   const triggerShake = () => {
     setShake(true);
