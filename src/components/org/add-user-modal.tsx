@@ -154,7 +154,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
       phone: "",
       // role intentionally undefined so user must pick one
       role: undefined as unknown as SelectableRole,
-      mfaMethod: "email",
+      mfaMethod: undefined,
+
     },
   });
 
