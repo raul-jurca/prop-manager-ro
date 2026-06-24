@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -41,13 +42,13 @@ interface FormData {
   floor_area: string;
 }
 
-const STEPS = [
-  { num: 1, label: "Informații de bază" },
-  { num: 2, label: "Detalii" },
-  { num: 3, label: "Confirmare" },
-] as const;
-
 const PROPERTY_TYPES: PropertyType[] = ["Apartament", "Vilă", "Cameră"];
+
+const PROPERTY_TYPE_KEY: Record<PropertyType, string> = {
+  Apartament: "property.propertyType.apartment",
+  Vilă: "property.propertyType.villa",
+  Cameră: "property.propertyType.room",
+};
 
 const initialForm: FormData = {
   name: "",
@@ -67,9 +68,16 @@ export function AddPropertyDialog({
   ownerId,
   organizationId,
 }: AddPropertyDialogProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormData>(initialForm);
   const [saved, setSaved] = useState(false);
+
+  const STEPS = [
+    { num: 1 as const, label: t("property.wizard.step1") },
+    { num: 2 as const, label: t("property.wizard.step2") },
+    { num: 3 as const, label: t("property.wizard.step3") },
+  ];
 
   const updateField = <K extends keyof FormData>(
     field: K,
@@ -146,7 +154,7 @@ export function AddPropertyDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Home className="h-5 w-5 text-primary" />
-            Adaugă proprietate
+            {t("property.wizard.dialogTitle")}
           </DialogTitle>
         </DialogHeader>
 
@@ -185,21 +193,21 @@ export function AddPropertyDialog({
           {step === 1 && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="prop-name">Denumire proprietate</Label>
+                <Label htmlFor="prop-name">{t("property.wizard.nameLabel")}</Label>
                 <Input
                   id="prop-name"
-                  placeholder="ex. Vila Oana - Poiana Brașov"
+                  placeholder={t("property.wizard.namePlaceholder")}
                   value={form.name}
                   onChange={(e) => updateField("name", e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prop-address">Adresă (stradă, număr)</Label>
+                <Label htmlFor="prop-address">{t("property.wizard.addressLabel")}</Label>
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="prop-address"
-                    placeholder="ex. Strada Poiana Soarelui 12"
+                    placeholder={t("property.wizard.addressPlaceholder")}
                     className="pl-9"
                     value={form.address}
                     onChange={(e) => updateField("address", e.target.value)}
@@ -208,26 +216,26 @@ export function AddPropertyDialog({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="prop-city">Oraș</Label>
+                  <Label htmlFor="prop-city">{t("property.wizard.cityLabel")}</Label>
                   <Input
                     id="prop-city"
-                    placeholder="ex. Brașov"
+                    placeholder={t("property.wizard.cityPlaceholder")}
                     value={form.city}
                     onChange={(e) => updateField("city", e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="prop-county">Județ</Label>
+                  <Label htmlFor="prop-county">{t("property.wizard.countyLabel")}</Label>
                   <Input
                     id="prop-county"
-                    placeholder="ex. Brașov"
+                    placeholder={t("property.wizard.countyPlaceholder")}
                     value={form.county}
                     onChange={(e) => updateField("county", e.target.value)}
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="prop-type">Tip proprietate</Label>
+                <Label htmlFor="prop-type">{t("property.wizard.typeLabel")}</Label>
                 <Select
                   value={form.property_type}
                   onValueChange={(v) =>
@@ -235,12 +243,12 @@ export function AddPropertyDialog({
                   }
                 >
                   <SelectTrigger id="prop-type">
-                    <SelectValue placeholder="Selectează tipul" />
+                    <SelectValue placeholder={t("property.wizard.typePlaceholder")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {PROPERTY_TYPES.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
+                    {PROPERTY_TYPES.map((tp) => (
+                      <SelectItem key={tp} value={tp}>
+                        {t(PROPERTY_TYPE_KEY[tp])}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -253,23 +261,23 @@ export function AddPropertyDialog({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="prop-rooms">Număr camere</Label>
+                  <Label htmlFor="prop-rooms">{t("property.wizard.roomsLabel")}</Label>
                   <Input
                     id="prop-rooms"
                     type="number"
                     min={1}
-                    placeholder="ex. 3"
+                    placeholder="3"
                     value={form.rooms}
                     onChange={(e) => updateField("rooms", e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="prop-bathrooms">Număr băi</Label>
+                  <Label htmlFor="prop-bathrooms">{t("property.wizard.bathroomsLabel")}</Label>
                   <Input
                     id="prop-bathrooms"
                     type="number"
                     min={1}
-                    placeholder="ex. 2"
+                    placeholder="2"
                     value={form.bathrooms}
                     onChange={(e) =>
                       updateField("bathrooms", e.target.value)
@@ -279,12 +287,12 @@ export function AddPropertyDialog({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="prop-guests">Număr maxim de oaspeți</Label>
+                  <Label htmlFor="prop-guests">{t("property.wizard.guestsLabel")}</Label>
                   <Input
                     id="prop-guests"
                     type="number"
                     min={1}
-                    placeholder="ex. 6"
+                    placeholder="6"
                     value={form.max_guests}
                     onChange={(e) =>
                       updateField("max_guests", e.target.value)
@@ -292,14 +300,12 @@ export function AddPropertyDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="prop-area">
-                    Suprafață utilă (m²)
-                  </Label>
+                  <Label htmlFor="prop-area">{t("property.wizard.areaLabel")}</Label>
                   <Input
                     id="prop-area"
                     type="number"
                     min={1}
-                    placeholder="ex. 85"
+                    placeholder="85"
                     value={form.floor_area}
                     onChange={(e) =>
                       updateField("floor_area", e.target.value)
@@ -313,19 +319,22 @@ export function AddPropertyDialog({
           {step === 3 && (
             <div className="space-y-4">
               <h3 className="text-sm font-medium text-muted-foreground">
-                Rezumat proprietate
+                {t("property.wizard.summaryTitle")}
               </h3>
               <div className="rounded-lg border bg-muted/40 p-4 space-y-3">
-                <SummaryRow label="Denumire" value={form.name} />
-                <SummaryRow label="Adresă" value={form.address} />
-                <SummaryRow label="Oraș" value={form.city} />
-                <SummaryRow label="Județ" value={form.county} />
-                <SummaryRow label="Tip" value={form.property_type} />
-                <SummaryRow label="Camere" value={form.rooms} />
-                <SummaryRow label="Băi" value={form.bathrooms} />
-                <SummaryRow label="Oaspeți max." value={form.max_guests} />
+                <SummaryRow label={t("property.wizard.summary.name")} value={form.name} />
+                <SummaryRow label={t("property.wizard.summary.address")} value={form.address} />
+                <SummaryRow label={t("property.wizard.summary.city")} value={form.city} />
+                <SummaryRow label={t("property.wizard.summary.county")} value={form.county} />
                 <SummaryRow
-                  label="Suprafață"
+                  label={t("property.wizard.summary.type")}
+                  value={form.property_type ? t(PROPERTY_TYPE_KEY[form.property_type]) : ""}
+                />
+                <SummaryRow label={t("property.wizard.summary.rooms")} value={form.rooms} />
+                <SummaryRow label={t("property.wizard.summary.bathrooms")} value={form.bathrooms} />
+                <SummaryRow label={t("property.wizard.summary.guests")} value={form.max_guests} />
+                <SummaryRow
+                  label={t("property.wizard.summary.area")}
                   value={form.floor_area ? `${form.floor_area} m²` : ""}
                 />
               </div>
@@ -340,12 +349,12 @@ export function AddPropertyDialog({
             onClick={handleBack}
             disabled={step === 1}
           >
-            Înapoi
+            {t("common.back")}
           </Button>
 
           {step < 3 ? (
             <Button onClick={handleNext} disabled={!canProceed()}>
-              Continuă
+              {t("common.continue")}
               <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
@@ -357,12 +366,12 @@ export function AddPropertyDialog({
               {saved ? (
                 <>
                   <Check className="h-4 w-4" />
-                  Salvat
+                  {t("common.saved")}
                 </>
               ) : (
                 <>
                   <Save className="h-4 w-4" />
-                  Salvează proprietatea
+                  {t("property.wizard.save")}
                 </>
               )}
             </Button>

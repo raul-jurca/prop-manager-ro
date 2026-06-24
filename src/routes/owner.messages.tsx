@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ interface Conversation {
   lastMessageTime: string;
   unread: boolean;
   online: boolean;
-  lastSeen: string;
+  lastSeenKey: "online" | "yesterday" | { daysAgo: number };
   messages: Message[];
 }
 
@@ -41,7 +42,7 @@ const INITIAL: Conversation[] = [
     lastMessageTime: "acum 2 ore",
     unread: true,
     online: true,
-    lastSeen: "Online acum",
+    lastSeenKey: "online",
     messages: [
       { id: "m1", fromOwner: false, text: "Bună ziua! Am început procesul de onboarding pentru apartamentul dvs.", time: "10:02" },
       { id: "m2", fromOwner: true, text: "Bună, Maria! Mulțumesc. De ce ai nevoie de la mine?", time: "10:15" },
@@ -62,7 +63,7 @@ const INITIAL: Conversation[] = [
     lastMessageTime: "ieri",
     unread: false,
     online: false,
-    lastSeen: "Ultima dată ieri",
+    lastSeenKey: "yesterday",
     messages: [
       { id: "m1", fromOwner: false, text: "Listing-ul este publicat pe Airbnb și Booking.", time: "Ieri 18:10" },
       { id: "m2", fromOwner: true, text: "Super! Mulțumesc pentru rapiditate.", time: "Ieri 18:30" },
@@ -78,7 +79,7 @@ const INITIAL: Conversation[] = [
     lastMessageTime: "3 zile",
     unread: false,
     online: false,
-    lastSeen: "Ultima dată acum 3 zile",
+    lastSeenKey: { daysAgo: 3 },
     messages: [
       { id: "m1", fromOwner: false, text: "Bună! Vila a fost aprobată de manager.", time: "Luni 09:00" },
       { id: "m2", fromOwner: true, text: "Mulțumesc, Diana! Când va apărea online?", time: "Luni 09:30" },
@@ -88,6 +89,7 @@ const INITIAL: Conversation[] = [
 ];
 
 function MessagesPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>(INITIAL);
   const [selectedId, setSelectedId] = useState<string>(INITIAL[0].id);
@@ -107,7 +109,13 @@ function MessagesPage() {
   }, [selected?.messages.length, selectedId]);
 
   if (role !== "OWNER") {
-    return <EmptyState title="Acces restricționat" description="Această pagină este disponibilă doar pentru proprietari." />;
+    return <EmptyState title={t("common.accessRestricted")} description={t("messages.restrictedDesc")} />;
+  }
+
+  function lastSeenLabel(c: Conversation): string {
+    if (c.lastSeenKey === "online") return t("messages.online");
+    if (c.lastSeenKey === "yesterday") return t("messages.lastSeenYesterday");
+    return t("messages.lastSeenDaysAgo", { count: c.lastSeenKey.daysAgo });
   }
 
   function selectConversation(id: string) {
@@ -126,7 +134,7 @@ function MessagesPage() {
         c.id === selectedId
           ? {
               ...c,
-              lastMessageTime: "acum câteva secunde",
+              lastMessageTime: t("messages.secondsAgo"),
               messages: [...c.messages, { id: `m-${Date.now()}`, fromOwner: true, text, time }],
             }
           : c
@@ -137,7 +145,7 @@ function MessagesPage() {
 
   return (
     <div className="mx-auto max-w-7xl">
-      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Comunicare</h1>
+      <h1 className="mb-4 text-2xl font-semibold tracking-tight">{t("messages.title")}</h1>
       <div className="flex h-[calc(100vh-12rem)] overflow-hidden rounded-lg border bg-card">
         {/* LEFT PANEL */}
         <aside
@@ -147,7 +155,7 @@ function MessagesPage() {
           )}
         >
           <div className="border-b p-4">
-            <h2 className="font-medium">Conversații</h2>
+            <h2 className="font-medium">{t("messages.conversations")}</h2>
           </div>
           <ul className="divide-y overflow-y-auto">
             {conversations.map((c) => {
@@ -201,6 +209,7 @@ function MessagesPage() {
               size="icon"
               className="md:hidden"
               onClick={() => setMobileChatOpen(false)}
+              aria-label={t("common.back")}
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -216,7 +225,7 @@ function MessagesPage() {
               <p className="truncate font-medium">{selected.agentName}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {selected.propertyName} ·{" "}
-                <span className={selected.online ? "text-emerald-600" : ""}>{selected.lastSeen}</span>
+                <span className={selected.online ? "text-emerald-600" : ""}>{lastSeenLabel(selected)}</span>
               </p>
             </div>
           </header>
@@ -258,10 +267,10 @@ function MessagesPage() {
             <Input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Scrie un mesaj..."
+              placeholder={t("messages.messagePlaceholder")}
               className="flex-1"
             />
-            <Button type="submit" size="icon" disabled={!draft.trim()}>
+            <Button type="submit" size="icon" disabled={!draft.trim()} aria-label={t("common.send")}>
               <Send className="h-4 w-4" />
             </Button>
           </form>

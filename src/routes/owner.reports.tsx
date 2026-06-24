@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   BarChart,
@@ -100,6 +101,29 @@ function ReportsPageSkeleton() {
   );
 }
 
+type TxStatus = "paid" | "pending" | "refunded";
+type TxType = "booking" | "cancellation";
+
+interface Transaction {
+  id: string;
+  date: string;
+  property: string;
+  type: TxType;
+  amount: number;
+  status: TxStatus;
+}
+
+const TRANSACTIONS: Transaction[] = [
+  { id: "t-1", date: "15 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "booking", amount: 2450, status: "paid" },
+  { id: "t-2", date: "14 Iun 2025", property: "Apartament Centrul Vechi", type: "booking", amount: 890, status: "paid" },
+  { id: "t-3", date: "13 Iun 2025", property: "Studio Herastrău", type: "booking", amount: 560, status: "pending" },
+  { id: "t-4", date: "12 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "cancellation", amount: 2450, status: "refunded" },
+  { id: "t-5", date: "10 Iun 2025", property: "Apartament Centrul Vechi", type: "booking", amount: 1200, status: "paid" },
+  { id: "t-6", date: "08 Iun 2025", property: "Casa Sibiu - Piața Mare", type: "booking", amount: 1800, status: "pending" },
+  { id: "t-7", date: "05 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "booking", amount: 320, status: "paid" },
+  { id: "t-8", date: "03 Iun 2025", property: "Studio Herastrău", type: "booking", amount: 480, status: "paid" },
+];
+
 const REVENUE_DATA = [
   { month: "Ian", value: 8200 },
   { month: "Feb", value: 7400 },
@@ -118,57 +142,40 @@ const OCCUPANCY_DATA = [
   { month: "Iun", value: 78 },
 ];
 
-interface Transaction {
-  id: string;
-  date: string;
-  property: string;
-  type: string;
-  amount: number;
-  status: "Plătit" | "În așteptare" | "Returnat";
-}
-
-const TRANSACTIONS: Transaction[] = [
-  { id: "t-1", date: "15 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "Rezervare", amount: 2450, status: "Plătit" },
-  { id: "t-2", date: "14 Iun 2025", property: "Apartament Centrul Vechi", type: "Rezervare", amount: 890, status: "Plătit" },
-  { id: "t-3", date: "13 Iun 2025", property: "Studio Herastrău", type: "Rezervare", amount: 560, status: "În așteptare" },
-  { id: "t-4", date: "12 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "Anulare", amount: 2450, status: "Returnat" },
-  { id: "t-5", date: "10 Iun 2025", property: "Apartament Centrul Vechi", type: "Rezervare", amount: 1200, status: "Plătit" },
-  { id: "t-6", date: "08 Iun 2025", property: "Casa Sibiu - Piața Mare", type: "Rezervare", amount: 1800, status: "În așteptare" },
-  { id: "t-7", date: "05 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "Rezervare", amount: 320.000, status: "Plătit" },
-  { id: "t-8", date: "03 Iun 2025", property: "Studio Herastrău", type: "Rezervare", amount: 480, status: "Plătit" },
-];
-
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
-function getStatusBadge(status: Transaction["status"]) {
+function StatusBadge({ status }: { status: TxStatus }) {
+  const { t } = useTranslation();
+  const label = t(`reports.txStatus.${status}`);
   switch (status) {
-    case "Plătit":
+    case "paid":
       return (
         <Badge variant="default" className="bg-emerald-600 hover:bg-emerald-600/80 text-white">
-          Plătit
+          {label}
         </Badge>
       );
-    case "În așteptare":
+    case "pending":
       return (
         <Badge variant="default" className="bg-amber-500 hover:bg-amber-500/80 text-white">
-          În așteptare
+          {label}
         </Badge>
       );
-    case "Returnat":
-      return <Badge variant="destructive">Returnat</Badge>;
+    case "refunded":
+      return <Badge variant="destructive">{label}</Badge>;
     default:
-      return <Badge variant="outline">{status}</Badge>;
+      return <Badge variant="outline">{label}</Badge>;
   }
 }
 
 function OwnerReportsPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => setIsLoading(false), 250);
-    return () => clearTimeout(t);
+    const tm = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(tm);
   }, []);
 
   const totalRevenue = useMemo(
@@ -188,11 +195,11 @@ function OwnerReportsPage() {
   if (role !== "OWNER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Proprietar."
+        title={t("common.accessRestricted")}
+        description={t("common.accessRestrictedOwner")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            {t("common.backToDashboard")}
           </Button>
         }
       />
@@ -204,10 +211,10 @@ function OwnerReportsPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Venituri & Rapoarte
+          {t("reports.title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Urmărește performanța financiară a proprietăților tale.
+          {t("reports.subtitle")}
         </p>
       </div>
 
@@ -216,7 +223,7 @@ function OwnerReportsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Venituri luna aceasta
+              {t("reports.revenueThisMonth")}
             </CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -226,7 +233,7 @@ function OwnerReportsPage() {
             </div>
             <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 mt-1">
               <TrendingUp className="h-3 w-3" />
-              <span>+18% față de luna trecută</span>
+              <span>{t("reports.revenueChange")}</span>
             </div>
           </CardContent>
         </Card>
@@ -234,7 +241,7 @@ function OwnerReportsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Venituri anul acesta
+              {t("reports.revenueThisYear")}
             </CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -242,27 +249,27 @@ function OwnerReportsPage() {
             <div className="text-2xl font-semibold text-foreground">
               {ronFormatter.format(89320)} RON
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Total acumulat</p>
+            <p className="text-xs text-muted-foreground mt-1">{t("reports.totalAccumulated")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Număr rezervări luna aceasta
+              {t("reports.bookingsThisMonth")}
             </CardTitle>
             <CalendarCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold text-foreground">14</div>
-            <p className="text-xs text-muted-foreground mt-1">Din toate proprietățile</p>
+            <p className="text-xs text-muted-foreground mt-1">{t("reports.fromAllProperties")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Valoare medie rezervare
+              {t("reports.averageBookingValue")}
             </CardTitle>
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -270,7 +277,7 @@ function OwnerReportsPage() {
             <div className="text-2xl font-semibold text-foreground">
               {ronFormatter.format(avgBooking)} RON
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Medie lunară</p>
+            <p className="text-xs text-muted-foreground mt-1">{t("reports.monthlyAverage")}</p>
           </CardContent>
         </Card>
       </div>
@@ -280,7 +287,7 @@ function OwnerReportsPage() {
         {/* Revenue Bar Chart */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Evoluție venituri (RON)</CardTitle>
+            <CardTitle className="text-base">{t("reports.revenueChart")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[260px]">
@@ -307,7 +314,7 @@ function OwnerReportsPage() {
                       borderRadius: "0.5rem",
                       fontSize: 12,
                     }}
-                    formatter={(value: number) => [`${ronFormatter.format(value)} RON`, "Venituri"]}
+                    formatter={(value: number) => [`${ronFormatter.format(value)} RON`, t("reports.tooltipRevenue")]}
                   />
                   <Bar dataKey="value" fill="#4F46E5" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -319,7 +326,7 @@ function OwnerReportsPage() {
         {/* Occupancy Line Chart */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Grad ocupare (%)</CardTitle>
+            <CardTitle className="text-base">{t("reports.occupancyChart")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-[260px]">
@@ -346,7 +353,7 @@ function OwnerReportsPage() {
                       borderRadius: "0.5rem",
                       fontSize: 12,
                     }}
-                    formatter={(value: number) => [`${value}%`, "Ocupare"]}
+                    formatter={(value: number) => [`${value}%`, t("reports.tooltipOccupancy")]}
                   />
                   <Line
                     type="monotone"
@@ -366,18 +373,18 @@ function OwnerReportsPage() {
       {/* Section 4 — Transactions Table */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Tranzacții recente</CardTitle>
+          <CardTitle className="text-base">{t("reports.recentTransactions")}</CardTitle>
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
-              toast.info("Raportul se generează...", {
-                description: "Vei fi notificat când este gata.",
+              toast.info(t("reports.exportPending"), {
+                description: t("reports.exportPendingDesc"),
               });
             }}
           >
             <FileDown className="h-4 w-4 mr-2" />
-            Exportă PDF
+            {t("reports.exportPdf")}
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -385,27 +392,29 @@ function OwnerReportsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Data</TableHead>
-                  <TableHead>Proprietate</TableHead>
-                  <TableHead>Tip</TableHead>
-                  <TableHead className="text-right">Sumă</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("reports.table.date")}</TableHead>
+                  <TableHead>{t("reports.table.property")}</TableHead>
+                  <TableHead>{t("reports.table.type")}</TableHead>
+                  <TableHead className="text-right">{t("reports.table.amount")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {TRANSACTIONS.map((t) => (
-                  <TableRow key={t.id}>
+                {TRANSACTIONS.map((tx) => (
+                  <TableRow key={tx.id}>
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {t.date}
+                      {tx.date}
                     </TableCell>
                     <TableCell className="font-medium text-sm max-w-[200px] truncate">
-                      {t.property}
+                      {tx.property}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{t.type}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {t(`reports.txType.${tx.type}`)}
+                    </TableCell>
                     <TableCell className="text-right text-sm font-medium tabular-nums">
-                      {ronFormatter.format(t.amount)} RON
+                      {ronFormatter.format(tx.amount)} RON
                     </TableCell>
-                    <TableCell>{getStatusBadge(t.status)}</TableCell>
+                    <TableCell><StatusBadge status={tx.status} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
