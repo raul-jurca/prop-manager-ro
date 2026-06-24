@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Mail, Plus } from "lucide-react";
+import { Mail, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
