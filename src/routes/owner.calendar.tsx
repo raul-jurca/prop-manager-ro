@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -78,19 +79,17 @@ const PROPERTY_CALENDARS: Record<string, PropertyCalendar> = {
   },
 };
 
-const MONTH_NAMES = [
-  "Ianuarie", "Februarie", "Martie", "Aprilie", "Mai", "Iunie",
-  "Iulie", "August", "Septembrie", "Octombrie", "Noiembrie", "Decembrie",
-];
-const DAY_NAMES = ["Lun", "Mar", "Mie", "Joi", "Vin", "Sâm", "Dum"];
-
 function inRange(dateStr: string, start: string, end: string) {
   return dateStr >= start && dateStr < end;
 }
 
 function OwnerCalendarPage() {
+  const { t, i18n } = useTranslation();
   const { currentUser, role } = useAuth();
   const navigate = useNavigate();
+
+  const monthNames = i18n.t("calendar.months", { returnObjects: true }) as string[];
+  const dayNames = i18n.t("calendar.days", { returnObjects: true }) as string[];
 
   const ownerProps = useMemo(
     () => properties.filter((p) => p.owner_id === currentUser.id),
@@ -103,8 +102,8 @@ function OwnerCalendarPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setIsLoading(false), 250);
-    return () => window.clearTimeout(t);
+    const tm = window.setTimeout(() => setIsLoading(false), 250);
+    return () => window.clearTimeout(tm);
   }, []);
 
 
@@ -114,11 +113,11 @@ function OwnerCalendarPage() {
 
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Proprietar."
+        title={t("common.accessRestricted")}
+        description={t("common.accessRestrictedOwner")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            {t("common.backToDashboard")}
           </Button>
         }
       />
@@ -141,10 +140,8 @@ function OwnerCalendarPage() {
     } else setViewMonth(viewMonth + 1);
   };
 
-  // Build calendar grid (Mon-first)
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  // JS: 0=Sun..6=Sat. Convert to Mon-first (0=Mon..6=Sun)
   const jsDay = firstOfMonth.getDay();
   const leadingBlanks = (jsDay + 6) % 7;
 
@@ -153,7 +150,6 @@ function OwnerCalendarPage() {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
 
-  // Stats for current viewed month
   let booked = 0;
   let revenue = 0;
   if (calData) {
@@ -162,7 +158,6 @@ function OwnerCalendarPage() {
       for (const b of calData.bookings) {
         if (inRange(ds, b.checkIn, b.checkOut)) {
           booked++;
-          // Per-night revenue
           const nights = (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000;
           revenue += b.amount / nights;
           break;
@@ -176,10 +171,10 @@ function OwnerCalendarPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Ocupare & Calendar
+          {t("calendar.title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Vezi disponibilitatea și rezervările pentru fiecare proprietate.
+          {t("calendar.subtitle")}
         </p>
       </div>
 
@@ -187,10 +182,10 @@ function OwnerCalendarPage() {
         {/* LEFT: Property selector */}
         <div className="space-y-3">
           <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-            Proprietățile tale
+            {t("calendar.yourProperties")}
           </h2>
           {ownerProps.length === 0 ? (
-            <EmptyState title="Nicio proprietate" description="Adaugă o proprietate pentru a vedea calendarul." />
+            <EmptyState title={t("calendar.noneShort")} description={t("calendar.noneDesc")} />
           ) : (
             <div className="space-y-2">
               {ownerProps.map((p) => (
@@ -216,21 +211,21 @@ function OwnerCalendarPage() {
                     <div>
                       <h3 className="text-base font-semibold text-foreground">{selectedProp.name}</h3>
                       <p className="text-sm text-muted-foreground">
-                        {MONTH_NAMES[viewMonth]} {viewYear}
+                        {monthNames[viewMonth]} {viewYear}
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      <Button variant="outline" size="icon" onClick={prevMonth}>
+                      <Button variant="outline" size="icon" onClick={prevMonth} aria-label={t("common.previous")}>
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
-                      <Button variant="outline" size="icon" onClick={nextMonth}>
+                      <Button variant="outline" size="icon" onClick={nextMonth} aria-label={t("common.next")}>
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-7 gap-1 text-xs font-medium text-muted-foreground">
-                    {DAY_NAMES.map((d) => (
+                    {dayNames.map((d) => (
                       <div key={d} className="text-center py-1">{d}</div>
                     ))}
                   </div>
@@ -276,19 +271,19 @@ function OwnerCalendarPage() {
                                 <div className="font-semibold text-sm">{booking.guest}</div>
                                 <div className="text-xs space-y-1 text-muted-foreground">
                                   <div className="flex justify-between">
-                                    <span>Check-in:</span>
+                                    <span>{t("calendar.popover.checkIn")}:</span>
                                     <span className="text-foreground tabular-nums">{booking.checkIn}</span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span>Check-out:</span>
+                                    <span>{t("calendar.popover.checkOut")}:</span>
                                     <span className="text-foreground tabular-nums">{booking.checkOut}</span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span>Total:</span>
+                                    <span>{t("calendar.popover.total")}:</span>
                                     <span className="text-foreground font-medium">{ronFormatter.format(booking.amount)} RON</span>
                                   </div>
                                   <div className="flex justify-between">
-                                    <span>Sursă:</span>
+                                    <span>{t("calendar.popover.source")}:</span>
                                     <span className="text-foreground">{booking.source}</span>
                                   </div>
                                 </div>
@@ -306,27 +301,27 @@ function OwnerCalendarPage() {
 
                   {/* Legend */}
                   <div className="flex flex-wrap gap-4 text-xs pt-2 border-t border-border">
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />} label="Rezervat" />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-background border border-border" />} label="Disponibil" />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />} label="Blocat / Mentenanță" />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />} label="Azi" />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />} label={t("calendar.legend.booked")} />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-background border border-border" />} label={t("calendar.legend.available")} />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />} label={t("calendar.legend.blocked")} />
+                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />} label={t("calendar.legend.today")} />
                   </div>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-3">Rezumat luna curentă</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">{t("calendar.summary")}</h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <Stat label="Zile ocupate" value={String(booked)} />
-                    <Stat label="Zile disponibile" value={String(available)} />
-                    <Stat label="Venituri estimate" value={`${ronFormatter.format(Math.round(revenue))} RON`} accent />
+                    <Stat label={t("calendar.occupiedDays")} value={String(booked)} />
+                    <Stat label={t("calendar.availableDays")} value={String(available)} />
+                    <Stat label={t("calendar.estimatedRevenue")} value={`${ronFormatter.format(Math.round(revenue))} RON`} accent />
                   </div>
                 </CardContent>
               </Card>
             </>
           ) : (
-            <EmptyState title="Selectează o proprietate" description="Alege o proprietate din stânga pentru a vedea calendarul." />
+            <EmptyState title={t("calendar.selectProperty")} description={t("calendar.selectPropertyDesc")} />
           )}
         </div>
       </div>
@@ -345,6 +340,7 @@ function PropertyMiniCard({
   selected: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
@@ -365,7 +361,7 @@ function PropertyMiniCard({
           <div className="font-medium text-sm text-foreground truncate">{property.name}</div>
           <div className="text-xs text-muted-foreground truncate">{property.city}</div>
           <div className="text-xs text-indigo-600 dark:text-indigo-300 font-semibold mt-1">
-            Ocupare: {occupancy}%
+            {t("calendar.occupancyShort", { value: occupancy })}
           </div>
         </div>
       </div>
@@ -402,7 +398,6 @@ function CalendarPageSkeleton() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[30%_1fr]">
-        {/* LEFT: Property selector */}
         <div className="space-y-3">
           <Skeleton className="h-3 w-32" />
           <div className="space-y-2">
@@ -421,7 +416,6 @@ function CalendarPageSkeleton() {
           </div>
         </div>
 
-        {/* RIGHT: Calendar */}
         <div className="space-y-4">
           <Card>
             <CardContent className="p-4 space-y-4">
@@ -477,4 +471,3 @@ function CalendarPageSkeleton() {
     </div>
   );
 }
-

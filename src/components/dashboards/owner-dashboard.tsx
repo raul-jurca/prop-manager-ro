@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -60,6 +61,7 @@ function buildRows(ownerId: string): OwnerProperty[] {
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
 export function OwnerDashboard() {
+  const { t } = useTranslation();
   const { currentUser, isLoading } = useAuth();
   const [open, setOpen] = useState(false);
   const rows = buildRows(currentUser.id);
@@ -69,10 +71,10 @@ export function OwnerDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Bine ai venit, {currentUser.name.split(" ")[0]}
+            {t("dashboard.owner.welcome", { name: currentUser.name.split(" ")[0] })}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Vizualizezi panoul de proprietar.
+            {t("dashboard.owner.welcomeSubtitle")}
           </p>
         </div>
         <AddPropertyDialog
@@ -83,7 +85,7 @@ export function OwnerDashboard() {
         />
         <Button onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4" />
-          Adaugă proprietate
+          {t("property.addProperty")}
         </Button>
       </div>
 
@@ -94,14 +96,14 @@ export function OwnerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total proprietăți
+                {t("dashboard.owner.totalProperties")}
               </CardTitle>
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">3</div>
               <p className="text-xs text-muted-foreground mt-1">
-                În București și Brașov
+                {t("dashboard.owner.totalPropertiesHint")}
               </p>
             </CardContent>
           </Card>
@@ -109,7 +111,7 @@ export function OwnerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Venituri luna aceasta
+                {t("dashboard.owner.revenueThisMonth")}
               </CardTitle>
               <Wallet className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -119,7 +121,7 @@ export function OwnerDashboard() {
               </div>
               <p className="text-xs mt-1 inline-flex items-center gap-1 text-emerald-600">
                 <TrendingUp className="h-3.5 w-3.5" />
-                +8,2% vs luna trecută
+                {t("dashboard.owner.revenueChange")}
               </p>
             </CardContent>
           </Card>
@@ -127,7 +129,7 @@ export function OwnerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Grad ocupare
+                {t("dashboard.owner.occupancyRate")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -139,14 +141,14 @@ export function OwnerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Listing-uri active
+                {t("dashboard.owner.activeListings")}
               </CardTitle>
               <ListChecks className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">2</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Publicate pe OTA
+                {t("dashboard.owner.activeListingsHint")}
               </p>
             </CardContent>
           </Card>
@@ -155,7 +157,7 @@ export function OwnerDashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Proprietățile mele</CardTitle>
+          <CardTitle className="text-base">{t("dashboard.owner.myProperties")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -163,12 +165,12 @@ export function OwnerDashboard() {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Home}
-              title="Nicio proprietate adăugată"
-              description="Adaugă prima ta proprietate pentru a începe."
+              title={t("property.noneAdded")}
+              description={t("property.noneAddedDesc")}
               action={
                 <Button onClick={() => setOpen(true)}>
                   <Plus className="h-4 w-4" />
-                  Adaugă proprietate
+                  {t("property.addProperty")}
                 </Button>
               }
             />
@@ -176,11 +178,11 @@ export function OwnerDashboard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Proprietate</TableHead>
-                  <TableHead>Status listing</TableHead>
-                  <TableHead className="w-[200px]">Ocupare</TableHead>
-                  <TableHead>Venituri luna</TableHead>
-                  <TableHead className="text-right">Acțiuni</TableHead>
+                  <TableHead>{t("property.table.property")}</TableHead>
+                  <TableHead>{t("property.table.listingStatus")}</TableHead>
+                  <TableHead className="w-[200px]">{t("property.table.occupancy")}</TableHead>
+                  <TableHead>{t("property.table.monthlyRevenue")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -206,7 +208,7 @@ export function OwnerDashboard() {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm">
-                        Detalii
+                        {t("common.details")}
                       </Button>
                     </TableCell>
                   </TableRow>

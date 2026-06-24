@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useTranslation, Trans } from "react-i18next";
 import { toast } from "sonner";
 import {
   Bed,
@@ -70,12 +71,12 @@ export const Route = createFileRoute("/owner/properties")({
 type ViewMode = "card" | "table";
 const VIEW_STORAGE_KEY = "owner-properties-view";
 
-const STATUS_FILTERS: { value: string; label: string }[] = [
-  { value: "all", label: "Toate" },
-  { value: "ACTIVE", label: "Activ" },
-  { value: "ONBOARDING", label: "În aprobare" },
-  { value: "INACTIVE", label: "Suspendat" },
-];
+const STATUS_FILTER_VALUES = [
+  { value: "all", labelKey: "property.filters.all" },
+  { value: "ACTIVE", labelKey: "property.filters.active" },
+  { value: "ONBOARDING", labelKey: "property.filters.inApproval" },
+  { value: "INACTIVE", labelKey: "property.filters.suspended" },
+] as const;
 
 const CITY_FILTERS = [
   "Toate",
@@ -106,6 +107,7 @@ function getListingStatus(propertyId: string): ListingStatus {
 }
 
 function OwnerPropertiesPage() {
+  const { t } = useTranslation();
   const { currentUser, role } = useAuth();
   const navigate = useNavigate();
 
@@ -122,8 +124,8 @@ function OwnerPropertiesPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setIsLoading(false), 250);
-    return () => window.clearTimeout(t);
+    const tm = window.setTimeout(() => setIsLoading(false), 250);
+    return () => window.clearTimeout(tm);
   }, []);
 
   useEffect(() => {
@@ -152,31 +154,33 @@ function OwnerPropertiesPage() {
   if (role !== "OWNER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Proprietar."
+        title={t("common.accessRestricted")}
+        description={t("common.accessRestrictedOwner")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            {t("common.backToDashboard")}
           </Button>
         }
       />
     );
   }
 
+  const viewToggleLabel = view === "card" ? t("property.tableView") : t("property.cardView");
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Proprietățile mele
+            {t("property.myProperties")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Gestionează proprietățile tale și urmărește performanța lor.
+            {t("property.subtitleOwner")}
           </p>
         </div>
         <Button onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
-          Adaugă proprietate
+          {t("property.addProperty")}
         </Button>
       </div>
 
@@ -193,7 +197,7 @@ function OwnerPropertiesPage() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Caută după nume sau adresă..."
+                  placeholder={t("property.searchPlaceholder")}
                   className="pl-9"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -201,24 +205,24 @@ function OwnerPropertiesPage() {
               </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="md:w-[180px]">
-                  <SelectValue placeholder="Status" />
+                  <SelectValue placeholder={t("property.filters.statusPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {STATUS_FILTERS.map((s) => (
+                  {STATUS_FILTER_VALUES.map((s) => (
                     <SelectItem key={s.value} value={s.value}>
-                      {s.label}
+                      {t(s.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Select value={cityFilter} onValueChange={setCityFilter}>
                 <SelectTrigger className="md:w-[180px]">
-                  <SelectValue placeholder="Oraș" />
+                  <SelectValue placeholder={t("property.filters.cityPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {CITY_FILTERS.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {c}
+                      {c === "Toate" ? t("property.filters.cityAll") : c}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -230,7 +234,7 @@ function OwnerPropertiesPage() {
                       variant="outline"
                       size="icon"
                       className="md:ml-auto shrink-0"
-                      aria-label={view === "card" ? "Table view" : "Card view"}
+                      aria-label={viewToggleLabel}
                       onClick={() => setView(view === "card" ? "table" : "card")}
                     >
                       {view === "card" ? (
@@ -240,23 +244,21 @@ function OwnerPropertiesPage() {
                       )}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    {view === "card" ? "Table view" : "Card view"}
-                  </TooltipContent>
+                  <TooltipContent>{viewToggleLabel}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
             </CardContent>
           </Card>
 
           <div className="text-sm text-muted-foreground">
-            {`${filtered.length} ${filtered.length === 1 ? "proprietate găsită" : "proprietăți găsite"}`}
+            {t("property.countFound", { count: filtered.length })}
           </div>
 
           {filtered.length === 0 ? (
             <EmptyState
               icon={MapPin}
-              title="Nicio proprietate"
-              description="Ajustează filtrele sau adaugă o proprietate nouă."
+              title={t("property.noneFound")}
+              description={t("property.noneFoundDesc")}
             />
           ) : view === "card" ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -303,6 +305,7 @@ interface PropertyCardProps {
 }
 
 function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
+  const { t } = useTranslation();
   const occupancy = OCCUPANCY[property.id] ?? 60;
   const revenue = REVENUE[property.id] ?? 2000;
   const listingStatus = getListingStatus(property.id);
@@ -326,15 +329,15 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <Bed className="h-4 w-4" />
-            {property.rooms ?? 0} camere
+            {t("property.card.rooms", { count: property.rooms ?? 0 })}
           </span>
           <span className="inline-flex items-center gap-1">
             <Users className="h-4 w-4" />
-            {property.max_guests ?? 0} oaspeți
+            {t("property.card.guests", { count: property.max_guests ?? 0 })}
           </span>
           <span className="inline-flex items-center gap-1">
             <Maximize className="h-4 w-4" />
-            {property.floor_area ?? 0} mp
+            {t("property.card.sqm", { value: property.floor_area ?? 0 })}
           </span>
         </div>
 
@@ -342,22 +345,22 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
 
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Ocupare luna aceasta</span>
+            <span>{t("property.card.occupancyThisMonth")}</span>
             <span className="tabular-nums font-medium text-foreground">{occupancy}%</span>
           </div>
           <Progress value={occupancy} className="h-1.5" />
         </div>
 
         <div className="text-sm font-semibold text-emerald-600">
-          Venituri: {ronFormatter.format(revenue)} RON
+          {t("property.card.revenue", { value: ronFormatter.format(revenue) })}
         </div>
 
         <div className="mt-auto flex gap-2 pt-2">
           <Button variant="outline" size="sm" className="flex-1" onClick={onDetails}>
-            Vezi detalii
+            {t("property.viewDetails")}
           </Button>
           <Button variant="secondary" size="sm" className="flex-1" onClick={onContact}>
-            Contactează agentul
+            {t("property.contactAgent")}
           </Button>
         </div>
       </CardContent>
@@ -372,21 +375,22 @@ interface PropertyTableProps {
 }
 
 function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
+  const { t } = useTranslation();
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Proprietate</TableHead>
-              <TableHead>Oraș</TableHead>
-              <TableHead className="text-right">Camere</TableHead>
-              <TableHead className="text-right">Oaspeți</TableHead>
-              <TableHead className="text-right">Suprafață</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[180px]">Ocupare</TableHead>
-              <TableHead className="text-right">Venituri</TableHead>
-              <TableHead className="text-right">Acțiuni</TableHead>
+              <TableHead>{t("property.table.property")}</TableHead>
+              <TableHead>{t("property.table.city")}</TableHead>
+              <TableHead className="text-right">{t("property.table.rooms")}</TableHead>
+              <TableHead className="text-right">{t("property.table.guests")}</TableHead>
+              <TableHead className="text-right">{t("property.table.area")}</TableHead>
+              <TableHead>{t("property.table.status")}</TableHead>
+              <TableHead className="w-[180px]">{t("property.table.occupancy")}</TableHead>
+              <TableHead className="text-right">{t("property.table.revenue")}</TableHead>
+              <TableHead className="text-right">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -413,7 +417,9 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
                   <TableCell className="text-sm text-muted-foreground">{p.city}</TableCell>
                   <TableCell className="text-right tabular-nums">{p.rooms ?? 0}</TableCell>
                   <TableCell className="text-right tabular-nums">{p.max_guests ?? 0}</TableCell>
-                  <TableCell className="text-right tabular-nums">{p.floor_area ?? 0} mp</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {t("property.card.sqm", { value: p.floor_area ?? 0 })}
+                  </TableCell>
                   <TableCell>
                     <ListingStatusBadge status={listingStatus} />
                   </TableCell>
@@ -431,10 +437,10 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button variant="outline" size="sm" onClick={() => onDetails(p)}>
-                        Detalii
+                        {t("common.details")}
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => onContact(p)}>
-                        Contactează
+                        {t("property.contact")}
                       </Button>
                     </div>
                   </TableCell>
@@ -499,21 +505,22 @@ function PropertyCardSkeletonGrid() {
 }
 
 function PropertyTableSkeleton() {
+  const { t } = useTranslation();
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Proprietate</TableHead>
-              <TableHead>Oraș</TableHead>
-              <TableHead className="text-right">Camere</TableHead>
-              <TableHead className="text-right">Oaspeți</TableHead>
-              <TableHead className="text-right">Suprafață</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-[180px]">Ocupare</TableHead>
-              <TableHead className="text-right">Venituri</TableHead>
-              <TableHead className="text-right">Acțiuni</TableHead>
+              <TableHead>{t("property.table.property")}</TableHead>
+              <TableHead>{t("property.table.city")}</TableHead>
+              <TableHead className="text-right">{t("property.table.rooms")}</TableHead>
+              <TableHead className="text-right">{t("property.table.guests")}</TableHead>
+              <TableHead className="text-right">{t("property.table.area")}</TableHead>
+              <TableHead>{t("property.table.status")}</TableHead>
+              <TableHead className="w-[180px]">{t("property.table.occupancy")}</TableHead>
+              <TableHead className="text-right">{t("property.table.revenue")}</TableHead>
+              <TableHead className="text-right">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -562,13 +569,14 @@ interface ContactAgentDialogProps {
 }
 
 function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgentDialogProps) {
+  const { t } = useTranslation();
   const [message, setMessage] = useState("");
 
   const handleSend = () => {
     if (!property || !message.trim()) return;
     addPropertyMessage(property.id, fromUserId, message.trim());
-    toast.success("Mesaj trimis agentului", {
-      description: `Pentru "${property.name}".`,
+    toast.success(t("property.contactDialog.sentToast"), {
+      description: t("property.contactDialog.sentDesc", { name: property.name }),
     });
     setMessage("");
     onOpenChange(false);
@@ -584,19 +592,23 @@ function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgent
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Contactează agentul</DialogTitle>
+          <DialogTitle>{t("property.contactDialog.title")}</DialogTitle>
         </DialogHeader>
         {property && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Trimite un mesaj despre <span className="font-medium text-foreground">{property.name}</span>.
+              <Trans
+                i18nKey="property.contactDialog.body"
+                values={{ name: property.name }}
+                components={{ strong: <span className="font-medium text-foreground" /> }}
+              />
             </p>
             <div className="space-y-2">
-              <Label htmlFor="contact-message">Mesaj</Label>
+              <Label htmlFor="contact-message">{t("property.contactDialog.messageLabel")}</Label>
               <Textarea
                 id="contact-message"
                 rows={5}
-                placeholder="Scrie mesajul tău aici..."
+                placeholder={t("property.contactDialog.messagePlaceholder")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
@@ -605,11 +617,11 @@ function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgent
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Anulează
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleSend} disabled={!message.trim()}>
             <Send className="h-4 w-4" />
-            Trimite
+            {t("common.send")}
           </Button>
         </DialogFooter>
       </DialogContent>

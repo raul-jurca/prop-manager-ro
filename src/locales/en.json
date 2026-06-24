@@ -38,7 +38,14 @@
     "openMenu": "Open menu",
     "remove": "Remove",
     "hidePassword": "Hide password",
-    "showPassword": "Show password"
+    "showPassword": "Show password",
+    "details": "Details",
+    "continue": "Continue",
+    "accessRestricted": "Access denied",
+    "accessRestrictedOwner": "This page is available only for Owner role.",
+    "backToDashboard": "Back to dashboard",
+    "send": "Send",
+    "saved": "Saved"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -364,6 +371,55 @@
     "addProperty": "Add Property",
     "myProperties": "My Properties",
     "allProperties": "All Properties",
+    "subtitleOwner": "Manage your properties and track their performance.",
+    "noneFound": "No properties",
+    "noneFoundDesc": "Adjust the filters or add a new property.",
+    "noneAdded": "No properties added",
+    "noneAddedDesc": "Add your first property to get started.",
+    "searchPlaceholder": "Search by name or address...",
+    "viewDetails": "View details",
+    "contactAgent": "Contact agent",
+    "contact": "Contact",
+    "cardView": "Card view",
+    "tableView": "Table view",
+    "countFound_one": "{{count}} property found",
+    "countFound_other": "{{count}} properties found",
+    "card": {
+      "rooms": "{{count}} rooms",
+      "guests": "{{count}} guests",
+      "sqm": "{{value}} sqm",
+      "occupancyThisMonth": "Occupancy this month",
+      "revenue": "Revenue: {{value}} RON"
+    },
+    "table": {
+      "property": "Property",
+      "city": "City",
+      "rooms": "Rooms",
+      "guests": "Guests",
+      "area": "Area",
+      "status": "Status",
+      "occupancy": "Occupancy",
+      "revenue": "Revenue",
+      "listingStatus": "Listing status",
+      "monthlyRevenue": "Monthly revenue"
+    },
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "inApproval": "In review",
+      "suspended": "Suspended",
+      "cityPlaceholder": "City",
+      "statusPlaceholder": "Status",
+      "cityAll": "All"
+    },
+    "contactDialog": {
+      "title": "Contact agent",
+      "body": "Send a message about <strong>{{name}}</strong>.",
+      "messageLabel": "Message",
+      "messagePlaceholder": "Write your message here...",
+      "sentToast": "Message sent to agent",
+      "sentDesc": "For \"{{name}}\"."
+    },
     "propertyType": {
       "apartment": "Apartment",
       "villa": "Villa",
@@ -380,16 +436,48 @@
       "step1": "Basic Information",
       "step2": "Details",
       "step3": "Confirmation",
-      "save": "Save Property"
+      "save": "Save Property",
+      "dialogTitle": "Add property",
+      "nameLabel": "Property name",
+      "namePlaceholder": "e.g. Villa Oana - Poiana Brașov",
+      "addressLabel": "Address (street, number)",
+      "addressPlaceholder": "e.g. 12 Poiana Soarelui Street",
+      "cityLabel": "City",
+      "cityPlaceholder": "e.g. Brașov",
+      "countyLabel": "County",
+      "countyPlaceholder": "e.g. Brașov",
+      "typeLabel": "Property type",
+      "typePlaceholder": "Select type",
+      "roomsLabel": "Number of rooms",
+      "bathroomsLabel": "Number of bathrooms",
+      "guestsLabel": "Maximum number of guests",
+      "areaLabel": "Useful area (m²)",
+      "summaryTitle": "Property summary",
+      "summary": {
+        "name": "Name",
+        "address": "Address",
+        "city": "City",
+        "county": "County",
+        "type": "Type",
+        "rooms": "Rooms",
+        "bathrooms": "Bathrooms",
+        "guests": "Max guests",
+        "area": "Area"
+      }
     }
   },
   "dashboard": {
     "owner": {
       "title": "My Dashboard",
+      "welcome": "Welcome, {{name}}",
+      "welcomeSubtitle": "You are viewing the owner dashboard.",
       "totalProperties": "Total Properties",
+      "totalPropertiesHint": "In Bucharest and Brașov",
       "revenueThisMonth": "Revenue this month",
+      "revenueChange": "+8.2% vs last month",
       "occupancyRate": "Occupancy rate",
       "activeListings": "Active listings",
+      "activeListingsHint": "Published on OTA",
       "myProperties": "My Properties",
       "recentActivity": "Recent Activity"
     },
@@ -427,18 +515,68 @@
     "actionHistory": "Action History"
   },
   "reports": {
-    "title": "Reports & Finances",
+    "title": "Revenue & Reports",
+    "subtitle": "Track the financial performance of your properties.",
     "revenueThisMonth": "Revenue this month",
     "revenueThisYear": "Revenue this year",
     "bookingsThisMonth": "Bookings this month",
     "averageBookingValue": "Average booking value",
+    "revenueChange": "+18% vs last month",
+    "totalAccumulated": "Total accumulated",
+    "fromAllProperties": "From all properties",
+    "monthlyAverage": "Monthly average",
     "revenueChart": "Revenue trend (RON)",
     "occupancyChart": "Occupancy rate (%)",
     "recentTransactions": "Recent Transactions",
     "exportPdf": "Export PDF",
-    "exportSuccess": "Report is being generated. You will be notified."
+    "exportPending": "Report is being generated...",
+    "exportPendingDesc": "You will be notified when it's ready.",
+    "exportSuccess": "Report is being generated. You will be notified.",
+    "tooltipRevenue": "Revenue",
+    "tooltipOccupancy": "Occupancy",
+    "table": {
+      "date": "Date",
+      "property": "Property",
+      "type": "Type",
+      "amount": "Amount"
+    },
+    "txStatus": {
+      "paid": "Paid",
+      "pending": "Pending",
+      "refunded": "Refunded"
+    },
+    "txType": {
+      "booking": "Booking",
+      "cancellation": "Cancellation"
+    }
   },
   "calendar": {
+    "title": "Occupancy & Calendar",
+    "subtitle": "View availability and bookings for each property.",
+    "yourProperties": "Your properties",
+    "noneShort": "No property",
+    "noneDesc": "Add a property to see the calendar.",
+    "selectProperty": "Select a property",
+    "selectPropertyDesc": "Choose a property from the left to see the calendar.",
+    "occupancyShort": "Occupancy: {{value}}%",
+    "summary": "Current month summary",
+    "legend": {
+      "booked": "Booked",
+      "available": "Available",
+      "blocked": "Blocked / Maintenance",
+      "today": "Today"
+    },
+    "popover": {
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "total": "Total",
+      "source": "Source"
+    },
+    "months": [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ],
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "available": "Available",
     "blocked": "Blocked",
     "booked": "Booked",
@@ -654,6 +792,63 @@
       "invitationRevoked": "Invitation revoked."
     }
   },
+  "messages": {
+    "title": "Communication",
+    "restrictedDesc": "This page is available only for owners.",
+    "conversations": "Conversations",
+    "messagePlaceholder": "Write a message...",
+    "secondsAgo": "a few seconds ago",
+    "online": "Online now",
+    "lastSeenYesterday": "Last seen yesterday",
+    "lastSeenDaysAgo": "Last seen {{count}} days ago"
+  },
+  "listingPreview": {
+    "banner": "Preview — This is a preview of your listing (read-only)",
+    "close": "Close",
+    "notFoundTitle": "Listing not found",
+    "notFoundDesc": "This listing was not found.",
+    "backToProperties": "Back to properties",
+    "notYours": "This property does not belong to you.",
+    "country": "Romania",
+    "reviews_one": "({{count}} review)",
+    "reviews_other": "({{count}} reviews)",
+    "hostedBy": "Hosted by",
+    "unknownAgent": "Unknown agent",
+    "guests": "guests",
+    "bedrooms": "bedrooms",
+    "bathrooms": "bathrooms",
+    "sqm": "sqm",
+    "aboutProperty": "About the property",
+    "facilities": "Facilities",
+    "houseRules": "House rules",
+    "perNight": "/ night",
+    "cleaningFee": "Cleaning fee",
+    "total": "Total",
+    "bookNow": "Book now",
+    "decorativeButton": "Decorative button — preview",
+    "nightsMath": "{{price}} RON × {{nights}} nights",
+    "description": "Welcome to this elegant property, perfectly arranged to offer you the comfort of a home away from home. The space is bright and airy, with modern furniture and high-quality finishes. The fully equipped kitchen lets you prepare delicious meals, and the living area invites you to relax after a busy day. The main bedroom features a king-size bed with premium linens for restful sleep. The location is excellent, just minutes from major tourist attractions, restaurants, and shops. Public transport is at hand, and the area is safe and quiet. Whether you're coming for a family holiday, a romantic getaway, or a business trip, this property will exceed your expectations. We look forward to welcoming you!",
+    "facilitiesList": {
+      "wifi": "Fast WiFi",
+      "parking": "Free parking",
+      "ac": "Air conditioning",
+      "tv": "Smart TV",
+      "coffee": "Espresso machine",
+      "kitchen": "Equipped kitchen",
+      "washer": "Washing machine",
+      "heating": "Heating"
+    },
+    "houseRulesList": [
+      "Check-in: after 3:00 PM",
+      "Check-out: before 11:00 AM",
+      "Smoking is forbidden indoors",
+      "Parties or events are not allowed",
+      "Pets are not accepted",
+      "Quiet hours between 10:00 PM and 8:00 AM"
+    ]
+  },
+
+
 
   "app": {
     "brand": "StayManager",
