@@ -31,9 +31,18 @@ export interface User {
   /** Empty string for platform-level users (e.g. SYSTEM_ADMINISTRATOR). */
   organization_id: string;
   avatar_initials: string;
-  status?: "ACTIVE" | "INACTIVE";
+  status?: "ACTIVE" | "INACTIVE" | "INVITED";
   last_active?: string;
+  // Extended fields for "Add User" flow
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  mfaMethod?: "email" | "phone";
+  createdAt?: string;
+  lastLoginAt?: string | null;
 }
+
 
 export interface Property {
   id: string;
