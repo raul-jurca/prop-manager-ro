@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   Popover,
   PopoverContent,
@@ -14,6 +15,8 @@ import {
 } from "@/hooks/use-tenant-branding";
 import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
+import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
+
 
 const OPTIONS: { id: string | null; label: string; color: string }[] = [
   { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
