@@ -589,6 +589,16 @@
     "goToDashboard": "Go to Dashboard",
     "resetOnboarding": "Reset onboarding"
   },
+  "orgAdmin": {
+    "users": {
+      "limitBar": "{{current}} / {{max}} users",
+      "limitBarRemaining": "{{current}} / {{max}} users · {{remaining}} slots remaining",
+      "limitBarFull": "{{max}} / {{max}} users · No slots available",
+      "nearLimitWarning": "Only {{remaining}} user slots remaining. Contact your System Administrator to increase the limit.",
+      "atLimitWarning": "User limit reached ({{max}}/{{max}}). You cannot add new users until the limit is increased by a System Administrator.",
+      "addUserDisabledTooltip": "User limit reached ({{max}}/{{max}}). Contact your System Administrator to increase the limit."
+    }
+  },
   "app": {
     "brand": "StayManager",
     "region": "Romania",
