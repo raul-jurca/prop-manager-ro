@@ -415,6 +415,7 @@ interface ContactOwnerDialogProps {
 }
 
 function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps) {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [message, setMessage] = useState("");
   const owner = property
@@ -424,8 +425,11 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
   const handleSend = () => {
     if (!property || !message.trim()) return;
     addPropertyMessage(property.id, currentUser.id, message.trim());
-    toast.success("Mesaj trimis proprietarului", {
-      description: `Către ${owner?.name ?? "proprietar"} about "${property.name}".`,
+    toast.success(t("agent.properties.contact.sent"), {
+      description: t("agent.properties.contact.sentDesc", {
+        owner: owner?.name ?? t("agent.editor.general.unknownOwner"),
+        property: property.name,
+      }),
     });
     setMessage("");
     onOpenChange(false);
@@ -441,27 +445,33 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Contact Owner</DialogTitle>
+          <DialogTitle>{t("agent.properties.contact.title")}</DialogTitle>
         </DialogHeader>
         {property && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Send a message to{" "}
+              <Trans
+                i18nKey="agent.properties.contact.sendTo"
+                values={{
+                  owner: owner?.name ?? t("agent.editor.general.unknownOwner"),
+                  property: property.name,
+                }}
+              />{" "}
               <span className="font-medium text-foreground">
-                {owner?.name ?? "proprietar"}
+                {owner?.name ?? t("agent.editor.general.unknownOwner")}
               </span>{" "}
-              about{" "}
+              {t("agent.properties.contact.about")}{" "}
               <span className="font-medium text-foreground">
                 {property.name}
               </span>
               .
             </p>
             <div className="space-y-2">
-              <Label htmlFor="owner-message">Message</Label>
+              <Label htmlFor="owner-message">{t("agent.properties.contact.messageLabel")}</Label>
               <Textarea
                 id="owner-message"
                 rows={5}
-                placeholder="Write your message here..."
+                placeholder={t("agent.properties.contact.messagePlaceholder")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
               />
@@ -470,17 +480,18 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Anulează
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleSend} disabled={!message.trim()}>
             <Send className="h-4 w-4" />
-            Trimite
+            {t("common.send")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
 
 // avoid unused import warnings for status type
 export type _StatusType = ListingStatus;
