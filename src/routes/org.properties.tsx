@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/org/properties")({
   component: OrgPropertiesPage,
@@ -20,8 +21,10 @@ function OrgPropertiesPage() {
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
 
-  const { data: orgProperties = [] } = useProperties(orgId);
-  const { data: allUsers = [] } = useUsers();
+  const { data: orgProperties = [], isLoading: propsLoading } = useProperties(orgId);
+  const { data: allUsers = [], isLoading: usersLoading } = useUsers();
+  const isLoading = propsLoading || usersLoading;
+
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
