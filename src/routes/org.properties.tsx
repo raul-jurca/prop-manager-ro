@@ -39,9 +39,12 @@ function OrgPropertiesPage() {
   const ownerName = (id: string) =>
     allUsers.find((u) => u.id === id)?.name ?? "—";
 
+  if (isLoading) return <OrgPropertiesSkeleton />;
+
   return (
     <div className="space-y-6">
       <div>
+
         <h1 className="text-2xl font-semibold tracking-tight">Proprietăți</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Toate proprietățile din organizația ta ({orgProperties.length}).
