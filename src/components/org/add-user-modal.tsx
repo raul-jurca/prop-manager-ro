@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import { addUserToMock, users as MOCK_USERS, type User } from "@/data/mockData";
+import { addUserToMock, updateUserInMock, users as MOCK_USERS, type User } from "@/data/mockData";
 import { incrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useAuth } from "@/lib/auth-context";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
@@ -116,9 +116,13 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUserAdded?: (userId: string) => void;
+  /** When provided, the modal switches to edit mode. */
+  user?: User | null;
+  onUserUpdated?: (userId: string) => void;
 }
 
-export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
+export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpdated }: Props) {
+  const isEdit = !!user;
   const { t } = useTranslation();
   const { organization } = useAuth();
   const limits = useOrganizationLimits();
@@ -198,9 +202,26 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
   };
 
   useEffect(() => {
-    if (!open) resetAll();
+    if (!open) {
+      resetAll();
+      return;
+    }
+    if (user) {
+      reset({
+        avatar: user.avatarUrl ?? undefined,
+        firstName: user.firstName ?? user.name.split(" ")[0] ?? "",
+        lastName: user.lastName ?? user.name.split(" ").slice(1).join(" ") ?? "",
+        email: user.email,
+        phone: user.phone ?? "",
+        role: (["PUBLISHING_MANAGER", "AGENT", "OWNER"].includes(user.role)
+          ? user.role
+          : undefined) as unknown as SelectableRole,
+        mfaMethod: user.mfaMethod,
+      });
+      setAvatarPreview(user.avatarUrl ?? null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, user]);
 
   const handleClose = () => {
     onOpenChange(false);
@@ -243,7 +264,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
       setEmailError(null);
       return;
     }
-    const duplicate = MOCK_USERS.some((u) => u.email.toLowerCase() === value);
+    const duplicate = MOCK_USERS.some(
+      (u) => u.email.toLowerCase() === value && u.id !== user?.id,
+    );
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
       setEmailError(msg);
@@ -257,7 +280,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
   const onValid = async (values: FormValues) => {
     // Re-check duplicates at submit time
     const duplicate = MOCK_USERS.some(
-      (u) => u.email.toLowerCase() === values.email.trim().toLowerCase(),
+      (u) =>
+        u.email.toLowerCase() === values.email.trim().toLowerCase() &&
+        u.id !== user?.id,
     );
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
@@ -274,6 +299,24 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
     const initialsStr =
       (values.firstName.trim()[0] ?? "").toUpperCase() +
       (values.lastName.trim()[0] ?? "").toUpperCase();
+
+    if (isEdit && user) {
+      updateUserInMock(user.id, {
+        name: fullName,
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        email: values.email.trim(),
+        role: values.role as Role,
+        avatar_initials: initialsStr || "??",
+        avatarUrl: values.avatar ?? null,
+        phone: values.phone?.trim() || null,
+        mfaMethod: values.mfaMethod,
+      });
+      toast.success(`User ${fullName} updated.`);
+      onUserUpdated?.(user.id);
+      onOpenChange(false);
+      return;
+    }
 
     const newUser: User = {
       id: `user_${Date.now()}`,
@@ -307,6 +350,18 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
     onUserAdded?.(newUser.id);
     onOpenChange(false);
   };
+
+  const handleDeactivate = () => {
+    if (!user) return;
+    const nextStatus = user.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
+    updateUserInMock(user.id, { status: nextStatus });
+    toast.success(
+      nextStatus === "INACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
+    );
+    onUserUpdated?.(user.id);
+    onOpenChange(false);
+  };
+
 
   const triggerShake = () => {
     setShake(true);
@@ -342,12 +397,17 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
           {/* Header */}
           <div className="border-b px-6 py-4">
             <h2 className="text-lg font-semibold leading-none tracking-tight">
-              {t("orgAdmin.addUser.title")}
+              {isEdit
+                ? `Edit user: ${user?.name ?? ""}`
+                : t("orgAdmin.addUser.title")}
             </h2>
-            <p className={cn("mt-1.5 text-sm", subtitleColor)}>
-              {t("orgAdmin.addUser.subtitle", { remaining })}
-            </p>
+            {!isEdit && (
+              <p className={cn("mt-1.5 text-sm", subtitleColor)}>
+                {t("orgAdmin.addUser.subtitle", { remaining })}
+              </p>
+            )}
           </div>
+
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
@@ -605,7 +665,23 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
 
           {/* Footer */}
           <div className="flex items-center justify-between gap-3 border-t bg-background px-6 py-4">
-            <p className="text-xs text-muted-foreground">* Required fields</p>
+            {isEdit ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleDeactivate}
+                disabled={submitting}
+                className={
+                  user?.status === "INACTIVE"
+                    ? "border-green-300 text-green-700 hover:bg-green-50"
+                    : "border-red-300 text-red-700 hover:bg-red-50"
+                }
+              >
+                {user?.status === "INACTIVE" ? "Activate user" : "Deactivate user"}
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground">* Required fields</p>
+            )}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
                 Cancel
@@ -621,17 +697,18 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {t("orgAdmin.addUser.addingButton")}
+                    {isEdit ? "Saving..." : t("orgAdmin.addUser.addingButton")}
                   </>
                 ) : (
                   <>
-                    {t("orgAdmin.addUser.addButton")}
-                    <span aria-hidden>→</span>
+                    {isEdit ? "Save changes" : t("orgAdmin.addUser.addButton")}
+                    {!isEdit && <span aria-hidden>→</span>}
                   </>
                 )}
               </Button>
             </div>
           </div>
+
         </form>
       </DialogContent>
     </Dialog>

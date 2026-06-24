@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Mail, Plus } from "lucide-react";
+import { Mail, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
-import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import { ROLES, type Role } from "@/lib/roles";
 import {
   useUsers,
-  useUpdateUserRole,
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
   removeUserFromMock,
   USERS_UPDATE_EVENT,
+  type User,
 } from "@/data/mockData";
 import { decrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,13 +30,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
@@ -62,21 +55,17 @@ export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
 });
 
-const ASSIGNABLE_ROLES: Role[] = ROLE_ORDER.filter(
-  (r) => r !== "SYSTEM_ADMINISTRATOR",
-);
-
 function OrgUsersPage() {
   const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
-  const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
   const limits = useOrganizationLimits();
   const queryClient = useQueryClient();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; email: string } | null>(null);
 
@@ -99,17 +88,13 @@ function OrgUsersPage() {
 
   if (isLoading) return <OrgUsersSkeleton />;
 
-  const setRole = async (userId: string, role: Role) => {
-    await updateRole.mutateAsync({ id: userId, role });
-    toast.success(`Rol actualizat: ${ROLES[role].label}`);
-  };
-
   const toggleStatus = async (userId: string, currentStatus?: string) => {
     await toggleActive.mutateAsync(userId);
     toast.success(
       currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
     );
   };
+
 
   const handleUserAdded = (id: string) => {
     setHighlightedId(id);
@@ -209,21 +194,9 @@ function OrgUsersPage() {
                       <div className="text-xs text-muted-foreground">{u.email}</div>
                     </TableCell>
                     <TableCell>
-                      <Select
-                        value={u.role}
-                        onValueChange={(v) => setRole(u.id, v as Role)}
-                      >
-                        <SelectTrigger className="h-8 w-[200px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ASSIGNABLE_ROLES.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {ROLES[r].label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Badge variant="outline" className="font-medium">
+                        {ROLES[u.role as Role]?.label ?? u.role}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       {isInvited ? (
@@ -270,26 +243,40 @@ function OrgUsersPage() {
                               {t("orgAdmin.addUser.revokeInvitation")}
                             </Button>
                           </>
-                        ) : u.status === "ACTIVE" ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="border-red-300 text-red-700 hover:bg-red-50"
-                            onClick={() => toggleStatus(u.id, u.status)}
-                          >
-                            Dezactivează
-                          </Button>
                         ) : (
-                          <Button
-                            size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => toggleStatus(u.id, u.status)}
-                          >
-                            Activează
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="gap-1.5"
+                              onClick={() => setEditingUser(u as User)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                            {u.status === "ACTIVE" ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-red-300 text-red-700 hover:bg-red-50"
+                                onClick={() => toggleStatus(u.id, u.status)}
+                              >
+                                Dezactivează
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                className="bg-green-600 hover:bg-green-700 text-white"
+                                onClick={() => toggleStatus(u.id, u.status)}
+                              >
+                                Activează
+                              </Button>
+                            )}
+                          </>
                         )}
                       </div>
                     </TableCell>
+
                   </TableRow>
                 );
               })}
@@ -310,6 +297,18 @@ function OrgUsersPage() {
         onOpenChange={setModalOpen}
         onUserAdded={handleUserAdded}
       />
+
+      <AddUserModal
+        open={!!editingUser}
+        onOpenChange={(o) => !o && setEditingUser(null)}
+        user={editingUser}
+        onUserUpdated={(id) => {
+          setEditingUser(null);
+          setHighlightedId(id);
+          setTimeout(() => setHighlightedId(null), 3000);
+        }}
+      />
+
 
       <AlertDialog
         open={!!revokeTarget}
