@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Mail, Pencil, Plus } from "lucide-react";
+import { Mail, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
@@ -13,10 +13,14 @@ import {
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
   removeUserFromMock,
+  updateUserInMock,
   USERS_UPDATE_EVENT,
   type User,
 } from "@/data/mockData";
-import { decrementOrgUserCount } from "@/data/mock-system-organizations";
+import {
+  decrementOrgUserCount,
+  incrementOrgUserCount,
+} from "@/data/mock-system-organizations";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
