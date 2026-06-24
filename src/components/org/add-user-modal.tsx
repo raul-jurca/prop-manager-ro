@@ -109,13 +109,8 @@ const ROLE_CARDS: RoleCard[] = [
     title: "Owner",
     description: "Views properties, revenue reports, calendar",
   },
-  {
-    id: "DEVELOPER",
-    icon: Code2,
-    title: "Developer",
-    description: "Access to logs and monitoring only",
-  },
 ];
+
 
 interface Props {
   open: boolean;
