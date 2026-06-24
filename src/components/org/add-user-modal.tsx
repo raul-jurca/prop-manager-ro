@@ -8,13 +8,13 @@ import {
   Camera,
   Check,
   ClipboardList,
-  Code2,
   Home,
   Loader2,
   Mail,
   Smartphone,
   User as UserIcon,
 } from "lucide-react";
+
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
