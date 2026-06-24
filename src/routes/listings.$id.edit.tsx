@@ -1120,6 +1120,11 @@ function CalendarTab({
   value: CalendarState;
   onChange: (updater: (prev: CalendarState) => CalendarState) => void;
 }) {
+  const { t } = useTranslation();
+  const monthLabels = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => t(`agent.editor.months.${i}`)),
+    [t],
+  );
   const today = new Date();
   const [baseMonth, setBaseMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [dragStart, setDragStart] = useState<string | null>(null);
@@ -1127,38 +1132,36 @@ function CalendarTab({
   const [rangeDialog, setRangeDialog] = useState(false);
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [rangeLabel, setRangeLabel] = useState("Blocked");
+  const [rangeLabel, setRangeLabel] = useState(t("agent.editor.calendar.blocked"));
 
   const todayIso = toISODate(today);
   const nextMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 1);
 
-  function addPeriod(start: string, end: string, label = "Blocat") {
+  function addPeriod(start: string, end: string, label?: string) {
     const [s, e] = start <= end ? [start, end] : [end, start];
     onChange((prev) => ({
       ...prev,
       blockedPeriods: [
         ...prev.blockedPeriods,
-        { id: `bp-${Date.now()}`, start: s, end: e, label },
+        { id: `bp-${Date.now()}`, start: s, end: e, label: label ?? t("agent.editor.calendar.blocked") },
       ],
     }));
   }
 
   function toggleDay(iso: string) {
     onChange((prev) => {
-      // If iso is part of an existing single-day period → remove that period
       const single = prev.blockedPeriods.find(
         (p) => p.start === iso && p.end === iso,
       );
       if (single) {
         return { ...prev, blockedPeriods: prev.blockedPeriods.filter((p) => p.id !== single.id) };
       }
-      // If iso is inside a larger period, do nothing (use the chip [×] to remove)
       if (isInPeriod(iso, prev.blockedPeriods)) return prev;
       return {
         ...prev,
         blockedPeriods: [
           ...prev.blockedPeriods,
-          { id: `bp-${Date.now()}`, start: iso, end: iso, label: "Blocked" },
+          { id: `bp-${Date.now()}`, start: iso, end: iso, label: t("agent.editor.calendar.blocked") },
         ],
       };
     });
@@ -1186,15 +1189,12 @@ function CalendarTab({
   const weekdayKeys: Array<keyof CalendarState["checkinDays"]> = [
     "mon", "tue", "wed", "thu", "fri", "sat", "sun",
   ];
-  const weekdayLabels: Record<string, string> = {
-    mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
-  };
 
   return (
     <div className="space-y-8" onMouseUp={commitDrag} onMouseLeave={() => dragStart && commitDrag()}>
       {/* Default availability */}
       <section className="space-y-3">
-        <SectionDivider title="Default availability" />
+        <SectionDivider title={t("agent.editor.calendar.defaultAvail")} />
         <RadioGroup
           value={value.defaultAvailability}
           onValueChange={(v) =>
@@ -1205,15 +1205,15 @@ function CalendarTab({
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="available" id="avail-available" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Property is available by default</div>
-              <div className="text-xs text-muted-foreground">Guests can book unless blocked</div>
+              <div className="text-sm font-medium">{t("agent.editor.calendar.availableTitle")}</div>
+              <div className="text-xs text-muted-foreground">{t("agent.editor.calendar.availableHint")}</div>
             </div>
           </label>
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="blocked" id="avail-blocked" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Property is blocked by default</div>
-              <div className="text-xs text-muted-foreground">Must be manually activated per period</div>
+              <div className="text-sm font-medium">{t("agent.editor.calendar.blockedTitle")}</div>
+              <div className="text-xs text-muted-foreground">{t("agent.editor.calendar.blockedHint")}</div>
             </div>
           </label>
         </RadioGroup>
@@ -1221,7 +1221,8 @@ function CalendarTab({
 
       {/* Configure availability */}
       <section className="space-y-4">
-        <SectionDivider title="Configure availability" />
+        <SectionDivider title={t("agent.editor.calendar.configure")} />
+
         <div className="grid gap-6 md:grid-cols-2">
           <MiniMonth
             month={baseMonth}
