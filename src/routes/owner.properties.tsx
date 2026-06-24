@@ -180,102 +180,107 @@ function OwnerPropertiesPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Caută după nume sau adresă..."
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="md:w-[180px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_FILTERS.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={cityFilter} onValueChange={setCityFilter}>
-            <SelectTrigger className="md:w-[180px]">
-              <SelectValue placeholder="Oraș" />
-            </SelectTrigger>
-            <SelectContent>
-              {CITY_FILTERS.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="md:ml-auto shrink-0"
-                  aria-label={view === "card" ? "Table view" : "Card view"}
-                  onClick={() => setView(view === "card" ? "table" : "card")}
-                >
-                  {view === "card" ? (
-                    <Rows3 className="h-4 w-4" />
-                  ) : (
-                    <LayoutGrid className="h-4 w-4" />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {view === "card" ? "Table view" : "Card view"}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </CardContent>
-      </Card>
-
-      <div className="text-sm text-muted-foreground">
-        {isLoading
-          ? "Se încarcă..."
-          : `${filtered.length} ${filtered.length === 1 ? "proprietate găsită" : "proprietăți găsite"}`}
-      </div>
-
       {isLoading ? (
-        view === "card" ? (
-          <PropertyCardSkeletonGrid />
-        ) : (
-          <PropertyTableSkeleton />
-        )
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={MapPin}
-          title="Nicio proprietate"
-          description="Ajustează filtrele sau adaugă o proprietate nouă."
-        />
-      ) : view === "card" ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((p) => (
-            <PropertyCard
-              key={p.id}
-              property={p}
-              onContact={() => setContactProp(p)}
+        <>
+          <FilterBarSkeleton />
+          <div className="text-sm text-muted-foreground">
+            <Skeleton className="h-4 w-32" />
+          </div>
+          {view === "card" ? <PropertyCardSkeletonGrid /> : <PropertyTableSkeleton />}
+        </>
+      ) : (
+        <>
+          <Card>
+            <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Caută după nume sau adresă..."
+                  className="pl-9"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="md:w-[180px]">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_FILTERS.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={cityFilter} onValueChange={setCityFilter}>
+                <SelectTrigger className="md:w-[180px]">
+                  <SelectValue placeholder="Oraș" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CITY_FILTERS.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="md:ml-auto shrink-0"
+                      aria-label={view === "card" ? "Table view" : "Card view"}
+                      onClick={() => setView(view === "card" ? "table" : "card")}
+                    >
+                      {view === "card" ? (
+                        <Rows3 className="h-4 w-4" />
+                      ) : (
+                        <LayoutGrid className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {view === "card" ? "Table view" : "Card view"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </CardContent>
+          </Card>
+
+          <div className="text-sm text-muted-foreground">
+            {`${filtered.length} ${filtered.length === 1 ? "proprietate găsită" : "proprietăți găsite"}`}
+          </div>
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon={MapPin}
+              title="Nicio proprietate"
+              description="Ajustează filtrele sau adaugă o proprietate nouă."
+            />
+          ) : view === "card" ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((p) => (
+                <PropertyCard
+                  key={p.id}
+                  property={p}
+                  onContact={() => setContactProp(p)}
+                  onDetails={() => navigate({ to: "/" })}
+                />
+              ))}
+            </div>
+          ) : (
+            <PropertyTable
+              rows={filtered}
+              onContact={(p) => setContactProp(p)}
               onDetails={() => navigate({ to: "/" })}
             />
-          ))}
-        </div>
-      ) : (
-        <PropertyTable
-          rows={filtered}
-          onContact={(p) => setContactProp(p)}
-          onDetails={() => navigate({ to: "/" })}
-        />
+          )}
+        </>
       )}
+
 
       <AddPropertyDialog
         open={addOpen}
@@ -445,7 +450,21 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
   );
 }
 
+function FilterBarSkeleton() {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
+        <Skeleton className="h-9 flex-1" />
+        <Skeleton className="h-9 md:w-[180px]" />
+        <Skeleton className="h-9 md:w-[180px]" />
+        <Skeleton className="h-9 w-9 md:ml-auto shrink-0" />
+      </CardContent>
+    </Card>
+  );
+}
+
 function PropertyCardSkeletonGrid() {
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
