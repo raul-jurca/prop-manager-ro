@@ -1593,11 +1593,13 @@ function DocumentsTab({
   documents: DocsState;
   onChange: (d: DocsState) => void;
 }) {
+  const { t } = useTranslation();
   const [uploadKey, setUploadKey] = useState<string | null>(null);
   const requiredKeys = REQUIRED_DOCS.filter((d) => d.required);
   const uploadedReq = requiredKeys.filter((d) => documents[d.key]).length;
   const totalReq = requiredKeys.length;
   const target = REQUIRED_DOCS.find((d) => d.key === uploadKey);
+  const targetName = target ? t(`agent.editor.documents.items.${target.key}`) : "";
 
   const confirmUpload = () => {
     if (!uploadKey) return;
@@ -1608,7 +1610,7 @@ function DocumentsTab({
         uploadedAt: new Date().toISOString().slice(0, 10),
       },
     });
-    toast.success("Document uploaded");
+    toast.success(t("agent.editor.documents.uploadedToast"));
     setUploadKey(null);
   };
 
@@ -1616,9 +1618,9 @@ function DocumentsTab({
     <div className="space-y-4">
       <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
         <div>
-          <div className="text-sm font-medium">Required documents progress</div>
+          <div className="text-sm font-medium">{t("agent.editor.documents.progressTitle")}</div>
           <div className="text-xs text-muted-foreground">
-            {uploadedReq}/{totalReq} required documents uploaded
+            {t("agent.editor.documents.progressHint", { uploaded: uploadedReq, total: totalReq })}
           </div>
         </div>
         <div className="w-48">
@@ -1638,7 +1640,7 @@ function DocumentsTab({
                 <FileText className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">{doc.name}</span>
+                    <span className="text-sm font-medium">{t(`agent.editor.documents.items.${doc.key}`)}</span>
                     <Badge
                       variant="outline"
                       className={
@@ -1647,34 +1649,34 @@ function DocumentsTab({
                           : "text-muted-foreground"
                       }
                     >
-                      {doc.required ? "Required" : "Optional"}
+                      {doc.required ? t("common.required") : t("common.optional")}
                     </Badge>
                     {uploaded ? (
                       <Badge
                         variant="outline"
                         className="text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 gap-1"
                       >
-                        <CheckCircle2 className="h-3 w-3" /> Uploaded
+                        <CheckCircle2 className="h-3 w-3" /> {t("agent.editor.documents.uploaded")}
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
                         className="text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 gap-1"
                       >
-                        <XCircle className="h-3 w-3" /> Missing
+                        <XCircle className="h-3 w-3" /> {t("agent.editor.documents.missing")}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{doc.desc}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t(`agent.editor.documents.items.${doc.key}Desc`)}</p>
                   {uploaded && (
                     <div className="text-xs text-muted-foreground mt-1.5">
-                      {uploaded.fileName} · uploaded {uploaded.uploadedAt} ·{" "}
+                      {t("agent.editor.documents.fileMeta", { file: uploaded.fileName, date: uploaded.uploadedAt })} ·{" "}
                       <button
                         type="button"
-                        onClick={() => toast.info("Download (mock)")}
+                        onClick={() => toast.info(t("agent.editor.documents.downloadMock"))}
                         className="text-primary hover:underline"
                       >
-                        Download
+                        {t("agent.editor.documents.download")}
                       </button>
                     </div>
                   )}
@@ -1687,7 +1689,7 @@ function DocumentsTab({
                 className="shrink-0"
               >
                 <Upload className="h-3.5 w-3.5 mr-1.5" />
-                {uploaded ? "Replace" : "Upload"}
+                {uploaded ? t("agent.editor.documents.replace") : t("agent.editor.documents.upload")}
               </Button>
             </div>
           );
@@ -1697,18 +1699,18 @@ function DocumentsTab({
       <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload {target?.name}</DialogTitle>
+            <DialogTitle>{t("agent.editor.documents.uploadTitle", { name: targetName })}</DialogTitle>
           </DialogHeader>
           <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
             <Upload className="h-7 w-7" />
-            <span className="text-sm font-medium">Drag file here or click</span>
-            <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
+            <span className="text-sm font-medium">{t("agent.editor.documents.dragHint")}</span>
+            <span className="text-xs">{t("agent.editor.documents.fileTypes")}</span>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUploadKey(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
-            <Button onClick={confirmUpload}>Confirm upload</Button>
+            <Button onClick={confirmUpload}>{t("agent.editor.documents.confirmUpload")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1733,6 +1735,7 @@ function SubmitForApprovalDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && phase !== "loading" && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -1742,24 +1745,24 @@ function SubmitForApprovalDialog({
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
             </div>
             <DialogHeader>
-              <DialogTitle className="text-center">Listing submitted successfully!</DialogTitle>
+              <DialogTitle className="text-center">{t("agent.editor.submitDialog.successTitle")}</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              You will be notified when the manager makes a decision.
+              {t("agent.editor.submitDialog.successMsg")}
             </p>
             <Button onClick={onClose} className="mt-2 w-full">
-              Close
+              {t("common.close")}
             </Button>
           </div>
         ) : phase === "loading" ? (
           <div className="flex flex-col items-center gap-3 py-10">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Submitting listing...</p>
+            <p className="text-sm text-muted-foreground">{t("agent.editor.submitDialog.loading")}</p>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Are you sure you want to submit for approval?</DialogTitle>
+              <DialogTitle>{t("agent.editor.submitDialog.confirmTitle")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div className="rounded-lg border bg-muted/30 p-3">
@@ -1770,7 +1773,7 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-lg border p-3 space-y-1.5">
                 <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Complete checklist
+                  {t("agent.editor.submitDialog.completeChecklist")}
                 </div>
                 <ul className="space-y-1">
                   {sections.map((label) => (
@@ -1783,20 +1786,20 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs text-blue-800 dark:text-blue-300 flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5" />
-                The manager will review within 24–48 hours
+                {t("agent.editor.submitDialog.reviewHint")}
               </div>
               <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                After submitting, you won't be able to edit the listing until the manager makes a decision.
+                {t("agent.editor.submitDialog.lockHint")}
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={onConfirm}>
                 <Send className="h-4 w-4 mr-2" />
-                Confirm submission
+                {t("agent.editor.submitDialog.confirmSubmit")}
               </Button>
             </DialogFooter>
           </>
@@ -1805,3 +1808,4 @@ function SubmitForApprovalDialog({
     </Dialog>
   );
 }
+
