@@ -38,7 +38,14 @@
     "openMenu": "Deschide meniul",
     "remove": "Elimină",
     "hidePassword": "Ascunde parola",
-    "showPassword": "Arată parola"
+    "showPassword": "Arată parola",
+    "details": "Detalii",
+    "continue": "Continuă",
+    "accessRestricted": "Acces restricționat",
+    "accessRestrictedOwner": "Această pagină este disponibilă doar pentru rolul Proprietar.",
+    "backToDashboard": "Înapoi la panou",
+    "send": "Trimite",
+    "saved": "Salvat"
   },
   "nav": {
     "dashboard": "Panou principal",
