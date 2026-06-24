@@ -871,11 +871,11 @@ function ListingEditorPage() {
 
                   {/* House rules */}
                   <TabsContent value="rules" className="mt-6 space-y-2">
-                    <Label htmlFor="rules">House rules</Label>
+                    <Label htmlFor="rules">{t("agent.editor.houseRules.label")}</Label>
                     <Textarea
                       id="rules"
                       rows={10}
-                      placeholder="E.g.: No smoking indoors. Pets are accepted with prior agreement. Check-in after 15:00..."
+                      placeholder={t("agent.editor.houseRules.placeholder")}
                       value={state.houseRules}
                       onChange={(e) =>
                         setState((s) => ({ ...s, houseRules: e.target.value }))
@@ -915,14 +915,14 @@ function ListingEditorPage() {
             <div className="lg:sticky lg:top-6 space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Completion checklist</CardTitle>
+                  <CardTitle className="text-base">{t("agent.editor.checklistTitle")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-muted-foreground">Overall progress</span>
+                      <span className="text-sm text-muted-foreground">{t("agent.editor.overallProgress")}</span>
                       <span className="text-sm font-semibold tabular-nums">
-                        {overallProgress}% complete
+                        {t("agent.editor.percentComplete", { pct: overallProgress })}
                       </span>
                     </div>
                     <Progress value={overallProgress} />
@@ -947,10 +947,10 @@ function ListingEditorPage() {
                           className="border-amber-300 dark:border-amber-700 bg-amber-50 text-amber-800 dark:text-amber-200 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
                         >
                           <Clock className="h-3 w-3" />
-                          Pending
+                          {t("agent.editor.pending")}
                         </Badge>
                         <p className="text-xs text-muted-foreground text-center">
-                          Listing submitted for approval. The manager will review within 24–48 hours.
+                          {t("agent.editor.pendingHint")}
                         </p>
                       </div>
                     ) : canSubmit ? (
@@ -964,8 +964,8 @@ function ListingEditorPage() {
                       >
                         <Send className="h-4 w-4 mr-2" />
                         {currentStatus === "RETURNED_TO_AGENT"
-                          ? "Resubmit for approval"
-                          : "Submit for approval"}
+                          ? t("agent.editor.resubmit")
+                          : t("agent.editor.submit")}
                       </Button>
                     ) : (
                       <Tooltip>
@@ -979,18 +979,18 @@ function ListingEditorPage() {
                             >
                               <Send className="h-4 w-4 mr-2" />
                               {currentStatus === "RETURNED_TO_AGENT"
-                                ? "Retrimite spre aprobare"
-                                : "Trimite spre aprobare"}
+                                ? t("agent.editor.resubmit")
+                                : t("agent.editor.submit")}
                             </Button>
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
-                          Complete all sections to submit ({overallProgress}%
-                          / 100%)
+                          {t("agent.editor.submitDisabled", { pct: overallProgress })}
                         </TooltipContent>
                       </Tooltip>
                     )}
                   </div>
+
 
                   <SubmitForApprovalDialog
                     open={submitOpen}
