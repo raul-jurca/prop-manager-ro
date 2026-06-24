@@ -108,7 +108,10 @@ function OwnerCalendarPage() {
   }, []);
 
 
+  if (isLoading) return <CalendarPageSkeleton />;
+
   if (role !== "OWNER") {
+
     return (
       <EmptyState
         title="Acces restricționat"
