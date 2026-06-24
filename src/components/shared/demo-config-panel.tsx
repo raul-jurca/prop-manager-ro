@@ -16,6 +16,7 @@ import {
 import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
 import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
+import { useLanguage } from "@/hooks/use-language";
 
 
 const OPTIONS: { id: string | null; label: string; color: string }[] = [
