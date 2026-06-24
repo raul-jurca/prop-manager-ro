@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { OrgBrandingSection } from "@/components/org/org-branding-section";
 
 export const Route = createFileRoute("/org/details")({
@@ -23,12 +24,21 @@ function OrgDetailsPage() {
   const org = organization!;
 
   const [draft, setDraft] = useState<Organization>({ ...org });
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(t);
+  }, []);
 
   const save = () => {
     const idx = organizations.findIndex((o) => o.id === org.id);
     if (idx >= 0) organizations[idx] = { ...draft };
     toast.success("Detaliile organizației au fost salvate.");
   };
+
+  if (isLoading) return <OrgDetailsSkeleton />;
+
 
   return (
     <div className="space-y-8">
@@ -101,3 +111,71 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
+
+function OrgDetailsSkeleton() {
+  return (
+    <div className="space-y-8">
+      <header className="flex items-start justify-between gap-4">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-56" />
+          <Skeleton className="h-4 w-80" />
+        </div>
+        <Skeleton className="h-6 w-16 rounded-full" />
+      </header>
+
+      <section className="space-y-4">
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-5 w-40" />
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+        <div className="flex justify-end">
+          <Skeleton className="h-10 w-44" />
+        </div>
+      </section>
+
+      <Separator />
+
+      <section className="space-y-4">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-72" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i}>
+                <CardContent className="pt-6 space-y-3">
+                  <Skeleton className="h-4 w-32" />
+                  <div className="flex items-center gap-4">
+                    <Skeleton className="h-16 w-24 rounded-md" />
+                    <div className="flex flex-col gap-2">
+                      <Skeleton className="h-8 w-32" />
+                      <Skeleton className="h-8 w-28" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-3 w-3/4" />
+                </CardContent>
+              </Card>
+            ))}
+            <Skeleton className="h-11 w-full" />
+          </div>
+          <div className="space-y-3">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="w-full" style={{ height: 560 * 0.55, maxWidth: 900 * 0.55 }} />
+            <Skeleton className="h-3 w-48 mx-auto" />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
