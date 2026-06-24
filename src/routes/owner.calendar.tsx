@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "@/lib/auth-context";
@@ -14,6 +15,7 @@ import { properties, type Property } from "@/data/mockData";
 export const Route = createFileRoute("/owner/calendar")({
   component: OwnerCalendarPage,
 });
+
 
 type BookingSource = "Airbnb" | "Booking";
 interface Booking {
@@ -98,8 +100,18 @@ function OwnerCalendarPage() {
   const [selectedId, setSelectedId] = useState<string>(ownerProps[0]?.id ?? "");
   const [viewYear, setViewYear] = useState(CUR_Y);
   const [viewMonth, setViewMonth] = useState(CUR_M);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setIsLoading(false), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+
+
+  if (isLoading) return <CalendarPageSkeleton />;
 
   if (role !== "OWNER") {
+
     return (
       <EmptyState
         title="Acces restricționat"
@@ -380,3 +392,89 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
     </div>
   );
 }
+
+function CalendarPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-64" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[30%_1fr]">
+        {/* LEFT: Property selector */}
+        <div className="space-y-3">
+          <Skeleton className="h-3 w-32" />
+          <div className="space-y-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="rounded-lg border-2 border-border bg-card p-2">
+                <div className="flex gap-3">
+                  <Skeleton className="h-16 w-20 rounded" />
+                  <div className="flex-1 min-w-0 py-1 space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-3 w-24" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT: Calendar */}
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+                <div className="flex gap-1">
+                  <Skeleton className="h-9 w-9" />
+                  <Skeleton className="h-9 w-9" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: 7 }).map((_, i) => (
+                  <Skeleton key={i} className="h-5 mx-auto w-8" />
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-1">
+                {Array.from({ length: 35 }).map((_, i) => (
+                  <Skeleton key={i} className="aspect-square rounded-md" />
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-4 pt-2 border-t border-border">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Skeleton className="h-4 w-4 rounded" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4 space-y-3">
+              <Skeleton className="h-4 w-40" />
+              <div className="grid grid-cols-3 gap-4">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-6 w-24" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
