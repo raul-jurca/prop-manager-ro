@@ -35,6 +35,8 @@ const OPTIONS: { id: string | null; label: string; color: string }[] = [
 
 export function DemoConfigPanel() {
   const { t } = useTranslation();
+  const { currentLanguage, supportedLanguages, changeLanguage: setLang } =
+    useLanguage();
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
