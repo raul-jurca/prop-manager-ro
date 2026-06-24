@@ -114,6 +114,7 @@ function formatDateRo(d: string) {
 }
 
 function AgentPropertiesPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
   const navigate = useNavigate();
 
@@ -164,11 +165,11 @@ function AgentPropertiesPage() {
   if (role !== "AGENT") {
     return (
       <EmptyState
-        title="Access Restricted"
-        description="This page is only available for the Agent role."
+        title={t("common.accessRestricted")}
+        description={t("agent.editor.accessRestrictedAgent")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            {t("agent.editor.backToDashboard")}
           </Button>
         }
       />
@@ -196,10 +197,10 @@ function AgentPropertiesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Properties
+          {t("agent.properties.title")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          All properties assigned to you for listing preparation.
+          {t("agent.properties.subtitle")}
         </p>
       </div>
 
@@ -207,19 +208,19 @@ function AgentPropertiesPage() {
       <Card>
         <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
           <span className="font-semibold text-foreground">
-            {total} properties
+            {t("agent.properties.propertiesCount", { count: total })}
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-emerald-600">{complete}</span>{" "}
-            complete listings
+            {t("agent.properties.completeListings")}
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-amber-600">{inProgress}</span>{" "}
-            {inProgress === 1 ? "listing" : "listings"} in progress
+            {t("agent.properties.listingInProgress", { count: inProgress })}
           </span>
           <span className="text-muted-foreground">
             <span className="font-medium text-indigo-600">{newListings}</span>{" "}
-            new {newListings === 1 ? "listing" : "listings"}
+            {t("agent.properties.newListings", { count: newListings })}
           </span>
         </CardContent>
       </Card>
@@ -230,7 +231,7 @@ function AgentPropertiesPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search by property, owner or city..."
+              placeholder={t("agent.properties.searchPlaceholder")}
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -240,20 +241,21 @@ function AgentPropertiesPage() {
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="md:w-[220px]">
-                <SelectValue placeholder="Status listing" />
+                <SelectValue placeholder={t("agent.properties.statusPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Toate statusurile</SelectItem>
-                <SelectItem value="RETURNED_TO_AGENT">Returnat</SelectItem>
-                <SelectItem value="IN_PROGRESS">În lucru</SelectItem>
-                <SelectItem value="READY_FOR_APPROVAL">Gata de aprobare</SelectItem>
-                <SelectItem value="PENDING_APPROVAL">În aprobare</SelectItem>
-                <SelectItem value="LIVE">Publicat</SelectItem>
+                <SelectItem value="all">{t("agent.properties.allStatuses")}</SelectItem>
+                <SelectItem value="RETURNED_TO_AGENT">{t("listing.status.RETURNED_TO_AGENT")}</SelectItem>
+                <SelectItem value="IN_PROGRESS">{t("listing.status.IN_PROGRESS")}</SelectItem>
+                <SelectItem value="READY_FOR_APPROVAL">{t("listing.status.READY_FOR_APPROVAL")}</SelectItem>
+                <SelectItem value="PENDING_APPROVAL">{t("listing.status.PENDING_APPROVAL")}</SelectItem>
+                <SelectItem value="LIVE">{t("listing.status.LIVE")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </CardContent>
       </Card>
+
 
       {/* Table */}
       <Card>
