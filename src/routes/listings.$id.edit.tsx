@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -223,6 +225,7 @@ function initialState(title: string, property?: { city?: string; county?: string
 }
 
 function ListingEditorPage() {
+  const { t } = useTranslation();
   const { id } = Route.useParams();
   const { role, isLoading } = useAuth();
   const listing = listings.find((l) => l.id === id);
@@ -259,13 +262,13 @@ function ListingEditorPage() {
       return [
         {
           key: "general",
-          label: "General Info",
+          label: t("agent.editor.sections.general"),
           status: generalDone ? "done" : "missing",
-          hint: generalDone ? "complete" : "incomplete",
+          hint: generalDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         {
           key: "photos",
-          label: "Photos",
+          label: t("agent.editor.sections.photos"),
           status:
             photoCount >= REQUIRED_PHOTOS
               ? "done"
@@ -276,21 +279,21 @@ function ListingEditorPage() {
         },
         {
           key: "amenities",
-          label: "Amenities",
+          label: t("agent.editor.sections.amenities"),
           status: amenitiesChecked >= 3 ? "done" : "missing",
-          hint: amenitiesChecked >= 3 ? "complete" : `${amenitiesChecked} selected`,
+          hint: amenitiesChecked >= 3 ? t("agent.editor.hints.complete") : t("agent.editor.hints.selected", { count: amenitiesChecked }),
         },
         {
           key: "pricing",
-          label: "Pricing",
+          label: t("agent.editor.sections.pricing"),
           status: pricingDone ? "done" : "missing",
-          hint: pricingDone ? "completat" : "necompletat",
+          hint: pricingDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         {
           key: "rules",
-          label: "House rules",
+          label: t("agent.editor.sections.rules"),
           status: state.houseRules.trim().length > 20 ? "done" : "missing",
-          hint: state.houseRules.trim().length > 20 ? "complete" : "incomplete",
+          hint: state.houseRules.trim().length > 20 ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         (() => {
           const cal = state.calendar;
@@ -299,9 +302,9 @@ function ListingEditorPage() {
           const calendarDone = !!cal.defaultAvailability && hasDays && hasInfo;
           return {
             key: "calendar",
-            label: "Calendar",
+            label: t("agent.editor.sections.calendar"),
             status: calendarDone ? "done" : "missing",
-            hint: calendarDone ? "complete" : "incomplete",
+            hint: calendarDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
           } as const;
         })(),
         (() => {
@@ -310,25 +313,25 @@ function ListingEditorPage() {
           const done = uploadedReq === requiredKeys.length;
           return {
             key: "documents",
-            label: "Documents",
+            label: t("agent.editor.sections.documents"),
             status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as "done" | "partial" | "missing",
-            hint: `${uploadedReq}/${requiredKeys.length} required`,
+            hint: t("agent.editor.hints.requiredCount", { n: uploadedReq, total: requiredKeys.length }),
           } as const;
         })(),
       ] as const;
     },
-    [state, photoCount, amenitiesChecked],
+    [state, photoCount, amenitiesChecked, t],
   );
 
   if (role !== "AGENT") {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Access restricted</h2>
+        <h2 className="text-xl font-semibold">{t("agent.editor.accessRestricted")}</h2>
         <p className="text-muted-foreground">
-          Only users with the Agent role can edit listings.
+          {t("agent.editor.accessRestrictedAgent")}
         </p>
         <Button asChild variant="outline">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">{t("agent.editor.backToDashboard")}</Link>
         </Button>
       </div>
     );
@@ -337,13 +340,14 @@ function ListingEditorPage() {
   if (!listing) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Listing not found</h2>
+        <h2 className="text-xl font-semibold">{t("agent.editor.listingNotFound")}</h2>
         <Button asChild variant="outline">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">{t("agent.editor.backToDashboard")}</Link>
         </Button>
       </div>
     );
   }
+
 
   const completedCount = sections.filter((s) => s.status === "done").length;
   const overallProgress = Math.round((completedCount / sections.length) * 100);
@@ -378,30 +382,31 @@ function ListingEditorPage() {
             </Button>
             <div>
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                Edit Listing
+                {t("agent.editor.title")}
               </h2>
               <p className="text-sm text-muted-foreground mt-1">
                 {property?.name ?? listing.title} · {property?.city}
               </p>
             </div>
           </div>
-          <Badge variant="outline">Mockup</Badge>
+          <Badge variant="outline">{t("common.demo")}</Badge>
         </div>
 
         {currentStatus === "RETURNED_TO_AGENT" && listing.return_reason && (
           <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 p-4 space-y-2">
             <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-semibold">
               <AlertTriangle className="h-4 w-4" />
-              Listing returned for corrections
+              {t("agent.editor.returnedBanner")}
             </div>
             <blockquote className="border-l-4 border-red-400 pl-3 text-sm text-red-900/90 dark:text-red-200/90 italic">
               {listing.return_reason}
             </blockquote>
             <p className="text-xs text-red-700 dark:text-red-300/80">
-              Apply the requested changes, then resubmit the listing for approval.
+              {t("agent.editor.returnedHint")}
             </p>
           </div>
         )}
+
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* LEFT: 60% (3 of 5) */}
@@ -413,13 +418,13 @@ function ListingEditorPage() {
                 ) : (
                 <Tabs defaultValue="general">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="general">General Info</TabsTrigger>
-                    <TabsTrigger value="photos">Photos</TabsTrigger>
-                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
-                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
-                    <TabsTrigger value="rules">House Rules</TabsTrigger>
-                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documents</TabsTrigger>
+                    <TabsTrigger value="general">{t("agent.editor.sections.general")}</TabsTrigger>
+                    <TabsTrigger value="photos">{t("agent.editor.sections.photos")}</TabsTrigger>
+                    <TabsTrigger value="amenities">{t("agent.editor.sections.amenities")}</TabsTrigger>
+                    <TabsTrigger value="pricing">{t("agent.editor.sections.pricing")}</TabsTrigger>
+                    <TabsTrigger value="rules">{t("agent.editor.sections.rules")}</TabsTrigger>
+                    <TabsTrigger value="calendar">{t("agent.editor.sections.calendar")}</TabsTrigger>
+                    <TabsTrigger value="documents">{t("agent.editor.sections.documents")}</TabsTrigger>
                   </TabsList>
 
                   {/* General */}
@@ -427,7 +432,7 @@ function ListingEditorPage() {
                     {/* Titlu listing */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="title">Listing title</Label>
+                        <Label htmlFor="title">{t("agent.editor.general.title")}</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.title.length}/{MAX_TITLE}
                         </span>
@@ -443,7 +448,7 @@ function ListingEditorPage() {
                     {/* Tagline */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="tagline">Short title / tagline</Label>
+                        <Label htmlFor="tagline">{t("agent.editor.general.tagline")}</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.tagline.length}/{MAX_TAGLINE}
                         </span>
@@ -451,24 +456,24 @@ function ListingEditorPage() {
                       <Input
                         id="tagline"
                         maxLength={MAX_TAGLINE}
-                        placeholder="E.g.: Boutique apartment, 5 min from centre"
+                        placeholder={t("agent.editor.general.taglinePlaceholder")}
                         value={state.tagline}
                         onChange={(e) => setState((s) => ({ ...s, tagline: e.target.value }))}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Displayed on OTA cards.
+                        {t("agent.editor.general.taglineHint")}
                       </p>
                     </div>
 
                     {/* Descriere */}
                     <div className="space-y-2">
-                      <Label htmlFor="description">Full description</Label>
+                      <Label htmlFor="description">{t("agent.editor.general.description")}</Label>
                       <div className="relative">
                         <Textarea
                           id="description"
                           rows={10}
                           maxLength={MAX_DESCRIPTION}
-                          placeholder="Describe the property, rooms, neighbourhood, nearby tourist attractions..."
+                          placeholder={t("agent.editor.general.descriptionPlaceholder")}
                           value={state.description}
                           onChange={(e) =>
                             setState((s) => ({ ...s, description: e.target.value }))
@@ -487,41 +492,42 @@ function ListingEditorPage() {
                       </div>
                       {state.description.length < MIN_DESCRIPTION_CHARS && (
                         <p className="text-xs text-muted-foreground">
-                          {MIN_DESCRIPTION_CHARS - state.description.length} characters remaining to reach the minimum of {MIN_DESCRIPTION_CHARS}.
+                          {t("agent.editor.general.charsRemaining", { count: MIN_DESCRIPTION_CHARS - state.description.length, min: MIN_DESCRIPTION_CHARS })}
                         </p>
                       )}
                     </div>
 
+
                     {/* Property type + offer */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label>Property type</Label>
+                        <Label>{t("agent.editor.general.propertyType")}</Label>
                         <Select
                           value={state.propertyType}
                           onValueChange={(v) => setState((s) => ({ ...s, propertyType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select" />
+                            <SelectValue placeholder={t("agent.editor.general.select")} />
                           </SelectTrigger>
                           <SelectContent>
-                            {PROPERTY_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            {PROPERTY_TYPES.map((pt) => (
+                              <SelectItem key={pt} value={pt}>{t(`agent.editor.propertyTypes.${pt}`)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Offer type</Label>
+                        <Label>{t("agent.editor.general.offerType")}</Label>
                         <Select
                           value={state.offerType}
                           onValueChange={(v) => setState((s) => ({ ...s, offerType: v }))}
                         >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select" />
+                            <SelectValue placeholder={t("agent.editor.general.select")} />
                           </SelectTrigger>
                           <SelectContent>
-                            {OFFER_TYPES.map((t) => (
-                              <SelectItem key={t} value={t}>{t}</SelectItem>
+                            {OFFER_TYPES.map((ot) => (
+                              <SelectItem key={ot} value={ot}>{t(`agent.editor.offerTypes.${ot}`)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -530,10 +536,10 @@ function ListingEditorPage() {
 
                     {/* Section: Location */}
                     <div className="space-y-4">
-                      <SectionDivider title="Location" />
+                      <SectionDivider title={t("agent.editor.general.location")} />
                       <div className="grid grid-cols-1 sm:grid-cols-6 gap-4">
                         <div className="space-y-2 sm:col-span-4">
-                          <Label htmlFor="street">Street address</Label>
+                          <Label htmlFor="street">{t("agent.editor.general.street")}</Label>
                           <Input
                             id="street"
                             value={state.street}
@@ -541,7 +547,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="streetNumber">Number</Label>
+                          <Label htmlFor="streetNumber">{t("agent.editor.general.number")}</Label>
                           <Input
                             id="streetNumber"
                             value={state.streetNumber}
@@ -549,7 +555,7 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="city">City</Label>
+                          <Label htmlFor="city">{t("common.city")}</Label>
                           <Input
                             id="city"
                             value={state.city}
@@ -557,13 +563,13 @@ function ListingEditorPage() {
                           />
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label>County</Label>
+                          <Label>{t("agent.editor.general.county")}</Label>
                           <Select
                             value={state.county}
                             onValueChange={(v) => setState((s) => ({ ...s, county: v }))}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Select county" />
+                              <SelectValue placeholder={t("agent.editor.general.selectCounty")} />
                             </SelectTrigger>
                             <SelectContent>
                               {ROMANIAN_COUNTIES.map((c) => (
@@ -573,7 +579,7 @@ function ListingEditorPage() {
                           </Select>
                         </div>
                         <div className="space-y-2 sm:col-span-2">
-                          <Label htmlFor="postalCode">Postal code</Label>
+                          <Label htmlFor="postalCode">{t("agent.editor.general.postalCode")}</Label>
                           <Input
                             id="postalCode"
                             value={state.postalCode}
@@ -588,44 +594,44 @@ function ListingEditorPage() {
                             setState((s) => ({ ...s, showExactAddress: c === true }))
                           }
                         />
-                        <span>Show exact address on OTA</span>
+                        <span>{t("agent.editor.general.showExact")}</span>
                       </label>
                     </div>
 
                     {/* Section: Capacitate */}
                     <div className="space-y-4">
-                      <SectionDivider title="Capacity" />
+                      <SectionDivider title={t("agent.editor.general.capacity")} />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <NumberStepper
-                          label="Maximum guests"
+                          label={t("agent.editor.general.maxGuests")}
                           value={state.maxGuests}
                           min={1}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, maxGuests: v }))}
                         />
                         <NumberStepper
-                          label="Bedrooms"
+                          label={t("agent.editor.general.bedrooms")}
                           value={state.bedrooms}
                           min={0}
                           max={20}
                           onChange={(v) => setState((s) => ({ ...s, bedrooms: v }))}
                         />
                         <NumberStepper
-                          label="Beds"
+                          label={t("agent.editor.general.beds")}
                           value={state.beds}
                           min={1}
                           max={30}
                           onChange={(v) => setState((s) => ({ ...s, beds: v }))}
                         />
                         <NumberStepper
-                          label="Bathrooms"
+                          label={t("agent.editor.general.bathrooms")}
                           value={state.bathrooms}
                           min={0}
                           max={10}
                           onChange={(v) => setState((s) => ({ ...s, bathrooms: v }))}
                         />
                         <NumberStepper
-                          label="Area"
+                          label={t("agent.editor.general.area")}
                           value={state.area}
                           min={1}
                           max={2000}
@@ -637,7 +643,7 @@ function ListingEditorPage() {
 
                     {/* Section: Proprietar */}
                     <div className="space-y-4">
-                      <SectionDivider title="Owner" />
+                      <SectionDivider title={t("agent.editor.general.owner")} />
                       <div className="rounded-lg border bg-muted/20 p-4 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="h-10 w-10 rounded-full bg-primary/10 text-primary grid place-content-center text-sm font-semibold shrink-0">
@@ -645,7 +651,7 @@ function ListingEditorPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="text-sm font-medium truncate">
-                              {owner?.name ?? "Unknown owner"}
+                              {owner?.name ?? t("agent.editor.general.unknownOwner")}
                             </div>
                             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                               <Mail className="h-3 w-3 shrink-0" />
@@ -656,7 +662,7 @@ function ListingEditorPage() {
                         {ownerVerified && (
                           <Badge className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 gap-1">
                             <ShieldCheck className="h-3.5 w-3.5" />
-                            Verified details
+                            {t("agent.editor.general.verifiedDetails")}
                           </Badge>
                         )}
                       </div>
@@ -665,24 +671,25 @@ function ListingEditorPage() {
                     {/* Auto-save row */}
                     <div className="flex items-center justify-between pt-2 border-t">
                       <span className="text-xs text-muted-foreground">
-                        Auto-saved 2 minutes ago
+                        {t("agent.editor.general.autoSaved")}
                       </span>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => toast.success("Changes saved.")}
+                        onClick={() => toast.success(t("agent.editor.general.changesSaved"))}
                       >
                         <Save className="h-4 w-4 mr-2" />
-                        Save now
+                        {t("agent.editor.general.saveNow")}
                       </Button>
                     </div>
                   </TabsContent>
+
 
                   {/* Photos */}
                   <TabsContent value="photos" className="mt-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">
-                        Upload at least {REQUIRED_PHOTOS} quality photos.
+                        {t("agent.editor.photos.uploadHint", { count: REQUIRED_PHOTOS })}
                       </p>
                       <span className="text-sm font-medium">
                         {photoCount} / {REQUIRED_PHOTOS}
@@ -705,19 +712,19 @@ function ListingEditorPage() {
                             <>
                               <img
                                 src={photo}
-                                alt={`Photo ${idx + 1}`}
+                                alt={t("agent.editor.photos.altPhoto", { n: idx + 1 })}
                                 className="w-full h-full object-cover"
                               />
                               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-colors">
                                 <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-medium">
-                                  Click to remove
+                                  {t("agent.editor.photos.clickToRemove")}
                                 </span>
                               </div>
                             </>
                           ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
                               <ImageIcon className="h-6 w-6" />
-                              <span className="text-xs">Add photo</span>
+                              <span className="text-xs">{t("agent.editor.photos.addPhoto")}</span>
                             </div>
                           )}
                         </button>
@@ -747,7 +754,7 @@ function ListingEditorPage() {
                               }))
                             }
                           />
-                          <span className="text-sm font-medium">{a}</span>
+                          <span className="text-sm font-medium">{t(`listingPreview.amenities.${a}`, a)}</span>
                         </label>
                       ))}
                     </div>
@@ -770,16 +777,16 @@ function ListingEditorPage() {
                       return (
                         <>
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Base prices</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.basePrices")}</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Nightly price (RON)" value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
-                              <PricingField label="Minimum price (RON)" value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
-                              <PricingField label="Maximum price (RON)" value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.nightlyPrice")} value={p.defaultPrice} onChange={(v) => setP({ defaultPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.minPrice")} value={p.minPrice} onChange={(v) => setP({ minPrice: v })} />
+                              <PricingField label={t("agent.editor.pricing.maxPrice")} value={p.maxPrice} onChange={(v) => setP({ maxPrice: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Weekend price</Label>
+                                  <Label>{t("agent.editor.pricing.weekendPrice")}</Label>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs text-muted-foreground">+weekend pricing</span>
+                                    <span className="text-xs text-muted-foreground">{t("agent.editor.pricing.weekendPricingHint")}</span>
                                     <Switch checked={p.weekendEnabled} onCheckedChange={(v) => setP({ weekendEnabled: v })} />
                                   </div>
                                 </div>
@@ -791,11 +798,11 @@ function ListingEditorPage() {
                                 )}
                               </div>
                               <div className="space-y-2">
-                                <Label>Minimum stay (nights)</Label>
+                                <Label>{t("agent.editor.pricing.minStay")}</Label>
                                 <Input type="number" min={1} value={p.minStay} onChange={(e) => setP({ minStay: e.target.value })} />
                               </div>
                               <div className="space-y-2">
-                                <Label>Maximum stay (nights)</Label>
+                                <Label>{t("agent.editor.pricing.maxStay")}</Label>
                                 <Input type="number" min={1} value={p.maxStay} onChange={(e) => setP({ maxStay: e.target.value })} />
                               </div>
                             </div>
@@ -804,20 +811,20 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-4">
-                            <h3 className="text-base font-semibold">Additional fees</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.additionalFees")}</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <PricingField label="Cleaning fee (RON)" value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
+                              <PricingField label={t("agent.editor.pricing.cleaningFee")} value={p.cleaningFee} onChange={(v) => setP({ cleaningFee: v })} />
                               <div className="space-y-2">
-                                <Label>City tax / tourist tax (%)</Label>
+                                <Label>{t("agent.editor.pricing.cityTax")}</Label>
                                 <div className="relative">
                                   <Input type="number" min={0} value={p.cityTax} onChange={(e) => setP({ cityTax: e.target.value })} className="pr-8" placeholder="0" />
                                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                                 </div>
                               </div>
-                              <PricingField label="Security deposit (RON)" value={p.deposit} onChange={(v) => setP({ deposit: v })} />
+                              <PricingField label={t("agent.editor.pricing.deposit")} value={p.deposit} onChange={(v) => setP({ deposit: v })} />
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between">
-                                  <Label>Pet fee</Label>
+                                  <Label>{t("agent.editor.pricing.petFee")}</Label>
                                   <Switch checked={p.petFeeEnabled} onCheckedChange={(v) => setP({ petFeeEnabled: v })} />
                                 </div>
                                 {p.petFeeEnabled && (
@@ -833,26 +840,26 @@ function ListingEditorPage() {
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Platform commissions</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.commissions")}</h3>
                             <div className="rounded-lg border bg-muted/50 p-4 space-y-2 text-sm text-muted-foreground">
-                              <div className="flex justify-between"><span>Airbnb commission</span><span className="font-medium text-foreground">3% (auto-calculated)</span></div>
-                              <div className="flex justify-between"><span>Booking.com commission</span><span className="font-medium text-foreground">15% (auto-calculated)</span></div>
-                              <div className="flex justify-between"><span>Platform commission</span><span className="font-medium text-foreground">10% (set by organization)</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.airbnbCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.autoCalc", { pct: 3 })}</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.bookingCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.autoCalc", { pct: 15 })}</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.platformCommission")}</span><span className="font-medium text-foreground">{t("agent.editor.pricing.platformSet", { pct: 10 })}</span></div>
                             </div>
                           </section>
 
                           <Separator />
 
                           <section className="space-y-3">
-                            <h3 className="text-base font-semibold">Price preview</h3>
+                            <h3 className="text-base font-semibold">{t("agent.editor.pricing.preview")}</h3>
                             <div className="rounded-lg border p-4 space-y-2 text-sm">
-                              <div className="text-xs text-muted-foreground mb-2">Example: 3-night stay</div>
-                              <div className="flex justify-between"><span>{nights} × {nightly} RON</span><span>{stay} RON</span></div>
-                              <div className="flex justify-between"><span>Cleaning fee</span><span>{cleaning} RON</span></div>
-                              <div className="flex justify-between"><span>City tax</span><span>{cityTaxAmt} RON</span></div>
+                              <div className="text-xs text-muted-foreground mb-2">{t("agent.editor.pricing.exampleStay")}</div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.stayLine", { nights, nightly })}</span><span>{stay} RON</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.cleaning")}</span><span>{cleaning} RON</span></div>
+                              <div className="flex justify-between"><span>{t("agent.editor.pricing.cityTaxShort")}</span><span>{cityTaxAmt} RON</span></div>
                               <Separator className="my-2" />
-                              <div className="flex justify-between font-semibold"><span>Guest total</span><span>{guestTotal} RON</span></div>
-                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>Owner net (after commissions)</span><span>{ownerNet} RON</span></div>
+                              <div className="flex justify-between font-semibold"><span>{t("agent.editor.pricing.guestTotal")}</span><span>{guestTotal} RON</span></div>
+                              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-medium"><span>{t("agent.editor.pricing.ownerNet")}</span><span>{ownerNet} RON</span></div>
                             </div>
                           </section>
                         </>
@@ -861,13 +868,14 @@ function ListingEditorPage() {
                   </TabsContent>
 
 
+
                   {/* House rules */}
                   <TabsContent value="rules" className="mt-6 space-y-2">
-                    <Label htmlFor="rules">House rules</Label>
+                    <Label htmlFor="rules">{t("agent.editor.houseRules.label")}</Label>
                     <Textarea
                       id="rules"
                       rows={10}
-                      placeholder="E.g.: No smoking indoors. Pets are accepted with prior agreement. Check-in after 15:00..."
+                      placeholder={t("agent.editor.houseRules.placeholder")}
                       value={state.houseRules}
                       onChange={(e) =>
                         setState((s) => ({ ...s, houseRules: e.target.value }))
@@ -907,14 +915,14 @@ function ListingEditorPage() {
             <div className="lg:sticky lg:top-6 space-y-4">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Completion checklist</CardTitle>
+                  <CardTitle className="text-base">{t("agent.editor.checklistTitle")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-muted-foreground">Overall progress</span>
+                      <span className="text-sm text-muted-foreground">{t("agent.editor.overallProgress")}</span>
                       <span className="text-sm font-semibold tabular-nums">
-                        {overallProgress}% complete
+                        {t("agent.editor.percentComplete", { pct: overallProgress })}
                       </span>
                     </div>
                     <Progress value={overallProgress} />
@@ -939,10 +947,10 @@ function ListingEditorPage() {
                           className="border-amber-300 dark:border-amber-700 bg-amber-50 text-amber-800 dark:text-amber-200 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1"
                         >
                           <Clock className="h-3 w-3" />
-                          Pending
+                          {t("agent.editor.pending")}
                         </Badge>
                         <p className="text-xs text-muted-foreground text-center">
-                          Listing submitted for approval. The manager will review within 24–48 hours.
+                          {t("agent.editor.pendingHint")}
                         </p>
                       </div>
                     ) : canSubmit ? (
@@ -956,8 +964,8 @@ function ListingEditorPage() {
                       >
                         <Send className="h-4 w-4 mr-2" />
                         {currentStatus === "RETURNED_TO_AGENT"
-                          ? "Resubmit for approval"
-                          : "Submit for approval"}
+                          ? t("agent.editor.resubmit")
+                          : t("agent.editor.submit")}
                       </Button>
                     ) : (
                       <Tooltip>
@@ -971,18 +979,18 @@ function ListingEditorPage() {
                             >
                               <Send className="h-4 w-4 mr-2" />
                               {currentStatus === "RETURNED_TO_AGENT"
-                                ? "Retrimite spre aprobare"
-                                : "Trimite spre aprobare"}
+                                ? t("agent.editor.resubmit")
+                                : t("agent.editor.submit")}
                             </Button>
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
-                          Complete all sections to submit ({overallProgress}%
-                          / 100%)
+                          {t("agent.editor.submitDisabled", { pct: overallProgress })}
                         </TooltipContent>
                       </Tooltip>
                     )}
                   </div>
+
 
                   <SubmitForApprovalDialog
                     open={submitOpen}
@@ -1081,11 +1089,6 @@ function ChecklistRow({
 
 type CalendarState = FormState["calendar"];
 
-const RO_MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
 function toISODate(d: Date) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -1093,17 +1096,18 @@ function toISODate(d: Date) {
   return `${y}-${m}-${day}`;
 }
 
-function fmtRange(start: string, end: string) {
+function fmtRange(start: string, end: string, monthLabels: string[]) {
   const s = new Date(start);
   const e = new Date(end);
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear();
   if (sameMonth) {
     return s.getDate() === e.getDate()
-      ? `${s.getDate()} ${RO_MONTHS[s.getMonth()]}`
-      : `${s.getDate()}-${e.getDate()} ${RO_MONTHS[s.getMonth()]}`;
+      ? `${s.getDate()} ${monthLabels[s.getMonth()]}`
+      : `${s.getDate()}-${e.getDate()} ${monthLabels[s.getMonth()]}`;
   }
-  return `${s.getDate()} ${RO_MONTHS[s.getMonth()]} - ${e.getDate()} ${RO_MONTHS[e.getMonth()]}`;
+  return `${s.getDate()} ${monthLabels[s.getMonth()]} - ${e.getDate()} ${monthLabels[e.getMonth()]}`;
 }
+
 
 function isInPeriod(iso: string, periods: CalendarState["blockedPeriods"]) {
   return periods.some((p) => iso >= p.start && iso <= p.end);
@@ -1116,6 +1120,11 @@ function CalendarTab({
   value: CalendarState;
   onChange: (updater: (prev: CalendarState) => CalendarState) => void;
 }) {
+  const { t } = useTranslation();
+  const monthLabels = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => t(`agent.editor.months.${i}`)),
+    [t],
+  );
   const today = new Date();
   const [baseMonth, setBaseMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [dragStart, setDragStart] = useState<string | null>(null);
@@ -1123,38 +1132,36 @@ function CalendarTab({
   const [rangeDialog, setRangeDialog] = useState(false);
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [rangeLabel, setRangeLabel] = useState("Blocked");
+  const [rangeLabel, setRangeLabel] = useState(t("agent.editor.calendar.blocked"));
 
   const todayIso = toISODate(today);
   const nextMonth = new Date(baseMonth.getFullYear(), baseMonth.getMonth() + 1, 1);
 
-  function addPeriod(start: string, end: string, label = "Blocat") {
+  function addPeriod(start: string, end: string, label?: string) {
     const [s, e] = start <= end ? [start, end] : [end, start];
     onChange((prev) => ({
       ...prev,
       blockedPeriods: [
         ...prev.blockedPeriods,
-        { id: `bp-${Date.now()}`, start: s, end: e, label },
+        { id: `bp-${Date.now()}`, start: s, end: e, label: label ?? t("agent.editor.calendar.blocked") },
       ],
     }));
   }
 
   function toggleDay(iso: string) {
     onChange((prev) => {
-      // If iso is part of an existing single-day period → remove that period
       const single = prev.blockedPeriods.find(
         (p) => p.start === iso && p.end === iso,
       );
       if (single) {
         return { ...prev, blockedPeriods: prev.blockedPeriods.filter((p) => p.id !== single.id) };
       }
-      // If iso is inside a larger period, do nothing (use the chip [×] to remove)
       if (isInPeriod(iso, prev.blockedPeriods)) return prev;
       return {
         ...prev,
         blockedPeriods: [
           ...prev.blockedPeriods,
-          { id: `bp-${Date.now()}`, start: iso, end: iso, label: "Blocked" },
+          { id: `bp-${Date.now()}`, start: iso, end: iso, label: t("agent.editor.calendar.blocked") },
         ],
       };
     });
@@ -1182,15 +1189,12 @@ function CalendarTab({
   const weekdayKeys: Array<keyof CalendarState["checkinDays"]> = [
     "mon", "tue", "wed", "thu", "fri", "sat", "sun",
   ];
-  const weekdayLabels: Record<string, string> = {
-    mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
-  };
 
   return (
     <div className="space-y-8" onMouseUp={commitDrag} onMouseLeave={() => dragStart && commitDrag()}>
       {/* Default availability */}
       <section className="space-y-3">
-        <SectionDivider title="Default availability" />
+        <SectionDivider title={t("agent.editor.calendar.defaultAvail")} />
         <RadioGroup
           value={value.defaultAvailability}
           onValueChange={(v) =>
@@ -1201,15 +1205,15 @@ function CalendarTab({
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="available" id="avail-available" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Property is available by default</div>
-              <div className="text-xs text-muted-foreground">Guests can book unless blocked</div>
+              <div className="text-sm font-medium">{t("agent.editor.calendar.availableTitle")}</div>
+              <div className="text-xs text-muted-foreground">{t("agent.editor.calendar.availableHint")}</div>
             </div>
           </label>
           <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
             <RadioGroupItem value="blocked" id="avail-blocked" className="mt-0.5" />
             <div>
-              <div className="text-sm font-medium">Property is blocked by default</div>
-              <div className="text-xs text-muted-foreground">Must be manually activated per period</div>
+              <div className="text-sm font-medium">{t("agent.editor.calendar.blockedTitle")}</div>
+              <div className="text-xs text-muted-foreground">{t("agent.editor.calendar.blockedHint")}</div>
             </div>
           </label>
         </RadioGroup>
@@ -1217,7 +1221,8 @@ function CalendarTab({
 
       {/* Configure availability */}
       <section className="space-y-4">
-        <SectionDivider title="Configure availability" />
+        <SectionDivider title={t("agent.editor.calendar.configure")} />
+
         <div className="grid gap-6 md:grid-cols-2">
           <MiniMonth
             month={baseMonth}
@@ -1243,29 +1248,29 @@ function CalendarTab({
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> Blocked
+            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> {t("agent.editor.calendar.legendBlocked")}
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> Available
+            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> {t("agent.editor.calendar.legendAvailable")}
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> Today
+            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> {t("agent.editor.calendar.legendToday")}
           </span>
         </div>
 
         {/* Blocked period chips */}
         <div className="flex flex-wrap gap-2">
           {value.blockedPeriods.length === 0 && (
-            <span className="text-xs text-muted-foreground">No blocked periods.</span>
+            <span className="text-xs text-muted-foreground">{t("agent.editor.calendar.noBlockedPeriods")}</span>
           )}
           {value.blockedPeriods.map((p) => (
             <Badge key={p.id} variant="secondary" className="gap-2 py-1.5 pl-3 pr-1.5 text-xs font-medium">
-              {fmtRange(p.start, p.end)} · {p.label ?? "Blocked"}
+              {fmtRange(p.start, p.end, monthLabels)} · {p.label ?? t("agent.editor.calendar.blocked")}
               <button
                 type="button"
                 onClick={() => removePeriod(p.id)}
                 className="rounded-sm p-0.5 hover:bg-background/60"
-                aria-label="Remove period"
+                aria-label={t("agent.editor.calendar.removePeriod")}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1277,17 +1282,17 @@ function CalendarTab({
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
               <CalendarPlus className="h-4 w-4 mr-2" />
-              Add blocked period
+              {t("agent.editor.calendar.addBlockedPeriod")}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add blocked period</DialogTitle>
+              <DialogTitle>{t("agent.editor.calendar.addBlockedPeriod")}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="range-start">Start</Label>
+                  <Label htmlFor="range-start">{t("agent.editor.calendar.start")}</Label>
                   <Input
                     id="range-start"
                     type="date"
@@ -1296,7 +1301,7 @@ function CalendarTab({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="range-end">End</Label>
+                  <Label htmlFor="range-end">{t("agent.editor.calendar.end")}</Label>
                   <Input
                     id="range-end"
                     type="date"
@@ -1306,28 +1311,28 @@ function CalendarTab({
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="range-label">Reason (optional)</Label>
+                <Label htmlFor="range-label">{t("agent.editor.calendar.reason")}</Label>
                 <Input
                   id="range-label"
                   value={rangeLabel}
                   onChange={(e) => setRangeLabel(e.target.value)}
-                  placeholder="Maintenance, personal use..."
+                  placeholder={t("agent.editor.calendar.reasonPlaceholder")}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setRangeDialog(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={() => setRangeDialog(false)}>{t("common.cancel")}</Button>
               <Button
                 onClick={() => {
                   if (!rangeStart || !rangeEnd) return;
-                  addPeriod(rangeStart, rangeEnd, rangeLabel || "Blocked");
+                  addPeriod(rangeStart, rangeEnd, rangeLabel || t("agent.editor.calendar.blocked"));
                   setRangeDialog(false);
                   setRangeStart("");
                   setRangeEnd("");
-                  setRangeLabel("Blocked");
+                  setRangeLabel(t("agent.editor.calendar.blocked"));
                 }}
               >
-                Add
+                {t("agent.editor.calendar.add")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1336,10 +1341,10 @@ function CalendarTab({
 
       {/* Check-in / Check-out */}
       <section className="space-y-4">
-        <SectionDivider title="Check-in / check-out settings" />
+        <SectionDivider title={t("agent.editor.calendar.checkinSettings")} />
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="checkin-from">Check-in from</Label>
+            <Label htmlFor="checkin-from">{t("agent.editor.calendar.checkinFrom")}</Label>
             <Input
               id="checkin-from"
               type="time"
@@ -1348,7 +1353,7 @@ function CalendarTab({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="checkout-until">Check-out until</Label>
+            <Label htmlFor="checkout-until">{t("agent.editor.calendar.checkoutUntil")}</Label>
             <Input
               id="checkout-until"
               type="time"
@@ -1359,7 +1364,7 @@ function CalendarTab({
         </div>
 
         <div className="space-y-2">
-          <Label>Allowed check-in days</Label>
+          <Label>{t("agent.editor.calendar.allowedDays")}</Label>
           <div className="flex flex-wrap gap-3">
             {weekdayKeys.map((k) => (
               <label key={k} className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer hover:bg-muted/30">
@@ -1372,14 +1377,14 @@ function CalendarTab({
                     }))
                   }
                 />
-                <span className="text-sm">{weekdayLabels[k]}</span>
+                <span className="text-sm">{t(`agent.editor.weekdays.${k}`)}</span>
               </label>
             ))}
           </div>
         </div>
 
         <div className="space-y-2 max-w-sm">
-          <Label>Preparation time between bookings</Label>
+          <Label>{t("agent.editor.calendar.prepTime")}</Label>
           <Select
             value={value.prepTime}
             onValueChange={(v) => onChange((p) => ({ ...p, prepTime: v as "0" | "1" | "2" }))}
@@ -1388,36 +1393,37 @@ function CalendarTab({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">None</SelectItem>
-              <SelectItem value="1">1 day</SelectItem>
-              <SelectItem value="2">2 days</SelectItem>
+              <SelectItem value="0">{t("agent.editor.calendar.prepNone")}</SelectItem>
+              <SelectItem value="1">{t("agent.editor.calendar.prepOne")}</SelectItem>
+              <SelectItem value="2">{t("agent.editor.calendar.prepTwo")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </section>
 
+
       {/* Instructions */}
       <section className="space-y-4">
-        <SectionDivider title="Check-in instructions" />
+        <SectionDivider title={t("agent.editor.calendar.instructions")} />
         <div className="space-y-2">
-          <Label htmlFor="checkin-info">Instructions for guests on arrival</Label>
+          <Label htmlFor="checkin-info">{t("agent.editor.calendar.checkinInfo")}</Label>
           <Textarea
             id="checkin-info"
             rows={5}
-            placeholder="E.g.: The key is in the entrance safe, code: 1234. Parking available behind the building. Call on arrival..."
+            placeholder={t("agent.editor.calendar.checkinInfoPlaceholder")}
             value={value.checkinInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkinInfo: e.target.value }))}
           />
           <div className="text-xs text-muted-foreground text-right">
-            {value.checkinInfo.length} characters (min. 20)
+            {t("agent.editor.calendar.charsMin", { count: value.checkinInfo.length })}
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="checkout-info">Departure instructions</Label>
+          <Label htmlFor="checkout-info">{t("agent.editor.calendar.checkoutInfo")}</Label>
           <Textarea
             id="checkout-info"
             rows={4}
-            placeholder="E.g.: Leave the keys on the kitchen table. Used towels in the bathroom basket. Close the windows..."
+            placeholder={t("agent.editor.calendar.checkoutInfoPlaceholder")}
             value={value.checkoutInfo}
             onChange={(e) => onChange((p) => ({ ...p, checkoutInfo: e.target.value }))}
           />
@@ -1446,13 +1452,15 @@ function MiniMonth({
   onMouseDownDay: (iso: string) => void;
   onMouseEnterDay: (iso: string) => void;
 }) {
-  const label = `${RO_MONTHS[month.getMonth()]} ${month.getFullYear()}`;
+  const { t } = useTranslation();
+  const label = `${t(`agent.editor.months.${month.getMonth()}`)} ${month.getFullYear()}`;
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const firstDay = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7;
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDay; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
+  const weekdayShort = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
   return (
     <div className="rounded-lg border p-3 select-none">
@@ -1466,10 +1474,11 @@ function MiniMonth({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground mb-1">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-          <div key={i} className="py-1">{d}</div>
+        {weekdayShort.map((k, i) => (
+          <div key={i} className="py-1">{t(`agent.editor.weekdays.${k}`).slice(0, 1)}</div>
         ))}
       </div>
+
       <div className="grid grid-cols-7 gap-1">
         {cells.map((c, i) => {
           if (c === null) return <div key={i} />;
@@ -1584,11 +1593,13 @@ function DocumentsTab({
   documents: DocsState;
   onChange: (d: DocsState) => void;
 }) {
+  const { t } = useTranslation();
   const [uploadKey, setUploadKey] = useState<string | null>(null);
   const requiredKeys = REQUIRED_DOCS.filter((d) => d.required);
   const uploadedReq = requiredKeys.filter((d) => documents[d.key]).length;
   const totalReq = requiredKeys.length;
   const target = REQUIRED_DOCS.find((d) => d.key === uploadKey);
+  const targetName = target ? t(`agent.editor.documents.items.${target.key}`) : "";
 
   const confirmUpload = () => {
     if (!uploadKey) return;
@@ -1599,7 +1610,7 @@ function DocumentsTab({
         uploadedAt: new Date().toISOString().slice(0, 10),
       },
     });
-    toast.success("Document uploaded");
+    toast.success(t("agent.editor.documents.uploadedToast"));
     setUploadKey(null);
   };
 
@@ -1607,9 +1618,9 @@ function DocumentsTab({
     <div className="space-y-4">
       <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
         <div>
-          <div className="text-sm font-medium">Required documents progress</div>
+          <div className="text-sm font-medium">{t("agent.editor.documents.progressTitle")}</div>
           <div className="text-xs text-muted-foreground">
-            {uploadedReq}/{totalReq} required documents uploaded
+            {t("agent.editor.documents.progressHint", { uploaded: uploadedReq, total: totalReq })}
           </div>
         </div>
         <div className="w-48">
@@ -1629,7 +1640,7 @@ function DocumentsTab({
                 <FileText className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">{doc.name}</span>
+                    <span className="text-sm font-medium">{t(`agent.editor.documents.items.${doc.key}`)}</span>
                     <Badge
                       variant="outline"
                       className={
@@ -1638,34 +1649,34 @@ function DocumentsTab({
                           : "text-muted-foreground"
                       }
                     >
-                      {doc.required ? "Required" : "Optional"}
+                      {doc.required ? t("common.required") : t("common.optional")}
                     </Badge>
                     {uploaded ? (
                       <Badge
                         variant="outline"
                         className="text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 gap-1"
                       >
-                        <CheckCircle2 className="h-3 w-3" /> Uploaded
+                        <CheckCircle2 className="h-3 w-3" /> {t("agent.editor.documents.uploaded")}
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
                         className="text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 gap-1"
                       >
-                        <XCircle className="h-3 w-3" /> Missing
+                        <XCircle className="h-3 w-3" /> {t("agent.editor.documents.missing")}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{doc.desc}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t(`agent.editor.documents.items.${doc.key}Desc`)}</p>
                   {uploaded && (
                     <div className="text-xs text-muted-foreground mt-1.5">
-                      {uploaded.fileName} · uploaded {uploaded.uploadedAt} ·{" "}
+                      {t("agent.editor.documents.fileMeta", { file: uploaded.fileName, date: uploaded.uploadedAt })} ·{" "}
                       <button
                         type="button"
-                        onClick={() => toast.info("Download (mock)")}
+                        onClick={() => toast.info(t("agent.editor.documents.downloadMock"))}
                         className="text-primary hover:underline"
                       >
-                        Download
+                        {t("agent.editor.documents.download")}
                       </button>
                     </div>
                   )}
@@ -1678,7 +1689,7 @@ function DocumentsTab({
                 className="shrink-0"
               >
                 <Upload className="h-3.5 w-3.5 mr-1.5" />
-                {uploaded ? "Replace" : "Upload"}
+                {uploaded ? t("agent.editor.documents.replace") : t("agent.editor.documents.upload")}
               </Button>
             </div>
           );
@@ -1688,18 +1699,18 @@ function DocumentsTab({
       <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Upload {target?.name}</DialogTitle>
+            <DialogTitle>{t("agent.editor.documents.uploadTitle", { name: targetName })}</DialogTitle>
           </DialogHeader>
           <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
             <Upload className="h-7 w-7" />
-            <span className="text-sm font-medium">Drag file here or click</span>
-            <span className="text-xs">PDF, JPG, PNG · max 10 MB</span>
+            <span className="text-sm font-medium">{t("agent.editor.documents.dragHint")}</span>
+            <span className="text-xs">{t("agent.editor.documents.fileTypes")}</span>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setUploadKey(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
-            <Button onClick={confirmUpload}>Confirm upload</Button>
+            <Button onClick={confirmUpload}>{t("agent.editor.documents.confirmUpload")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1724,6 +1735,7 @@ function SubmitForApprovalDialog({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && phase !== "loading" && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -1733,24 +1745,24 @@ function SubmitForApprovalDialog({
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
             </div>
             <DialogHeader>
-              <DialogTitle className="text-center">Listing submitted successfully!</DialogTitle>
+              <DialogTitle className="text-center">{t("agent.editor.submitDialog.successTitle")}</DialogTitle>
             </DialogHeader>
             <p className="text-sm text-muted-foreground">
-              You will be notified when the manager makes a decision.
+              {t("agent.editor.submitDialog.successMsg")}
             </p>
             <Button onClick={onClose} className="mt-2 w-full">
-              Close
+              {t("common.close")}
             </Button>
           </div>
         ) : phase === "loading" ? (
           <div className="flex flex-col items-center gap-3 py-10">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Submitting listing...</p>
+            <p className="text-sm text-muted-foreground">{t("agent.editor.submitDialog.loading")}</p>
           </div>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Are you sure you want to submit for approval?</DialogTitle>
+              <DialogTitle>{t("agent.editor.submitDialog.confirmTitle")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div className="rounded-lg border bg-muted/30 p-3">
@@ -1761,7 +1773,7 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-lg border p-3 space-y-1.5">
                 <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Complete checklist
+                  {t("agent.editor.submitDialog.completeChecklist")}
                 </div>
                 <ul className="space-y-1">
                   {sections.map((label) => (
@@ -1774,20 +1786,20 @@ function SubmitForApprovalDialog({
               </div>
               <div className="rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 px-3 py-2 text-xs text-blue-800 dark:text-blue-300 flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5" />
-                The manager will review within 24–48 hours
+                {t("agent.editor.submitDialog.reviewHint")}
               </div>
               <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
                 <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                After submitting, you won't be able to edit the listing until the manager makes a decision.
+                {t("agent.editor.submitDialog.lockHint")}
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={onConfirm}>
                 <Send className="h-4 w-4 mr-2" />
-                Confirm submission
+                {t("agent.editor.submitDialog.confirmSubmit")}
               </Button>
             </DialogFooter>
           </>
@@ -1796,3 +1808,4 @@ function SubmitForApprovalDialog({
     </Dialog>
   );
 }
+

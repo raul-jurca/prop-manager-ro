@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Card,
   CardContent,
@@ -32,7 +33,7 @@ import {
   ArrowUpRight,
   Filter,
 } from "lucide-react";
-import { ListingStatusBadge, getListingStatusLabel } from "@/components/listings/listing-status-badge";
+import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { properties, listings } from "@/data/mockData";
 import type { Listing, ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
@@ -52,14 +53,14 @@ const CHECKLIST_PROGRESS: Record<string, number> = {
   "list-6": 100,
 };
 
-const FILTERABLE_STATUSES: { value: "ALL" | ListingStatus; label: string }[] = [
-  { value: "ALL", label: "All statuses" },
-  { value: "IN_PROGRESS", label: getListingStatusLabel("IN_PROGRESS") },
-  { value: "READY_FOR_APPROVAL", label: getListingStatusLabel("READY_FOR_APPROVAL") },
-  { value: "PENDING_APPROVAL", label: getListingStatusLabel("PENDING_APPROVAL") },
-  { value: "RETURNED_TO_AGENT", label: getListingStatusLabel("RETURNED_TO_AGENT") },
-  { value: "LIVE", label: getListingStatusLabel("LIVE") },
-  { value: "ARCHIVED", label: getListingStatusLabel("ARCHIVED") },
+const FILTERABLE_STATUSES: ("ALL" | ListingStatus)[] = [
+  "ALL",
+  "IN_PROGRESS",
+  "READY_FOR_APPROVAL",
+  "PENDING_APPROVAL",
+  "RETURNED_TO_AGENT",
+  "LIVE",
+  "ARCHIVED",
 ];
 
 interface AgentListingRow {
@@ -93,6 +94,7 @@ function formatDateRo(dateStr: string): string {
 }
 
 export function AgentDashboard() {
+  const { t } = useTranslation();
   const { currentUser, isLoading } = useAuth();
   const [statusFilter, setStatusFilter] = useState<"ALL" | ListingStatus>("ALL");
   const [localListings, setLocalListings] = useState<Listing[]>([...listings]);
@@ -134,7 +136,7 @@ export function AgentDashboard() {
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm">
               <Pencil className="h-3.5 w-3.5 mr-1" />
-              Editează
+              {t("common.edit")}
             </Button>
             <Button
               variant="default"
@@ -143,7 +145,7 @@ export function AgentDashboard() {
               onClick={() => handleSendForApproval(row.id)}
             >
               <Send className="h-3.5 w-3.5 mr-1" />
-              Trimite spre aprobare
+              {t("agent.dashboard.send")}
             </Button>
           </div>
         );
@@ -156,7 +158,7 @@ export function AgentDashboard() {
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
             >
               <Pencil className="h-3.5 w-3.5 mr-1" />
-              Editează
+              {t("common.edit")}
             </Button>
           </div>
         );
@@ -165,7 +167,7 @@ export function AgentDashboard() {
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm">
               <Eye className="h-3.5 w-3.5 mr-1" />
-              Vezi
+              {t("common.view")}
             </Button>
           </div>
         );
@@ -174,7 +176,7 @@ export function AgentDashboard() {
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm">
               <Eye className="h-3.5 w-3.5 mr-1" />
-              Vezi
+              {t("common.view")}
             </Button>
           </div>
         );
@@ -186,13 +188,13 @@ export function AgentDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Welcome, {currentUser.name.split(" ")[0]}
+            {t("agent.dashboard.welcome", { name: currentUser.name.split(" ")[0] })}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Agent dashboard — manage your assigned listings.
+            {t("agent.dashboard.subtitle")}
           </p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("common.demo")}</Badge>
       </div>
 
       {/* KPI Cards */}
@@ -203,14 +205,14 @@ export function AgentDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Listings in Progress
+                {t("agent.dashboard.kpiInProgress")}
               </CardTitle>
               <ListChecks className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Need attention
+                {t("agent.dashboard.kpiInProgressHint")}
               </p>
             </CardContent>
           </Card>
@@ -218,14 +220,14 @@ export function AgentDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Submitted for Approval
+                {t("agent.dashboard.kpiSubmitted")}
               </CardTitle>
               <Send className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
               <p className="text-xs text-muted-foreground mt-1">
-                Awaiting manager's decision
+                {t("agent.dashboard.kpiSubmittedHint")}
               </p>
             </CardContent>
           </Card>
@@ -233,7 +235,7 @@ export function AgentDashboard() {
           <Card className="border-red-200 bg-red-50/30 dark:border-red-900 dark:bg-red-950/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-red-700 dark:text-red-300">
-                Returned for Corrections
+                {t("agent.dashboard.kpiReturned")}
               </CardTitle>
               <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
             </CardHeader>
@@ -243,7 +245,7 @@ export function AgentDashboard() {
               </div>
               <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
                 <ArrowUpRight className="h-3 w-3" />
-                Need urgent corrections
+                {t("agent.dashboard.kpiReturnedHint")}
               </p>
             </CardContent>
           </Card>
@@ -253,7 +255,7 @@ export function AgentDashboard() {
       {/* Filter + Table */}
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <CardTitle className="text-base">My Listings</CardTitle>
+          <CardTitle className="text-base">{t("agent.dashboard.myListings")}</CardTitle>
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <Select
@@ -261,12 +263,12 @@ export function AgentDashboard() {
               onValueChange={(v) => setStatusFilter(v as "ALL" | ListingStatus)}
             >
               <SelectTrigger className="w-[220px]">
-                <SelectValue placeholder="Filter by status" />
+                <SelectValue placeholder={t("agent.dashboard.filterByStatus")} />
               </SelectTrigger>
               <SelectContent>
                 {FILTERABLE_STATUSES.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>
-                    {s.label}
+                  <SelectItem key={s} value={s}>
+                    {s === "ALL" ? t("agent.dashboard.allStatuses") : t(`listing.status.${s}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -279,29 +281,29 @@ export function AgentDashboard() {
           ) : allRows.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="You have no listings yet"
-              description="Start by creating your first listing for an assigned property."
+              title={t("agent.dashboard.noListingsTitle")}
+              description={t("agent.dashboard.noListingsDesc")}
               action={
                 <Button asChild>
-                  <Link to="/anunturi">Create your first listing</Link>
+                  <Link to="/anunturi">{t("agent.dashboard.createFirst")}</Link>
                 </Button>
               }
             />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Filter}
-              title="Niciun rezultat"
-              description="No listings found for the selected filter."
+              title={t("agent.dashboard.noResultsTitle")}
+              description={t("agent.dashboard.noResultsDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Property</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-[200px]">Checklist Progress</TableHead>
-                  <TableHead>Last Updated</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("agent.dashboard.colProperty")}</TableHead>
+                  <TableHead>{t("common.status")}</TableHead>
+                  <TableHead className="w-[200px]">{t("agent.dashboard.colChecklist")}</TableHead>
+                  <TableHead>{t("agent.dashboard.colLastUpdated")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
