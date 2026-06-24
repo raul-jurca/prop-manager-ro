@@ -569,8 +569,12 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                       type="button"
                       key={opt.id}
                       onClick={() => {
-                        setValue("mfaMethod", opt.id, { shouldValidate: true });
-                        if (opt.id === "phone") trigger("phone");
+                        if (isSelected) {
+                          setValue("mfaMethod", undefined, { shouldValidate: true });
+                        } else {
+                          setValue("mfaMethod", opt.id, { shouldValidate: true });
+                          if (opt.id === "phone") trigger("phone");
+                        }
                       }}
                       className={cn(
                         "relative rounded-lg border p-4 text-left transition-all",
