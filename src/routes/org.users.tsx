@@ -5,16 +5,16 @@ import { Mail, Pencil, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
-import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import { ROLES, type Role } from "@/lib/roles";
 import {
   useUsers,
-  useUpdateUserRole,
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
   removeUserFromMock,
   USERS_UPDATE_EVENT,
+  type User,
 } from "@/data/mockData";
 import { decrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useQueryClient } from "@tanstack/react-query";
