@@ -225,6 +225,7 @@ function initialState(title: string, property?: { city?: string; county?: string
 }
 
 function ListingEditorPage() {
+  const { t } = useTranslation();
   const { id } = Route.useParams();
   const { role, isLoading } = useAuth();
   const listing = listings.find((l) => l.id === id);
@@ -261,13 +262,13 @@ function ListingEditorPage() {
       return [
         {
           key: "general",
-          label: "General Info",
+          label: t("agent.editor.sections.general"),
           status: generalDone ? "done" : "missing",
-          hint: generalDone ? "complete" : "incomplete",
+          hint: generalDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         {
           key: "photos",
-          label: "Photos",
+          label: t("agent.editor.sections.photos"),
           status:
             photoCount >= REQUIRED_PHOTOS
               ? "done"
@@ -278,21 +279,21 @@ function ListingEditorPage() {
         },
         {
           key: "amenities",
-          label: "Amenities",
+          label: t("agent.editor.sections.amenities"),
           status: amenitiesChecked >= 3 ? "done" : "missing",
-          hint: amenitiesChecked >= 3 ? "complete" : `${amenitiesChecked} selected`,
+          hint: amenitiesChecked >= 3 ? t("agent.editor.hints.complete") : t("agent.editor.hints.selected", { count: amenitiesChecked }),
         },
         {
           key: "pricing",
-          label: "Pricing",
+          label: t("agent.editor.sections.pricing"),
           status: pricingDone ? "done" : "missing",
-          hint: pricingDone ? "completat" : "necompletat",
+          hint: pricingDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         {
           key: "rules",
-          label: "House rules",
+          label: t("agent.editor.sections.rules"),
           status: state.houseRules.trim().length > 20 ? "done" : "missing",
-          hint: state.houseRules.trim().length > 20 ? "complete" : "incomplete",
+          hint: state.houseRules.trim().length > 20 ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
         },
         (() => {
           const cal = state.calendar;
@@ -301,9 +302,9 @@ function ListingEditorPage() {
           const calendarDone = !!cal.defaultAvailability && hasDays && hasInfo;
           return {
             key: "calendar",
-            label: "Calendar",
+            label: t("agent.editor.sections.calendar"),
             status: calendarDone ? "done" : "missing",
-            hint: calendarDone ? "complete" : "incomplete",
+            hint: calendarDone ? t("agent.editor.hints.complete") : t("agent.editor.hints.incomplete"),
           } as const;
         })(),
         (() => {
@@ -312,25 +313,25 @@ function ListingEditorPage() {
           const done = uploadedReq === requiredKeys.length;
           return {
             key: "documents",
-            label: "Documents",
+            label: t("agent.editor.sections.documents"),
             status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as "done" | "partial" | "missing",
-            hint: `${uploadedReq}/${requiredKeys.length} required`,
+            hint: t("agent.editor.hints.requiredCount", { n: uploadedReq, total: requiredKeys.length }),
           } as const;
         })(),
       ] as const;
     },
-    [state, photoCount, amenitiesChecked],
+    [state, photoCount, amenitiesChecked, t],
   );
 
   if (role !== "AGENT") {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Access restricted</h2>
+        <h2 className="text-xl font-semibold">{t("agent.editor.accessRestricted")}</h2>
         <p className="text-muted-foreground">
-          Only users with the Agent role can edit listings.
+          {t("agent.editor.accessRestrictedAgent")}
         </p>
         <Button asChild variant="outline">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">{t("agent.editor.backToDashboard")}</Link>
         </Button>
       </div>
     );
@@ -339,13 +340,14 @@ function ListingEditorPage() {
   if (!listing) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <h2 className="text-xl font-semibold">Listing not found</h2>
+        <h2 className="text-xl font-semibold">{t("agent.editor.listingNotFound")}</h2>
         <Button asChild variant="outline">
-          <Link to="/">Back to dashboard</Link>
+          <Link to="/">{t("agent.editor.backToDashboard")}</Link>
         </Button>
       </div>
     );
   }
+
 
   const completedCount = sections.filter((s) => s.status === "done").length;
   const overallProgress = Math.round((completedCount / sections.length) * 100);
