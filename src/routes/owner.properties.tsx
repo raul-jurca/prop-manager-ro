@@ -450,7 +450,21 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
   );
 }
 
+function FilterBarSkeleton() {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
+        <Skeleton className="h-9 flex-1" />
+        <Skeleton className="h-9 md:w-[180px]" />
+        <Skeleton className="h-9 md:w-[180px]" />
+        <Skeleton className="h-9 w-9 md:ml-auto shrink-0" />
+      </CardContent>
+    </Card>
+  );
+}
+
 function PropertyCardSkeletonGrid() {
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
