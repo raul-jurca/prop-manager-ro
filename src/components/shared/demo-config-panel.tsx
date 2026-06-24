@@ -69,6 +69,32 @@ export function DemoConfigPanel() {
           side="top"
           className="w-72 p-4"
         >
+          <div className="mb-4 pb-3 border-b">
+            <div className="text-xs font-semibold text-foreground mb-2">
+              Language
+            </div>
+            <div className="flex gap-2">
+              {supportedLanguages.map((l) => {
+                const active = currentLanguage === l.code;
+                return (
+                  <button
+                    key={l.code}
+                    type="button"
+                    onClick={() => setLang(l.code)}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors",
+                      active
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300"
+                        : "border-gray-200 dark:border-gray-700 hover:bg-muted",
+                    )}
+                  >
+                    <span aria-hidden="true">{l.flag}</span>
+                    <span>{l.code.toUpperCase()}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="text-sm font-semibold text-foreground">
             Preview branding
           </div>
