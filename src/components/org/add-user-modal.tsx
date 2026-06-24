@@ -8,13 +8,13 @@ import {
   Camera,
   Check,
   ClipboardList,
-  Code2,
   Home,
   Loader2,
   Mail,
   Smartphone,
   User as UserIcon,
 } from "lucide-react";
+
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import type { Role } from "@/lib/roles";
 
-type SelectableRole = "PUBLISHING_MANAGER" | "AGENT" | "OWNER" | "DEVELOPER";
+type SelectableRole = "PUBLISHING_MANAGER" | "AGENT" | "OWNER";
 type MfaMethod = "email" | "phone";
 
 const ROMANIAN_PHONE = /^(\+40\d{9}|07\d{8})$/;
@@ -54,27 +54,17 @@ const schema = z
     phone: z
       .string()
       .trim()
-      .optional()
+      .min(1, { message: "Phone number is required." })
       .refine(
-        (v) => !v || ROMANIAN_PHONE.test(v.replace(/\s+/g, "")),
+        (v) => ROMANIAN_PHONE.test(v.replace(/\s+/g, "")),
         { message: "Please enter a valid phone number." },
       ),
-    role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER", "DEVELOPER"], {
+    role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER"], {
       message: "Please select a role",
     }),
-    mfaMethod: z.enum(["email", "phone"]),
-  })
-  .refine(
-    (data) =>
-      !(
-        data.mfaMethod === "phone" &&
-        (!data.phone || !ROMANIAN_PHONE.test(data.phone.replace(/\s+/g, "")))
-      ),
-    {
-      message: "Phone number is required for SMS verification.",
-      path: ["phone"],
-    },
-  );
+    mfaMethod: z.enum(["email", "phone"]).optional(),
+  });
+
 
 type FormValues = z.infer<typeof schema>;
 
@@ -119,13 +109,8 @@ const ROLE_CARDS: RoleCard[] = [
     title: "Owner",
     description: "Views properties, revenue reports, calendar",
   },
-  {
-    id: "DEVELOPER",
-    icon: Code2,
-    title: "Developer",
-    description: "Access to logs and monitoring only",
-  },
 ];
+
 
 interface Props {
   open: boolean;
@@ -169,7 +154,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
       phone: "",
       // role intentionally undefined so user must pick one
       role: undefined as unknown as SelectableRole,
-      mfaMethod: "email",
+      mfaMethod: undefined,
+
     },
   });
 
@@ -196,8 +182,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
       ? "text-amber-600 dark:text-amber-400"
       : "text-muted-foreground";
 
-  const mfaPhoneWarning =
-    selectedMfa === "phone" && (!phoneValue || !ROMANIAN_PHONE.test(phoneValue.replace(/\s+/g, "")));
+  void phoneValue;
+
 
   const resetAll = () => {
     if (objectUrlRef.current) {
@@ -478,7 +464,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                 )}
               </div>
               <div className="space-y-1.5" data-field-error={!!errors.phone}>
-                <Label htmlFor="phone">{t("orgAdmin.addUser.phoneNumber")}</Label>
+                <Label htmlFor="phone">
+                  {t("orgAdmin.addUser.phoneNumber")} <span className="text-red-500">*</span>
+                </Label>
                 <Input
                   id="phone"
                   placeholder="+40 7XX XXX XXX"
@@ -487,15 +475,13 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                       if (selectedMfa === "phone") trigger("phone");
                     },
                   })}
-                  className={cn(
-                    errors.phone && "border-red-500",
-                    !errors.phone && mfaPhoneWarning && "border-amber-500 focus-visible:ring-amber-500",
-                  )}
+                  className={cn(errors.phone && "border-red-500")}
                 />
                 {errors.phone && (
                   <p className="text-xs text-red-600">{errors.phone.message}</p>
                 )}
               </div>
+
             </section>
 
             {/* Role */}
@@ -609,12 +595,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
                   );
                 })}
               </div>
-              {mfaPhoneWarning && (
-                <p className="text-xs text-amber-700 dark:text-amber-300">
-                  {t("orgAdmin.addUser.mfaPhoneRequired")}
-                </p>
-              )}
             </section>
+
           </div>
 
           {/* Footer */}
