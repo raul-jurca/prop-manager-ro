@@ -144,6 +144,7 @@ export function Sidebar() {
 
 export function MobileSidebarTrigger() {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -151,7 +152,7 @@ export function MobileSidebarTrigger() {
           variant="ghost"
           size="icon"
           className="md:hidden -ml-2"
-          aria-label="Deschide meniul"
+          aria-label={t("common.openMenu")}
         >
           <Menu className="h-5 w-5" />
         </Button>
