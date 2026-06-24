@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
@@ -42,6 +43,9 @@ function OrgUsersPage() {
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
   const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
+
+  if (isLoading) return <OrgUsersSkeleton />;
+
 
   const setRole = async (userId: string, role: Role) => {
     await updateRole.mutateAsync({ id: userId, role });
