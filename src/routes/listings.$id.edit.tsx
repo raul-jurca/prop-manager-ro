@@ -418,13 +418,13 @@ function ListingEditorPage() {
                 ) : (
                 <Tabs defaultValue="general">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="general">General Info</TabsTrigger>
-                    <TabsTrigger value="photos">Photos</TabsTrigger>
-                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
-                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
-                    <TabsTrigger value="rules">House Rules</TabsTrigger>
-                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documents</TabsTrigger>
+                    <TabsTrigger value="general">{t("agent.editor.sections.general")}</TabsTrigger>
+                    <TabsTrigger value="photos">{t("agent.editor.sections.photos")}</TabsTrigger>
+                    <TabsTrigger value="amenities">{t("agent.editor.sections.amenities")}</TabsTrigger>
+                    <TabsTrigger value="pricing">{t("agent.editor.sections.pricing")}</TabsTrigger>
+                    <TabsTrigger value="rules">{t("agent.editor.sections.rules")}</TabsTrigger>
+                    <TabsTrigger value="calendar">{t("agent.editor.sections.calendar")}</TabsTrigger>
+                    <TabsTrigger value="documents">{t("agent.editor.sections.documents")}</TabsTrigger>
                   </TabsList>
 
                   {/* General */}
@@ -432,7 +432,7 @@ function ListingEditorPage() {
                     {/* Titlu listing */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="title">Listing title</Label>
+                        <Label htmlFor="title">{t("agent.editor.general.title")}</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.title.length}/{MAX_TITLE}
                         </span>
@@ -448,7 +448,7 @@ function ListingEditorPage() {
                     {/* Tagline */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <Label htmlFor="tagline">Short title / tagline</Label>
+                        <Label htmlFor="tagline">{t("agent.editor.general.tagline")}</Label>
                         <span className="text-xs text-muted-foreground tabular-nums">
                           {state.tagline.length}/{MAX_TAGLINE}
                         </span>
@@ -456,24 +456,24 @@ function ListingEditorPage() {
                       <Input
                         id="tagline"
                         maxLength={MAX_TAGLINE}
-                        placeholder="E.g.: Boutique apartment, 5 min from centre"
+                        placeholder={t("agent.editor.general.taglinePlaceholder")}
                         value={state.tagline}
                         onChange={(e) => setState((s) => ({ ...s, tagline: e.target.value }))}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Displayed on OTA cards.
+                        {t("agent.editor.general.taglineHint")}
                       </p>
                     </div>
 
                     {/* Descriere */}
                     <div className="space-y-2">
-                      <Label htmlFor="description">Full description</Label>
+                      <Label htmlFor="description">{t("agent.editor.general.description")}</Label>
                       <div className="relative">
                         <Textarea
                           id="description"
                           rows={10}
                           maxLength={MAX_DESCRIPTION}
-                          placeholder="Describe the property, rooms, neighbourhood, nearby tourist attractions..."
+                          placeholder={t("agent.editor.general.descriptionPlaceholder")}
                           value={state.description}
                           onChange={(e) =>
                             setState((s) => ({ ...s, description: e.target.value }))
@@ -492,10 +492,11 @@ function ListingEditorPage() {
                       </div>
                       {state.description.length < MIN_DESCRIPTION_CHARS && (
                         <p className="text-xs text-muted-foreground">
-                          {MIN_DESCRIPTION_CHARS - state.description.length} characters remaining to reach the minimum of {MIN_DESCRIPTION_CHARS}.
+                          {t("agent.editor.general.charsRemaining", { count: MIN_DESCRIPTION_CHARS - state.description.length, min: MIN_DESCRIPTION_CHARS })}
                         </p>
                       )}
                     </div>
+
 
                     {/* Property type + offer */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
