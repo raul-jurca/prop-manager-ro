@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { Plus } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
 import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
@@ -8,6 +9,7 @@ import {
   useUpdateUserRole,
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
+import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,7 +29,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserLimitBar } from "@/components/shared/user-limit-bar";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
@@ -43,8 +53,11 @@ function OrgUsersPage() {
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
   const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
+  const limits = useOrganizationLimits();
 
   if (isLoading) return <OrgUsersSkeleton />;
+
+
 
 
   const setRole = async (userId: string, role: Role) => {
