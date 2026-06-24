@@ -191,7 +191,8 @@
       "savedSuccess": "Organization saved successfully.",
       "inviteSent": "Invitation email sent to {{email}}.",
       "deleteConfirm": "Type the organization name to confirm deletion:",
-      "errorsInTab": "{{count}} errors"
+      "errorsInTab": "{{count}} errors",
+      "limitUpdated": "User limit updated to {{value}} for {{orgName}}."
     },
     "allUsers": "All Users",
     "sessionsNav": "Sessions",
