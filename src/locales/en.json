@@ -792,6 +792,63 @@
       "invitationRevoked": "Invitation revoked."
     }
   },
+  "messages": {
+    "title": "Communication",
+    "restrictedDesc": "This page is available only for owners.",
+    "conversations": "Conversations",
+    "messagePlaceholder": "Write a message...",
+    "secondsAgo": "a few seconds ago",
+    "online": "Online now",
+    "lastSeenYesterday": "Last seen yesterday",
+    "lastSeenDaysAgo": "Last seen {{count}} days ago"
+  },
+  "listingPreview": {
+    "banner": "Preview — This is a preview of your listing (read-only)",
+    "close": "Close",
+    "notFoundTitle": "Listing not found",
+    "notFoundDesc": "This listing was not found.",
+    "backToProperties": "Back to properties",
+    "notYours": "This property does not belong to you.",
+    "country": "Romania",
+    "reviews_one": "({{count}} review)",
+    "reviews_other": "({{count}} reviews)",
+    "hostedBy": "Hosted by",
+    "unknownAgent": "Unknown agent",
+    "guests": "guests",
+    "bedrooms": "bedrooms",
+    "bathrooms": "bathrooms",
+    "sqm": "sqm",
+    "aboutProperty": "About the property",
+    "facilities": "Facilities",
+    "houseRules": "House rules",
+    "perNight": "/ night",
+    "cleaningFee": "Cleaning fee",
+    "total": "Total",
+    "bookNow": "Book now",
+    "decorativeButton": "Decorative button — preview",
+    "nightsMath": "{{price}} RON × {{nights}} nights",
+    "description": "Welcome to this elegant property, perfectly arranged to offer you the comfort of a home away from home. The space is bright and airy, with modern furniture and high-quality finishes. The fully equipped kitchen lets you prepare delicious meals, and the living area invites you to relax after a busy day. The main bedroom features a king-size bed with premium linens for restful sleep. The location is excellent, just minutes from major tourist attractions, restaurants, and shops. Public transport is at hand, and the area is safe and quiet. Whether you're coming for a family holiday, a romantic getaway, or a business trip, this property will exceed your expectations. We look forward to welcoming you!",
+    "facilitiesList": {
+      "wifi": "Fast WiFi",
+      "parking": "Free parking",
+      "ac": "Air conditioning",
+      "tv": "Smart TV",
+      "coffee": "Espresso machine",
+      "kitchen": "Equipped kitchen",
+      "washer": "Washing machine",
+      "heating": "Heating"
+    },
+    "houseRulesList": [
+      "Check-in: after 3:00 PM",
+      "Check-out: before 11:00 AM",
+      "Smoking is forbidden indoors",
+      "Parties or events are not allowed",
+      "Pets are not accepted",
+      "Quiet hours between 10:00 PM and 8:00 AM"
+    ]
+  },
+
+
 
   "app": {
     "brand": "StayManager",
