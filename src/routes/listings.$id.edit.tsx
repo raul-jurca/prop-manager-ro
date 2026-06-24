@@ -1248,29 +1248,29 @@ function CalendarTab({
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> Blocked
+            <span className="inline-block h-3 w-3 rounded-sm bg-muted border" /> {t("agent.editor.calendar.legendBlocked")}
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> Available
+            <span className="inline-block h-3 w-3 rounded-sm bg-background border" /> {t("agent.editor.calendar.legendAvailable")}
           </span>
           <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> Today
+            <span className="inline-block h-3 w-3 rounded-sm ring-2 ring-primary" /> {t("agent.editor.calendar.legendToday")}
           </span>
         </div>
 
         {/* Blocked period chips */}
         <div className="flex flex-wrap gap-2">
           {value.blockedPeriods.length === 0 && (
-            <span className="text-xs text-muted-foreground">No blocked periods.</span>
+            <span className="text-xs text-muted-foreground">{t("agent.editor.calendar.noBlockedPeriods")}</span>
           )}
           {value.blockedPeriods.map((p) => (
             <Badge key={p.id} variant="secondary" className="gap-2 py-1.5 pl-3 pr-1.5 text-xs font-medium">
-              {fmtRange(p.start, p.end)} · {p.label ?? "Blocked"}
+              {fmtRange(p.start, p.end, monthLabels)} · {p.label ?? t("agent.editor.calendar.blocked")}
               <button
                 type="button"
                 onClick={() => removePeriod(p.id)}
                 className="rounded-sm p-0.5 hover:bg-background/60"
-                aria-label="Remove period"
+                aria-label={t("agent.editor.calendar.removePeriod")}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1282,17 +1282,17 @@ function CalendarTab({
           <DialogTrigger asChild>
             <Button variant="outline" size="sm">
               <CalendarPlus className="h-4 w-4 mr-2" />
-              Add blocked period
+              {t("agent.editor.calendar.addBlockedPeriod")}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add blocked period</DialogTitle>
+              <DialogTitle>{t("agent.editor.calendar.addBlockedPeriod")}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="range-start">Start</Label>
+                  <Label htmlFor="range-start">{t("agent.editor.calendar.start")}</Label>
                   <Input
                     id="range-start"
                     type="date"
@@ -1301,7 +1301,7 @@ function CalendarTab({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="range-end">End</Label>
+                  <Label htmlFor="range-end">{t("agent.editor.calendar.end")}</Label>
                   <Input
                     id="range-end"
                     type="date"
@@ -1311,28 +1311,28 @@ function CalendarTab({
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="range-label">Reason (optional)</Label>
+                <Label htmlFor="range-label">{t("agent.editor.calendar.reason")}</Label>
                 <Input
                   id="range-label"
                   value={rangeLabel}
                   onChange={(e) => setRangeLabel(e.target.value)}
-                  placeholder="Maintenance, personal use..."
+                  placeholder={t("agent.editor.calendar.reasonPlaceholder")}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setRangeDialog(false)}>Cancel</Button>
+              <Button variant="ghost" onClick={() => setRangeDialog(false)}>{t("common.cancel")}</Button>
               <Button
                 onClick={() => {
                   if (!rangeStart || !rangeEnd) return;
-                  addPeriod(rangeStart, rangeEnd, rangeLabel || "Blocked");
+                  addPeriod(rangeStart, rangeEnd, rangeLabel || t("agent.editor.calendar.blocked"));
                   setRangeDialog(false);
                   setRangeStart("");
                   setRangeEnd("");
-                  setRangeLabel("Blocked");
+                  setRangeLabel(t("agent.editor.calendar.blocked"));
                 }}
               >
-                Add
+                {t("agent.editor.calendar.add")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1341,10 +1341,10 @@ function CalendarTab({
 
       {/* Check-in / Check-out */}
       <section className="space-y-4">
-        <SectionDivider title="Check-in / check-out settings" />
+        <SectionDivider title={t("agent.editor.calendar.checkinSettings")} />
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="checkin-from">Check-in from</Label>
+            <Label htmlFor="checkin-from">{t("agent.editor.calendar.checkinFrom")}</Label>
             <Input
               id="checkin-from"
               type="time"
@@ -1353,7 +1353,7 @@ function CalendarTab({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="checkout-until">Check-out until</Label>
+            <Label htmlFor="checkout-until">{t("agent.editor.calendar.checkoutUntil")}</Label>
             <Input
               id="checkout-until"
               type="time"
@@ -1364,7 +1364,7 @@ function CalendarTab({
         </div>
 
         <div className="space-y-2">
-          <Label>Allowed check-in days</Label>
+          <Label>{t("agent.editor.calendar.allowedDays")}</Label>
           <div className="flex flex-wrap gap-3">
             {weekdayKeys.map((k) => (
               <label key={k} className="flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer hover:bg-muted/30">
@@ -1377,14 +1377,14 @@ function CalendarTab({
                     }))
                   }
                 />
-                <span className="text-sm">{weekdayLabels[k]}</span>
+                <span className="text-sm">{t(`agent.editor.weekdays.${k}`)}</span>
               </label>
             ))}
           </div>
         </div>
 
         <div className="space-y-2 max-w-sm">
-          <Label>Preparation time between bookings</Label>
+          <Label>{t("agent.editor.calendar.prepTime")}</Label>
           <Select
             value={value.prepTime}
             onValueChange={(v) => onChange((p) => ({ ...p, prepTime: v as "0" | "1" | "2" }))}
@@ -1393,13 +1393,14 @@ function CalendarTab({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">None</SelectItem>
-              <SelectItem value="1">1 day</SelectItem>
-              <SelectItem value="2">2 days</SelectItem>
+              <SelectItem value="0">{t("agent.editor.calendar.prepNone")}</SelectItem>
+              <SelectItem value="1">{t("agent.editor.calendar.prepOne")}</SelectItem>
+              <SelectItem value="2">{t("agent.editor.calendar.prepTwo")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </section>
+
 
       {/* Instructions */}
       <section className="space-y-4">
