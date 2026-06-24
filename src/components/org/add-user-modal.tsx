@@ -116,9 +116,13 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUserAdded?: (userId: string) => void;
+  /** When provided, the modal switches to edit mode. */
+  user?: User | null;
+  onUserUpdated?: (userId: string) => void;
 }
 
-export function AddUserModal({ open, onOpenChange, onUserAdded }: Props) {
+export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpdated }: Props) {
+  const isEdit = !!user;
   const { t } = useTranslation();
   const { organization } = useAuth();
   const limits = useOrganizationLimits();
