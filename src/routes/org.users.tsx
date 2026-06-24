@@ -62,21 +62,17 @@ export const Route = createFileRoute("/org/users")({
   component: OrgUsersPage,
 });
 
-const ASSIGNABLE_ROLES: Role[] = ROLE_ORDER.filter(
-  (r) => r !== "SYSTEM_ADMINISTRATOR",
-);
-
 function OrgUsersPage() {
   const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
   const { data: orgUsers = [], isLoading } = useUsers(orgId);
-  const updateRole = useUpdateUserRole();
   const toggleActive = useDeactivateUser();
   const limits = useOrganizationLimits();
   const queryClient = useQueryClient();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; email: string } | null>(null);
 
