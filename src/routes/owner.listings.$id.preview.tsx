@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import {
   Eye,
   X,
@@ -64,30 +65,19 @@ const PLATFORMS: { id: Platform; label: string; accent: string; accentBg: string
   },
 ];
 
-const FACILITIES = [
-  { icon: Wifi, label: "WiFi rapid" },
-  { icon: Car, label: "Parcare gratuită" },
-  { icon: Wind, label: "Aer condiționat" },
-  { icon: Tv, label: "Smart TV" },
-  { icon: Coffee, label: "Espressor" },
-  { icon: Utensils, label: "Bucătărie utilată" },
-  { icon: Waves, label: "Mașină de spălat" },
-  { icon: Flame, label: "Încălzire" },
-];
-
-const HOUSE_RULES = [
-  "Check-in: după ora 15:00",
-  "Check-out: înainte de ora 11:00",
-  "Fumatul este interzis în interior",
-  "Nu sunt permise petrecerile sau evenimentele",
-  "Animalele de companie nu sunt acceptate",
-  "Liniștea trebuie respectată între 22:00 și 08:00",
-];
-
-const DESCRIPTION =
-  "Bine ai venit în această proprietate elegantă, perfect amenajată pentru a-ți oferi confortul unei case departe de casă. Spațiul este luminos și aerisit, cu mobilier modern și finisaje de calitate superioară. Bucătăria complet utilată îți permite să prepari mese delicioase, iar zona de living invită la relaxare după o zi plină. Dormitorul principal dispune de un pat king-size cu lenjerie premium, garantând un somn odihnitor. Locația este excelentă, la doar câteva minute de principalele atracții turistice, restaurante și magazine. Transportul public este la îndemână, iar zona este sigură și liniștită. Indiferent dacă vii pentru o vacanță cu familia, o escapadă romantică sau o călătorie de afaceri, această proprietate îți va depăși așteptările. Te așteptăm cu drag!";
+const FACILITY_KEYS = [
+  { icon: Wifi, key: "wifi" },
+  { icon: Car, key: "parking" },
+  { icon: Wind, key: "ac" },
+  { icon: Tv, key: "tv" },
+  { icon: Coffee, key: "coffee" },
+  { icon: Utensils, key: "kitchen" },
+  { icon: Waves, key: "washer" },
+  { icon: Flame, key: "heating" },
+] as const;
 
 function ListingPreviewPage() {
+  const { t, i18n } = useTranslation();
   const { id } = Route.useParams();
   const { role, currentUser } = useAuth();
   const navigate = useNavigate();
@@ -106,11 +96,11 @@ function ListingPreviewPage() {
   if (role !== "OWNER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Proprietar."
+        title={t("common.accessRestricted")}
+        description={t("common.accessRestrictedOwner")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Înapoi la panou
+            {t("common.backToDashboard")}
           </Button>
         }
       />
@@ -120,28 +110,28 @@ function ListingPreviewPage() {
   if (!listing || !property) {
     return (
       <EmptyState
-        title="Listing inexistent"
-        description="Acest listing nu a fost găsit."
+        title={t("listingPreview.notFoundTitle")}
+        description={t("listingPreview.notFoundDesc")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/owner/properties" })}>
-            Înapoi la proprietăți
+            {t("listingPreview.backToProperties")}
           </Button>
         }
       />
     );
   }
 
-  // Ownership check
   if (property.owner_id !== currentUser.id) {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această proprietate nu îți aparține."
+        title={t("common.accessRestricted")}
+        description={t("listingPreview.notYours")}
       />
     );
   }
 
   const activePlatform = PLATFORMS.find((p) => p.id === platform)!;
+  const houseRules = i18n.t("listingPreview.houseRulesList", { returnObjects: true }) as string[];
 
   const heroUrl = property.thumbnail_url;
   const gridPhotos = [
@@ -157,7 +147,7 @@ function ListingPreviewPage() {
       <div className="bg-yellow-100 dark:bg-yellow-900/40 border-b border-yellow-300 dark:border-yellow-700 text-yellow-900 dark:text-yellow-100 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-2 text-sm font-medium">
           <Eye className="h-4 w-4" />
-          <span>Previzualizare — Aceasta este o previzualizare a listing-ului tău (doar citire)</span>
+          <span>{t("listingPreview.banner")}</span>
         </div>
         <Button
           size="sm"
@@ -166,7 +156,7 @@ function ListingPreviewPage() {
           onClick={() => navigate({ to: "/owner/properties" })}
         >
           <X className="h-4 w-4" />
-          Închide
+          {t("listingPreview.close")}
         </Button>
       </div>
 
@@ -226,12 +216,12 @@ function ListingPreviewPage() {
               <h1 className="text-2xl font-bold text-foreground">{property.name}</h1>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4" />
-                <span>{property.city}, România</span>
+                <span>{property.city}, {t("listingPreview.country")}</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Star className={cn("h-4 w-4 fill-current", activePlatform.accentText)} />
                 <span className="font-semibold text-foreground">4.87</span>
-                <span className="text-muted-foreground">(124 recenzii)</span>
+                <span className="text-muted-foreground">{t("listingPreview.reviews", { count: 124 })}</span>
               </div>
             </div>
 
@@ -245,35 +235,35 @@ function ListingPreviewPage() {
                 </AvatarFallback>
               </Avatar>
               <div>
-                <div className="text-sm text-muted-foreground">Hosted by</div>
-                <div className="font-semibold text-foreground">{agent?.name ?? "Agent necunoscut"}</div>
+                <div className="text-sm text-muted-foreground">{t("listingPreview.hostedBy")}</div>
+                <div className="font-semibold text-foreground">{agent?.name ?? t("listingPreview.unknownAgent")}</div>
               </div>
             </div>
 
             {/* Key stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-border">
-              <Stat icon={Users} value={property.max_guests ?? 0} label="oaspeți" />
-              <Stat icon={Bed} value={property.rooms ?? 0} label="dormitoare" />
-              <Stat icon={Bath} value={property.bathrooms ?? 0} label="băi" />
-              <Stat icon={Maximize} value={property.floor_area ?? 0} label="mp" />
+              <Stat icon={Users} value={property.max_guests ?? 0} label={t("listingPreview.guests")} />
+              <Stat icon={Bed} value={property.rooms ?? 0} label={t("listingPreview.bedrooms")} />
+              <Stat icon={Bath} value={property.bathrooms ?? 0} label={t("listingPreview.bathrooms")} />
+              <Stat icon={Maximize} value={property.floor_area ?? 0} label={t("listingPreview.sqm")} />
             </div>
 
             {/* Description */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground">Despre proprietate</h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">{DESCRIPTION}</p>
+              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.aboutProperty")}</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">{t("listingPreview.description")}</p>
             </section>
 
             <hr className="border-border" />
 
             {/* Facilities */}
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-foreground">Facilități</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.facilities")}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {FACILITIES.map((f) => (
-                  <div key={f.label} className="flex items-center gap-2 text-sm text-foreground">
+                {FACILITY_KEYS.map((f) => (
+                  <div key={f.key} className="flex items-center gap-2 text-sm text-foreground">
                     <f.icon className={cn("h-5 w-5", activePlatform.accentText)} />
-                    <span>{f.label}</span>
+                    <span>{t(`listingPreview.facilitiesList.${f.key}`)}</span>
                   </div>
                 ))}
               </div>
@@ -283,9 +273,9 @@ function ListingPreviewPage() {
 
             {/* House rules */}
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-foreground">Reguli casei</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.houseRules")}</h2>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                {HOUSE_RULES.map((rule, i) => (
+                {houseRules.map((rule, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <span className={cn("inline-block w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0", activePlatform.accentBg)} />
                     <span>{rule}</span>
@@ -301,19 +291,19 @@ function ListingPreviewPage() {
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl font-bold text-foreground">189 RON</span>
-                  <span className="text-sm text-muted-foreground">/ noapte</span>
+                  <span className="text-sm text-muted-foreground">{t("listingPreview.perNight")}</span>
                 </div>
                 <div className="text-xs text-muted-foreground border border-border rounded-md p-3 space-y-1">
                   <div className="flex justify-between">
-                    <span>189 RON × 5 nopți</span>
+                    <span>{t("listingPreview.nightsMath", { price: 189, nights: 5 })}</span>
                     <span>945 RON</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Taxă de curățenie</span>
+                    <span>{t("listingPreview.cleaningFee")}</span>
                     <span>80 RON</span>
                   </div>
                   <div className="flex justify-between font-semibold text-foreground pt-1 border-t border-border mt-1">
-                    <span>Total</span>
+                    <span>{t("listingPreview.total")}</span>
                     <span>1.025 RON</span>
                   </div>
                 </div>
@@ -321,10 +311,10 @@ function ListingPreviewPage() {
                   className={cn("w-full text-white font-semibold", activePlatform.priceBtn)}
                   disabled
                 >
-                  Rezervă acum
+                  {t("listingPreview.bookNow")}
                 </Button>
                 <p className="text-xs text-center text-muted-foreground">
-                  Buton decorativ — previzualizare
+                  {t("listingPreview.decorativeButton")}
                 </p>
               </CardContent>
             </Card>
