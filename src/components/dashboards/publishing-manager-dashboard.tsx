@@ -161,7 +161,7 @@ export function PublishingManagerDashboard() {
     setReturnTarget(null);
     setReturnReason("");
     rerender();
-    toast.success("Listing has been returned to the agent for corrections.");
+    toast.success(t("manager.dashboard.returnedToast"));
   };
 
   const handlePublish = (l: Listing) => {
