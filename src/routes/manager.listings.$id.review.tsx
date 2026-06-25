@@ -666,7 +666,7 @@ function ManagerReviewPage() {
                       <button className="w-full flex items-center justify-between text-left">
                         <CardTitle className="text-base flex items-center gap-2">
                           <History className="h-4 w-4 text-muted-foreground" />
-                          Action history
+                          {t("manager.review.actionHistory")}
                         </CardTitle>
                         <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform data-[state=open]:rotate-180" />
                       </button>
