@@ -645,21 +645,21 @@ function ManagerReviewPage() {
                                       variant="outline"
                                       className={cn("text-[10px] px-1.5 py-0", roleBadgeColor)}
                                     >
-                                      {evt.role}
+                                      {t(`manager.review.${evt.roleKey === "manager" ? "managerRole" : "agentRole"}`)}
                                     </Badge>
                                   </div>
                                   <p className="text-sm text-foreground">
-                                    {evt.action}
+                                    {t(`manager.review.history.${evt.actionKey}`)}
                                   </p>
-                                  {evt.note && (
+                                  {evt.noteKey && (
                                     <p className="text-xs text-muted-foreground border-l-2 border-muted pl-2 italic">
-                                      {evt.note}
+                                      {t(`manager.review.history.${evt.noteKey}`)}
                                     </p>
                                   )}
                                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                     <Clock className="h-3 w-3" />
                                     <span>
-                                      {evt.date} · {evt.time} · {evt.relativeTime}
+                                      {evt.date} · {evt.time} · {t(`manager.review.history.${evt.relativeKey}`)}
                                     </span>
                                   </div>
                                 </div>
