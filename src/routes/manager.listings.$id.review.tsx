@@ -426,14 +426,14 @@ function ManagerReviewPage() {
                   {/* PRICING */}
                   <TabsContent value="pricing" className="mt-6 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Nightly price" value="189 RON" />
-                      <ReadField label="Weekend price" value="229 RON" />
-                      <ReadField label="Minimum price" value="149 RON" />
-                      <ReadField label="Maximum price" value="349 RON" />
-                      <ReadField label="Minimum stay" value="1 night" />
-                      <ReadField label="Maximum stay" value="30 nights" />
-                      <ReadField label="Cleaning fee" value="80 RON" />
-                      <ReadField label="City tax" value="1% / night" />
+                      <ReadField label={t("manager.review.fields.nightly")} value={t("manager.review.fields.ronValue", { value: 189 })} />
+                      <ReadField label={t("manager.review.fields.weekend")} value={t("manager.review.fields.ronValue", { value: 229 })} />
+                      <ReadField label={t("manager.review.fields.minPrice")} value={t("manager.review.fields.ronValue", { value: 149 })} />
+                      <ReadField label={t("manager.review.fields.maxPrice")} value={t("manager.review.fields.ronValue", { value: 349 })} />
+                      <ReadField label={t("manager.review.fields.minStay")} value={t("manager.review.fields.nightSingular")} />
+                      <ReadField label={t("manager.review.fields.maxStay")} value={t("manager.review.fields.nightsValue", { count: 30 })} />
+                      <ReadField label={t("manager.review.fields.cleaning")} value={t("manager.review.fields.ronValue", { value: 80 })} />
+                      <ReadField label={t("manager.review.fields.cityTax")} value={t("manager.review.fields.percentPerNight", { value: 1 })} />
                     </div>
                   </TabsContent>
 
