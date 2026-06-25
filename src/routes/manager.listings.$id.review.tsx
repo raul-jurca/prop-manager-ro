@@ -86,86 +86,22 @@ type HistoryEvent = {
   id: number;
   date: string;
   time: string;
-  relativeTime: string;
+  relativeKey: string;
   user: string;
-  role: string;
-  action: string;
-  note?: string;
+  roleKey: "agent" | "manager" | "system";
+  actionKey: string;
+  noteKey?: string;
   type: "agent" | "manager" | "system";
 };
 
 const HISTORY_EVENTS: HistoryEvent[] = [
-  {
-    id: 1,
-    date: "May 24, 2025",
-    time: "10:30",
-    relativeTime: "3 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "created the listing",
-    type: "agent",
-  },
-  {
-    id: 2,
-    date: "May 24, 2025",
-    time: "11:15",
-    relativeTime: "3 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "uploaded 8 photos",
-    type: "agent",
-  },
-  {
-    id: 3,
-    date: "May 25, 2025",
-    time: "09:00",
-    relativeTime: "2 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "completed checklist 100%",
-    type: "agent",
-  },
-  {
-    id: 4,
-    date: "May 25, 2025",
-    time: "14:20",
-    relativeTime: "2 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "submitted for approval",
-    type: "agent",
-  },
-  {
-    id: 5,
-    date: "May 26, 2025",
-    time: "16:45",
-    relativeTime: "yesterday",
-    user: "Maria Ionescu",
-    role: "Manager",
-    action: "returned for corrections",
-    note: "2 photos missing from bedroom 2",
-    type: "manager",
-  },
-  {
-    id: 6,
-    date: "May 26, 2025",
-    time: "18:10",
-    relativeTime: "yesterday",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "added 2 poze",
-    type: "agent",
-  },
-  {
-    id: 7,
-    date: "May 27, 2025",
-    time: "08:30",
-    relativeTime: "3 hours ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "resubmitted for approval",
-    type: "agent",
-  },
+  { id: 1, date: "May 24, 2025", time: "10:30", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "createListing", type: "agent" },
+  { id: 2, date: "May 24, 2025", time: "11:15", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "uploadedPhotos", type: "agent" },
+  { id: 3, date: "May 25, 2025", time: "09:00", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "checklist100", type: "agent" },
+  { id: 4, date: "May 25, 2025", time: "14:20", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "submitted", type: "agent" },
+  { id: 5, date: "May 26, 2025", time: "16:45", relativeKey: "yesterday", user: "Maria Ionescu", roleKey: "manager", actionKey: "returned", noteKey: "returnedNote", type: "manager" },
+  { id: 6, date: "May 26, 2025", time: "18:10", relativeKey: "yesterday", user: "Ion Popescu", roleKey: "agent", actionKey: "added2Photos", type: "agent" },
+  { id: 7, date: "May 27, 2025", time: "08:30", relativeKey: "threeHoursAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "resubmitted", type: "agent" },
 ];
 
 function ManagerReviewPage() {
