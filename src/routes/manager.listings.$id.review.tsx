@@ -342,46 +342,46 @@ function ManagerReviewPage() {
               <CardContent className="p-6">
                 <Tabs defaultValue="info">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="info">Info</TabsTrigger>
-                    <TabsTrigger value="photos">Photos</TabsTrigger>
-                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
-                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
-                    <TabsTrigger value="rules">Rules</TabsTrigger>
-                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documents</TabsTrigger>
+                    <TabsTrigger value="info">{t("manager.review.tabs.info")}</TabsTrigger>
+                    <TabsTrigger value="photos">{t("manager.review.tabs.photos")}</TabsTrigger>
+                    <TabsTrigger value="amenities">{t("manager.review.tabs.amenities")}</TabsTrigger>
+                    <TabsTrigger value="pricing">{t("manager.review.tabs.pricing")}</TabsTrigger>
+                    <TabsTrigger value="rules">{t("manager.review.tabs.rules")}</TabsTrigger>
+                    <TabsTrigger value="calendar">{t("manager.review.tabs.calendar")}</TabsTrigger>
+                    <TabsTrigger value="documents">{t("manager.review.tabs.documents")}</TabsTrigger>
                   </TabsList>
 
                   {/* INFO */}
                   <TabsContent value="info" className="mt-6 space-y-5">
-                    <ReadField label="Listing title" value={listing.title} />
+                    <ReadField label={t("manager.review.fields.listingTitle")} value={listing.title} />
                     <ReadField
-                      label="Short title (tagline)"
-                      value="Elegant villa with panoramic view"
+                      label={t("manager.review.fields.shortTitle")}
+                      value={t("manager.review.fields.shortTitleSample")}
                     />
                     <ReadField
-                      label="Full description"
-                      value="Elegant property, perfectly furnished for comfort and relaxation. The space is bright, modern and fully equipped. Excellent location, close to the main tourist attractions and transport links."
+                      label={t("manager.review.fields.description")}
+                      value={t("manager.review.fields.descriptionSample")}
                       multiline
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Property type" value={property.property_type ?? "—"} />
-                      <ReadField label="Offer type" value="Entire property" />
+                      <ReadField label={t("manager.review.fields.propertyType")} value={property.property_type ?? "—"} />
+                      <ReadField label={t("manager.review.fields.offerType")} value={t("manager.review.fields.offerTypeSample")} />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Address" value={property.address ?? "—"} />
-                      <ReadField label="City" value={property.city ?? "—"} />
-                      <ReadField label="County" value={property.county ?? "—"} />
-                      <ReadField label="Postal code" value="500001" />
+                      <ReadField label={t("manager.review.fields.address")} value={property.address ?? "—"} />
+                      <ReadField label={t("manager.review.fields.city")} value={property.city ?? "—"} />
+                      <ReadField label={t("manager.review.fields.county")} value={property.county ?? "—"} />
+                      <ReadField label={t("manager.review.fields.postal")} value="500001" />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <ReadField label="Guests" value={String(property.max_guests ?? 0)} />
-                      <ReadField label="Bedrooms" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Beds" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Bathrooms" value={String(property.bathrooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.guests")} value={String(property.max_guests ?? 0)} />
+                      <ReadField label={t("manager.review.fields.bedrooms")} value={String(property.rooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.beds")} value={String(property.rooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.bathrooms")} value={String(property.bathrooms ?? 0)} />
                     </div>
-                    <ReadField label="Area" value={`${property.floor_area ?? 0} sqm`} />
+                    <ReadField label={t("manager.review.fields.area")} value={t("manager.review.fields.areaValue", { value: property.floor_area ?? 0 })} />
                   </TabsContent>
 
                   {/* PHOTOS */}
