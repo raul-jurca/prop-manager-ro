@@ -302,7 +302,7 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Activity className="h-4 w-4 text-muted-foreground" />
-            Recent Activity
+            {t("manager.dashboard.recentActivity")}
           </CardTitle>
         </CardHeader>
         <CardContent>
