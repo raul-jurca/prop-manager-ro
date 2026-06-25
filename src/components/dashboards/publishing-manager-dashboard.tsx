@@ -717,25 +717,25 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Return Listing for Corrections</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.returnTitle")}</DialogTitle>
             <DialogDescription>
               {returnTarget?.title}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="return-reason">
-              Return Reason <span className="text-red-600">*</span>
+              {t("manager.dashboard.returnReason")} <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="return-reason"
-              placeholder="Explain what needs to be corrected by the agent..."
+              placeholder={t("manager.dashboard.returnPlaceholder")}
               value={returnReason}
               onChange={(e) => setReturnReason(e.target.value)}
               rows={5}
             />
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">
-                Minimum 20 characters
+                {t("manager.dashboard.minChars", { count: 20 })}
               </span>
               <span
                 className={
@@ -750,14 +750,14 @@ export function PublishingManagerDashboard() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReturnTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
               disabled={returnReason.trim().length < 20}
               onClick={handleConfirmReturn}
             >
-              Returnează
+              {t("manager.dashboard.return")}
             </Button>
           </DialogFooter>
         </DialogContent>
