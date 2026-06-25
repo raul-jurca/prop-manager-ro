@@ -612,17 +612,17 @@ function ManagerReviewPage() {
                   <div className="space-y-2">
                     <Label htmlFor="internal-note" className="text-sm flex items-center gap-1.5">
                       <MessageSquare className="h-3.5 w-3.5" />
-                      Internal note
+                      {t("manager.review.internalNote")}
                     </Label>
                     <Textarea
                       id="internal-note"
                       rows={3}
-                      placeholder="Write an internal note..."
+                      placeholder={t("manager.review.internalNotePlaceholder")}
                       value={internalNote}
                       onChange={(e) => setInternalNote(e.target.value)}
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      Visible only to manager and super user. The agent will not see this.
+                      {t("manager.review.internalNoteHint")}
                     </p>
                   </div>
 
@@ -635,7 +635,7 @@ function ManagerReviewPage() {
                       onClick={handleApprove}
                     >
                       <Check className="h-4 w-4 mr-1.5" />
-                      Approve listing
+                      {t("manager.review.approveListing")}
                     </Button>
                     <Button
                       variant="outline"
@@ -644,7 +644,7 @@ function ManagerReviewPage() {
                       onClick={() => setReturnOpen(true)}
                     >
                       <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Return with reasons
+                      {t("manager.review.returnWithReasons")}
                     </Button>
                     <button
                       type="button"
@@ -652,7 +652,7 @@ function ManagerReviewPage() {
                       className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Suspend listing
+                      {t("manager.review.suspendListing")}
                     </button>
                   </div>
                 </CardContent>
