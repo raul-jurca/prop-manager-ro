@@ -1928,5 +1928,45 @@
     "toastFull": "Vila Oana setat la 100% plin (300/300).",
     "toastNear": "Vila Oana setat la 95% aproape de limită (285/300).",
     "toastHealthy": "Vila Oana setat la 50% sănătos (150/300)."
+  },
+  "indexDashboard": {
+    "welcome": "Bine ai venit, {{name}}",
+    "viewing": "Vizualizezi panoul pentru rolul",
+    "mockup": "Mockup",
+    "aboutRole": "Despre acest rol",
+    "aboutHint": "Folosește comutatorul de roluri din bara de sus pentru a explora celelalte panouri.",
+    "stats": {
+      "OWNER": {
+        "s1": { "label": "Proprietăți active", "hint": "București, Brașov" },
+        "s2": { "label": "Rezervări luna aceasta", "hint": "+12% vs luna trecută" },
+        "s3": { "label": "Venit (RON)", "hint": "Net după comisioane" }
+      },
+      "AGENT": {
+        "s1": { "label": "Anunțuri în lucru", "hint": "2 aproape gata" },
+        "s2": { "label": "Checklist complet", "hint": "Lipsesc fotografii" },
+        "s3": { "label": "Trimise spre aprobare", "hint": "Așteaptă manager" }
+      },
+      "PUBLISHING_MANAGER": {
+        "s1": { "label": "În așteptare", "hint": "De aprobat astăzi" },
+        "s2": { "label": "Publicate pe OTA", "hint": "Booking, Airbnb" },
+        "s3": { "label": "Respinse", "hint": "Necesită corecții" }
+      },
+      "ORG_ADMIN": {
+        "s1": { "label": "Utilizatori activi", "hint": "Pe 14 organizații" },
+        "s2": { "label": "Organizații", "hint": "+1 luna aceasta" },
+        "s3": { "label": "Incidente", "hint": "Ultimele 7 zile" }
+      },
+      "DEVELOPER": {
+        "s1": { "label": "Loguri (24h)", "hint": "12 erori" },
+        "s2": { "label": "Latență medie API", "hint": "P95: 412ms" },
+        "s3": { "label": "Uptime", "hint": "Ultimele 30 zile" }
+      },
+      "SYSTEM_ADMINISTRATOR": {
+        "s1": { "label": "Organizații", "hint": "Vezi /system" },
+        "s2": { "label": "Utilizatori platformă", "hint": "Vezi /system/users" },
+        "s3": { "label": "Incidente sistem", "hint": "Vezi /system/security" }
+      }
+    }
   }
 }
+
