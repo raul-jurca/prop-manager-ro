@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -99,11 +100,12 @@ const INITIAL_ROWS: OtaRow[] = [
 ];
 
 function OtaManagementPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
 
   const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
   const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState("14 min ago");
+  const [lastSync, setLastSync] = useState(t("manager.ota.lastSyncMin", { count: 14 }));
   const [pending, setPending] = useState<
     | { listingId: string; platform: OtaPlatform; nextState: OtaState }
     | null
@@ -118,8 +120,8 @@ function OtaManagementPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Access Restricted"
-        description="This page is only available for the Publishing Manager role."
+        title={t("common.accessRestricted")}
+        description={t("manager.ota.accessRestricted")}
       />
     );
   }
@@ -146,9 +148,9 @@ function OtaManagementPage() {
     setSyncing(true);
     setTimeout(() => {
       setSyncing(false);
-      setLastSync("a few seconds ago");
-      toast.success("Sync complete", {
-        description: "All listings have been synced with OTA channels.",
+      setLastSync(t("manager.ota.lastSyncSeconds"));
+      toast.success(t("manager.ota.syncCompleteTitle"), {
+        description: t("manager.ota.syncCompleteDesc"),
       });
     }, 1400);
   };
@@ -186,8 +188,8 @@ function OtaManagementPage() {
       const platformLabel = PLATFORMS.find((p) => p.key === platform)?.label;
       toast.success(
         nextState === "on"
-          ? `Published on ${platformLabel}`
-          : `Removed from ${platformLabel}`,
+          ? t("manager.ota.publishedOnToast", { platform: platformLabel })
+          : t("manager.ota.removedFromToast", { platform: platformLabel }),
         { description: row?.title },
       );
     }, 1100);
@@ -209,20 +211,20 @@ function OtaManagementPage() {
             : r,
         ),
       );
-      toast.success("Sync successful");
+      toast.success(t("manager.ota.syncSuccess"));
     }, 1200);
   };
 
   const overallStatus = (r: OtaRow) => {
     const vals = Object.values(r.states);
     if (vals.some((v) => v === "error"))
-      return { label: "Errors", variant: "destructive" as const };
+      return { label: t("manager.ota.statusErrors"), variant: "destructive" as const };
     if (vals.some((v) => v === "syncing"))
-      return { label: "Syncing", variant: "secondary" as const };
+      return { label: t("manager.ota.statusSyncing"), variant: "secondary" as const };
     const onCount = vals.filter((v) => v === "on").length;
-    if (onCount === 0) return { label: "Inactive", variant: "outline" as const };
+    if (onCount === 0) return { label: t("manager.ota.statusInactive"), variant: "outline" as const };
     return {
-      label: `Live on ${onCount}/${vals.length}`,
+      label: t("manager.ota.statusLive", { on: onCount, total: vals.length }),
       variant: "default" as const,
     };
   };
@@ -238,10 +240,10 @@ function OtaManagementPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            OTA Platform Management
+            {t("manager.ota.title")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Control listing publication on distribution channels.
+            {t("manager.ota.subtitle")}
           </p>
         </div>
         <Button onClick={handleSyncAll} disabled={syncing}>
@@ -250,7 +252,7 @@ function OtaManagementPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Sincronizează acum
+          {t("manager.ota.syncNow")}
         </Button>
       </div>
 
@@ -258,11 +260,11 @@ function OtaManagementPage() {
         <CardContent className="py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span className="text-muted-foreground">Channel Manager:</span>
-            <span className="font-medium">Conectat (Hostaway)</span>
+            <span className="text-muted-foreground">{t("manager.ota.channelManager")}</span>
+            <span className="font-medium">{t("manager.ota.connectedHostaway")}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Last sync:</span>
+            <span className="text-muted-foreground">{t("manager.ota.lastSyncLabel")}</span>
             <span className="font-medium">{lastSync}</span>
           </div>
         </CardContent>
@@ -272,19 +274,19 @@ function OtaManagementPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Listings & Channels</CardTitle>
+              <CardTitle className="text-base">{t("manager.ota.listingsChannels")}</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Listing</TableHead>
+                    <TableHead>{t("manager.ota.colListing")}</TableHead>
                     {PLATFORMS.map((p) => (
                       <TableHead key={p.key} className="text-center">
                         {p.label}
                       </TableHead>
                     ))}
-                    <TableHead>Overall Status</TableHead>
+                    <TableHead>{t("manager.ota.colOverall")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -327,13 +329,13 @@ function OtaManagementPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2 text-orange-700 dark:text-orange-400">
                   <AlertTriangle className="h-4 w-4" />
-                  Sync Errors
+                  {t("manager.ota.syncErrors")}
                 </CardTitle>
                 <div className="text-sm text-muted-foreground">
                   {Array.from(errorsByPlatform.entries()).map(
                     ([platform, count]) => (
                       <div key={platform}>
-                        {count} listing(s) have sync errors on{" "}
+                        {t("manager.ota.errorsByPlatform", { count })}{" "}
                         <strong>{platform}</strong>
                       </div>
                     ),
@@ -344,10 +346,10 @@ function OtaManagementPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Listing</TableHead>
-                      <TableHead>Platform</TableHead>
-                      <TableHead>Error</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t("manager.ota.colListing")}</TableHead>
+                      <TableHead>{t("manager.ota.colPlatform")}</TableHead>
+                      <TableHead>{t("manager.ota.colError")}</TableHead>
+                      <TableHead className="text-right">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -356,7 +358,7 @@ function OtaManagementPage() {
                         <TableCell className="font-medium">{e.title}</TableCell>
                         <TableCell>{e.platform.label}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          API timeout — răspuns invalid de la canal.
+                          {t("manager.ota.errorReason")}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
@@ -367,7 +369,7 @@ function OtaManagementPage() {
                             }
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
-                            Reîncearcă
+                            {t("manager.ota.retry")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -381,11 +383,11 @@ function OtaManagementPage() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle className="text-base">Pricing override</CardTitle>
+            <CardTitle className="text-base">{t("manager.ota.pricingOverride")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Select listing</Label>
+              <Label>{t("manager.ota.selectListing")}</Label>
               <Select
                 value={selectedListing}
                 onValueChange={setSelectedListing}
@@ -413,12 +415,12 @@ function OtaManagementPage() {
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{p.label}</span>
                       <span className="text-muted-foreground">
-                        {selectedRow.basePrice} RON/night
+                        {t("manager.ota.nightlyRon", { price: selectedRow.basePrice })}
                       </span>
                     </div>
                     <Input
                       type="number"
-                      placeholder="Override RON"
+                      placeholder={t("manager.ota.overridePlaceholder")}
                       value={overrides[selectedListing]?.[p.key] ?? ""}
                       onChange={(e) =>
                         setOverrides((prev) => ({
@@ -436,19 +438,18 @@ function OtaManagementPage() {
             )}
 
             <p className="text-xs text-muted-foreground">
-              The override price applies only on this platform. Changes
-              sync automatically.
+              {t("manager.ota.overrideHint")}
             </p>
 
             <Button
               className="w-full"
               onClick={() =>
-                toast.success("Overrides saved", {
-                  description: "Prices will be synced on the next cycle.",
+                toast.success(t("manager.ota.overridesSavedTitle"), {
+                  description: t("manager.ota.overridesSavedDesc"),
                 })
               }
             >
-              Salvează override-uri
+              {t("manager.ota.saveOverrides")}
             </Button>
           </CardContent>
         </Card>
@@ -461,20 +462,20 @@ function OtaManagementPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pending?.nextState === "on" ? "Publish" : "Remove"}{" "}
-              {pendingRow?.title} {pending?.nextState === "on" ? "on" : "from"}{" "}
-              {pendingPlatform?.label}?
+              {pending?.nextState === "on"
+                ? t("manager.ota.confirmPublishTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })
+                : t("manager.ota.confirmRemoveTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pending?.nextState === "on"
-                ? "The listing will become visible on this platform in a few minutes."
-                : "The listing will be withdrawn from distribution on this platform."}
+                ? t("manager.ota.confirmPublishDesc")
+                : t("manager.ota.confirmRemoveDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmToggle}>
-              Confirmă
+              {t("manager.ota.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -490,6 +491,7 @@ function PlatformCell({
   state: OtaState;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   if (state === "syncing") {
     return (
       <div className="flex justify-center">
@@ -502,7 +504,7 @@ function PlatformCell({
       <button
         onClick={onClick}
         className="flex items-center justify-center gap-1 text-orange-600 dark:text-orange-300 hover:text-orange-700 mx-auto"
-        title="Eroare de sincronizare"
+        title={t("manager.ota.syncErrorTooltip")}
       >
         <AlertTriangle className="h-4 w-4" />
       </button>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,6 +68,7 @@ function getUser(userId: string) {
 }
 
 export function PublishingManagerDashboard() {
+  const { t } = useTranslation();
   const { isLoading } = useAuth();
   // bump to force re-render after mutating the shared mock array
   const [, bump] = useState(0);
@@ -101,16 +103,16 @@ export function PublishingManagerDashboard() {
     when: string;
     listingId?: string;
   }> = [
-    { id: "a1", type: "approved", text: "You approved listing Vila Oana", when: "2 hours ago", listingId: "list-1" },
-    { id: "a2", type: "published", text: "You published Vila Oana on OTA", when: "2 hours ago", listingId: "list-1" },
-    { id: "a3", type: "returned", text: "You returned listing Traditional House Sibiu", when: "acum 5 ore", listingId: "list-4" },
-    { id: "a4", type: "approved", text: "You approved Apartament Lipscani", when: "yesterday, 16:42", listingId: "list-6" },
-    { id: "a5", type: "suspended", text: "You suspended Apartament Lipscani", when: "yesterday, 17:10", listingId: "list-6" },
-    { id: "a6", type: "approved", text: "You approved Studio modern Herăstrău", when: "yesterday, 11:08", listingId: "list-3" },
-    { id: "a7", type: "published", text: "You published Apartament boutique on Booking", when: "2 days ago", listingId: "list-2" },
-    { id: "a8", type: "returned", text: "You returned Vila Oana - winter package", when: "2 days ago", listingId: "list-5" },
-    { id: "a9", type: "approved", text: "You approved Vila Oana - winter package", when: "3 days ago", listingId: "list-5" },
-    { id: "a10", type: "published", text: "You published Studio modern on Airbnb", when: "3 days ago", listingId: "list-3" },
+    { id: "a1", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
+    { id: "a2", type: "published", text: t("manager.dashboard.activity.published", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
+    { id: "a3", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }), when: t("manager.dashboard.when.fiveHoursAgo"), listingId: "list-4" },
+    { id: "a4", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1642"), listingId: "list-6" },
+    { id: "a5", type: "suspended", text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1710"), listingId: "list-6" },
+    { id: "a6", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }), when: t("manager.dashboard.when.yesterday1108"), listingId: "list-3" },
+    { id: "a7", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Apartament boutique", platform: "Booking" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-2" },
+    { id: "a8", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-5" },
+    { id: "a9", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-5" },
+    { id: "a10", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Studio modern", platform: "Airbnb" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-3" },
   ];
 
   // Mock weekly stats
@@ -159,7 +161,7 @@ export function PublishingManagerDashboard() {
     setReturnTarget(null);
     setReturnReason("");
     rerender();
-    toast.success("Listing has been returned to the agent for corrections.");
+    toast.success(t("manager.dashboard.returnedToast"));
   };
 
   const handlePublish = (l: Listing) => {
@@ -195,7 +197,7 @@ export function PublishingManagerDashboard() {
     setSuspendTarget(null);
     setSuspendReason("");
     rerender();
-    toast.success("Listing has been suspended.");
+    toast.success(t("manager.dashboard.suspendedToast"));
   };
 
   const handleReactivate = (l: Listing) => {
@@ -204,12 +206,12 @@ export function PublishingManagerDashboard() {
     target.status = "LIVE";
     target.updated_at = new Date().toISOString().slice(0, 10);
     rerender();
-    toast.success(`${target.title} has been reactivated.`);
+    toast.success(t("manager.dashboard.reactivatedToast", { title: target.title }));
   };
 
   const handleConfirmOverridePrice = () => {
     if (!priceTarget || !overridePrice) return;
-    toast.success(`Price override applied for ${priceTarget.title}: ${overridePrice} RON/night`);
+    toast.success(t("manager.dashboard.overrideAppliedToast", { title: priceTarget.title, price: overridePrice }));
     setPriceTarget(null);
     setOverridePrice("");
   };
@@ -228,13 +230,13 @@ export function PublishingManagerDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Publishing Manager Dashboard
+            {t("manager.dashboard.title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Approve listings submitted by agents and publish them on OTA channels.
+            {t("manager.dashboard.subtitle")}
           </p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("manager.dashboard.mockup")}</Badge>
       </div>
 
       {/* KPI cards */}
@@ -245,7 +247,7 @@ export function PublishingManagerDashboard() {
           <Card className="border-orange-200 dark:border-orange-800 bg-orange-50/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-orange-900">
-                To Approve
+                {t("manager.dashboard.kpiToApprove")}
               </CardTitle>
               <AlertCircle className="h-4 w-4 text-orange-600" />
             </CardHeader>
@@ -254,7 +256,7 @@ export function PublishingManagerDashboard() {
                 {pendingCount}
               </div>
               <p className="text-xs text-orange-700/80 mt-1">
-                Requires urgent attention
+                {t("manager.dashboard.kpiToApproveHint")}
               </p>
             </CardContent>
           </Card>
@@ -262,7 +264,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Approved Today
+                {t("manager.dashboard.kpiApprovedToday")}
               </CardTitle>
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -271,7 +273,7 @@ export function PublishingManagerDashboard() {
                 {approvedToday}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Processed in the last 24h
+                {t("manager.dashboard.kpiApprovedTodayHint")}
               </p>
             </CardContent>
           </Card>
@@ -279,7 +281,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Published on OTA
+                {t("manager.dashboard.kpiPublishedOta")}
               </CardTitle>
               <Globe2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -288,7 +290,7 @@ export function PublishingManagerDashboard() {
                 {publishedCount}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Booking, Airbnb and others
+                {t("manager.dashboard.kpiPublishedOtaHint")}
               </p>
             </CardContent>
           </Card>
@@ -300,7 +302,7 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Activity className="h-4 w-4 text-muted-foreground" />
-            Recent Activity
+            {t("manager.dashboard.recentActivity")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -334,7 +336,7 @@ export function PublishingManagerDashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Approval Queue</CardTitle>
+          <CardTitle className="text-base">{t("manager.dashboard.approvalQueue")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -343,18 +345,18 @@ export function PublishingManagerDashboard() {
             <EmptyState
               icon={PartyPopper}
               tone="success"
-              title="No listings to approve. Great job! ✓"
-              description="The approval queue is empty. All requests have been processed."
+              title={t("manager.dashboard.emptyQueueTitle")}
+              description={t("manager.dashboard.emptyQueueDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Data trimiterii</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colAgent")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colSubmittedDate")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -391,7 +393,7 @@ export function PublishingManagerDashboard() {
                             className="bg-green-600 hover:bg-green-700 text-white"
                             onClick={() => handleApprove(l)}
                           >
-                            Aprobă
+                            {t("manager.dashboard.approve")}
                           </Button>
                           <Button
                             size="sm"
@@ -402,7 +404,7 @@ export function PublishingManagerDashboard() {
                               setReturnReason("");
                             }}
                           >
-                            Returnează
+                            {t("manager.dashboard.return")}
                           </Button>
                           <Button
                             size="sm"
@@ -410,7 +412,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => setPreviewTarget(l)}
                           >
                             <Eye className="h-4 w-4 mr-1" />
-                            View Details
+                            {t("manager.dashboard.viewDetails")}
                           </Button>
                         </div>
                       </TableCell>
@@ -427,7 +429,7 @@ export function PublishingManagerDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Approved — Ready to Publish
+            {t("manager.dashboard.readyTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -436,18 +438,18 @@ export function PublishingManagerDashboard() {
           ) : readyToPublish.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="No approved listings pending"
-              description="Approved listings will appear here, ready to publish on OTA."
+              title={t("manager.dashboard.emptyReadyTitle")}
+              description={t("manager.dashboard.emptyReadyDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Approved On</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colAgent")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colApprovedOn")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -476,7 +478,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => handlePublish(l)}
                           >
                             <Globe2 className="h-4 w-4 mr-1" />
-                            Publish on OTA
+                            {t("manager.dashboard.publishOta")}
                           </Button>
                         </div>
                       </TableCell>
@@ -494,27 +496,27 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Globe2 className="h-4 w-4 text-muted-foreground" />
-            Live Listings — Monitoring
+            {t("manager.dashboard.liveTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {liveListings.length === 0 ? (
             <EmptyState
               icon={Globe2}
-              title="No live listings"
-              description="Listings published on OTA will appear here."
+              title={t("manager.dashboard.emptyLiveTitle")}
+              description={t("manager.dashboard.emptyLiveDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead className="text-center">Airbnb</TableHead>
-                  <TableHead className="text-center">Booking</TableHead>
-                  <TableHead className="text-center">Vrbo</TableHead>
-                  <TableHead>Last Sync</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colAirbnb")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colBooking")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colVrbo")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colLastSync")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -553,7 +555,7 @@ export function PublishingManagerDashboard() {
                             }}
                           >
                             <Ban className="h-3.5 w-3.5 mr-1" />
-                            Suspendă
+                            {t("manager.dashboard.suspend")}
                           </Button>
                           <Button
                             size="sm"
@@ -564,7 +566,7 @@ export function PublishingManagerDashboard() {
                             }}
                           >
                             <DollarSign className="h-3.5 w-3.5 mr-1" />
-                            Override Price
+                            {t("manager.dashboard.overridePrice")}
                           </Button>
                           <Button
                             size="sm"
@@ -572,7 +574,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => toast.info(`Mock: open ${l.title} on OTA`)}
                           >
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                            View on OTA
+                            {t("manager.dashboard.viewOnOta")}
                           </Button>
                         </div>
                       </TableCell>
@@ -590,7 +592,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Approved (week)
+              {t("manager.dashboard.weeklyApproved")}
             </CardTitle>
             <CheckCircle2 className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -601,7 +603,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Returned (week)
+              {t("manager.dashboard.weeklyReturned")}
             </CardTitle>
             <RotateCcw className="h-4 w-4 text-orange-600" />
           </CardHeader>
@@ -612,7 +614,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Published OTA (week)
+              {t("manager.dashboard.weeklyPublished")}
             </CardTitle>
             <Globe2 className="h-4 w-4 text-blue-600" />
           </CardHeader>
@@ -623,17 +625,17 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Avg. Approval Time
+              {t("manager.dashboard.weeklyAvgApproval")}
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold text-foreground">
-              {weeklyStats.avgApprovalHours} hrs
+              {t("manager.dashboard.hrsValue", { value: weeklyStats.avgApprovalHours })}
             </div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              vs 5.1 hrs last week
+              {t("manager.dashboard.vsLastWeek", { value: 5.1 })}
             </p>
           </CardContent>
         </Card>
@@ -650,7 +652,7 @@ export function PublishingManagerDashboard() {
                 ) : (
                   <ChevronRight className="h-4 w-4" />
                 )}
-                Suspended/Archived Listings
+                {t("manager.dashboard.suspendedTitle")}
                 <Badge variant="outline" className="ml-2">
                   {suspendedListings.length}
                 </Badge>
@@ -662,8 +664,8 @@ export function PublishingManagerDashboard() {
               {suspendedListings.length === 0 ? (
                 <EmptyState
                   icon={Inbox}
-                  title="No suspended or archived listings"
-                  description="Suspended or archived listings will appear here."
+                  title={t("manager.dashboard.emptySuspendedTitle")}
+                  description={t("manager.dashboard.emptySuspendedDesc")}
                 />
               ) : (
                 <div className="space-y-3">
@@ -680,7 +682,7 @@ export function PublishingManagerDashboard() {
                             <ListingStatusBadge status={l.status} />
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {info?.date ?? l.updated_at} · {info?.reason ?? "No reason specified"}
+                            {info?.date ?? l.updated_at} · {info?.reason ?? t("manager.dashboard.noReason")}
                           </div>
                         </div>
                         <Button
@@ -690,7 +692,7 @@ export function PublishingManagerDashboard() {
                           onClick={() => handleReactivate(l)}
                         >
                           <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                          Reactivate
+                          {t("manager.dashboard.reactivate")}
                         </Button>
                       </div>
                     );
@@ -715,25 +717,25 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Return Listing for Corrections</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.returnTitle")}</DialogTitle>
             <DialogDescription>
               {returnTarget?.title}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="return-reason">
-              Return Reason <span className="text-red-600">*</span>
+              {t("manager.dashboard.returnReason")} <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="return-reason"
-              placeholder="Explain what needs to be corrected by the agent..."
+              placeholder={t("manager.dashboard.returnPlaceholder")}
               value={returnReason}
               onChange={(e) => setReturnReason(e.target.value)}
               rows={5}
             />
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">
-                Minimum 20 characters
+                {t("manager.dashboard.minChars", { count: 20 })}
               </span>
               <span
                 className={
@@ -748,14 +750,14 @@ export function PublishingManagerDashboard() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setReturnTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
               disabled={returnReason.trim().length < 20}
               onClick={handleConfirmReturn}
             >
-              Returnează
+              {t("manager.dashboard.return")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -768,8 +770,8 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Listing Preview</DialogTitle>
-            <DialogDescription>Read-only view</DialogDescription>
+            <DialogTitle>{t("manager.dashboard.previewTitle")}</DialogTitle>
+            <DialogDescription>{t("manager.dashboard.previewSubtitle")}</DialogDescription>
           </DialogHeader>
           {previewTarget && (() => {
             const prop = getProperty(previewTarget.property_id);
@@ -794,31 +796,31 @@ export function PublishingManagerDashboard() {
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <dt className="text-muted-foreground">Property</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.property")}</dt>
                     <dd className="text-foreground">{prop?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Address</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.address")}</dt>
                     <dd className="text-foreground">
                       {prop ? `${prop.address}, ${prop.city}` : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Type</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.type")}</dt>
                     <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Capacity</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.capacity")}</dt>
                     <dd className="text-foreground">
-                      {prop?.max_guests ? `${prop.max_guests} guests` : "—"}
+                      {prop?.max_guests ? t("manager.dashboard.guestsCount", { count: prop.max_guests }) : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Agent</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.colAgent")}</dt>
                     <dd className="text-foreground">{agent?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Owner</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.colOwner")}</dt>
                     <dd className="text-foreground">{owner?.name ?? "—"}</dd>
                   </div>
                 </dl>
@@ -827,7 +829,7 @@ export function PublishingManagerDashboard() {
           })()}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewTarget(null)}>
-              Close
+              {t("common.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -845,22 +847,22 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Suspendă listing-ul</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.suspendTitle")}</DialogTitle>
             <DialogDescription>{suspendTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="suspend-reason">
-              Suspension Reason <span className="text-red-600">*</span>
+              {t("manager.dashboard.suspendReason")} <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="suspend-reason"
-              placeholder="Why are you suspending this listing?"
+              placeholder={t("manager.dashboard.suspendPlaceholder")}
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               rows={4}
             />
             <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">Minimum 10 characters</span>
+              <span className="text-muted-foreground">{t("manager.dashboard.minChars", { count: 10 })}</span>
               <span
                 className={
                   suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
@@ -872,14 +874,14 @@ export function PublishingManagerDashboard() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSuspendTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
               disabled={suspendReason.trim().length < 10}
               onClick={handleConfirmSuspend}
             >
-              Suspendă
+              {t("manager.dashboard.suspend")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -897,32 +899,32 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Override Price</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.overrideTitle")}</DialogTitle>
             <DialogDescription>{priceTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="override-price">New Price (RON / night)</Label>
+            <Label htmlFor="override-price">{t("manager.dashboard.newPriceLabel")}</Label>
             <Input
               id="override-price"
               type="number"
               min={0}
-              placeholder="ex: 350"
+              placeholder={t("manager.dashboard.newPricePlaceholder")}
               value={overridePrice}
               onChange={(e) => setOverridePrice(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              The price will be overridden on all connected OTA platforms.
+              {t("manager.dashboard.overrideHint")}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPriceTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={!overridePrice || Number(overridePrice) <= 0}
               onClick={handleConfirmOverridePrice}
             >
-              Apply Override
+              {t("manager.dashboard.applyOverride")}
             </Button>
           </DialogFooter>
         </DialogContent>

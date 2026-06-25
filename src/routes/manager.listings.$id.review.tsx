@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
@@ -60,127 +61,51 @@ export const Route = createFileRoute("/manager/listings/$id/review")({
 });
 
 const REQUIRED_DOCS = [
-  { key: "contract", name: "Property contract" },
-  { key: "autorizatie", name: "Hotel authorization" },
-  { key: "energetic", name: "Energy certificate" },
-  { key: "buletin", name: "Owner ID card" },
-  { key: "iban", name: "Owner IBAN" },
+  { key: "contract", nameKey: "manager.review.requiredDocs.contract" },
+  { key: "autorizatie", nameKey: "manager.review.requiredDocs.autorizatie" },
+  { key: "energetic", nameKey: "manager.review.requiredDocs.energetic" },
+  { key: "buletin", nameKey: "manager.review.requiredDocs.buletin" },
+  { key: "iban", nameKey: "manager.review.requiredDocs.iban" },
 ] as const;
 
 const CHECKLIST_ITEMS = [
-  { key: "general", label: "General info" },
-  { key: "photos", label: "Photos (min. 8)" },
-  { key: "amenities", label: "Amenities" },
-  { key: "pricing", label: "Pricing" },
-  { key: "rules", label: "House rules" },
-  { key: "calendar", label: "Calendar & check-in" },
-  { key: "documents", label: "Required documents" },
+  { key: "general", labelKey: "manager.review.checklist.general" },
+  { key: "photos", labelKey: "manager.review.checklist.photos" },
+  { key: "amenities", labelKey: "manager.review.checklist.amenities" },
+  { key: "pricing", labelKey: "manager.review.checklist.pricing" },
+  { key: "rules", labelKey: "manager.review.checklist.rules" },
+  { key: "calendar", labelKey: "manager.review.checklist.calendar" },
+  { key: "documents", labelKey: "manager.review.checklist.documents" },
 ] as const;
 
-const AMENITIES = [
-  "Fast WiFi",
-  "Free parking",
-  "Air conditioning",
-  "Smart TV",
-  "Equipped kitchen",
-  "Washing machine",
-];
+const AMENITY_KEYS = ["wifi", "parking", "ac", "tv", "kitchen", "washer"] as const;
 
-const HOUSE_RULES = [
-  "Check-in: after 15:00",
-  "Check-out: before 11:00",
-  "No smoking indoors",
-  "Pets accepted with prior agreement",
-  "Quiet hours between 22:00 and 08:00",
-];
+const HOUSE_RULE_KEYS = ["checkin", "checkout", "noSmoking", "pets", "quiet"] as const;
 
 type HistoryEvent = {
   id: number;
   date: string;
   time: string;
-  relativeTime: string;
+  relativeKey: string;
   user: string;
-  role: string;
-  action: string;
-  note?: string;
+  roleKey: "agent" | "manager" | "system";
+  actionKey: string;
+  noteKey?: string;
   type: "agent" | "manager" | "system";
 };
 
 const HISTORY_EVENTS: HistoryEvent[] = [
-  {
-    id: 1,
-    date: "May 24, 2025",
-    time: "10:30",
-    relativeTime: "3 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "created the listing",
-    type: "agent",
-  },
-  {
-    id: 2,
-    date: "May 24, 2025",
-    time: "11:15",
-    relativeTime: "3 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "uploaded 8 photos",
-    type: "agent",
-  },
-  {
-    id: 3,
-    date: "May 25, 2025",
-    time: "09:00",
-    relativeTime: "2 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "completed checklist 100%",
-    type: "agent",
-  },
-  {
-    id: 4,
-    date: "May 25, 2025",
-    time: "14:20",
-    relativeTime: "2 days ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "submitted for approval",
-    type: "agent",
-  },
-  {
-    id: 5,
-    date: "May 26, 2025",
-    time: "16:45",
-    relativeTime: "yesterday",
-    user: "Maria Ionescu",
-    role: "Manager",
-    action: "returned for corrections",
-    note: "2 photos missing from bedroom 2",
-    type: "manager",
-  },
-  {
-    id: 6,
-    date: "May 26, 2025",
-    time: "18:10",
-    relativeTime: "yesterday",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "added 2 poze",
-    type: "agent",
-  },
-  {
-    id: 7,
-    date: "May 27, 2025",
-    time: "08:30",
-    relativeTime: "3 hours ago",
-    user: "Ion Popescu",
-    role: "Agent",
-    action: "resubmitted for approval",
-    type: "agent",
-  },
+  { id: 1, date: "May 24, 2025", time: "10:30", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "createListing", type: "agent" },
+  { id: 2, date: "May 24, 2025", time: "11:15", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "uploadedPhotos", type: "agent" },
+  { id: 3, date: "May 25, 2025", time: "09:00", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "checklist100", type: "agent" },
+  { id: 4, date: "May 25, 2025", time: "14:20", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "submitted", type: "agent" },
+  { id: 5, date: "May 26, 2025", time: "16:45", relativeKey: "yesterday", user: "Maria Ionescu", roleKey: "manager", actionKey: "returned", noteKey: "returnedNote", type: "manager" },
+  { id: 6, date: "May 26, 2025", time: "18:10", relativeKey: "yesterday", user: "Ion Popescu", roleKey: "agent", actionKey: "added2Photos", type: "agent" },
+  { id: 7, date: "May 27, 2025", time: "08:30", relativeKey: "threeHoursAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "resubmitted", type: "agent" },
 ];
 
 function ManagerReviewPage() {
+  const { t } = useTranslation();
   const { id } = Route.useParams();
   const { role, currentUser } = useAuth();
   const navigate = useNavigate();
@@ -213,11 +138,11 @@ function ManagerReviewPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Access restricted"
-        description="This page is only available for the Publishing Manager role."
+        title={t("common.accessRestricted")}
+        description={t("manager.review.accessRestricted")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Back to dashboard
+            {t("common.backToDashboard")}
           </Button>
         }
       />
@@ -227,11 +152,11 @@ function ManagerReviewPage() {
   if (!listing || !property) {
     return (
       <EmptyState
-        title="Listing not found"
-        description="This listing could not be found."
+        title={t("manager.review.listingNotFound")}
+        description={t("manager.review.listingNotFoundDesc")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/aprobari" })}>
-            Back to approvals
+            {t("manager.review.backToApprovals")}
           </Button>
         }
       />
@@ -261,30 +186,30 @@ function ManagerReviewPage() {
 
   const handleApprove = () => {
     updateListingStatus("APPROVED");
-    toast.success("Listing approved", {
-      description: "The listing has been moved to the publishing queue.",
+    toast.success(t("manager.review.approveToast"), {
+      description: t("manager.review.approveToastDesc"),
     });
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleReturn = () => {
     if (returnReason.trim().length < 20) {
-      toast.error("The reason must be at least 20 characters.");
+      toast.error(t("manager.review.returnDialog.errorMin"));
       return;
     }
     updateListingStatus("RETURNED_TO_AGENT", returnReason.trim());
-    toast.success("Listing returned to agent for corrections.");
+    toast.success(t("manager.review.returnDialog.returnedToast"));
     setReturnOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleSuspend = () => {
     if (suspendReason.trim().length < 10) {
-      toast.error("Suspension reason is required.");
+      toast.error(t("manager.review.suspendDialog.errorMin"));
       return;
     }
     updateListingStatus("SUSPENDED", suspendReason.trim());
-    toast.success("Listing suspended.");
+    toast.success(t("manager.review.suspendDialog.suspendedToast"));
     setSuspendOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
@@ -315,11 +240,11 @@ function ManagerReviewPage() {
               </div>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2 flex-wrap">
                 <span>
-                  Submitted by:{" "}
+                  {t("manager.review.submittedBy")}{" "}
                   <span className="font-medium text-foreground">{agent?.name ?? "—"}</span>
                 </span>
                 <span>·</span>
-                <span>Submitted 3 hours ago</span>
+                <span>{t("manager.review.submittedAgo", { time: t("manager.review.submittedAgoSample") })}</span>
               </div>
             </div>
           </div>
@@ -329,7 +254,7 @@ function ManagerReviewPage() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <Check className="h-4 w-4 mr-1.5" />
-              Approve
+              {t("manager.review.approve")}
             </Button>
             <Button
               variant="outline"
@@ -337,11 +262,11 @@ function ManagerReviewPage() {
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
               <Undo2 className="h-4 w-4 mr-1.5" />
-              Return
+              {t("manager.review.return")}
             </Button>
             <Button variant="ghost" onClick={() => navigate({ to: "/aprobari" })}>
               <ArrowLeft className="h-4 w-4 mr-1.5" />
-              Back
+              {t("manager.review.back")}
             </Button>
           </div>
         </div>
@@ -353,46 +278,46 @@ function ManagerReviewPage() {
               <CardContent className="p-6">
                 <Tabs defaultValue="info">
                   <TabsList className="flex flex-wrap h-auto gap-1">
-                    <TabsTrigger value="info">Info</TabsTrigger>
-                    <TabsTrigger value="photos">Photos</TabsTrigger>
-                    <TabsTrigger value="amenities">Amenities</TabsTrigger>
-                    <TabsTrigger value="pricing">Pricing</TabsTrigger>
-                    <TabsTrigger value="rules">Rules</TabsTrigger>
-                    <TabsTrigger value="calendar">Calendar</TabsTrigger>
-                    <TabsTrigger value="documents">Documents</TabsTrigger>
+                    <TabsTrigger value="info">{t("manager.review.tabs.info")}</TabsTrigger>
+                    <TabsTrigger value="photos">{t("manager.review.tabs.photos")}</TabsTrigger>
+                    <TabsTrigger value="amenities">{t("manager.review.tabs.amenities")}</TabsTrigger>
+                    <TabsTrigger value="pricing">{t("manager.review.tabs.pricing")}</TabsTrigger>
+                    <TabsTrigger value="rules">{t("manager.review.tabs.rules")}</TabsTrigger>
+                    <TabsTrigger value="calendar">{t("manager.review.tabs.calendar")}</TabsTrigger>
+                    <TabsTrigger value="documents">{t("manager.review.tabs.documents")}</TabsTrigger>
                   </TabsList>
 
                   {/* INFO */}
                   <TabsContent value="info" className="mt-6 space-y-5">
-                    <ReadField label="Listing title" value={listing.title} />
+                    <ReadField label={t("manager.review.fields.listingTitle")} value={listing.title} />
                     <ReadField
-                      label="Short title (tagline)"
-                      value="Elegant villa with panoramic view"
+                      label={t("manager.review.fields.shortTitle")}
+                      value={t("manager.review.fields.shortTitleSample")}
                     />
                     <ReadField
-                      label="Full description"
-                      value="Elegant property, perfectly furnished for comfort and relaxation. The space is bright, modern and fully equipped. Excellent location, close to the main tourist attractions and transport links."
+                      label={t("manager.review.fields.description")}
+                      value={t("manager.review.fields.descriptionSample")}
                       multiline
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Property type" value={property.property_type ?? "—"} />
-                      <ReadField label="Offer type" value="Entire property" />
+                      <ReadField label={t("manager.review.fields.propertyType")} value={property.property_type ?? "—"} />
+                      <ReadField label={t("manager.review.fields.offerType")} value={t("manager.review.fields.offerTypeSample")} />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label="Address" value={property.address ?? "—"} />
-                      <ReadField label="City" value={property.city ?? "—"} />
-                      <ReadField label="County" value={property.county ?? "—"} />
-                      <ReadField label="Postal code" value="500001" />
+                      <ReadField label={t("manager.review.fields.address")} value={property.address ?? "—"} />
+                      <ReadField label={t("manager.review.fields.city")} value={property.city ?? "—"} />
+                      <ReadField label={t("manager.review.fields.county")} value={property.county ?? "—"} />
+                      <ReadField label={t("manager.review.fields.postal")} value="500001" />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <ReadField label="Guests" value={String(property.max_guests ?? 0)} />
-                      <ReadField label="Bedrooms" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Beds" value={String(property.rooms ?? 0)} />
-                      <ReadField label="Bathrooms" value={String(property.bathrooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.guests")} value={String(property.max_guests ?? 0)} />
+                      <ReadField label={t("manager.review.fields.bedrooms")} value={String(property.rooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.beds")} value={String(property.rooms ?? 0)} />
+                      <ReadField label={t("manager.review.fields.bathrooms")} value={String(property.bathrooms ?? 0)} />
                     </div>
-                    <ReadField label="Area" value={`${property.floor_area ?? 0} sqm`} />
+                    <ReadField label={t("manager.review.fields.area")} value={t("manager.review.fields.areaValue", { value: property.floor_area ?? 0 })} />
                   </TabsContent>
 
                   {/* PHOTOS */}
@@ -407,7 +332,7 @@ function ManagerReviewPage() {
                         >
                           <img
                             src={src}
-                            alt={`Photo ${i + 1}`}
+                            alt={t("manager.review.photoCaption", { n: i + 1 })}
                             className="w-full h-full object-cover transition-transform group-hover:scale-105"
                             loading="lazy"
                           />
@@ -422,13 +347,13 @@ function ManagerReviewPage() {
                   {/* AMENITIES */}
                   <TabsContent value="amenities" className="mt-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {AMENITIES.map((a) => (
+                      {AMENITY_KEYS.map((k) => (
                         <div
-                          key={a}
+                          key={k}
                           className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
                         >
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          {a}
+                          {t(`manager.review.amenities.${k}`)}
                         </div>
                       ))}
                     </div>
@@ -437,27 +362,27 @@ function ManagerReviewPage() {
                   {/* PRICING */}
                   <TabsContent value="pricing" className="mt-6 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Nightly price" value="189 RON" />
-                      <ReadField label="Weekend price" value="229 RON" />
-                      <ReadField label="Minimum price" value="149 RON" />
-                      <ReadField label="Maximum price" value="349 RON" />
-                      <ReadField label="Minimum stay" value="1 night" />
-                      <ReadField label="Maximum stay" value="30 nights" />
-                      <ReadField label="Cleaning fee" value="80 RON" />
-                      <ReadField label="City tax" value="1% / night" />
+                      <ReadField label={t("manager.review.fields.nightly")} value={t("manager.review.fields.ronValue", { value: 189 })} />
+                      <ReadField label={t("manager.review.fields.weekend")} value={t("manager.review.fields.ronValue", { value: 229 })} />
+                      <ReadField label={t("manager.review.fields.minPrice")} value={t("manager.review.fields.ronValue", { value: 149 })} />
+                      <ReadField label={t("manager.review.fields.maxPrice")} value={t("manager.review.fields.ronValue", { value: 349 })} />
+                      <ReadField label={t("manager.review.fields.minStay")} value={t("manager.review.fields.nightSingular")} />
+                      <ReadField label={t("manager.review.fields.maxStay")} value={t("manager.review.fields.nightsValue", { count: 30 })} />
+                      <ReadField label={t("manager.review.fields.cleaning")} value={t("manager.review.fields.ronValue", { value: 80 })} />
+                      <ReadField label={t("manager.review.fields.cityTax")} value={t("manager.review.fields.percentPerNight", { value: 1 })} />
                     </div>
                   </TabsContent>
 
                   {/* RULES */}
                   <TabsContent value="rules" className="mt-6">
                     <ul className="space-y-2">
-                      {HOUSE_RULES.map((r) => (
+                      {HOUSE_RULE_KEYS.map((k) => (
                         <li
-                          key={r}
+                          key={k}
                           className="flex items-start gap-2 text-sm rounded-md border bg-muted/30 px-3 py-2"
                         >
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 mt-0.5 shrink-0" />
-                          <span>{r}</span>
+                          <span>{t(`manager.review.houseRules.${k}`)}</span>
                         </li>
                       ))}
                     </ul>
@@ -466,16 +391,16 @@ function ManagerReviewPage() {
                   {/* CALENDAR */}
                   <TabsContent value="calendar" className="mt-6 space-y-3">
                     <ReadField
-                      label="Default availability"
-                      value="Blocked — manual activation per period"
+                      label={t("manager.review.fields.defaultAvail")}
+                      value={t("manager.review.fields.defaultAvailSample")}
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Check-in from" value="15:00" />
-                      <ReadField label="Check-out until" value="11:00" />
+                      <ReadField label={t("manager.review.fields.checkinFrom")} value="15:00" />
+                      <ReadField label={t("manager.review.fields.checkoutUntil")} value="11:00" />
                     </div>
                     <ReadField
-                      label="Check-in instructions"
-                      value="The key is in the mailbox with code 1234. Free parking in front of the house."
+                      label={t("manager.review.fields.instructions")}
+                      value={t("manager.review.fields.instructionsSample")}
                       multiline
                     />
                   </TabsContent>
@@ -492,9 +417,9 @@ function ManagerReviewPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-sm font-medium truncate">{d.name}</div>
+                              <div className="text-sm font-medium truncate">{t(d.nameKey)}</div>
                               <div className="text-xs text-muted-foreground">
-                                {d.key}-document.pdf · uploaded May 12 2025
+                                {t("manager.review.docUploaded", { file: `${d.key}-document.pdf`, date: "May 12 2025" })}
                               </div>
                             </div>
                           </div>
@@ -505,7 +430,7 @@ function ManagerReviewPage() {
                                 className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 gap-1"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
-                                Verified · {currentUser.avatar_initials ?? "MP"}
+                                {t("manager.review.verifiedByInitials", { initials: currentUser.avatar_initials ?? "MP" })}
                               </Badge>
                             ) : (
                               <Button
@@ -516,7 +441,7 @@ function ManagerReviewPage() {
                                 }
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
-                                Check
+                                {t("manager.review.check")}
                               </Button>
                             )}
                           </div>
@@ -535,7 +460,7 @@ function ManagerReviewPage() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">QA & Compliance</CardTitle>
+                    <CardTitle className="text-base">{t("manager.review.qaCompliance")}</CardTitle>
                     <Badge
                       variant="outline"
                       className={cn(
@@ -547,7 +472,7 @@ function ManagerReviewPage() {
                             : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200",
                       )}
                     >
-                      QA Score: {qaScore}/100
+                      {t("manager.review.qaScore", { score: qaScore })}
                     </Badge>
                   </div>
                   <Progress value={qaScore} className="mt-2 h-1.5" />
@@ -565,7 +490,7 @@ function ManagerReviewPage() {
                         >
                           <div className="flex items-center gap-2">
                             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
-                            <span className="text-sm flex-1 truncate">{item.label}</span>
+                            <span className="text-sm flex-1 truncate">{t(item.labelKey)}</span>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <button
@@ -578,7 +503,7 @@ function ManagerReviewPage() {
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
                               </TooltipTrigger>
-                              <TooltipContent>Add note</TooltipContent>
+                              <TooltipContent>{t("manager.review.addNote")}</TooltipContent>
                             </Tooltip>
                             <button
                               type="button"
@@ -592,14 +517,14 @@ function ManagerReviewPage() {
                                   : "bg-muted text-muted-foreground border-border hover:bg-muted/70",
                               )}
                             >
-                              {checked ? "✓ Verified" : "Verify"}
+                              {checked ? t("manager.review.verifiedShort") : t("manager.review.verifyShort")}
                             </button>
                           </div>
                           {isEditing && (
                             <Textarea
                               autoFocus
                               rows={2}
-                              placeholder="Note for this section..."
+                              placeholder={t("manager.review.noteForSection")}
                               value={note}
                               onChange={(e) =>
                                 setItemNotes((p) => ({ ...p, [item.key]: e.target.value }))
@@ -623,17 +548,17 @@ function ManagerReviewPage() {
                   <div className="space-y-2">
                     <Label htmlFor="internal-note" className="text-sm flex items-center gap-1.5">
                       <MessageSquare className="h-3.5 w-3.5" />
-                      Internal note
+                      {t("manager.review.internalNote")}
                     </Label>
                     <Textarea
                       id="internal-note"
                       rows={3}
-                      placeholder="Write an internal note..."
+                      placeholder={t("manager.review.internalNotePlaceholder")}
                       value={internalNote}
                       onChange={(e) => setInternalNote(e.target.value)}
                     />
                     <p className="text-[11px] text-muted-foreground">
-                      Visible only to manager and super user. The agent will not see this.
+                      {t("manager.review.internalNoteHint")}
                     </p>
                   </div>
 
@@ -646,7 +571,7 @@ function ManagerReviewPage() {
                       onClick={handleApprove}
                     >
                       <Check className="h-4 w-4 mr-1.5" />
-                      Approve listing
+                      {t("manager.review.approveListing")}
                     </Button>
                     <Button
                       variant="outline"
@@ -655,7 +580,7 @@ function ManagerReviewPage() {
                       onClick={() => setReturnOpen(true)}
                     >
                       <RotateCcw className="h-4 w-4 mr-1.5" />
-                      Return with reasons
+                      {t("manager.review.returnWithReasons")}
                     </Button>
                     <button
                       type="button"
@@ -663,7 +588,7 @@ function ManagerReviewPage() {
                       className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
-                      Suspend listing
+                      {t("manager.review.suspendListing")}
                     </button>
                   </div>
                 </CardContent>
@@ -677,7 +602,7 @@ function ManagerReviewPage() {
                       <button className="w-full flex items-center justify-between text-left">
                         <CardTitle className="text-base flex items-center gap-2">
                           <History className="h-4 w-4 text-muted-foreground" />
-                          Action history
+                          {t("manager.review.actionHistory")}
                         </CardTitle>
                         <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform data-[state=open]:rotate-180" />
                       </button>
@@ -720,21 +645,21 @@ function ManagerReviewPage() {
                                       variant="outline"
                                       className={cn("text-[10px] px-1.5 py-0", roleBadgeColor)}
                                     >
-                                      {evt.role}
+                                      {t(`manager.review.${evt.roleKey === "manager" ? "managerRole" : "agentRole"}`)}
                                     </Badge>
                                   </div>
                                   <p className="text-sm text-foreground">
-                                    {evt.action}
+                                    {t(`manager.review.history.${evt.actionKey}`)}
                                   </p>
-                                  {evt.note && (
+                                  {evt.noteKey && (
                                     <p className="text-xs text-muted-foreground border-l-2 border-muted pl-2 italic">
-                                      {evt.note}
+                                      {t(`manager.review.history.${evt.noteKey}`)}
                                     </p>
                                   )}
                                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                     <Clock className="h-3 w-3" />
                                     <span>
-                                      {evt.date} · {evt.time} · {evt.relativeTime}
+                                      {evt.date} · {evt.time} · {t(`manager.review.history.${evt.relativeKey}`)}
                                     </span>
                                   </div>
                                 </div>
@@ -755,13 +680,13 @@ function ManagerReviewPage() {
         <Dialog open={photoZoom !== null} onOpenChange={(o) => !o && setPhotoZoom(null)}>
           <DialogContent className="max-w-4xl p-2">
             <DialogHeader className="sr-only">
-              <DialogTitle>View photo</DialogTitle>
+              <DialogTitle>{t("manager.review.viewPhoto")}</DialogTitle>
             </DialogHeader>
             {photoZoom !== null && (
               <div className="relative">
                 <img
                   src={photos[photoZoom]}
-                  alt={`Photo ${photoZoom + 1}`}
+                  alt={t("manager.review.photoCaption", { n: photoZoom + 1 })}
                   className="w-full max-h-[80vh] object-contain rounded"
                 />
                 <div className="absolute inset-y-0 left-0 flex items-center">
@@ -791,7 +716,7 @@ function ManagerReviewPage() {
                   </Button>
                 </div>
                 <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                  {photoZoom + 1} / {photos.length}
+                  {t("manager.review.photoCounter", { n: photoZoom + 1, total: photos.length })}
                 </div>
               </div>
             )}
@@ -808,20 +733,19 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Return listing to agent</DialogTitle>
+              <DialogTitle>{t("manager.review.returnDialog.title")}</DialogTitle>
               <DialogDescription>
-                Explain exactly what needs to be corrected. The reason will be shown in
-                the listing editor.
+                {t("manager.review.returnDialog.description")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="return-reason">
-                Return reason <span className="text-red-600">*</span>
+                {t("manager.review.returnDialog.reasonLabel")} <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="return-reason"
                 rows={5}
-                placeholder="E.g.: Bedroom photos are too dark. Re-upload photos taken during the day..."
+                placeholder={t("manager.review.returnDialog.placeholder")}
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
               />
@@ -833,12 +757,12 @@ function ManagerReviewPage() {
                     : "text-emerald-600",
                 )}
               >
-                {returnReason.trim().length}/20 minimum characters
+                {t("manager.review.returnDialog.charsMin", { count: returnReason.trim().length })}
               </p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReturnOpen(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={handleReturn}
@@ -846,7 +770,7 @@ function ManagerReviewPage() {
                 className="bg-orange-600 hover:bg-orange-700 text-white"
               >
                 <Undo2 className="h-4 w-4 mr-1.5" />
-                Send back
+                {t("manager.review.returnDialog.sendBack")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -862,26 +786,26 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Suspend listing</DialogTitle>
+              <DialogTitle>{t("manager.review.suspendDialog.title")}</DialogTitle>
               <DialogDescription>
-                Suspension stops all activity on the listing and notifies the agent and owner.
+                {t("manager.review.suspendDialog.description")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="suspend-reason">
-                Suspension reason <span className="text-red-600">*</span>
+                {t("manager.review.suspendDialog.reasonLabel")} <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="suspend-reason"
                 rows={4}
-                placeholder="E.g.: Documents cannot be verified with the authorities..."
+                placeholder={t("manager.review.suspendDialog.placeholder")}
                 value={suspendReason}
                 onChange={(e) => setSuspendReason(e.target.value)}
               />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSuspendOpen(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={handleSuspend}
@@ -889,7 +813,7 @@ function ManagerReviewPage() {
                 variant="destructive"
               >
                 <X className="h-4 w-4 mr-1.5" />
-                Suspend
+                {t("manager.review.suspendDialog.suspend")}
               </Button>
             </DialogFooter>
           </DialogContent>
