@@ -36,9 +36,10 @@ function ResetPasswordPage() {
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema(t)),
     defaultValues: { email: "" },
   });
+
 
   const onSubmit = async (values: FormValues) => {
     setSubmitting(true);
