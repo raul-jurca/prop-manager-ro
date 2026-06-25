@@ -1756,5 +1756,44 @@
     "incidentsHint": "Last 24 hours",
     "organizations": "Organizations",
     "mockup": "Mockup"
+  },
+  "placeholder": {
+    "mockup": "Mockup",
+    "comingSoonTitle": "Coming soon",
+    "comingSoonBody": "This section is part of the navigation structure and will be filled with functionality in the next steps.",
+    "routes": {
+      "venituri": { "title": "Revenues", "description": "Financial reports and payouts for properties." },
+      "trimitere": { "title": "Submit for approval", "description": "Send finalized listings to the publishing manager." },
+      "loguri": { "title": "System logs", "description": "Application logs for diagnostics and monitoring." },
+      "fotografii": { "title": "Photos", "description": "Upload and organize photos for each property." },
+      "checklist": { "title": "Checklist", "description": "Verify all requirements before submitting for approval." },
+      "calendar": { "title": "Booking calendar", "description": "Unified view of bookings across all channels." },
+      "organizatii": { "title": "Organizations", "description": "Companies and teams using the platform." },
+      "platforme": { "title": "OTA Platforms", "description": "Connection and status for Booking, Airbnb and other channels." },
+      "proprietati": { "title": "My properties", "description": "Add and manage properties listed on the platform." },
+      "publicate": { "title": "Published listings", "description": "List of listings distributed to OTA platforms." },
+      "setari": { "title": "Platform settings", "description": "Global configuration for the entire platform." },
+      "adminGeneral": { "title": "General", "description": "Global platform configuration." },
+      "adminCommissions": { "title": "Commissions & Taxes", "description": "Configure platform commissions, fees, and tax rates." }
+    }
+  },
+  "anunturi": {
+    "title": "Listings",
+    "description": "All listings being prepared or already published.",
+    "listTitle": "Listings list",
+    "colTitle": "Title",
+    "colProperty": "Property",
+    "colStatus": "Status",
+    "colUpdated": "Updated"
+  },
+  "aprobari": {
+    "title": "Approvals",
+    "description": "Listings waiting for approval and publication.",
+    "restrictedTitle": "Access restricted",
+    "restrictedDesc": "This page is available only for the Publishing Manager role.",
+    "emptyTitle": "No listings pending",
+    "emptyDesc": "All listings have been processed.",
+    "sentBy": "Sent by {{name}}",
+    "review": "Review"
   }
 }
