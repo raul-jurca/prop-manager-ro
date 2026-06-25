@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth-context";
+import { useAppTranslation } from "@/hooks/use-app-translation";
 import {
   organizations,
   users,
@@ -34,7 +35,7 @@ interface KPI {
 }
 
 export function SuperUserDashboard() {
-  // Scope all data to the current Org Admin's organization.
+  const { t } = useAppTranslation();
   const { currentUser } = useAuth();
   const orgId = currentUser.organization_id;
   const org = organizations.find((o) => o.id === orgId);
@@ -47,39 +48,39 @@ export function SuperUserDashboard() {
 
   const kpis: KPI[] = [
     {
-      label: "Utilizatori",
+      label: t("superDashboard.users"),
       value: String(orgUsers.length),
-      hint: "Conturi în organizație",
+      hint: t("superDashboard.usersHint"),
       icon: Users,
     },
     {
-      label: "Proprietăți",
+      label: t("superDashboard.properties"),
       value: String(orgProperties.length),
-      hint: "Înregistrate în organizație",
+      hint: t("superDashboard.propertiesHint"),
       icon: Home,
     },
     {
-      label: "Anunțuri live",
+      label: t("superDashboard.liveListings"),
       value: String(liveCount),
-      hint: "Publicate pe canale OTA",
+      hint: t("superDashboard.liveListingsHint"),
       icon: Globe2,
     },
     {
-      label: "Total anunțuri",
+      label: t("superDashboard.totalListings"),
       value: String(orgListings.length),
-      hint: "Toate statusurile",
+      hint: t("superDashboard.totalListingsHint"),
       icon: Building,
     },
     {
-      label: "Venituri organizație",
+      label: t("superDashboard.revenue"),
       value: "12.840 RON",
-      hint: "Luna curentă",
+      hint: t("superDashboard.revenueHint"),
       icon: Wallet,
     },
     {
-      label: "Incidente OTA",
+      label: t("superDashboard.incidents"),
       value: "0",
-      hint: "Ultimele 24 de ore",
+      hint: t("superDashboard.incidentsHint"),
       icon: AlertTriangle,
     },
   ];
@@ -93,16 +94,17 @@ export function SuperUserDashboard() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Panou Administrator Organizație
+            {t("superDashboard.title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Vedere de ansamblu asupra organizației tale {org ? `— ${org.name}` : ""}.
+            {org
+              ? t("superDashboard.subtitle", { org: `— ${org.name}` })
+              : t("superDashboard.subtitleNoOrg")}
           </p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("superDashboard.mockup")}</Badge>
       </div>
 
-      {/* KPI cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {kpis.map((k) => {
           const Icon = k.icon;
@@ -125,47 +127,25 @@ export function SuperUserDashboard() {
         })}
       </div>
 
-      {/* Organizations table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Organizații</CardTitle>
+          <CardTitle className="text-base">{t("superDashboard.organizations")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Organizație</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead>Utilizatori</TableHead>
-                <TableHead>Proprietăți</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("superDashboard.organizations")}</TableHead>
+                <TableHead className="text-right">{t("superDashboard.users")}</TableHead>
+                <TableHead className="text-right">{t("superDashboard.properties")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orgRows.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell>
-                    <div className="font-medium text-foreground">{o.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {o.cui} · {o.city}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{o.plan ?? "Starter"}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">{o.userCount}</TableCell>
-                  <TableCell className="text-sm">{o.propCount}</TableCell>
-                  <TableCell>
-                    {o.status === "SUSPENDED" ? (
-                      <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100">
-                        Suspendat
-                      </Badge>
-                    ) : (
-                      <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">
-                        Activ
-                      </Badge>
-                    )}
-                  </TableCell>
+              {orgRows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="font-medium">{r.name}</TableCell>
+                  <TableCell className="text-right">{r.userCount}</TableCell>
+                  <TableCell className="text-right">{r.propCount}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

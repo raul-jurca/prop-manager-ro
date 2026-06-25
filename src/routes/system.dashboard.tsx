@@ -101,20 +101,23 @@ const HEALTH_SERVICES: HealthService[] = [
 type EventType = "security" | "org" | "limit" | "auth" | "platform";
 interface SysEvent {
   type: EventType;
-  action: string;
-  detail: string;
-  time: string;
+  actionKey: string;
+  actionVars?: Record<string, string | number>;
+  detailKey: string;
+  detailVars?: Record<string, string | number>;
+  timeKey: string;
 }
 const EVENTS: SysEvent[] = [
-  { type: "security", action: "6 concurrent sessions detected for user agent@viloana.ro", detail: "Automatic alert triggered", time: "2 minutes ago" },
-  { type: "org", action: "New organization registered: Urban Stays SRL", detail: "Created by: Super User Maria Ionescu", time: "1 hour ago" },
-  { type: "limit", action: "Sunset Apartments SRL reached 96% user limit", detail: "Current: 287/300 users", time: "3 hours ago" },
-  { type: "auth", action: "Super User login: admin@coastalvillas.ro", detail: "IP: 89.33.x.x · Bucharest, RO", time: "5 hours ago" },
-  { type: "security", action: "Failed login attempt (×5): unknown@viloana.ro", detail: "IP blocked for 15 minutes", time: "6 hours ago" },
-  { type: "platform", action: "OTA sync completed for all organizations", detail: "47 listings updated", time: "8 hours ago" },
-  { type: "auth", action: "Password reset: owner@transylvania.ro", detail: "Via reset email link", time: "12 hours ago" },
-  { type: "org", action: "Mountain Retreats SRL upgraded to Pro plan", detail: "Billing updated automatically", time: "1 day ago" },
+  { type: "security", actionKey: "system.events.secConcurrent", actionVars: { count: 6, email: "agent@viloana.ro" }, detailKey: "system.events.secConcurrentDetail", timeKey: "system.events.twoMinAgo" },
+  { type: "org", actionKey: "system.events.orgNew", actionVars: { name: "Urban Stays SRL" }, detailKey: "system.events.orgNewDetail", detailVars: { user: "Maria Ionescu" }, timeKey: "system.events.oneHourAgo" },
+  { type: "limit", actionKey: "system.events.limitReached", actionVars: { name: "Sunset Apartments SRL", pct: 96 }, detailKey: "system.events.limitReachedDetail", detailVars: { cur: 287, max: 300 }, timeKey: "system.events.threeHoursAgo" },
+  { type: "auth", actionKey: "system.events.authLogin", actionVars: { email: "admin@coastalvillas.ro" }, detailKey: "system.events.authLoginDetail", detailVars: { ip: "89.33.x.x", loc: "Bucharest, RO" }, timeKey: "system.events.fiveHoursAgo" },
+  { type: "security", actionKey: "system.events.secFailed", actionVars: { n: 5, email: "unknown@viloana.ro" }, detailKey: "system.events.secFailedDetail", detailVars: { min: 15 }, timeKey: "system.events.sixHoursAgo" },
+  { type: "platform", actionKey: "system.events.platformSync", detailKey: "system.events.platformSyncDetail", detailVars: { n: 47 }, timeKey: "system.events.eightHoursAgo" },
+  { type: "auth", actionKey: "system.events.authReset", actionVars: { email: "owner@transylvania.ro" }, detailKey: "system.events.authResetDetail", timeKey: "system.events.twelveHoursAgo" },
+  { type: "org", actionKey: "system.events.orgUpgrade", actionVars: { name: "Mountain Retreats SRL", plan: "Pro" }, detailKey: "system.events.orgUpgradeDetail", timeKey: "system.events.oneDayAgo" },
 ];
+
 
 const EVENT_DOT: Record<EventType, string> = {
   security: "bg-red-500",
@@ -292,7 +295,7 @@ function SystemDashboardPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400 text-left">
-                    <th className="py-2 px-2 font-medium">Organization</th>
+                    <th className="py-2 px-2 font-medium">{t("system.organizationHeader")}</th>
                     <th className="py-2 px-2 font-medium">{t("system.plan")}</th>
                     <th className="py-2 px-2 font-medium text-right">{t("system.activeOwners")}</th>
                     <th className="py-2 px-2 font-medium text-right">{t("system.totalUsers")}</th>
@@ -596,11 +599,11 @@ function SystemDashboardPage() {
                             clickable ? "text-indigo-300 hover:underline" : "text-slate-100",
                           )}
                         >
-                          {e.action}
+                          {t(e.actionKey, e.actionVars)}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">{e.detail}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{t(e.detailKey, e.detailVars)}</div>
                       </div>
-                      <span className="text-xs text-slate-500 whitespace-nowrap">{e.time}</span>
+                      <span className="text-xs text-slate-500 whitespace-nowrap">{t(e.timeKey)}</span>
                     </li>
                   );
                 })}

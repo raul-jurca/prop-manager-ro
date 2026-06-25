@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAppTranslation } from "@/hooks/use-app-translation";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Plus,
@@ -67,6 +68,7 @@ type StatusFilter = "ALL" | "ACTIVE" | "SUSPENDED" | "PENDING";
 type SortKey = "NAME_ASC" | "NAME_DESC" | "NEWEST" | "MOST_USERS" | "USAGE";
 
 function OrganizationsPage() {
+  const { t } = useAppTranslation();
   const navigate = useNavigate();
   const { data: orgsData } = useOrganizations();
   const orgs = useMemo(() => orgsData ?? [], [orgsData]);
@@ -132,14 +134,14 @@ function OrganizationsPage() {
     await upsertOrg.mutateAsync(org);
     if (maxUsersChanged) {
       toast.success(
-        `User limit updated to ${org.maxUsers} for ${org.name}.`,
+        t("system.organizations.toastUserLimit", { value: org.maxUsers, name: org.name }),
       );
     } else {
-      toast.success("Organization saved successfully.");
+      toast.success(t("system.organizations.toastSavedOk"));
     }
     if (isNew && invitedEmail) {
       setTimeout(
-        () => toast.success(`Invitation email sent to ${invitedEmail}.`),
+        () => toast.success(t("system.organizations.toastInviteSent", { email: invitedEmail })),
         400,
       );
     }
@@ -147,21 +149,21 @@ function OrganizationsPage() {
 
   const handleSuspend = async (org: SystemOrganization) => {
     await upsertOrg.mutateAsync({ ...org, status: "SUSPENDED" });
-    toast.success(`${org.name} suspended.`);
+    toast.success(t("system.organizations.toastSuspended", { name: org.name }));
   };
 
   const handleResetSU = (org: SystemOrganization) => {
     if (!org.superUser) {
-      toast.error("No Super User assigned.");
+      toast.error(t("system.organizations.toastNoSuperUser"));
       return;
     }
-    toast.success(`Password reset email sent to ${org.superUser.email}.`);
+    toast.success(t("system.organizations.toastResetSent", { email: org.superUser.email }));
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget || deleteConfirm !== deleteTarget.name) return;
     await deleteOrg.mutateAsync(deleteTarget.id);
-    toast.success(`${deleteTarget.name} deleted.`);
+    toast.success(t("system.organizations.toastDeleted", { name: deleteTarget.name }));
     setDeleteTarget(null);
     setDeleteConfirm("");
   };
@@ -171,14 +173,14 @@ function OrganizationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-100">Organizations</h1>
+          <h1 className="text-2xl font-semibold text-slate-100">{t("system.organizations.listTitle")}</h1>
           <p className="mt-1 text-sm text-slate-400">
-            {orgs.length} organizations registered on the platform
+            {t("system.organizations.registeredOnPlatform", { count: orgs.length })}
           </p>
         </div>
         <Button onClick={openAdd} className="bg-indigo-600 text-white hover:bg-indigo-700">
           <Plus className="h-4 w-4" />
-          Add Organization
+          {t("system.organizations.addOrganization")}
         </Button>
       </div>
 
@@ -189,14 +191,14 @@ function OrganizationsPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, subdomain or CUI..."
+            placeholder={t("system.organizations.searchPlaceholder")}
             className="pl-8 bg-slate-900 border-slate-700 text-slate-100"
           />
         </div>
         <Select value={planFilter} onValueChange={(v) => setPlanFilter(v as PlanFilter)}>
           <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All Plans</SelectItem>
+            <SelectItem value="ALL">{t("system.organizations.allPlans")}</SelectItem>
             <SelectItem value="Basic">Basic</SelectItem>
             <SelectItem value="Pro">Pro</SelectItem>
             <SelectItem value="Enterprise">Enterprise</SelectItem>
@@ -205,20 +207,20 @@ function OrganizationsPage() {
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
           <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="SUSPENDED">Suspended</SelectItem>
-            <SelectItem value="PENDING">Pending</SelectItem>
+            <SelectItem value="ALL">{t("system.organizations.allStatuses")}</SelectItem>
+            <SelectItem value="ACTIVE">{t("system.organizations.statusActive")}</SelectItem>
+            <SelectItem value="SUSPENDED">{t("system.organizations.statusSuspended")}</SelectItem>
+            <SelectItem value="PENDING">{t("system.organizations.statusPending")}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
           <SelectTrigger className="lg:w-48 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="NAME_ASC">Name A–Z</SelectItem>
-            <SelectItem value="NAME_DESC">Name Z–A</SelectItem>
-            <SelectItem value="NEWEST">Newest</SelectItem>
-            <SelectItem value="MOST_USERS">Most Users</SelectItem>
-            <SelectItem value="USAGE">Usage %</SelectItem>
+            <SelectItem value="NAME_ASC">{t("system.organizations.sortNameAsc")}</SelectItem>
+            <SelectItem value="NAME_DESC">{t("system.organizations.sortNameDesc")}</SelectItem>
+            <SelectItem value="NEWEST">{t("system.organizations.sortNewest")}</SelectItem>
+            <SelectItem value="MOST_USERS">{t("system.organizations.sortMostUsers")}</SelectItem>
+            <SelectItem value="USAGE">{t("system.organizations.sortUsage")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -228,23 +230,23 @@ function OrganizationsPage() {
         <Table>
           <TableHeader>
             <TableRow className="border-slate-800 hover:bg-transparent">
-              <TableHead className="text-slate-400">Organization</TableHead>
-              <TableHead className="text-slate-400">Plan</TableHead>
-              <TableHead className="text-slate-400">Super User</TableHead>
-              <TableHead className="text-slate-400 text-right">Owners</TableHead>
-              <TableHead className="text-slate-400 text-right">Users</TableHead>
-              <TableHead className="text-slate-400 text-right">Max</TableHead>
-              <TableHead className="text-slate-400 w-44">Usage</TableHead>
-              <TableHead className="text-slate-400">Status</TableHead>
-              <TableHead className="text-slate-400">Created</TableHead>
-              <TableHead className="text-slate-400 text-right">Actions</TableHead>
+              <TableHead className="text-slate-400">{t("system.organizations.colOrganization")}</TableHead>
+              <TableHead className="text-slate-400">{t("system.organizations.colPlan")}</TableHead>
+              <TableHead className="text-slate-400">{t("system.organizations.colSuperUser")}</TableHead>
+              <TableHead className="text-slate-400 text-right">{t("system.organizations.colOwners")}</TableHead>
+              <TableHead className="text-slate-400 text-right">{t("system.organizations.colUsers")}</TableHead>
+              <TableHead className="text-slate-400 text-right">{t("system.organizations.colMax")}</TableHead>
+              <TableHead className="text-slate-400 w-44">{t("system.organizations.colUsage")}</TableHead>
+              <TableHead className="text-slate-400">{t("common.status")}</TableHead>
+              <TableHead className="text-slate-400">{t("system.organizations.colCreated")}</TableHead>
+              <TableHead className="text-slate-400 text-right">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={10} className="text-center text-slate-500 py-10">
-                  No organizations match the current filters.
+                  {t("system.organizations.emptyFilters")}
                 </TableCell>
               </TableRow>
             )}
@@ -284,7 +286,7 @@ function OrganizationsPage() {
                     ) : (
                       <div className="inline-flex items-center gap-1.5 text-xs text-red-400">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        Not assigned
+                        {t("system.organizations.notAssigned")}
                       </div>
                     )}
                   </TableCell>
@@ -320,20 +322,20 @@ function OrganizationsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuItem onClick={() => handleSuspend(org)}>
-                            <ShieldOff className="h-4 w-4" /> Suspend organization
+                            <ShieldOff className="h-4 w-4" /> {t("system.organizations.suspendOrg")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleResetSU(org)}>
-                            <KeyRound className="h-4 w-4" /> Reset Super User password
+                            <KeyRound className="h-4 w-4" /> {t("system.organizations.resetSuperUserPwd")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate({ to: "/system/audit" })}>
-                            <ScrollText className="h-4 w-4" /> View audit log
+                            <ScrollText className="h-4 w-4" /> {t("system.organizations.viewAuditLog")}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-red-600 focus:text-red-600"
                             onClick={() => { setDeleteTarget(org); setDeleteConfirm(""); }}
                           >
-                            <Trash2 className="h-4 w-4" /> Delete organization
+                            <Trash2 className="h-4 w-4" /> {t("system.organizations.deleteOrg")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -357,9 +359,9 @@ function OrganizationsPage() {
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete organization</DialogTitle>
+            <DialogTitle>{t("system.organizations.deleteOrgTitle")}</DialogTitle>
             <DialogDescription>
-              This action is permanent. Type the organization name to confirm deletion:
+              {t("system.organizations.deleteOrgDesc")}
               <span className="ml-1 font-semibold">{deleteTarget?.name}</span>
             </DialogDescription>
           </DialogHeader>
@@ -370,13 +372,13 @@ function OrganizationsPage() {
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</Button>
             <Button
               variant="destructive"
               disabled={!deleteTarget || deleteConfirm !== deleteTarget.name}
               onClick={confirmDelete}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -395,11 +397,12 @@ function PlanBadge({ plan }: { plan: SystemOrganization["plan"] }) {
 }
 
 function StatusBadge({ status }: { status: SystemOrganization["status"] }) {
-  const map: Record<SystemOrganization["status"], { label: string; cls: string }> = {
-    ACTIVE: { label: "Active", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-    SUSPENDED: { label: "Suspended", cls: "bg-red-500/15 text-red-300 border-red-500/30" },
-    PENDING: { label: "Pending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+  const { t } = useAppTranslation();
+  const map: Record<SystemOrganization["status"], { key: string; cls: string }> = {
+    ACTIVE: { key: "system.organizations.statusActive", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+    SUSPENDED: { key: "system.organizations.statusSuspended", cls: "bg-red-500/15 text-red-300 border-red-500/30" },
+    PENDING: { key: "system.organizations.statusPending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
   };
-  const { label, cls } = map[status];
-  return <Badge variant="outline" className={cn("border", cls)}>{label}</Badge>;
+  const { key, cls } = map[status];
+  return <Badge variant="outline" className={cn("border", cls)}>{t(key)}</Badge>;
 }
