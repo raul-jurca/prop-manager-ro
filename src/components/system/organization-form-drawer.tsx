@@ -12,6 +12,7 @@ import {
   Upload,
 } from "lucide-react";
 
+import { useAppTranslation } from "@/hooks/use-app-translation";
 import {
   Sheet,
   SheetContent,
@@ -52,39 +53,36 @@ const phoneRegex = /^\+?\d[\d\s-]{6,}$/;
 
 const schema = z
   .object({
-    // tab 1
-    name: z.string().min(3, "Min 3 chars"),
-    cui: z.string().regex(cuiRegex, "Format: RO + 2-10 digits"),
+    name: z.string().min(3, "system.form.valMin3"),
+    cui: z.string().regex(cuiRegex, "system.form.valCui"),
     legalForm: z.enum(["SRL", "SA", "PFA", "SNC", "RA", "Other"]),
     registrationNumber: z.string().optional().default(""),
-    address: z.string().min(3, "Required"),
-    city: z.string().min(2, "Required"),
-    county: z.string().min(2, "Required"),
-    contactEmail: z.string().email("Invalid email"),
+    address: z.string().min(3, "system.form.valRequired"),
+    city: z.string().min(2, "system.form.valRequired"),
+    county: z.string().min(2, "system.form.valRequired"),
+    contactEmail: z.string().email("system.form.valInvalidEmail"),
     contactPhone: z
       .string()
       .optional()
       .default("")
-      .refine((v) => !v || phoneRegex.test(v), "Invalid phone"),
+      .refine((v) => !v || phoneRegex.test(v), "system.form.valInvalidPhone"),
     website: z
       .string()
       .optional()
       .default("")
-      .refine((v) => !v || /^https?:\/\//.test(v), "Must start with http(s)"),
+      .refine((v) => !v || /^https?:\/\//.test(v), "system.form.valHttp"),
     subdomain: z
       .string()
-      .min(3, "Min 3")
-      .max(30, "Max 30")
-      .regex(subdomainRegex, "lowercase letters, numbers, hyphens"),
+      .min(3, "system.form.valMin3Short")
+      .max(30, "system.form.valMax30")
+      .regex(subdomainRegex, "system.form.valSubdomainChars"),
     plan: z.enum(["Basic", "Pro", "Enterprise"]),
     maxUsers: z.coerce.number().int().min(1),
     status: z.enum(["ACTIVE", "SUSPENDED", "PENDING"]),
-    // tab 2
     loginImageUrl: z.string().optional().default(""),
     logoUrl: z.string().optional().default(""),
     tagline: z.string().max(80).optional().default(""),
-    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Invalid hex"),
-    // tab 3
+    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "system.form.valInvalidHex"),
     superUserMode: z.enum(["assign", "create", "none"]).default("none"),
     superUserExistingEmail: z.string().optional().default(""),
     superUserFirstName: z.string().optional().default(""),
@@ -92,27 +90,26 @@ const schema = z
     superUserEmail: z.string().optional().default(""),
     superUserTempPassword: z.string().optional().default(""),
     superUserTempPasswordConfirm: z.string().optional().default(""),
-    // tab 4
     maxProperties: z.coerce.number().int().default(-1),
     maxListingsPerProperty: z.coerce.number().int().min(1).default(5),
-    billingEmail: z.string().email("Invalid email"),
-    renewalDate: z.string().min(1, "Required"),
+    billingEmail: z.string().email("system.form.valInvalidEmail"),
+    renewalDate: z.string().min(1, "system.form.valRequired"),
     billingStatus: z.enum(["UP_TO_DATE", "OVERDUE", "SUSPENDED"]),
     internalNotes: z.string().max(500).optional().default(""),
   })
   .superRefine((data, ctx) => {
     if (data.superUserMode === "create") {
-      if (!data.superUserFirstName) ctx.addIssue({ code: "custom", path: ["superUserFirstName"], message: "Required" });
-      if (!data.superUserLastName) ctx.addIssue({ code: "custom", path: ["superUserLastName"], message: "Required" });
+      if (!data.superUserFirstName) ctx.addIssue({ code: "custom", path: ["superUserFirstName"], message: "system.form.valRequired" });
+      if (!data.superUserLastName) ctx.addIssue({ code: "custom", path: ["superUserLastName"], message: "system.form.valRequired" });
       if (!data.superUserEmail || !/.+@.+\..+/.test(data.superUserEmail))
-        ctx.addIssue({ code: "custom", path: ["superUserEmail"], message: "Valid email required" });
+        ctx.addIssue({ code: "custom", path: ["superUserEmail"], message: "system.form.valEmailRequired" });
       if (!data.superUserTempPassword || data.superUserTempPassword.length < 8)
-        ctx.addIssue({ code: "custom", path: ["superUserTempPassword"], message: "Min 8 chars" });
+        ctx.addIssue({ code: "custom", path: ["superUserTempPassword"], message: "system.form.valMin8" });
       if (data.superUserTempPassword !== data.superUserTempPasswordConfirm)
-        ctx.addIssue({ code: "custom", path: ["superUserTempPasswordConfirm"], message: "Passwords do not match" });
+        ctx.addIssue({ code: "custom", path: ["superUserTempPasswordConfirm"], message: "system.form.valPwdMismatch" });
     }
     if (data.superUserMode === "assign" && !data.superUserExistingEmail) {
-      ctx.addIssue({ code: "custom", path: ["superUserExistingEmail"], message: "Pick a user" });
+      ctx.addIssue({ code: "custom", path: ["superUserExistingEmail"], message: "system.form.valPickUser" });
     }
   });
 
@@ -136,7 +133,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   organization: SystemOrganization | null;
-  allSubdomains: string[]; // for uniqueness check
+  allSubdomains: string[];
   onSave: (org: SystemOrganization, isNew: boolean, superUserEmail?: string) => void;
 }
 
@@ -178,6 +175,7 @@ function defaultValues(org: SystemOrganization | null): OrgFormValues {
 }
 
 export function OrganizationFormDrawer({ open, onOpenChange, organization, allSubdomains, onSave }: Props) {
+  const { t } = useAppTranslation();
   const isEdit = !!organization;
   const [tab, setTab] = useState("details");
   const [showPwd, setShowPwd] = useState(false);
@@ -196,7 +194,8 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
   const values = form.watch();
   const errors = form.formState.errors;
 
-  // Subdomain conflict
+  const tr = (msg?: string) => (msg ? t(msg) : undefined);
+
   const subdomainTaken = useMemo(() => {
     const sd = (values.subdomain || "").toLowerCase().trim();
     if (!sd) return false;
@@ -205,11 +204,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
     );
   }, [values.subdomain, allSubdomains, organization]);
 
-  // Plan -> auto-fill max users (only if user hasn't customized)
   useEffect(() => {
     const planDefault = PLAN_DEFAULT_USERS[values.plan as SystemOrgPlan];
     const currentMax = Number(values.maxUsers);
-    // auto-fill if matches another plan's default
     if (
       Object.values(PLAN_DEFAULT_USERS).includes(currentMax) &&
       currentMax !== planDefault
@@ -225,7 +222,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
     (data) => {
       if (subdomainTaken) {
         setTab("details");
-        toast.error("This subdomain is already in use.");
+        toast.error(t("system.organizations.toastSubdomainTaken"));
         return;
       }
       const id = organization?.id ?? `sysorg-${Date.now()}`;
@@ -299,12 +296,18 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
       onOpenChange(false);
     },
     () => {
-      // Switch to first tab with errors
       const order: (keyof typeof TAB_FIELDS)[] = ["details", "branding", "superUser", "limits"];
       const firstErrTab = order.find((k) => tabErrorCount(k) > 0);
       if (firstErrTab) setTab(firstErrTab);
     },
   );
+
+  const tabLabels = {
+    details: t("system.form.tabDetails"),
+    branding: t("system.form.tabBranding"),
+    superUser: t("system.form.tabSuperUser"),
+    limits: t("system.form.tabLimits"),
+  } as const;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -315,7 +318,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
         <SheetHeader className="px-6 py-4 border-b border-slate-800 shrink-0">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-slate-100">
-              {isEdit ? `Edit Organization: ${organization!.name}` : "Add Organization"}
+              {isEdit
+                ? t("system.form.editTitle", { name: organization!.name })
+                : t("system.form.addTitle")}
             </SheetTitle>
           </div>
         </SheetHeader>
@@ -325,13 +330,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
             <TabsList className="mx-6 mt-4 grid grid-cols-4 bg-slate-900 shrink-0">
               {(["details", "branding", "superUser", "limits"] as const).map((k) => {
                 const count = tabErrorCount(k);
-                const label = {
-                  details: "Details", branding: "Branding",
-                  superUser: "Super User", limits: "Limits & Billing",
-                }[k];
                 return (
                   <TabsTrigger key={k} value={k} className="data-[state=active]:bg-slate-800 data-[state=active]:text-slate-100 text-slate-400 text-xs relative">
-                    {label}
+                    {tabLabels[k]}
                     {count > 0 && (
                       <Badge className="ml-1.5 h-5 px-1.5 bg-red-500 text-white text-[10px] hover:bg-red-500">{count}</Badge>
                     )}
@@ -343,15 +344,15 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {/* TAB 1: DETAILS */}
               <TabsContent value="details" className="space-y-6 m-0">
-                <Section title="Legal Information">
-                  <Field label="Organization Name *" error={errors.name?.message}>
+                <Section title={t("system.form.secLegal")}>
+                  <Field label={t("system.form.lblOrgName")} error={tr(errors.name?.message)}>
                     <Input {...form.register("name")} className="bg-slate-900 border-slate-700" />
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="CUI (Tax ID) *" error={errors.cui?.message}>
+                    <Field label={t("system.form.lblCui")} error={tr(errors.cui?.message)}>
                       <Input placeholder="RO12345678" {...form.register("cui")} className="bg-slate-900 border-slate-700" />
                     </Field>
-                    <Field label="Legal Form">
+                    <Field label={t("system.form.lblLegalForm")}>
                       <Controller name="legalForm" control={form.control} render={({ field }) => (
                         <Select value={field.value} onValueChange={field.onChange}>
                           <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
@@ -364,20 +365,20 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       )} />
                     </Field>
                   </div>
-                  <Field label="Registration Number">
+                  <Field label={t("system.form.lblRegNo")}>
                     <Input placeholder="J40/123/2020" {...form.register("registrationNumber")} className="bg-slate-900 border-slate-700" />
                   </Field>
                 </Section>
 
-                <Section title="Contact Information">
-                  <Field label="Headquarters Address *" error={errors.address?.message}>
+                <Section title={t("system.form.secContact")}>
+                  <Field label={t("system.form.lblAddress")} error={tr(errors.address?.message)}>
                     <Input {...form.register("address")} className="bg-slate-900 border-slate-700" />
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="City *" error={errors.city?.message}>
+                    <Field label={t("system.form.lblCity")} error={tr(errors.city?.message)}>
                       <Input {...form.register("city")} className="bg-slate-900 border-slate-700" />
                     </Field>
-                    <Field label="County *" error={errors.county?.message}>
+                    <Field label={t("system.form.lblCounty")} error={tr(errors.county?.message)}>
                       <Controller name="county" control={form.control} render={({ field }) => (
                         <Select value={field.value} onValueChange={field.onChange}>
                           <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
@@ -388,19 +389,19 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       )} />
                     </Field>
                   </div>
-                  <Field label="Contact Email *" error={errors.contactEmail?.message}>
+                  <Field label={t("system.form.lblContactEmail")} error={tr(errors.contactEmail?.message)}>
                     <Input type="email" {...form.register("contactEmail")} className="bg-slate-900 border-slate-700" />
                   </Field>
-                  <Field label="Contact Phone" error={errors.contactPhone?.message}>
+                  <Field label={t("system.form.lblContactPhone")} error={tr(errors.contactPhone?.message)}>
                     <Input placeholder="+40 722 111 222" {...form.register("contactPhone")} className="bg-slate-900 border-slate-700" />
                   </Field>
-                  <Field label="Website" error={errors.website?.message}>
+                  <Field label={t("system.form.lblWebsite")} error={tr(errors.website?.message)}>
                     <Input placeholder="https://" {...form.register("website")} className="bg-slate-900 border-slate-700" />
                   </Field>
                 </Section>
 
-                <Section title="Platform Configuration">
-                  <Field label="Subdomain *" error={errors.subdomain?.message || (subdomainTaken ? "This subdomain is already in use." : undefined)}>
+                <Section title={t("system.form.secPlatform")}>
+                  <Field label={t("system.form.lblSubdomain")} error={tr(errors.subdomain?.message) || (subdomainTaken ? t("system.organizations.toastSubdomainTaken") : undefined)}>
                     <Input
                       {...form.register("subdomain")}
                       placeholder="my-org"
@@ -408,20 +409,20 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       onChange={(e) => form.setValue("subdomain", e.target.value.toLowerCase())}
                     />
                     <p className="mt-1 text-xs text-slate-400">
-                      Your login URL:{" "}
+                      {t("system.form.loginUrl")}{" "}
                       <span className="font-mono text-indigo-300">
                         {(values.subdomain || "subdomain")}.app.ro
                       </span>
                     </p>
                   </Field>
 
-                  <Field label="Plan *">
+                  <Field label={t("system.form.lblPlan")}>
                     <Controller name="plan" control={form.control} render={({ field }) => (
                       <div className="grid grid-cols-3 gap-2">
                         {([
-                          { v: "Basic", r: "0–100 users" },
-                          { v: "Pro", r: "101–300 users" },
-                          { v: "Enterprise", r: "301–1000 users" },
+                          { v: "Basic", r: t("system.form.planBasicRange") },
+                          { v: "Pro", r: t("system.form.planProRange") },
+                          { v: "Enterprise", r: t("system.form.planEntRange") },
                         ] as const).map((p) => (
                           <button
                             type="button"
@@ -442,21 +443,21 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                     )} />
                   </Field>
 
-                  <Field label="Maximum Users *" error={errors.maxUsers?.message}>
+                  <Field label={t("system.form.lblMaxUsers")} error={tr(errors.maxUsers?.message)}>
                     <Input type="number" min={1} {...form.register("maxUsers")} className="bg-slate-900 border-slate-700" />
                     <p className="mt-1 text-xs text-slate-400">
-                      Super User of this organization cannot add users beyond this limit.
+                      {t("system.form.maxUsersHelp")}
                     </p>
                   </Field>
 
-                  <Field label="Status">
+                  <Field label={t("system.form.lblStatus")}>
                     <Controller name="status" control={form.control} render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="ACTIVE">Active</SelectItem>
-                          <SelectItem value="SUSPENDED">Suspended</SelectItem>
-                          <SelectItem value="PENDING">Pending</SelectItem>
+                          <SelectItem value="ACTIVE">{t("system.organizations.statusActive")}</SelectItem>
+                          <SelectItem value="SUSPENDED">{t("system.organizations.statusSuspended")}</SelectItem>
+                          <SelectItem value="PENDING">{t("system.organizations.statusPending")}</SelectItem>
                         </SelectContent>
                       </Select>
                     )} />
@@ -466,18 +467,18 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
               {/* TAB 2: BRANDING */}
               <TabsContent value="branding" className="space-y-6 m-0">
-                <Section title="Login Page Image">
-                  <UploadStub helper="Accepts: JPG, PNG, WebP · Max: 5MB · Recommended: 800×1200px portrait" />
-                  <div className="text-center text-xs text-slate-500">— or —</div>
-                  <Field label="Image URL">
+                <Section title={t("system.form.secLoginImage")}>
+                  <UploadStub helper={t("system.form.uploadHelpLogin")} dropLabel={t("system.form.uploadDropOrClick")} />
+                  <div className="text-center text-xs text-slate-500">{t("system.form.or")}</div>
+                  <Field label={t("system.form.lblImageUrl")}>
                     <Input placeholder="https://..." {...form.register("loginImageUrl")} className="bg-slate-900 border-slate-700" />
                   </Field>
                   {values.loginImageUrl && (
                     <div className="mt-2">
-                      <div className="text-xs text-slate-400 mb-1">Preview</div>
+                      <div className="text-xs text-slate-400 mb-1">{t("system.form.preview")}</div>
                       <img
                         src={values.loginImageUrl}
-                        alt="login preview"
+                        alt={t("system.form.preview")}
                         className="h-40 w-30 rounded-md object-cover border border-slate-700"
                         style={{ width: 120, height: 160 }}
                       />
@@ -485,14 +486,14 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                   )}
                 </Section>
 
-                <Section title="Logo">
-                  <UploadStub helper="Accepts: PNG, SVG · Max: 2MB · Recommended: transparent background, 200×80px" />
-                  <div className="text-center text-xs text-slate-500">— or —</div>
-                  <Field label="Logo URL">
+                <Section title={t("system.form.secLogo")}>
+                  <UploadStub helper={t("system.form.uploadHelpLogo")} dropLabel={t("system.form.uploadDropOrClick")} />
+                  <div className="text-center text-xs text-slate-500">{t("system.form.or")}</div>
+                  <Field label={t("system.form.lblLogoUrl")}>
                     <Input placeholder="https://..." {...form.register("logoUrl")} className="bg-slate-900 border-slate-700" />
                   </Field>
                   <div className="mt-2 rounded-md bg-slate-900 border border-slate-700 p-4">
-                    <div className="text-xs text-slate-400 mb-2">Live preview</div>
+                    <div className="text-xs text-slate-400 mb-2">{t("system.form.livePreview")}</div>
                     <LogoBrand
                       size="md"
                       showName
@@ -512,11 +513,11 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                   </div>
                 </Section>
 
-                <Section title="Tagline & Color">
-                  <Field label="Login Page Tagline" error={errors.tagline?.message}>
+                <Section title={t("system.form.secTagline")}>
+                  <Field label={t("system.form.lblTagline")} error={tr(errors.tagline?.message)}>
                     <Input
                       maxLength={80}
-                      placeholder="Your properties, managed with excellence."
+                      placeholder={t("system.form.taglinePlaceholder")}
                       {...form.register("tagline")}
                       className="bg-slate-900 border-slate-700"
                     />
@@ -524,7 +525,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       {(values.tagline || "").length} / 80
                     </p>
                   </Field>
-                  <Field label="Primary Brand Color" error={errors.primaryColor?.message}>
+                  <Field label={t("system.form.lblPrimaryColor")} error={tr(errors.primaryColor?.message)}>
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
@@ -562,7 +563,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
               {/* TAB 3: SUPER USER */}
               <TabsContent value="superUser" className="space-y-6 m-0">
-                <Section title={isEdit && organization?.superUser ? "Change Super User" : "Assign Super User"}>
+                <Section title={isEdit && organization?.superUser ? t("system.form.secChangeSU") : t("system.form.secAssignSU")}>
                   <Controller name="superUserMode" control={form.control} render={({ field }) => (
                     <RadioGroup
                       value={field.value}
@@ -570,8 +571,8 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       className="grid grid-cols-2 gap-2"
                     >
                       {([
-                        { v: "assign", l: "Assign existing user" },
-                        { v: "create", l: "Create new user" },
+                        { v: "assign", l: t("system.form.modeAssign") },
+                        { v: "create", l: t("system.form.modeCreate") },
                       ] as const).map((o) => (
                         <label
                           key={o.v}
@@ -590,14 +591,14 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                   )} />
 
                   {values.superUserMode === "assign" && (
-                    <Field label="Search user by email" error={errors.superUserExistingEmail?.message}>
+                    <Field label={t("system.form.lblSearchUser")} error={tr(errors.superUserExistingEmail?.message)}>
                       <Input
                         placeholder="user@example.com"
                         {...form.register("superUserExistingEmail")}
                         className="bg-slate-900 border-slate-700"
                       />
                       <p className="mt-1 text-xs text-slate-500">
-                        Only Super Users not yet assigned are eligible.
+                        {t("system.form.assignHint")}
                       </p>
                     </Field>
                   )}
@@ -605,17 +606,17 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                   {values.superUserMode === "create" && (
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
-                        <Field label="First Name *" error={errors.superUserFirstName?.message}>
+                        <Field label={t("system.form.lblFirstName")} error={tr(errors.superUserFirstName?.message)}>
                           <Input {...form.register("superUserFirstName")} className="bg-slate-900 border-slate-700" />
                         </Field>
-                        <Field label="Last Name *" error={errors.superUserLastName?.message}>
+                        <Field label={t("system.form.lblLastName")} error={tr(errors.superUserLastName?.message)}>
                           <Input {...form.register("superUserLastName")} className="bg-slate-900 border-slate-700" />
                         </Field>
                       </div>
-                      <Field label="Email *" error={errors.superUserEmail?.message}>
+                      <Field label={t("system.form.lblSuEmail")} error={tr(errors.superUserEmail?.message)}>
                         <Input type="email" {...form.register("superUserEmail")} className="bg-slate-900 border-slate-700" />
                       </Field>
-                      <Field label="Temporary Password *" error={errors.superUserTempPassword?.message}>
+                      <Field label={t("system.form.lblTempPwd")} error={tr(errors.superUserTempPassword?.message)}>
                         <div className="relative">
                           <Input
                             type={showPwd ? "text" : "password"}
@@ -626,15 +627,16 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                             type="button"
                             onClick={() => setShowPwd((s) => !s)}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                            aria-label={showPwd ? t("common.hidePassword") : t("common.showPassword")}
                           >
                             {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
                         </div>
                         <p className="mt-1 text-xs text-slate-500">
-                          User will be asked to change this on first login.
+                          {t("system.form.tempPwdHint")}
                         </p>
                       </Field>
-                      <Field label="Confirm Temporary Password *" error={errors.superUserTempPasswordConfirm?.message}>
+                      <Field label={t("system.form.lblConfirmPwd")} error={tr(errors.superUserTempPasswordConfirm?.message)}>
                         <Input
                           type={showPwd ? "text" : "password"}
                           {...form.register("superUserTempPasswordConfirm")}
@@ -643,17 +645,14 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       </Field>
                       <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                        <div>
-                          The created user will have role <strong>ORG_ADMIN</strong> within this organization
-                          and can manage users up to the max limit defined in Organization Details.
-                        </div>
+                        <div>{t("system.form.suRoleHint")}</div>
                       </div>
                     </div>
                   )}
                 </Section>
 
                 {isEdit && organization?.superUser && (
-                  <Section title="Current Super User">
+                  <Section title={t("system.form.secCurrentSU")}>
                     <div className="rounded-md border border-slate-700 bg-slate-900 p-4">
                       <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
@@ -667,7 +666,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           </div>
                           <div className="text-xs text-slate-400">{organization.superUser.email}</div>
                           <div className="text-[11px] text-slate-500 mt-1">
-                            Assigned since: {organization.superUser.assignedSince}
+                            {t("system.form.assignedSince", { date: organization.superUser.assignedSince })}
                           </div>
                         </div>
                       </div>
@@ -677,9 +676,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           size="sm"
                           variant="outline"
                           className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
-                          onClick={() => toast.success(`Reset email sent to ${organization.superUser!.email}.`)}
+                          onClick={() => toast.success(t("system.form.resetSentToast", { email: organization.superUser!.email }))}
                         >
-                          Reset password
+                          {t("system.form.resetPwd")}
                         </Button>
                         <Button
                           type="button"
@@ -688,7 +687,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
                           onClick={() => form.setValue("superUserMode", "create")}
                         >
-                          Replace Super User
+                          {t("system.form.replaceSU")}
                         </Button>
                       </div>
                     </div>
@@ -698,11 +697,11 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
               {/* TAB 4: LIMITS & BILLING */}
               <TabsContent value="limits" className="space-y-6 m-0">
-                <Section title="User Limits">
+                <Section title={t("system.form.secUserLimits")}>
                   {organization && (
                     <div>
                       <div className="mb-1.5 flex justify-between text-xs text-slate-400">
-                        <span>Current Users</span>
+                        <span>{t("system.form.currentUsers")}</span>
                         <span>{organization.totalUsers} / {Number(values.maxUsers) || organization.maxUsers}</span>
                       </div>
                       <Progress
@@ -711,24 +710,24 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       />
                     </div>
                   )}
-                  <Field label="Maximum Users *" error={errors.maxUsers?.message}>
+                  <Field label={t("system.form.lblMaxUsers")} error={tr(errors.maxUsers?.message)}>
                     <Input type="number" min={1} {...form.register("maxUsers")} className="bg-slate-900 border-slate-700" />
-                    <p className="mt-1 text-xs text-slate-500">Can only be changed by System Administrator.</p>
+                    <p className="mt-1 text-xs text-slate-500">{t("system.form.maxUsersHelpAdmin")}</p>
                   </Field>
-                  <Field label="Maximum Properties">
+                  <Field label={t("system.form.lblMaxProps")}>
                     <Input type="number" {...form.register("maxProperties")} className="bg-slate-900 border-slate-700" />
-                    <p className="mt-1 text-xs text-slate-500">Use -1 for unlimited.</p>
+                    <p className="mt-1 text-xs text-slate-500">{t("system.form.unlimitedHelp")}</p>
                   </Field>
-                  <Field label="Maximum Listings per Property">
+                  <Field label={t("system.form.lblMaxListings")}>
                     <Input type="number" min={1} {...form.register("maxListingsPerProperty")} className="bg-slate-900 border-slate-700" />
                   </Field>
                 </Section>
 
-                <Section title="Billing Information">
-                  <Field label="Billing Contact Email" error={errors.billingEmail?.message}>
+                <Section title={t("system.form.secBilling")}>
+                  <Field label={t("system.form.lblBillingEmail")} error={tr(errors.billingEmail?.message)}>
                     <Input type="email" {...form.register("billingEmail")} className="bg-slate-900 border-slate-700" />
                   </Field>
-                  <Field label="Renewal Date" error={errors.renewalDate?.message}>
+                  <Field label={t("system.form.lblRenewal")} error={tr(errors.renewalDate?.message)}>
                     <Controller name="renewalDate" control={form.control} render={({ field }) => (
                       <Popover>
                         <PopoverTrigger asChild>
@@ -741,7 +740,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                             )}
                           >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? format(new Date(field.value), "PPP") : "Pick a date"}
+                            {field.value ? format(new Date(field.value), "PPP") : t("system.form.pickDate")}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0" align="start">
@@ -756,24 +755,24 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       </Popover>
                     )} />
                   </Field>
-                  <Field label="Billing Status">
+                  <Field label={t("system.form.lblBillingStatus")}>
                     <Controller name="billingStatus" control={form.control} render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="UP_TO_DATE">Up to date</SelectItem>
-                          <SelectItem value="OVERDUE">Overdue</SelectItem>
-                          <SelectItem value="SUSPENDED">Suspended</SelectItem>
+                          <SelectItem value="UP_TO_DATE">{t("system.form.billingUpToDate")}</SelectItem>
+                          <SelectItem value="OVERDUE">{t("system.form.billingOverdue")}</SelectItem>
+                          <SelectItem value="SUSPENDED">{t("system.form.billingSuspended")}</SelectItem>
                         </SelectContent>
                       </Select>
                     )} />
                   </Field>
-                  <Field label="Internal Notes" error={errors.internalNotes?.message}>
+                  <Field label={t("system.form.lblNotes")} error={tr(errors.internalNotes?.message)}>
                     <Textarea
                       rows={4}
                       maxLength={500}
                       {...form.register("internalNotes")}
-                      placeholder="Visible only to System Administrators."
+                      placeholder={t("system.form.notesPlaceholder")}
                       className="bg-slate-900 border-slate-700 resize-none"
                     />
                     <p className="mt-1 text-xs text-slate-500 text-right">
@@ -787,7 +786,7 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
           {/* Footer */}
           <div className="flex items-center justify-between gap-3 border-t border-slate-800 bg-slate-950 px-6 py-3 shrink-0">
-            <div className="text-xs text-slate-500">* Required fields</div>
+            <div className="text-xs text-slate-500">{t("system.form.requiredFields")}</div>
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -795,10 +794,10 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                 onClick={() => onOpenChange(false)}
                 className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button type="submit" className="bg-indigo-600 text-white hover:bg-indigo-700">
-                Save Organization
+                {t("system.form.save")}
               </Button>
             </div>
           </div>
@@ -827,11 +826,11 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
-function UploadStub({ helper }: { helper: string }) {
+function UploadStub({ helper, dropLabel }: { helper: string; dropLabel: string }) {
   return (
     <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-slate-700 bg-slate-900/50 p-6 text-center transition-colors hover:border-slate-600">
       <Upload className="h-5 w-5 text-slate-400" />
-      <div className="text-sm text-slate-300">Drop file here or click to upload</div>
+      <div className="text-sm text-slate-300">{dropLabel}</div>
       <div className="text-[11px] text-slate-500">{helper}</div>
       <input type="file" className="hidden" />
     </label>
