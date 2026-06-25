@@ -211,7 +211,7 @@ export function PublishingManagerDashboard() {
 
   const handleConfirmOverridePrice = () => {
     if (!priceTarget || !overridePrice) return;
-    toast.success(`Price override applied for ${priceTarget.title}: ${overridePrice} RON/night`);
+    toast.success(t("manager.dashboard.overrideAppliedToast", { title: priceTarget.title, price: overridePrice }));
     setPriceTarget(null);
     setOverridePrice("");
   };
