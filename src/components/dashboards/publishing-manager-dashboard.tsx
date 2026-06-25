@@ -899,32 +899,32 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Override Price</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.overrideTitle")}</DialogTitle>
             <DialogDescription>{priceTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="override-price">New Price (RON / night)</Label>
+            <Label htmlFor="override-price">{t("manager.dashboard.newPriceLabel")}</Label>
             <Input
               id="override-price"
               type="number"
               min={0}
-              placeholder="ex: 350"
+              placeholder={t("manager.dashboard.newPricePlaceholder")}
               value={overridePrice}
               onChange={(e) => setOverridePrice(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              The price will be overridden on all connected OTA platforms.
+              {t("manager.dashboard.overrideHint")}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPriceTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={!overridePrice || Number(overridePrice) <= 0}
               onClick={handleConfirmOverridePrice}
             >
-              Apply Override
+              {t("manager.dashboard.applyOverride")}
             </Button>
           </DialogFooter>
         </DialogContent>
