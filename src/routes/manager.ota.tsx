@@ -329,13 +329,13 @@ function OtaManagementPage() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2 text-orange-700 dark:text-orange-400">
                   <AlertTriangle className="h-4 w-4" />
-                  Sync Errors
+                  {t("manager.ota.syncErrors")}
                 </CardTitle>
                 <div className="text-sm text-muted-foreground">
                   {Array.from(errorsByPlatform.entries()).map(
                     ([platform, count]) => (
                       <div key={platform}>
-                        {count} listing(s) have sync errors on{" "}
+                        {t("manager.ota.errorsByPlatform", { count })}{" "}
                         <strong>{platform}</strong>
                       </div>
                     ),
@@ -346,10 +346,10 @@ function OtaManagementPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Listing</TableHead>
-                      <TableHead>Platform</TableHead>
-                      <TableHead>Error</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t("manager.ota.colListing")}</TableHead>
+                      <TableHead>{t("manager.ota.colPlatform")}</TableHead>
+                      <TableHead>{t("manager.ota.colError")}</TableHead>
+                      <TableHead className="text-right">{t("common.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -358,7 +358,7 @@ function OtaManagementPage() {
                         <TableCell className="font-medium">{e.title}</TableCell>
                         <TableCell>{e.platform.label}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
-                          API timeout — răspuns invalid de la canal.
+                          {t("manager.ota.errorReason")}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
@@ -369,7 +369,7 @@ function OtaManagementPage() {
                             }
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
-                            Reîncearcă
+                            {t("manager.ota.retry")}
                           </Button>
                         </TableCell>
                       </TableRow>
