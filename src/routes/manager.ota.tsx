@@ -240,10 +240,10 @@ function OtaManagementPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            OTA Platform Management
+            {t("manager.ota.title")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Control listing publication on distribution channels.
+            {t("manager.ota.subtitle")}
           </p>
         </div>
         <Button onClick={handleSyncAll} disabled={syncing}>
@@ -252,7 +252,7 @@ function OtaManagementPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Sincronizează acum
+          {t("manager.ota.syncNow")}
         </Button>
       </div>
 
@@ -260,11 +260,11 @@ function OtaManagementPage() {
         <CardContent className="py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span className="text-muted-foreground">Channel Manager:</span>
-            <span className="font-medium">Conectat (Hostaway)</span>
+            <span className="text-muted-foreground">{t("manager.ota.channelManager")}</span>
+            <span className="font-medium">{t("manager.ota.connectedHostaway")}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Last sync:</span>
+            <span className="text-muted-foreground">{t("manager.ota.lastSyncLabel")}</span>
             <span className="font-medium">{lastSync}</span>
           </div>
         </CardContent>
