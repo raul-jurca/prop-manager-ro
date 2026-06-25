@@ -383,11 +383,11 @@ function OtaManagementPage() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle className="text-base">Pricing override</CardTitle>
+            <CardTitle className="text-base">{t("manager.ota.pricingOverride")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Select listing</Label>
+              <Label>{t("manager.ota.selectListing")}</Label>
               <Select
                 value={selectedListing}
                 onValueChange={setSelectedListing}
@@ -415,12 +415,12 @@ function OtaManagementPage() {
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{p.label}</span>
                       <span className="text-muted-foreground">
-                        {selectedRow.basePrice} RON/night
+                        {t("manager.ota.nightlyRon", { price: selectedRow.basePrice })}
                       </span>
                     </div>
                     <Input
                       type="number"
-                      placeholder="Override RON"
+                      placeholder={t("manager.ota.overridePlaceholder")}
                       value={overrides[selectedListing]?.[p.key] ?? ""}
                       onChange={(e) =>
                         setOverrides((prev) => ({
@@ -438,19 +438,18 @@ function OtaManagementPage() {
             )}
 
             <p className="text-xs text-muted-foreground">
-              The override price applies only on this platform. Changes
-              sync automatically.
+              {t("manager.ota.overrideHint")}
             </p>
 
             <Button
               className="w-full"
               onClick={() =>
-                toast.success("Overrides saved", {
-                  description: "Prices will be synced on the next cycle.",
+                toast.success(t("manager.ota.overridesSavedTitle"), {
+                  description: t("manager.ota.overridesSavedDesc"),
                 })
               }
             >
-              Salvează override-uri
+              {t("manager.ota.saveOverrides")}
             </Button>
           </CardContent>
         </Card>
