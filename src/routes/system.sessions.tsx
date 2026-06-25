@@ -89,6 +89,7 @@ function StatusBadge({ status }: { status: "active" | "idle" | "suspicious" }) {
 
 function SystemSessionsPage() {
   const { t } = useAppTranslation();
+  const timeAgo = useTimeAgo();
   const [sessions, setSessions] = useState<UserSession[]>(() => buildMockSessions());
   const [reviewedUsers, setReviewedUsers] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
