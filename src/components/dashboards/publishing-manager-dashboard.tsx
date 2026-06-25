@@ -68,6 +68,7 @@ function getUser(userId: string) {
 }
 
 export function PublishingManagerDashboard() {
+  const { t } = useTranslation();
   const { isLoading } = useAuth();
   // bump to force re-render after mutating the shared mock array
   const [, bump] = useState(0);
