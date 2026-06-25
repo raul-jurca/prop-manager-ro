@@ -462,20 +462,20 @@ function OtaManagementPage() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pending?.nextState === "on" ? "Publish" : "Remove"}{" "}
-              {pendingRow?.title} {pending?.nextState === "on" ? "on" : "from"}{" "}
-              {pendingPlatform?.label}?
+              {pending?.nextState === "on"
+                ? t("manager.ota.confirmPublishTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })
+                : t("manager.ota.confirmRemoveTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pending?.nextState === "on"
-                ? "The listing will become visible on this platform in a few minutes."
-                : "The listing will be withdrawn from distribution on this platform."}
+                ? t("manager.ota.confirmPublishDesc")
+                : t("manager.ota.confirmRemoveDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmToggle}>
-              Confirmă
+              {t("manager.ota.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
