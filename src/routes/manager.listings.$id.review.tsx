@@ -396,7 +396,7 @@ function ManagerReviewPage() {
                         >
                           <img
                             src={src}
-                            alt={`Photo ${i + 1}`}
+                            alt={t("manager.review.photoCaption", { n: i + 1 })}
                             className="w-full h-full object-cover transition-transform group-hover:scale-105"
                             loading="lazy"
                           />
