@@ -682,6 +682,7 @@ function SessionLine({
   onTerminate: () => void;
 }) {
   const { t } = useAppTranslation();
+  const timeAgo = useTimeAgo();
   return (
     <div
       className={cn(
