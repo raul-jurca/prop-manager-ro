@@ -103,16 +103,16 @@ export function PublishingManagerDashboard() {
     when: string;
     listingId?: string;
   }> = [
-    { id: "a1", type: "approved", text: "You approved listing Vila Oana", when: "2 hours ago", listingId: "list-1" },
-    { id: "a2", type: "published", text: "You published Vila Oana on OTA", when: "2 hours ago", listingId: "list-1" },
-    { id: "a3", type: "returned", text: "You returned listing Traditional House Sibiu", when: "acum 5 ore", listingId: "list-4" },
-    { id: "a4", type: "approved", text: "You approved Apartament Lipscani", when: "yesterday, 16:42", listingId: "list-6" },
-    { id: "a5", type: "suspended", text: "You suspended Apartament Lipscani", when: "yesterday, 17:10", listingId: "list-6" },
-    { id: "a6", type: "approved", text: "You approved Studio modern Herăstrău", when: "yesterday, 11:08", listingId: "list-3" },
-    { id: "a7", type: "published", text: "You published Apartament boutique on Booking", when: "2 days ago", listingId: "list-2" },
-    { id: "a8", type: "returned", text: "You returned Vila Oana - winter package", when: "2 days ago", listingId: "list-5" },
-    { id: "a9", type: "approved", text: "You approved Vila Oana - winter package", when: "3 days ago", listingId: "list-5" },
-    { id: "a10", type: "published", text: "You published Studio modern on Airbnb", when: "3 days ago", listingId: "list-3" },
+    { id: "a1", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
+    { id: "a2", type: "published", text: t("manager.dashboard.activity.published", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
+    { id: "a3", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }), when: t("manager.dashboard.when.fiveHoursAgo"), listingId: "list-4" },
+    { id: "a4", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1642"), listingId: "list-6" },
+    { id: "a5", type: "suspended", text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1710"), listingId: "list-6" },
+    { id: "a6", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }), when: t("manager.dashboard.when.yesterday1108"), listingId: "list-3" },
+    { id: "a7", type: "publishedOn" as any === "publishedOn" ? "published" : "published", text: t("manager.dashboard.activity.publishedOn", { title: "Apartament boutique", platform: "Booking" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-2" },
+    { id: "a8", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-5" },
+    { id: "a9", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-5" },
+    { id: "a10", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Studio modern", platform: "Airbnb" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-3" },
   ];
 
   // Mock weekly stats
