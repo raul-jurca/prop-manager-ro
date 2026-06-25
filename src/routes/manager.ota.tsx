@@ -148,9 +148,9 @@ function OtaManagementPage() {
     setSyncing(true);
     setTimeout(() => {
       setSyncing(false);
-      setLastSync("a few seconds ago");
-      toast.success("Sync complete", {
-        description: "All listings have been synced with OTA channels.",
+      setLastSync(t("manager.ota.lastSyncSeconds"));
+      toast.success(t("manager.ota.syncCompleteTitle"), {
+        description: t("manager.ota.syncCompleteDesc"),
       });
     }, 1400);
   };
@@ -188,8 +188,8 @@ function OtaManagementPage() {
       const platformLabel = PLATFORMS.find((p) => p.key === platform)?.label;
       toast.success(
         nextState === "on"
-          ? `Published on ${platformLabel}`
-          : `Removed from ${platformLabel}`,
+          ? t("manager.ota.publishedOnToast", { platform: platformLabel })
+          : t("manager.ota.removedFromToast", { platform: platformLabel }),
         { description: row?.title },
       );
     }, 1100);
