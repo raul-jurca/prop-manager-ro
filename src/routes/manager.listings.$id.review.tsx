@@ -455,16 +455,16 @@ function ManagerReviewPage() {
                   {/* CALENDAR */}
                   <TabsContent value="calendar" className="mt-6 space-y-3">
                     <ReadField
-                      label="Default availability"
-                      value="Blocked — manual activation per period"
+                      label={t("manager.review.fields.defaultAvail")}
+                      value={t("manager.review.fields.defaultAvailSample")}
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label="Check-in from" value="15:00" />
-                      <ReadField label="Check-out until" value="11:00" />
+                      <ReadField label={t("manager.review.fields.checkinFrom")} value="15:00" />
+                      <ReadField label={t("manager.review.fields.checkoutUntil")} value="11:00" />
                     </div>
                     <ReadField
-                      label="Check-in instructions"
-                      value="The key is in the mailbox with code 1234. Free parking in front of the house."
+                      label={t("manager.review.fields.instructions")}
+                      value={t("manager.review.fields.instructionsSample")}
                       multiline
                     />
                   </TabsContent>
