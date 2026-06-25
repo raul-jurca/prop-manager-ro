@@ -494,7 +494,7 @@ function ManagerReviewPage() {
                                 className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 gap-1"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
-                                Verified · {currentUser.avatar_initials ?? "MP"}
+                                {t("manager.review.verifiedByInitials", { initials: currentUser.avatar_initials ?? "MP" })}
                               </Badge>
                             ) : (
                               <Button
@@ -505,7 +505,7 @@ function ManagerReviewPage() {
                                 }
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
-                                Check
+                                {t("manager.review.check")}
                               </Button>
                             )}
                           </div>
