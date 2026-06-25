@@ -393,7 +393,7 @@ export function PublishingManagerDashboard() {
                             className="bg-green-600 hover:bg-green-700 text-white"
                             onClick={() => handleApprove(l)}
                           >
-                            Aprobă
+                            {t("manager.dashboard.approve")}
                           </Button>
                           <Button
                             size="sm"
@@ -404,7 +404,7 @@ export function PublishingManagerDashboard() {
                               setReturnReason("");
                             }}
                           >
-                            Returnează
+                            {t("manager.dashboard.return")}
                           </Button>
                           <Button
                             size="sm"
@@ -412,7 +412,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => setPreviewTarget(l)}
                           >
                             <Eye className="h-4 w-4 mr-1" />
-                            View Details
+                            {t("manager.dashboard.viewDetails")}
                           </Button>
                         </div>
                       </TableCell>
