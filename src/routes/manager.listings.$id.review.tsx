@@ -169,6 +169,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
 ];
 
 function ManagerReviewPage() {
+  const { t } = useTranslation();
   const { id } = Route.useParams();
   const { role, currentUser } = useAuth();
   const navigate = useNavigate();
