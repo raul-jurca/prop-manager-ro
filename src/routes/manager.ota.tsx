@@ -100,11 +100,12 @@ const INITIAL_ROWS: OtaRow[] = [
 ];
 
 function OtaManagementPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
 
   const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
   const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState("14 min ago");
+  const [lastSync, setLastSync] = useState(t("manager.ota.lastSyncMin", { count: 14 }));
   const [pending, setPending] = useState<
     | { listingId: string; platform: OtaPlatform; nextState: OtaState }
     | null
@@ -119,8 +120,8 @@ function OtaManagementPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Access Restricted"
-        description="This page is only available for the Publishing Manager role."
+        title={t("common.accessRestricted")}
+        description={t("manager.ota.accessRestricted")}
       />
     );
   }
