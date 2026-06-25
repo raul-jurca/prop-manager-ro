@@ -43,14 +43,18 @@ type ViewFilter = "all" | "concurrent" | "flagged" | "mine";
 
 const ROLES_LIST: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER", "ORG_ADMIN", "DEVELOPER"];
 
-function timeAgo(iso: string): string {
-  const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin} min ago`;
-  const h = Math.floor(diffMin / 60);
-  if (h < 24) return `${h} hr ago`;
-  return `${Math.floor(h / 24)} d ago`;
+function useTimeAgo() {
+  const { t } = useAppTranslation();
+  return (iso: string): string => {
+    const diffMin = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+    if (diffMin < 1) return t("common.justNow");
+    if (diffMin < 60) return t("common.minAgo", { n: diffMin });
+    const h = Math.floor(diffMin / 60);
+    if (h < 24) return t("common.hourAgo", { n: h });
+    return t("common.dayAgo", { n: Math.floor(h / 24) });
+  };
 }
+
 
 function sessionStatus(s: UserSession): "active" | "idle" | "suspicious" {
   if (s.isSuspicious) return "suspicious";
