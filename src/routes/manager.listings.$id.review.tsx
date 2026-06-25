@@ -304,11 +304,11 @@ function ManagerReviewPage() {
               </div>
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2 flex-wrap">
                 <span>
-                  Submitted by:{" "}
+                  {t("manager.review.submittedBy")}{" "}
                   <span className="font-medium text-foreground">{agent?.name ?? "—"}</span>
                 </span>
                 <span>·</span>
-                <span>Submitted 3 hours ago</span>
+                <span>{t("manager.review.submittedAgo", { time: t("manager.review.submittedAgoSample") })}</span>
               </div>
             </div>
           </div>
@@ -318,7 +318,7 @@ function ManagerReviewPage() {
               className="bg-emerald-600 hover:bg-emerald-700 text-white"
             >
               <Check className="h-4 w-4 mr-1.5" />
-              Approve
+              {t("manager.review.approve")}
             </Button>
             <Button
               variant="outline"
@@ -326,11 +326,11 @@ function ManagerReviewPage() {
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
               <Undo2 className="h-4 w-4 mr-1.5" />
-              Return
+              {t("manager.review.return")}
             </Button>
             <Button variant="ghost" onClick={() => navigate({ to: "/aprobari" })}>
               <ArrowLeft className="h-4 w-4 mr-1.5" />
-              Back
+              {t("manager.review.back")}
             </Button>
           </div>
         </div>
