@@ -247,7 +247,7 @@ export function PublishingManagerDashboard() {
           <Card className="border-orange-200 dark:border-orange-800 bg-orange-50/40">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-orange-900">
-                To Approve
+                {t("manager.dashboard.kpiToApprove")}
               </CardTitle>
               <AlertCircle className="h-4 w-4 text-orange-600" />
             </CardHeader>
@@ -256,7 +256,7 @@ export function PublishingManagerDashboard() {
                 {pendingCount}
               </div>
               <p className="text-xs text-orange-700/80 mt-1">
-                Requires urgent attention
+                {t("manager.dashboard.kpiToApproveHint")}
               </p>
             </CardContent>
           </Card>
@@ -264,7 +264,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Approved Today
+                {t("manager.dashboard.kpiApprovedToday")}
               </CardTitle>
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -273,7 +273,7 @@ export function PublishingManagerDashboard() {
                 {approvedToday}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Processed in the last 24h
+                {t("manager.dashboard.kpiApprovedTodayHint")}
               </p>
             </CardContent>
           </Card>
@@ -281,7 +281,7 @@ export function PublishingManagerDashboard() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Published on OTA
+                {t("manager.dashboard.kpiPublishedOta")}
               </CardTitle>
               <Globe2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -290,7 +290,7 @@ export function PublishingManagerDashboard() {
                 {publishedCount}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Booking, Airbnb and others
+                {t("manager.dashboard.kpiPublishedOtaHint")}
               </p>
             </CardContent>
           </Card>
