@@ -41,34 +41,33 @@ export const Route = createFileRoute("/settings/profile")({
 
 type TabId = "profile" | "security" | "notifications" | "appearance";
 
-const TABS: { id: TabId; label: string; icon: typeof UserIcon }[] = [
-  { id: "profile", label: "Profilul meu", icon: UserIcon },
-  { id: "security", label: "Securitate", icon: Shield },
-  { id: "notifications", label: "Notificări", icon: Bell },
-  { id: "appearance", label: "Aparență", icon: Palette },
+const TABS: { id: TabId; icon: typeof UserIcon; labelKey: string }[] = [
+  { id: "profile", icon: UserIcon, labelKey: "settings.profile" },
+  { id: "security", icon: Shield, labelKey: "settings.security" },
+  { id: "notifications", icon: Bell, labelKey: "settings.notifications" },
+  { id: "appearance", icon: Palette, labelKey: "settings.appearanceTab" },
 ];
 
 function SettingsProfilePage() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<TabId>("profile");
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Setări cont</h1>
-        <p className="text-sm text-muted-foreground">
-          Gestionează preferințele tale personale.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6">
         <nav className="space-y-1">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
+          {TABS.map((it) => {
+            const Icon = it.icon;
+            const active = tab === it.id;
             return (
               <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
+                key={it.id}
+                onClick={() => setTab(it.id)}
                 className={cn(
                   "w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors text-left",
                   active
@@ -77,7 +76,7 @@ function SettingsProfilePage() {
                 )}
               >
                 <Icon className="h-4 w-4" />
-                {t.label}
+                {t(it.labelKey)}
               </button>
             );
           })}
@@ -95,6 +94,7 @@ function SettingsProfilePage() {
 }
 
 function ProfileTab() {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [firstName, setFirstName] = useState(
     currentUser.name.split(" ")[0] ?? "",
@@ -108,16 +108,16 @@ function ProfileTab() {
 
   const handleSave = () => {
     if (!firstName.trim() || !lastName.trim()) {
-      toast.error("Prenumele și numele sunt obligatorii");
+      toast.error(t("settings.profileTab.namesRequired"));
       return;
     }
-    toast.success("Modificările au fost salvate");
+    toast.success(t("settings.profileTab.saved"));
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profilul meu</CardTitle>
+        <CardTitle>{t("settings.profileTab.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center gap-4">
@@ -129,11 +129,11 @@ function ProfileTab() {
             </Avatar>
             <button
               type="button"
-              onClick={() => toast("Selector de fotografie (mock)")}
+              onClick={() => toast(t("settings.profileTab.photoPickerMock"))}
               className="absolute inset-0 rounded-full bg-black/50 text-white text-xs font-medium flex flex-col items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
             >
               <Camera className="h-4 w-4" />
-              <span>Schimbă</span>
+              <span>{t("settings.profileTab.changePhoto")}</span>
             </button>
           </div>
           <div>
@@ -148,7 +148,7 @@ function ProfileTab() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="firstName">Prenume</Label>
+            <Label htmlFor="firstName">{t("settings.firstName")}</Label>
             <Input
               id="firstName"
               value={firstName}
@@ -156,7 +156,7 @@ function ProfileTab() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="lastName">Nume</Label>
+            <Label htmlFor="lastName">{t("settings.lastName")}</Label>
             <Input
               id="lastName"
               value={lastName}
@@ -165,19 +165,19 @@ function ProfileTab() {
           </div>
           <div className="space-y-2 md:col-span-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("auth.email")}</Label>
               <button
                 type="button"
-                onClick={() => toast("Trimitere link de schimbare email (mock)")}
+                onClick={() => toast(t("settings.profileTab.changeEmailMock"))}
                 className="text-xs text-primary hover:underline cursor-pointer"
               >
-                Schimbă email
+                {t("settings.profileTab.changeEmail")}
               </button>
             </div>
             <Input id="email" value={currentUser.email} readOnly />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="phone">Telefon</Label>
+            <Label htmlFor="phone">{t("settings.profileTab.phone")}</Label>
             <Input
               id="phone"
               value={phone}
@@ -185,82 +185,81 @@ function ProfileTab() {
             />
           </div>
           <div className="space-y-2">
-            <Label>Limbă preferată</Label>
+            <Label>{t("settings.profileTab.preferredLang")}</Label>
             <Select value={lang} onValueChange={setLang}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ro">Română</SelectItem>
-                <SelectItem value="en">Engleză</SelectItem>
+                <SelectItem value="ro">{t("settings.profileTab.langRo")}</SelectItem>
+                <SelectItem value="en">{t("settings.profileTab.langEn")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2 md:col-span-2">
-            <Label>Fus orar</Label>
+            <Label>{t("settings.profileTab.timezone")}</Label>
             <Select value={tz} onValueChange={setTz}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Europe/Bucharest">
-                  Europe/Bucharest (GMT+2)
-                </SelectItem>
-                <SelectItem value="Europe/London">
-                  Europe/London (GMT+0)
-                </SelectItem>
-                <SelectItem value="Europe/Paris">
-                  Europe/Paris (GMT+1)
-                </SelectItem>
-                <SelectItem value="America/New_York">
-                  America/New_York (GMT-5)
-                </SelectItem>
+                <SelectItem value="Europe/Bucharest">Europe/Bucharest (GMT+2)</SelectItem>
+                <SelectItem value="Europe/London">Europe/London (GMT+0)</SelectItem>
+                <SelectItem value="Europe/Paris">Europe/Paris (GMT+1)</SelectItem>
+                <SelectItem value="America/New_York">America/New_York (GMT-5)</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
 
         <div className="flex justify-end">
-          <Button onClick={handleSave}>Salvează modificările</Button>
+          <Button onClick={handleSave}>{t("settings.saveChanges")}</Button>
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function passwordStrength(pw: string): { score: number; label: string } {
+function passwordStrength(pw: string, t: (k: string) => string): { score: number; label: string } {
   let s = 0;
   if (pw.length >= 8) s += 25;
   if (/[A-Z]/.test(pw)) s += 25;
   if (/[0-9]/.test(pw)) s += 25;
   if (/[^A-Za-z0-9]/.test(pw)) s += 25;
   const label =
-    s <= 25 ? "Slabă" : s <= 50 ? "Acceptabilă" : s <= 75 ? "Bună" : "Puternică";
+    s <= 25
+      ? t("settings.securityTab.strengthWeak")
+      : s <= 50
+        ? t("settings.securityTab.strengthOk")
+        : s <= 75
+          ? t("settings.securityTab.strengthGood")
+          : t("settings.securityTab.strengthStrong");
   return { score: s, label };
 }
 
 function SecurityTab() {
+  const { t } = useTranslation();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [twofa, setTwofa] = useState(false);
   const [code, setCode] = useState("");
 
-  const strength = passwordStrength(next);
+  const strength = passwordStrength(next, t);
 
   const handlePwUpdate = () => {
-    if (!current || !next) return toast.error("Completează toate câmpurile");
-    if (next !== confirm) return toast.error("Parolele nu coincid");
-    if (strength.score < 50) return toast.error("Parolă prea slabă");
-    toast.success("Parola a fost actualizată");
+    if (!current || !next) return toast.error(t("settings.securityTab.fillAll"));
+    if (next !== confirm) return toast.error(t("settings.securityTab.noMatch"));
+    if (strength.score < 50) return toast.error(t("settings.securityTab.tooWeak"));
+    toast.success(t("settings.securityTab.updated"));
     setCurrent("");
     setNext("");
     setConfirm("");
   };
 
   const handle2faVerify = () => {
-    if (code.length !== 6) return toast.error("Introdu codul de 6 cifre");
-    toast.success("2FA activat cu succes");
+    if (code.length !== 6) return toast.error(t("settings.securityTab.enter6"));
+    toast.success(t("settings.securityTab.twofaEnabled"));
   };
 
   const sessions = [
@@ -284,11 +283,11 @@ function SecurityTab() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Schimbă parola</CardTitle>
+          <CardTitle>{t("settings.changePassword")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="current-pw">Parola curentă</Label>
+            <Label htmlFor="current-pw">{t("settings.currentPassword")}</Label>
             <Input
               id="current-pw"
               type="password"
@@ -297,7 +296,7 @@ function SecurityTab() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="new-pw">Parola nouă</Label>
+            <Label htmlFor="new-pw">{t("settings.newPassword")}</Label>
             <Input
               id="new-pw"
               type="password"
@@ -308,13 +307,13 @@ function SecurityTab() {
               <div className="space-y-1">
                 <Progress value={strength.score} className="h-1.5" />
                 <p className="text-xs text-muted-foreground">
-                  Putere: {strength.label}
+                  {t("settings.securityTab.strengthLabel")}: {strength.label}
                 </p>
               </div>
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirm-pw">Confirmă parola nouă</Label>
+            <Label htmlFor="confirm-pw">{t("settings.confirmPassword")}</Label>
             <Input
               id="confirm-pw"
               type="password"
@@ -323,21 +322,21 @@ function SecurityTab() {
             />
           </div>
           <div className="flex justify-end">
-            <Button onClick={handlePwUpdate}>Actualizează parola</Button>
+            <Button onClick={handlePwUpdate}>{t("settings.securityTab.updatePassword")}</Button>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Autentificare în 2 factori (2FA)</CardTitle>
+          <CardTitle>{t("settings.twoFactor")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <Label>Activează 2FA</Label>
+              <Label>{t("settings.securityTab.enable2fa")}</Label>
               <p className="text-xs text-muted-foreground">
-                Adaugă un nivel suplimentar de securitate contului tău.
+                {t("settings.securityTab.enable2faDesc")}
               </p>
             </div>
             <Switch checked={twofa} onCheckedChange={setTwofa} />
@@ -347,14 +346,14 @@ function SecurityTab() {
             <div className="border-t pt-4 space-y-4">
               <div className="flex flex-col sm:flex-row gap-4 items-start">
                 <div className="h-40 w-40 rounded-md border-2 border-dashed border-border bg-muted/30 grid place-items-center text-xs text-muted-foreground text-center p-2">
-                  [Cod QR mock]
+                  {t("settings.securityTab.qrMock")}
                   <br />
                   otpauth://totp/...
                 </div>
                 <div className="space-y-3 flex-1">
-                  <p className="text-sm">Scanează cu Google Authenticator</p>
+                  <p className="text-sm">{t("settings.securityTab.scanGoogle")}</p>
                   <div className="space-y-2">
-                    <Label htmlFor="otp">Cod de verificare</Label>
+                    <Label htmlFor="otp">{t("settings.securityTab.verifyCode")}</Label>
                     <Input
                       id="otp"
                       placeholder="123456"
@@ -366,7 +365,7 @@ function SecurityTab() {
                     />
                   </div>
                   <Button onClick={handle2faVerify} size="sm">
-                    Verifică și activează
+                    {t("settings.securityTab.verifyAndEnable")}
                   </Button>
                 </div>
               </div>
@@ -377,7 +376,7 @@ function SecurityTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Sesiuni active</CardTitle>
+          <CardTitle>{t("settings.activeSessions")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {sessions.map((s, i) => {
@@ -396,7 +395,7 @@ function SecurityTab() {
                       <span className="font-medium text-sm">{s.device}</span>
                       {s.current && (
                         <Badge variant="secondary" className="text-xs">
-                          Sesiune curentă
+                          {t("settings.securityTab.currentSessionBadge")}
                         </Badge>
                       )}
                     </div>
@@ -409,9 +408,13 @@ function SecurityTab() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => toast.success(`${s.device} deconectat`)}
+                    onClick={() =>
+                      toast.success(
+                        t("settings.securityTab.disconnected", { device: s.device }),
+                      )
+                    }
                   >
-                    Deconectează
+                    {t("settings.disconnect")}
                   </Button>
                 )}
               </div>
@@ -425,35 +428,25 @@ function SecurityTab() {
 
 const NOTIF_CATEGORIES = [
   {
-    label: "Listing-uri și aprobări",
-    items: [
-      { id: "listing_approved", label: "Când un listing este aprobat" },
-      { id: "listing_returned", label: "Când un listing este returnat" },
-      { id: "listing_published", label: "Când un listing devine LIVE pe OTA" },
-    ],
+    labelKey: "settings.notificationsTab.categories.listings",
+    items: ["listing_approved", "listing_returned", "listing_published"],
   },
   {
-    label: "Rezervări și plăți",
-    items: [
-      { id: "booking_new", label: "Rezervare nouă" },
-      { id: "booking_cancelled", label: "Rezervare anulată" },
-      { id: "payout", label: "Plată procesată" },
-    ],
+    labelKey: "settings.notificationsTab.categories.bookings",
+    items: ["booking_new", "booking_cancelled", "payout"],
   },
   {
-    label: "Cont",
-    items: [
-      { id: "security_alert", label: "Alerte de securitate" },
-      { id: "weekly_digest", label: "Raport săptămânal pe email" },
-    ],
+    labelKey: "settings.notificationsTab.categories.account",
+    items: ["security_alert", "weekly_digest"],
   },
 ];
 
 function NotificationsTab() {
+  const { t } = useTranslation();
   const [prefs, setPrefs] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
     NOTIF_CATEGORIES.forEach((c) =>
-      c.items.forEach((i) => (init[i.id] = true)),
+      c.items.forEach((id) => (init[id] = true)),
     );
     return init;
   });
@@ -461,28 +454,28 @@ function NotificationsTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Preferințe notificări</CardTitle>
+        <CardTitle>{t("settings.notificationsTab.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {NOTIF_CATEGORIES.map((cat) => (
-          <div key={cat.label} className="space-y-3">
+          <div key={cat.labelKey} className="space-y-3">
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              {cat.label}
+              {t(cat.labelKey)}
             </h3>
             <div className="space-y-3">
-              {cat.items.map((item) => (
+              {cat.items.map((id) => (
                 <div
-                  key={item.id}
+                  key={id}
                   className="flex items-center justify-between gap-4"
                 >
-                  <Label htmlFor={item.id} className="font-normal">
-                    {item.label}
+                  <Label htmlFor={id} className="font-normal">
+                    {t(`settings.notificationsTab.items.${id}`)}
                   </Label>
                   <Switch
-                    id={item.id}
-                    checked={prefs[item.id]}
+                    id={id}
+                    checked={prefs[id]}
                     onCheckedChange={(v) =>
-                      setPrefs((p) => ({ ...p, [item.id]: v }))
+                      setPrefs((p) => ({ ...p, [id]: v }))
                     }
                   />
                 </div>
@@ -491,8 +484,8 @@ function NotificationsTab() {
           </div>
         ))}
         <div className="flex justify-end pt-2 border-t">
-          <Button onClick={() => toast.success("Preferințe salvate")}>
-            Salvează preferințele
+          <Button onClick={() => toast.success(t("settings.notificationsTab.saved"))}>
+            {t("settings.notificationsTab.save")}
           </Button>
         </div>
       </CardContent>
@@ -503,6 +496,7 @@ function NotificationsTab() {
 type TextSize = "sm" | "base" | "lg";
 
 function AppearanceTab() {
+  const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
   const [size, setSize] = useState<TextSize>("base");
 
@@ -516,26 +510,26 @@ function AppearanceTab() {
     v === 0 ? "sm" : v === 2 ? "lg" : "base";
   const sizeToSlider = (s: TextSize) => (s === "sm" ? 0 : s === "lg" ? 2 : 1);
 
+  const themeOptions = [
+    { v: "light" as const, label: t("settings.appearance.light") },
+    { v: "dark" as const, label: t("settings.appearance.dark") },
+    { v: "system" as const, label: t("settings.appearance.system") },
+  ];
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Aparență</CardTitle>
+        <CardTitle>{t("settings.appearance.title")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-8">
         <div className="space-y-3">
-          <Label>Temă</Label>
+          <Label>{t("settings.appearance.theme")}</Label>
           <RadioGroup
             value={theme}
             onValueChange={(v) => setTheme(v as Theme)}
             className="grid grid-cols-1 sm:grid-cols-3 gap-3"
           >
-            {(
-              [
-                { v: "light", label: "Luminos" },
-                { v: "dark", label: "Întunecat" },
-                { v: "system", label: "Sistem" },
-              ] as const
-            ).map((o) => (
+            {themeOptions.map((o) => (
               <Label
                 key={o.v}
                 htmlFor={`theme-${o.v}`}
@@ -558,9 +552,13 @@ function AppearanceTab() {
 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label>Dimensiune text</Label>
+            <Label>{t("settings.appearance.fontSize")}</Label>
             <span className="text-xs text-muted-foreground">
-              {size === "sm" ? "Mic" : size === "lg" ? "Mare" : "Normal"}
+              {size === "sm"
+                ? t("settings.appearance.small")
+                : size === "lg"
+                  ? t("settings.appearance.large")
+                  : t("settings.appearance.normal")}
             </span>
           </div>
           <Slider
@@ -571,9 +569,9 @@ function AppearanceTab() {
             onValueChange={([v]) => setSize(sliderToSize(v))}
           />
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Mic</span>
-            <span>Normal</span>
-            <span>Mare</span>
+            <span>{t("settings.appearance.small")}</span>
+            <span>{t("settings.appearance.normal")}</span>
+            <span>{t("settings.appearance.large")}</span>
           </div>
           <div className="mt-4 p-4 rounded-md border bg-muted/20">
             <p
@@ -583,8 +581,7 @@ function AppearanceTab() {
                 size === "lg" && "text-base",
               )}
             >
-              Previzualizare: acesta este un exemplu de text afișat la
-              dimensiunea selectată.
+              {t("settings.appearance.preview")}
             </p>
           </div>
         </div>
