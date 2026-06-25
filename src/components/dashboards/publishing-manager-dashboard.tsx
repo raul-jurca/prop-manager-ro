@@ -592,7 +592,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Approved (week)
+              {t("manager.dashboard.weeklyApproved")}
             </CardTitle>
             <CheckCircle2 className="h-4 w-4 text-green-600" />
           </CardHeader>
@@ -603,7 +603,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Returned (week)
+              {t("manager.dashboard.weeklyReturned")}
             </CardTitle>
             <RotateCcw className="h-4 w-4 text-orange-600" />
           </CardHeader>
@@ -614,7 +614,7 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Published OTA (week)
+              {t("manager.dashboard.weeklyPublished")}
             </CardTitle>
             <Globe2 className="h-4 w-4 text-blue-600" />
           </CardHeader>
@@ -625,17 +625,17 @@ export function PublishingManagerDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Avg. Approval Time
+              {t("manager.dashboard.weeklyAvgApproval")}
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold text-foreground">
-              {weeklyStats.avgApprovalHours} hrs
+              {t("manager.dashboard.hrsValue", { value: weeklyStats.avgApprovalHours })}
             </div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <TrendingUp className="h-3 w-3" />
-              vs 5.1 hrs last week
+              {t("manager.dashboard.vsLastWeek", { value: 5.1 })}
             </p>
           </CardContent>
         </Card>
