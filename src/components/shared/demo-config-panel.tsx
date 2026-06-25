@@ -19,8 +19,8 @@ import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
 import { useLanguage } from "@/hooks/use-language";
 
 
-const OPTIONS: { id: string | null; label: string; color: string }[] = [
-  { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
+const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: string }[] = [
+  { id: null, labelKey: "demo.defaultOption", color: DEFAULT_BRANDING.primaryColor },
   {
     id: "org_001",
     label: MOCK_BRANDING.org_001.organizationName,
@@ -32,6 +32,7 @@ const OPTIONS: { id: string | null; label: string; color: string }[] = [
     color: MOCK_BRANDING.org_002.primaryColor,
   },
 ];
+
 
 export function DemoConfigPanel() {
   const { t } = useTranslation();
