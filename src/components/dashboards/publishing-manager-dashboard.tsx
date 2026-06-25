@@ -555,7 +555,7 @@ export function PublishingManagerDashboard() {
                             }}
                           >
                             <Ban className="h-3.5 w-3.5 mr-1" />
-                            Suspendă
+                            {t("manager.dashboard.suspend")}
                           </Button>
                           <Button
                             size="sm"
@@ -566,7 +566,7 @@ export function PublishingManagerDashboard() {
                             }}
                           >
                             <DollarSign className="h-3.5 w-3.5 mr-1" />
-                            Override Price
+                            {t("manager.dashboard.overridePrice")}
                           </Button>
                           <Button
                             size="sm"
@@ -574,7 +574,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => toast.info(`Mock: open ${l.title} on OTA`)}
                           >
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                            View on OTA
+                            {t("manager.dashboard.viewOnOta")}
                           </Button>
                         </div>
                       </TableCell>
