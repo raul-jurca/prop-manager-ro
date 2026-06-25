@@ -733,20 +733,19 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Return listing to agent</DialogTitle>
+              <DialogTitle>{t("manager.review.returnDialog.title")}</DialogTitle>
               <DialogDescription>
-                Explain exactly what needs to be corrected. The reason will be shown in
-                the listing editor.
+                {t("manager.review.returnDialog.description")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="return-reason">
-                Return reason <span className="text-red-600">*</span>
+                {t("manager.review.returnDialog.reasonLabel")} <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="return-reason"
                 rows={5}
-                placeholder="E.g.: Bedroom photos are too dark. Re-upload photos taken during the day..."
+                placeholder={t("manager.review.returnDialog.placeholder")}
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
               />
@@ -758,12 +757,12 @@ function ManagerReviewPage() {
                     : "text-emerald-600",
                 )}
               >
-                {returnReason.trim().length}/20 minimum characters
+                {t("manager.review.returnDialog.charsMin", { count: returnReason.trim().length })}
               </p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReturnOpen(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={handleReturn}
@@ -771,7 +770,7 @@ function ManagerReviewPage() {
                 className="bg-orange-600 hover:bg-orange-700 text-white"
               >
                 <Undo2 className="h-4 w-4 mr-1.5" />
-                Send back
+                {t("manager.review.returnDialog.sendBack")}
               </Button>
             </DialogFooter>
           </DialogContent>
