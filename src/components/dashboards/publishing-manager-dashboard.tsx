@@ -336,7 +336,7 @@ export function PublishingManagerDashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Approval Queue</CardTitle>
+          <CardTitle className="text-base">{t("manager.dashboard.approvalQueue")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -345,18 +345,18 @@ export function PublishingManagerDashboard() {
             <EmptyState
               icon={PartyPopper}
               tone="success"
-              title="No listings to approve. Great job! ✓"
-              description="The approval queue is empty. All requests have been processed."
+              title={t("manager.dashboard.emptyQueueTitle")}
+              description={t("manager.dashboard.emptyQueueDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Data trimiterii</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colAgent")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colSubmittedDate")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
