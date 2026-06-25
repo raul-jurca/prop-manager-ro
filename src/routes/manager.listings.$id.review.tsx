@@ -554,7 +554,7 @@ function ManagerReviewPage() {
                         >
                           <div className="flex items-center gap-2">
                             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
-                            <span className="text-sm flex-1 truncate">{item.label}</span>
+                            <span className="text-sm flex-1 truncate">{t(item.labelKey)}</span>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <button
