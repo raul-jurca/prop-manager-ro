@@ -567,7 +567,7 @@ function ManagerReviewPage() {
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
                               </TooltipTrigger>
-                              <TooltipContent>Add note</TooltipContent>
+                              <TooltipContent>{t("manager.review.addNote")}</TooltipContent>
                             </Tooltip>
                             <button
                               type="button"
@@ -581,14 +581,14 @@ function ManagerReviewPage() {
                                   : "bg-muted text-muted-foreground border-border hover:bg-muted/70",
                               )}
                             >
-                              {checked ? "✓ Verified" : "Verify"}
+                              {checked ? t("manager.review.verifiedShort") : t("manager.review.verifyShort")}
                             </button>
                           </div>
                           {isEditing && (
                             <Textarea
                               autoFocus
                               rows={2}
-                              placeholder="Note for this section..."
+                              placeholder={t("manager.review.noteForSection")}
                               value={note}
                               onChange={(e) =>
                                 setItemNotes((p) => ({ ...p, [item.key]: e.target.value }))
