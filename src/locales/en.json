@@ -1854,5 +1854,74 @@
     "emptyDesc": "All listings have been processed.",
     "sentBy": "Sent by {{name}}",
     "review": "Review"
+  },
+  "notificationsPage": {
+    "heading": "Notifications",
+    "unreadOfTotal": "{{unread}} unread of {{total}}",
+    "totalCount_one": "{{count}} notification",
+    "totalCount_other": "{{count}} notifications",
+    "markAllRead": "Mark all as read",
+    "deleteAllRead": "Delete read",
+    "markedAllRead": "All notifications marked as read",
+    "deletedRead": "Read notifications deleted",
+    "noMore": "No more notifications to load",
+    "loadMore": "Load more",
+    "emptyFiltered": "No notifications match the selected filters.",
+    "typeLabel": "Type:",
+    "actions": {
+      "markRead": "Mark as read",
+      "delete": "Delete"
+    },
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read"
+    },
+    "items": {
+      "n1": { "title": "Listing approved", "description": "Your Vila Oana listing was approved by the manager." },
+      "n2": { "title": "Listing returned for fixes", "description": "Casa Sibiu was returned. Reason: photos too dark." },
+      "n3": { "title": "Listing live on Airbnb", "description": "The Vila Oana listing is now LIVE on Airbnb." },
+      "n4": { "title": "OTA sync error", "description": "Booking.com sync error for 2 listings." },
+      "n5": { "title": "New booking", "description": "New booking: 15-18 July · Pop family · Vila Oana." },
+      "n6": { "title": "New message", "description": "New message from Ion Popescu (Agent)." },
+      "n7": { "title": "Listing published on Booking", "description": "Old Town Apartment is now LIVE on Booking.com." },
+      "n8": { "title": "Checklist complete", "description": "Studio Herăstrău listing has a 100% checklist." },
+      "n9": { "title": "New comment", "description": "Manager Cristian commented on Studio Herăstrău." },
+      "n10": { "title": "Weekly backup", "description": "Weekly backup completed successfully." },
+      "m1": { "title": "Booking confirmed", "description": "Booking 22-25 July · Andrei Munteanu." },
+      "m2": { "title": "Price updated", "description": "Price for Vila Oana was updated on Airbnb." },
+      "m3": { "title": "Listing approved", "description": "Winter season package was approved." },
+      "m4": { "title": "Fixes requested", "description": "Parking description is missing." },
+      "m5": { "title": "New message", "description": "Maria Ionescu sent a message." },
+      "m6": { "title": "Scheduled maintenance", "description": "Maintenance scheduled Sunday 02:00–04:00." },
+      "m7": { "title": "Booking canceled", "description": "Booking for 5-7 June was canceled." },
+      "m8": { "title": "New listing assigned", "description": "Cluj Apartment was assigned to you." },
+      "m9": { "title": "Listing approved", "description": "Brașov House approved for publishing." },
+      "m10": { "title": "Plan renewed", "description": "Pro subscription was renewed automatically." }
+    },
+    "time": {
+      "day5": "5 days ago",
+      "day6": "6 days ago",
+      "week1": "1 week ago",
+      "week2": "2 weeks ago",
+      "week3": "3 weeks ago",
+      "month1": "a month ago"
+    }
+  },
+  "demo": {
+    "panelLabel": "Demo settings",
+    "language": "Language",
+    "brandingTitle": "Preview branding",
+    "brandingSubtitle": "Switch tenant branding on auth pages.",
+    "defaultOption": "Default",
+    "active": "Active",
+    "limitsTitle": "Test limit scenarios",
+    "limitsSubtitle": "Adjusts Vila Oana SRL current user count.",
+    "setFull": "Set Vila Oana to 100% full",
+    "setNear": "Set Vila Oana to 95% near limit",
+    "setHealthy": "Set Vila Oana to 50% healthy",
+    "toastFull": "Vila Oana set to 100% full (300/300).",
+    "toastNear": "Vila Oana set to 95% near limit (285/300).",
+    "toastHealthy": "Vila Oana set to 50% healthy (150/300)."
   }
 }

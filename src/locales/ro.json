@@ -1854,5 +1854,74 @@
     "emptyDesc": "Toate listing-urile au fost procesate.",
     "sentBy": "Trimis de {{name}}",
     "review": "Revizuiește"
+  },
+  "notificationsPage": {
+    "heading": "Notificări",
+    "unreadOfTotal": "{{unread}} necitite din {{total}}",
+    "totalCount_one": "{{count}} notificare",
+    "totalCount_other": "{{count}} notificări",
+    "markAllRead": "Marchează toate ca citite",
+    "deleteAllRead": "Șterge toate citite",
+    "markedAllRead": "Toate notificările au fost marcate ca citite",
+    "deletedRead": "Notificările citite au fost șterse",
+    "noMore": "Nu mai sunt notificări de încărcat",
+    "loadMore": "Încarcă mai multe",
+    "emptyFiltered": "Nu există notificări pentru filtrele selectate.",
+    "typeLabel": "Tip:",
+    "actions": {
+      "markRead": "Marchează citit",
+      "delete": "Șterge"
+    },
+    "filters": {
+      "all": "Toate",
+      "unread": "Necitite",
+      "read": "Citite"
+    },
+    "items": {
+      "n1": { "title": "Listing aprobat", "description": "Listing-ul tău Vila Oana a fost aprobat de manager." },
+      "n2": { "title": "Listing returnat pentru corecții", "description": "Casa Sibiu a fost returnată. Motiv: poze prea întunecate." },
+      "n3": { "title": "Listing live pe Airbnb", "description": "Listing-ul Vila Oana este acum LIVE pe Airbnb." },
+      "n4": { "title": "Eroare sincronizare OTA", "description": "Eroare sincronizare Booking.com pentru 2 listing-uri." },
+      "n5": { "title": "Rezervare nouă", "description": "Rezervare nouă: 15-18 Iulie · Familie Pop · Vila Oana." },
+      "n6": { "title": "Mesaj nou", "description": "Mesaj nou de la Ion Popescu (Agent)." },
+      "n7": { "title": "Listing publicat pe Booking", "description": "Apartament Centrul Vechi este acum LIVE pe Booking.com." },
+      "n8": { "title": "Checklist complet", "description": "Listing-ul Studio Herăstrău are checklist 100%." },
+      "n9": { "title": "Comentariu nou", "description": "Manager Cristian a comentat la Studio Herăstrău." },
+      "n10": { "title": "Backup săptămânal", "description": "Backup săptămânal finalizat cu succes." },
+      "m1": { "title": "Rezervare confirmată", "description": "Rezervare 22-25 Iulie · Andrei Munteanu." },
+      "m2": { "title": "Preț actualizat", "description": "Prețul pentru Vila Oana a fost actualizat pe Airbnb." },
+      "m3": { "title": "Listing aprobat", "description": "Pachet sezon iarnă a fost aprobat." },
+      "m4": { "title": "Corecții solicitate", "description": "Lipsește descrierea pentru parcare." },
+      "m5": { "title": "Mesaj nou", "description": "Maria Ionescu a trimis un mesaj." },
+      "m6": { "title": "Mentenanță programată", "description": "Mentenanță programată duminică între 02:00-04:00." },
+      "m7": { "title": "Anulare rezervare", "description": "Rezervarea pentru 5-7 Iunie a fost anulată." },
+      "m8": { "title": "Listing nou atribuit", "description": "Apartament Cluj ți-a fost atribuit." },
+      "m9": { "title": "Listing aprobat", "description": "Casă Brașov aprobată pentru publicare." },
+      "m10": { "title": "Plan reînnoit", "description": "Abonamentul Pro a fost reînnoit automat." }
+    },
+    "time": {
+      "day5": "acum 5 zile",
+      "day6": "acum 6 zile",
+      "week1": "acum 1 săptămână",
+      "week2": "acum 2 săptămâni",
+      "week3": "acum 3 săptămâni",
+      "month1": "acum o lună"
+    }
+  },
+  "demo": {
+    "panelLabel": "Setări demo",
+    "language": "Limbă",
+    "brandingTitle": "Previzualizare branding",
+    "brandingSubtitle": "Schimbă brandingul de tenant pe paginile de autentificare.",
+    "defaultOption": "Implicit",
+    "active": "Activ",
+    "limitsTitle": "Scenarii de testare limite",
+    "limitsSubtitle": "Ajustează numărul curent de utilizatori pentru Vila Oana SRL.",
+    "setFull": "Setează Vila Oana la 100% plin",
+    "setNear": "Setează Vila Oana la 95% aproape de limită",
+    "setHealthy": "Setează Vila Oana la 50% sănătos",
+    "toastFull": "Vila Oana setat la 100% plin (300/300).",
+    "toastNear": "Vila Oana setat la 95% aproape de limită (285/300).",
+    "toastHealthy": "Vila Oana setat la 50% sănătos (150/300)."
   }
 }

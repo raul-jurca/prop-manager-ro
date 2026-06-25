@@ -72,7 +72,6 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-64">
               {ROLE_ORDER.map((r: Role) => {
-                const m = ROLES[r];
                 const active = r === role;
                 return (
                   <DropdownMenuItem
@@ -82,16 +81,17 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm">{m.label}</span>
+                        <span className="font-medium text-sm">{t(`roles.${r}`)}</span>
                         {active && <Check className="h-3.5 w-3.5 text-primary" />}
                       </div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {m.description}
+                        {t(`roleDescriptions.${r}`, ROLES[r].description)}
                       </div>
                     </div>
                   </DropdownMenuItem>
                 );
               })}
+
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />

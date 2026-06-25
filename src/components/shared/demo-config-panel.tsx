@@ -19,8 +19,8 @@ import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
 import { useLanguage } from "@/hooks/use-language";
 
 
-const OPTIONS: { id: string | null; label: string; color: string }[] = [
-  { id: null, label: "Default", color: DEFAULT_BRANDING.primaryColor },
+const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: string }[] = [
+  { id: null, labelKey: "demo.defaultOption", color: DEFAULT_BRANDING.primaryColor },
   {
     id: "org_001",
     label: MOCK_BRANDING.org_001.organizationName,
@@ -32,6 +32,7 @@ const OPTIONS: { id: string | null; label: string; color: string }[] = [
     color: MOCK_BRANDING.org_002.primaryColor,
   },
 ];
+
 
 export function DemoConfigPanel() {
   const { t } = useTranslation();
@@ -59,7 +60,7 @@ export function DemoConfigPanel() {
             size="icon"
             variant="outline"
             className="h-11 w-11 rounded-full shadow-lg bg-white dark:bg-gray-900"
-            aria-label="Demo config"
+            aria-label={t("demo.panelLabel")}
           >
             <Settings2 className="h-5 w-5" />
           </Button>
@@ -71,7 +72,7 @@ export function DemoConfigPanel() {
         >
           <div className="mb-4 pb-3 border-b">
             <div className="text-xs font-semibold text-foreground mb-2">
-              Language
+              {t("demo.language")}
             </div>
             <div className="flex gap-2">
               {supportedLanguages.map((l) => {
@@ -96,14 +97,15 @@ export function DemoConfigPanel() {
             </div>
           </div>
           <div className="text-sm font-semibold text-foreground">
-            Preview branding
+            {t("demo.brandingTitle")}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Switch tenant branding on auth pages.
+            {t("demo.brandingSubtitle")}
           </p>
           <div className="mt-3 space-y-2">
             {OPTIONS.map((opt) => {
               const selected = current === opt.id;
+              const label = opt.labelKey ? t(opt.labelKey) : opt.label;
               return (
                 <button
                   key={opt.id ?? "default"}
@@ -120,10 +122,10 @@ export function DemoConfigPanel() {
                     className="h-6 w-6 rounded"
                     style={{ backgroundColor: opt.color }}
                   />
-                  <span className="text-sm text-foreground">{opt.label}</span>
+                  <span className="text-sm text-foreground">{label}</span>
                   {selected && (
                     <span className="ml-auto text-xs font-medium text-indigo-600">
-                      Active
+                      {t("demo.active")}
                     </span>
                   )}
                 </button>
@@ -132,10 +134,10 @@ export function DemoConfigPanel() {
           </div>
           <div className="mt-4 border-t pt-3 space-y-2">
             <div className="text-xs font-semibold text-foreground">
-              Test limit scenarios
+              {t("demo.limitsTitle")}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Adjusts Vila Oana SRL current user count.
+              {t("demo.limitsSubtitle")}
             </p>
             <Button
               type="button"
@@ -144,10 +146,10 @@ export function DemoConfigPanel() {
               className="w-full justify-start"
               onClick={() => {
                 setOrgCurrentUserCount("sysorg-1", 300);
-                toast.success("Vila Oana set to 100% full (300/300).");
+                toast.success(t("demo.toastFull"));
               }}
             >
-              Set Vila Oana to 100% full
+              {t("demo.setFull")}
             </Button>
             <Button
               type="button"
@@ -156,10 +158,10 @@ export function DemoConfigPanel() {
               className="w-full justify-start"
               onClick={() => {
                 setOrgCurrentUserCount("sysorg-1", 285);
-                toast.success("Vila Oana set to 95% near limit (285/300).");
+                toast.success(t("demo.toastNear"));
               }}
             >
-              Set Vila Oana to 95% near limit
+              {t("demo.setNear")}
             </Button>
             <Button
               type="button"
@@ -168,12 +170,13 @@ export function DemoConfigPanel() {
               className="w-full justify-start"
               onClick={() => {
                 setOrgCurrentUserCount("sysorg-1", 150);
-                toast.success("Vila Oana set to 50% healthy (150/300).");
+                toast.success(t("demo.toastHealthy"));
               }}
             >
-              Set Vila Oana to 50% healthy
+              {t("demo.setHealthy")}
             </Button>
           </div>
+
           <div className="mt-4 border-t pt-3">
             <Button
               type="button"
