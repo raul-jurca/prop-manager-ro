@@ -274,19 +274,19 @@ function OtaManagementPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Listings & Channels</CardTitle>
+              <CardTitle className="text-base">{t("manager.ota.listingsChannels")}</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Listing</TableHead>
+                    <TableHead>{t("manager.ota.colListing")}</TableHead>
                     {PLATFORMS.map((p) => (
                       <TableHead key={p.key} className="text-center">
                         {p.label}
                       </TableHead>
                     ))}
-                    <TableHead>Overall Status</TableHead>
+                    <TableHead>{t("manager.ota.colOverall")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
