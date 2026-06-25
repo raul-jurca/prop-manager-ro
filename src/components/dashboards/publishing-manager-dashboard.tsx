@@ -652,7 +652,7 @@ export function PublishingManagerDashboard() {
                 ) : (
                   <ChevronRight className="h-4 w-4" />
                 )}
-                Suspended/Archived Listings
+                {t("manager.dashboard.suspendedTitle")}
                 <Badge variant="outline" className="ml-2">
                   {suspendedListings.length}
                 </Badge>
@@ -664,8 +664,8 @@ export function PublishingManagerDashboard() {
               {suspendedListings.length === 0 ? (
                 <EmptyState
                   icon={Inbox}
-                  title="No suspended or archived listings"
-                  description="Suspended or archived listings will appear here."
+                  title={t("manager.dashboard.emptySuspendedTitle")}
+                  description={t("manager.dashboard.emptySuspendedDesc")}
                 />
               ) : (
                 <div className="space-y-3">
@@ -682,7 +682,7 @@ export function PublishingManagerDashboard() {
                             <ListingStatusBadge status={l.status} />
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {info?.date ?? l.updated_at} · {info?.reason ?? "No reason specified"}
+                            {info?.date ?? l.updated_at} · {info?.reason ?? t("manager.dashboard.noReason")}
                           </div>
                         </div>
                         <Button
@@ -692,7 +692,7 @@ export function PublishingManagerDashboard() {
                           onClick={() => handleReactivate(l)}
                         >
                           <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                          Reactivate
+                          {t("manager.dashboard.reactivate")}
                         </Button>
                       </div>
                     );
