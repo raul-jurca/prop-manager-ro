@@ -680,13 +680,13 @@ function ManagerReviewPage() {
         <Dialog open={photoZoom !== null} onOpenChange={(o) => !o && setPhotoZoom(null)}>
           <DialogContent className="max-w-4xl p-2">
             <DialogHeader className="sr-only">
-              <DialogTitle>View photo</DialogTitle>
+              <DialogTitle>{t("manager.review.viewPhoto")}</DialogTitle>
             </DialogHeader>
             {photoZoom !== null && (
               <div className="relative">
                 <img
                   src={photos[photoZoom]}
-                  alt={`Photo ${photoZoom + 1}`}
+                  alt={t("manager.review.photoCaption", { n: photoZoom + 1 })}
                   className="w-full max-h-[80vh] object-contain rounded"
                 />
                 <div className="absolute inset-y-0 left-0 flex items-center">
