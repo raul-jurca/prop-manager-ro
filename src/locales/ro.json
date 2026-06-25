@@ -809,6 +809,65 @@
       "ota": "OTA",
       "booking": "Rezervare",
       "message": "Mesaj"
+    },
+    "time": {
+      "min5": "acum 5 min",
+      "min10": "acum 10 min",
+      "min15": "acum 15 min",
+      "min20": "acum 20 min",
+      "min30": "acum 30 min",
+      "hour1": "acum 1 oră",
+      "hour2": "acum 2 ore",
+      "hour3": "acum 3 ore",
+      "hour4": "acum 4 ore",
+      "hour5": "acum 5 ore",
+      "hour6": "acum 6 ore",
+      "yesterday": "ieri",
+      "day2": "acum 2 zile",
+      "day3": "acum 3 zile",
+      "day4": "acum 4 zile"
+    },
+    "feed": {
+      "AGENT": {
+        "n1": "Listing-ul tău a fost returnat de manager. Motiv: Lipsesc poze.",
+        "n2": "Manager Cristian a comentat la listing-ul Studio Herăstrău.",
+        "n3": "Listing-ul Vila Oana a fost aprobat.",
+        "n4": "Ți s-a atribuit un nou listing: Apartament Centrul Vechi.",
+        "n5": "Checklist incomplet pentru Casă Sibiu (60%)."
+      },
+      "OWNER": {
+        "n1": "Proprietatea ta a fost publicată pe Airbnb și Booking.com!",
+        "n2": "Rezervare nouă pentru Vila Oana — 3 nopți.",
+        "n3": "Raport venituri lunar disponibil.",
+        "n4": "Calendar dezsincronizat pentru Apartament Lipscani.",
+        "n5": "Agentul Maria a actualizat descrierea pentru Studio Herăstrău."
+      },
+      "PUBLISHING_MANAGER": {
+        "n1": "3 listing-uri noi așteaptă aprobarea ta.",
+        "n2": "Agent Ion Popescu a trimis Vila Oana spre aprobare.",
+        "n3": "Eroare sincronizare cu Booking.com.",
+        "n4": "5 listing-uri au fost publicate cu succes.",
+        "n5": "Raport săptămânal de aprobări disponibil."
+      },
+      "ORG_ADMIN": {
+        "n1": "Organizație nouă înregistrată: Mountain Stays SRL.",
+        "n2": "Plan Enterprise expiră în 7 zile pentru Sunset Apartments.",
+        "n3": "Tentativă de autentificare eșuată de 5 ori pentru radu@dev.ro.",
+        "n4": "Backup săptămânal finalizat cu succes.",
+        "n5": "Audit log lunar generat."
+      },
+      "DEVELOPER": {
+        "n1": "Latență ridicată detectată pe API /listings.",
+        "n2": "Deprecation warning: endpoint OTA v1 expiră în 30 zile.",
+        "n3": "Build #1247 a fost deployat în producție.",
+        "n4": "Testele E2E au trecut (218/218).",
+        "n5": "Raport uptime lunar: 99.98%."
+      },
+      "SYSTEM_ADMINISTRATOR": {
+        "n1": "Alertă infrastructură: nod DB-2 indisponibil.",
+        "n2": "Utilizare CPU > 85% pe cluster API.",
+        "n3": "Backup global finalizat cu succes."
+      }
     }
   },
   "admin": {
