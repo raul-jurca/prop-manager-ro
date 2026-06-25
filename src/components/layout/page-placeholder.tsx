@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 
 interface PagePlaceholderProps {
@@ -9,6 +10,7 @@ interface PagePlaceholderProps {
 }
 
 export function PagePlaceholder({ title, description, children }: PagePlaceholderProps) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
@@ -18,20 +20,15 @@ export function PagePlaceholder({ title, description, children }: PagePlaceholde
           </h2>
           <p className="text-sm text-muted-foreground mt-1">{description}</p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("placeholder.mockup")}</Badge>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">În curând</CardTitle>
+          <CardTitle className="text-base">{t("placeholder.comingSoonTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          {children ?? (
-            <p>
-              Această secțiune face parte din structura de navigație și va fi
-              completată cu funcționalitate în pașii următori.
-            </p>
-          )}
+          {children ?? <p>{t("placeholder.comingSoonBody")}</p>}
         </CardContent>
       </Card>
     </div>
