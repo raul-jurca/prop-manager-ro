@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Bed, MapPin, Maximize, Search, Users } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { useProperties } from "@/hooks/queries/use-properties";
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/org/properties")({
 });
 
 function OrgPropertiesPage() {
+  const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
@@ -45,9 +47,9 @@ function OrgPropertiesPage() {
     <div className="space-y-6">
       <div>
 
-        <h1 className="text-2xl font-semibold tracking-tight">Proprietăți</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.properties.title")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Toate proprietățile din organizația ta ({orgProperties.length}).
+          {t("orgAdmin.properties.subtitle", { count: orgProperties.length })}
         </p>
       </div>
 
@@ -56,7 +58,7 @@ function OrgPropertiesPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Caută după nume sau adresă..."
+              placeholder={t("orgAdmin.properties.searchPlaceholder")}
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -68,8 +70,8 @@ function OrgPropertiesPage() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={MapPin}
-          title="Nicio proprietate"
-          description="Nu există proprietăți care să corespundă filtrelor."
+          title={t("orgAdmin.properties.emptyTitle")}
+          description={t("orgAdmin.properties.emptyDescription")}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -99,13 +101,13 @@ function OrgPropertiesPage() {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Maximize className="h-4 w-4" />
-                    {p.floor_area ?? 0} mp
+                    {t("orgAdmin.properties.sqm", { area: p.floor_area ?? 0 })}
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-auto">
                   <Badge variant="secondary">{p.property_type}</Badge>
                   <span className="text-xs text-muted-foreground">
-                    Proprietar: {ownerName(p.owner_id)}
+                    {t("orgAdmin.properties.owner", { name: ownerName(p.owner_id) })}
                   </span>
                 </div>
               </CardContent>

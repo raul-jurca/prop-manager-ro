@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { organizations } from "@/data/mockData";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/org/details")({
 });
 
 function OrgDetailsPage() {
+  const { t } = useTranslation();
   const { organization } = useAuth();
   const org = organization!;
 
@@ -27,14 +29,14 @@ function OrgDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => setIsLoading(false), 250);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setIsLoading(false), 250);
+    return () => clearTimeout(timer);
   }, []);
 
   const save = () => {
     const idx = organizations.findIndex((o) => o.id === org.id);
     if (idx >= 0) organizations[idx] = { ...draft };
-    toast.success("Detaliile organizației au fost salvate.");
+    toast.success(t("orgAdmin.details.saved"));
   };
 
   if (isLoading) return <OrgDetailsSkeleton />;
@@ -45,45 +47,47 @@ function OrgDetailsPage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Organizația mea
+            {t("orgAdmin.details.title")}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Vizualizează și editează detaliile și personalizarea organizației tale.
+            {t("orgAdmin.details.subtitle")}
           </p>
         </div>
         <Badge variant="outline">
-          {draft.status === "SUSPENDED" ? "Suspendat" : "Activ"}
+          {draft.status === "SUSPENDED"
+            ? t("orgAdmin.details.statusSuspended")
+            : t("orgAdmin.details.statusActive")}
         </Badge>
       </header>
 
       <section className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Date organizație</CardTitle>
+            <CardTitle className="text-base">{t("orgAdmin.details.cardTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <Field label="Nume organizație">
+            <Field label={t("orgAdmin.details.name")}>
               <Input
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
             </Field>
-            <Field label="CUI">
+            <Field label={t("orgAdmin.details.cui")}>
               <Input
                 value={draft.cui}
                 onChange={(e) => setDraft({ ...draft, cui: e.target.value })}
               />
             </Field>
-            <Field label="Oraș">
+            <Field label={t("orgAdmin.details.city")}>
               <Input
                 value={draft.city}
                 onChange={(e) => setDraft({ ...draft, city: e.target.value })}
               />
             </Field>
-            <Field label="Plan">
+            <Field label={t("orgAdmin.details.plan")}>
               <Input value={draft.plan ?? "Starter"} readOnly className="bg-muted" />
               <p className="text-xs text-muted-foreground mt-1">
-                Planul este gestionat de Administratorul de Sistem.
+                {t("orgAdmin.details.planHint")}
               </p>
             </Field>
           </CardContent>
@@ -91,7 +95,7 @@ function OrgDetailsPage() {
 
         <div className="flex justify-end">
           <Button onClick={save} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            Salvează modificările
+            {t("orgAdmin.details.save")}
           </Button>
         </div>
       </section>
