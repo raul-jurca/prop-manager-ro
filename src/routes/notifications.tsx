@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import {
   CheckCircle2,
   Undo2,
@@ -30,176 +31,67 @@ type NotifType = "approval" | "return" | "listing" | "system" | "booking" | "mes
 interface Notif {
   id: string;
   type: NotifType;
-  title: string;
-  description: string;
-  timeAgo: string;
+  itemKey: string;
+  timeKey: string;
   read: boolean;
   href?: string;
 }
 
 const TYPE_META: Record<
   NotifType,
-  { label: string; icon: typeof CheckCircle2; iconBg: string; iconColor: string }
+  { typeKey: string; icon: typeof CheckCircle2; iconBg: string; iconColor: string }
 > = {
-  approval: {
-    label: "Aprobare",
-    icon: CheckCircle2,
-    iconBg: "bg-green-100",
-    iconColor: "text-green-600",
-  },
-  return: {
-    label: "Returnare",
-    icon: Undo2,
-    iconBg: "bg-orange-100",
-    iconColor: "text-orange-600",
-  },
-  listing: {
-    label: "Listing",
-    icon: Home,
-    iconBg: "bg-blue-100",
-    iconColor: "text-blue-600",
-  },
-  system: {
-    label: "Sistem",
-    icon: AlertTriangle,
-    iconBg: "bg-red-100",
-    iconColor: "text-red-600",
-  },
-  booking: {
-    label: "Rezervare",
-    icon: CalendarDays,
-    iconBg: "bg-teal-100",
-    iconColor: "text-teal-600",
-  },
-  message: {
-    label: "Mesaj",
-    icon: MessageSquare,
-    iconBg: "bg-purple-100",
-    iconColor: "text-purple-600",
-  },
+  approval: { typeKey: "notifications.types.approval", icon: CheckCircle2, iconBg: "bg-green-100", iconColor: "text-green-600" },
+  return: { typeKey: "notifications.types.ota", icon: Undo2, iconBg: "bg-orange-100", iconColor: "text-orange-600" },
+  listing: { typeKey: "notifications.types.listing", icon: Home, iconBg: "bg-blue-100", iconColor: "text-blue-600" },
+  system: { typeKey: "notifications.types.system", icon: AlertTriangle, iconBg: "bg-red-100", iconColor: "text-red-600" },
+  booking: { typeKey: "notifications.types.booking", icon: CalendarDays, iconBg: "bg-teal-100", iconColor: "text-teal-600" },
+  message: { typeKey: "notifications.types.message", icon: MessageSquare, iconBg: "bg-purple-100", iconColor: "text-purple-600" },
 };
 
 const INITIAL: Notif[] = [
-  {
-    id: "1",
-    type: "approval",
-    title: "Listing aprobat",
-    description: "Listing-ul tău Vila Oana a fost aprobat de manager.",
-    timeAgo: "acum 5 min",
-    read: false,
-    href: "/owner/listings/list-1/preview",
-  },
-  {
-    id: "2",
-    type: "return",
-    title: "Listing returnat pentru corecții",
-    description: "Casa Sibiu a fost returnată. Motiv: poze prea întunecate.",
-    timeAgo: "acum 30 min",
-    read: false,
-    href: "/listings/list-4/edit",
-  },
-  {
-    id: "3",
-    type: "listing",
-    title: "Listing live pe Airbnb",
-    description: "Listing-ul Vila Oana este acum LIVE pe Airbnb.",
-    timeAgo: "acum 1 oră",
-    read: false,
-    href: "/manager/ota",
-  },
-  {
-    id: "4",
-    type: "system",
-    title: "Eroare sincronizare OTA",
-    description: "Eroare sincronizare Booking.com pentru 2 listing-uri.",
-    timeAgo: "acum 2 ore",
-    read: false,
-    href: "/manager/ota",
-  },
-  {
-    id: "5",
-    type: "booking",
-    title: "Rezervare nouă",
-    description: "Rezervare nouă: 15-18 Iulie · Familie Pop · Vila Oana.",
-    timeAgo: "acum 3 ore",
-    read: false,
-    href: "/owner/calendar",
-  },
-  {
-    id: "6",
-    type: "message",
-    title: "Mesaj nou",
-    description: "Mesaj nou de la Ion Popescu (Agent).",
-    timeAgo: "acum 4 ore",
-    read: false,
-    href: "/owner/messages",
-  },
-  {
-    id: "7",
-    type: "listing",
-    title: "Listing publicat pe Booking",
-    description: "Apartament Centrul Vechi este acum LIVE pe Booking.com.",
-    timeAgo: "ieri",
-    read: true,
-    href: "/manager/ota",
-  },
-  {
-    id: "8",
-    type: "approval",
-    title: "Checklist complet",
-    description: "Listing-ul Studio Herăstrău are checklist 100%.",
-    timeAgo: "ieri",
-    read: true,
-    href: "/checklist",
-  },
-  {
-    id: "9",
-    type: "message",
-    title: "Comentariu nou",
-    description: "Manager Cristian a comentat la Studio Herăstrău.",
-    timeAgo: "acum 2 zile",
-    read: true,
-    href: "/owner/messages",
-  },
-  {
-    id: "10",
-    type: "system",
-    title: "Backup săptămânal",
-    description: "Backup săptămânal finalizat cu succes.",
-    timeAgo: "acum 3 zile",
-    read: true,
-  },
+  { id: "1", type: "approval", itemKey: "n1", timeKey: "notifications.time.min5", read: false, href: "/owner/listings/list-1/preview" },
+  { id: "2", type: "return", itemKey: "n2", timeKey: "notifications.time.min30", read: false, href: "/listings/list-4/edit" },
+  { id: "3", type: "listing", itemKey: "n3", timeKey: "notifications.time.hour1", read: false, href: "/manager/ota" },
+  { id: "4", type: "system", itemKey: "n4", timeKey: "notifications.time.hour2", read: false, href: "/manager/ota" },
+  { id: "5", type: "booking", itemKey: "n5", timeKey: "notifications.time.hour3", read: false, href: "/owner/calendar" },
+  { id: "6", type: "message", itemKey: "n6", timeKey: "notifications.time.hour4", read: false, href: "/owner/messages" },
+  { id: "7", type: "listing", itemKey: "n7", timeKey: "notifications.time.yesterday", read: true, href: "/manager/ota" },
+  { id: "8", type: "approval", itemKey: "n8", timeKey: "notifications.time.yesterday", read: true, href: "/checklist" },
+  { id: "9", type: "message", itemKey: "n9", timeKey: "notifications.time.day2", read: true, href: "/owner/messages" },
+  { id: "10", type: "system", itemKey: "n10", timeKey: "notifications.time.day3", read: true },
 ];
 
 const MORE_POOL: Omit<Notif, "id">[] = [
-  { type: "booking", title: "Rezervare confirmată", description: "Rezervare 22-25 Iulie · Andrei Munteanu.", timeAgo: "acum 4 zile", read: true, href: "/owner/calendar" },
-  { type: "listing", title: "Preț actualizat", description: "Prețul pentru Vila Oana a fost actualizat pe Airbnb.", timeAgo: "acum 5 zile", read: true, href: "/manager/ota" },
-  { type: "approval", title: "Listing aprobat", description: "Pachet sezon iarnă a fost aprobat.", timeAgo: "acum 6 zile", read: true, href: "/aprobari" },
-  { type: "return", title: "Corecții solicitate", description: "Lipsește descrierea pentru parcare.", timeAgo: "acum 1 săptămână", read: true },
-  { type: "message", title: "Mesaj nou", description: "Maria Ionescu a trimis un mesaj.", timeAgo: "acum 1 săptămână", read: true, href: "/owner/messages" },
-  { type: "system", title: "Mentenanță programată", description: "Mentenanță programată duminică între 02:00-04:00.", timeAgo: "acum 1 săptămână", read: true },
-  { type: "booking", title: "Anulare rezervare", description: "Rezervarea pentru 5-7 Iunie a fost anulată.", timeAgo: "acum 2 săptămâni", read: true, href: "/owner/calendar" },
-  { type: "listing", title: "Listing nou atribuit", description: "Apartament Cluj ți-a fost atribuit.", timeAgo: "acum 2 săptămâni", read: true, href: "/agent/properties" },
-  { type: "approval", title: "Listing aprobat", description: "Casă Brașov aprobată pentru publicare.", timeAgo: "acum 3 săptămâni", read: true },
-  { type: "system", title: "Plan reînnoit", description: "Abonamentul Pro a fost reînnoit automat.", timeAgo: "acum o lună", read: true },
+  { type: "booking", itemKey: "m1", timeKey: "notifications.time.day4", read: true, href: "/owner/calendar" },
+  { type: "listing", itemKey: "m2", timeKey: "notificationsPage.time.day5", read: true, href: "/manager/ota" },
+  { type: "approval", itemKey: "m3", timeKey: "notificationsPage.time.day6", read: true, href: "/aprobari" },
+  { type: "return", itemKey: "m4", timeKey: "notificationsPage.time.week1", read: true },
+  { type: "message", itemKey: "m5", timeKey: "notificationsPage.time.week1", read: true, href: "/owner/messages" },
+  { type: "system", itemKey: "m6", timeKey: "notificationsPage.time.week1", read: true },
+  { type: "booking", itemKey: "m7", timeKey: "notificationsPage.time.week2", read: true, href: "/owner/calendar" },
+  { type: "listing", itemKey: "m8", timeKey: "notificationsPage.time.week2", read: true, href: "/agent/properties" },
+  { type: "approval", itemKey: "m9", timeKey: "notificationsPage.time.week3", read: true },
+  { type: "system", itemKey: "m10", timeKey: "notificationsPage.time.month1", read: true },
 ];
 
 const READ_FILTERS = [
-  { id: "all", label: "Toate" },
-  { id: "unread", label: "Necitite" },
-  { id: "read", label: "Citite" },
+  { id: "all", labelKey: "notificationsPage.filters.all" },
+  { id: "unread", labelKey: "notificationsPage.filters.unread" },
+  { id: "read", labelKey: "notificationsPage.filters.read" },
 ] as const;
 
-const TYPE_FILTERS: { id: "all" | NotifType; label: string }[] = [
-  { id: "all", label: "Toate" },
-  { id: "approval", label: "Aprobare" },
-  { id: "listing", label: "Listing" },
-  { id: "system", label: "Sistem" },
-  { id: "return", label: "OTA" },
-  { id: "message", label: "Mesaje" },
+const TYPE_FILTERS: { id: "all" | NotifType; labelKey: string }[] = [
+  { id: "all", labelKey: "notificationsPage.filters.all" },
+  { id: "approval", labelKey: "notifications.types.approval" },
+  { id: "listing", labelKey: "notifications.types.listing" },
+  { id: "system", labelKey: "notifications.types.system" },
+  { id: "return", labelKey: "notifications.types.ota" },
+  { id: "message", labelKey: "notifications.types.message" },
 ];
 
 function NotificationsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = useState<Notif[]>(INITIAL);
   const [readFilter, setReadFilter] =
@@ -220,12 +112,12 @@ function NotificationsPage() {
 
   const markAllRead = () => {
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    toast.success("Toate notificările au fost marcate ca citite");
+    toast.success(t("notificationsPage.markedAllRead"));
   };
 
   const deleteAllRead = () => {
     setItems((prev) => prev.filter((n) => !n.read));
-    toast.success("Notificările citite au fost șterse");
+    toast.success(t("notificationsPage.deletedRead"));
   };
 
   const markOne = (id: string) => {
@@ -242,7 +134,7 @@ function NotificationsPage() {
     const start = nextMoreId;
     const slice = MORE_POOL.slice(start, start + 10);
     if (slice.length === 0) {
-      toast.info("Nu mai sunt notificări de încărcat");
+      toast.info(t("notificationsPage.noMore"));
       return;
     }
     const newOnes: Notif[] = slice.map((n, i) => ({
@@ -268,11 +160,16 @@ function NotificationsPage() {
             <Bell className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Notificări</h1>
+            <h1 className="text-2xl font-bold text-foreground">
+              {t("notificationsPage.heading")}
+            </h1>
             <p className="text-sm text-muted-foreground">
               {unreadCount > 0
-                ? `${unreadCount} necitite din ${items.length}`
-                : `${items.length} notificări`}
+                ? t("notificationsPage.unreadOfTotal", {
+                    unread: unreadCount,
+                    total: items.length,
+                  })
+                : t("notificationsPage.totalCount", { count: items.length })}
             </p>
           </div>
         </div>
@@ -283,7 +180,7 @@ function NotificationsPage() {
             onClick={markAllRead}
             disabled={unreadCount === 0}
           >
-            Marchează toate ca citite
+            {t("notificationsPage.markAllRead")}
           </Button>
           <Button
             variant="outline"
@@ -291,7 +188,7 @@ function NotificationsPage() {
             onClick={deleteAllRead}
             disabled={items.every((n) => !n.read)}
           >
-            Șterge toate citite
+            {t("notificationsPage.deleteAllRead")}
           </Button>
         </div>
       </div>
@@ -305,7 +202,7 @@ function NotificationsPage() {
               variant={readFilter === f.id ? "default" : "outline"}
               onClick={() => setReadFilter(f.id)}
             >
-              {f.label}
+              {t(f.labelKey)}
               {f.id === "unread" && unreadCount > 0 && (
                 <span className="ml-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white">
                   {unreadCount}
@@ -316,7 +213,7 @@ function NotificationsPage() {
         </div>
         <div className="flex flex-wrap gap-2 pt-2 border-t">
           <span className="text-xs text-muted-foreground self-center mr-1">
-            Tip:
+            {t("notificationsPage.typeLabel")}
           </span>
           {TYPE_FILTERS.map((f) => (
             <Button
@@ -325,7 +222,7 @@ function NotificationsPage() {
               variant={typeFilter === f.id ? "secondary" : "ghost"}
               onClick={() => setTypeFilter(f.id)}
             >
-              {f.label}
+              {t(f.labelKey)}
             </Button>
           ))}
         </div>
@@ -336,7 +233,7 @@ function NotificationsPage() {
           <Card className="p-12 text-center">
             <Bell className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
             <p className="text-sm text-muted-foreground">
-              Nu există notificări pentru filtrele selectate.
+              {t("notificationsPage.emptyFiltered")}
             </p>
           </Card>
         ) : (
@@ -370,17 +267,17 @@ function NotificationsPage() {
                           !n.read ? "font-semibold" : "font-medium",
                         )}
                       >
-                        {n.title}
+                        {t(`notificationsPage.items.${n.itemKey}.title`)}
                       </h3>
                       <span className="text-[10px] uppercase tracking-wide text-muted-foreground border rounded px-1.5 py-0.5">
-                        {meta.label}
+                        {t(meta.typeKey)}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-0.5 leading-snug">
-                      {n.description}
+                      {t(`notificationsPage.items.${n.itemKey}.description`)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1.5">
-                      {n.timeAgo}
+                      {t(n.timeKey)}
                     </p>
                   </div>
 
@@ -402,7 +299,7 @@ function NotificationsPage() {
                           }}
                           disabled={n.read}
                         >
-                          Marchează citit
+                          {t("notificationsPage.actions.markRead")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={(e) => {
@@ -411,7 +308,7 @@ function NotificationsPage() {
                           }}
                           className="text-red-600 dark:text-red-300 focus:text-red-600"
                         >
-                          Șterge
+                          {t("notificationsPage.actions.delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -426,7 +323,7 @@ function NotificationsPage() {
       {filtered.length > 0 && (
         <div className="flex justify-center pt-2">
           <Button variant="outline" onClick={loadMore}>
-            Încarcă mai multe
+            {t("notificationsPage.loadMore")}
           </Button>
         </div>
       )}
