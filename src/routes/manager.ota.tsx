@@ -211,20 +211,20 @@ function OtaManagementPage() {
             : r,
         ),
       );
-      toast.success("Sync successful");
+      toast.success(t("manager.ota.syncSuccess"));
     }, 1200);
   };
 
   const overallStatus = (r: OtaRow) => {
     const vals = Object.values(r.states);
     if (vals.some((v) => v === "error"))
-      return { label: "Errors", variant: "destructive" as const };
+      return { label: t("manager.ota.statusErrors"), variant: "destructive" as const };
     if (vals.some((v) => v === "syncing"))
-      return { label: "Syncing", variant: "secondary" as const };
+      return { label: t("manager.ota.statusSyncing"), variant: "secondary" as const };
     const onCount = vals.filter((v) => v === "on").length;
-    if (onCount === 0) return { label: "Inactive", variant: "outline" as const };
+    if (onCount === 0) return { label: t("manager.ota.statusInactive"), variant: "outline" as const };
     return {
-      label: `Live on ${onCount}/${vals.length}`,
+      label: t("manager.ota.statusLive", { on: onCount, total: vals.length }),
       variant: "default" as const,
     };
   };
