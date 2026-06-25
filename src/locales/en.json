@@ -860,6 +860,7 @@
   },
   "settings": {
     "title": "Account Settings",
+    "subtitle": "Manage your personal preferences.",
     "profile": "My Profile",
     "security": "Security",
     "notifications": "Notifications",
@@ -875,6 +876,62 @@
     "twoFactor": "Two-Factor Authentication (2FA)",
     "activeSessions": "Active Sessions",
     "disconnect": "Disconnect",
+    "profileTab": {
+      "title": "My Profile",
+      "changePhoto": "Change",
+      "photoPickerMock": "Photo picker (mock)",
+      "changeEmail": "Change email",
+      "changeEmailMock": "Email change link sent (mock)",
+      "phone": "Phone",
+      "preferredLang": "Preferred language",
+      "timezone": "Timezone",
+      "namesRequired": "First and last name are required",
+      "saved": "Changes saved",
+      "langRo": "Romanian",
+      "langEn": "English"
+    },
+    "securityTab": {
+      "fillAll": "Please fill in all fields",
+      "noMatch": "Passwords do not match",
+      "tooWeak": "Password is too weak",
+      "updated": "Password updated",
+      "enter6": "Enter the 6-digit code",
+      "twofaEnabled": "2FA enabled successfully",
+      "updatePassword": "Update password",
+      "strengthWeak": "Weak",
+      "strengthOk": "Acceptable",
+      "strengthGood": "Good",
+      "strengthStrong": "Strong",
+      "strengthLabel": "Strength",
+      "enable2fa": "Enable 2FA",
+      "enable2faDesc": "Add an extra layer of security to your account.",
+      "qrMock": "[QR code mock]",
+      "scanGoogle": "Scan with Google Authenticator",
+      "verifyCode": "Verification code",
+      "verifyAndEnable": "Verify and enable",
+      "currentSessionBadge": "Current session",
+      "disconnected": "{{device}} disconnected"
+    },
+    "notificationsTab": {
+      "title": "Notification preferences",
+      "save": "Save preferences",
+      "saved": "Preferences saved",
+      "categories": {
+        "listings": "Listings and approvals",
+        "bookings": "Bookings and payments",
+        "account": "Account"
+      },
+      "items": {
+        "listing_approved": "When a listing is approved",
+        "listing_returned": "When a listing is returned",
+        "listing_published": "When a listing goes LIVE on OTA",
+        "booking_new": "New booking",
+        "booking_cancelled": "Booking cancelled",
+        "payout": "Payout processed",
+        "security_alert": "Security alerts",
+        "weekly_digest": "Weekly email digest"
+      }
+    },
     "appearance": {
       "title": "Appearance",
       "theme": "Theme",
@@ -885,6 +942,7 @@
       "small": "Small",
       "normal": "Normal",
       "large": "Large",
+      "preview": "Preview: this is an example of text shown at the selected size.",
       "language": "Interface language",
       "languageDescription": "Choose the language for the entire interface.",
       "languageSaved": "Language updated successfully.",
