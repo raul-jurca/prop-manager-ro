@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,12 +16,13 @@ export const Route = createFileRoute("/aprobari")({
 
 function AprobariPage() {
   const { role } = useAuth();
+  const { t } = useTranslation();
 
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Acces restricționat"
-        description="Această pagină este disponibilă doar pentru rolul Manager Publicare."
+        title={t("aprobari.restrictedTitle")}
+        description={t("aprobari.restrictedDesc")}
       />
     );
   }
@@ -32,9 +34,11 @@ function AprobariPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Aprobări</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {t("aprobari.title")}
+        </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Anunțuri în așteptare pentru aprobare și publicare.
+          {t("aprobari.description")}
         </p>
       </div>
 
@@ -44,8 +48,8 @@ function AprobariPage() {
             <div className="p-6">
               <EmptyState
                 icon={CheckCircle2}
-                title="Niciun listing în așteptare"
-                description="Toate listing-urile au fost procesate."
+                title={t("aprobari.emptyTitle")}
+                description={t("aprobari.emptyDesc")}
               />
             </div>
           ) : (
@@ -67,7 +71,7 @@ function AprobariPage() {
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{l.title}</div>
                       <div className="text-xs text-muted-foreground truncate">
-                        {property?.city} · Trimis de {agent?.name ?? "—"}
+                        {property?.city} · {t("aprobari.sentBy", { name: agent?.name ?? "—" })}
                       </div>
                     </div>
                     <ListingStatusBadge status={l.status} />
@@ -79,7 +83,7 @@ function AprobariPage() {
                         to="/manager/listings/$id/review"
                         params={{ id: l.id }}
                       >
-                        Revizuiește
+                        {t("aprobari.review")}
                         <ChevronRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>

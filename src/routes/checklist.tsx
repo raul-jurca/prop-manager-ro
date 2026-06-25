@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { PagePlaceholder } from "@/components/layout/page-placeholder";
 
 export const Route = createFileRoute("/checklist")({
-  component: () => (
-    <PagePlaceholder
-      title="Checklist"
-      description="Verifică toate cerințele înainte de a trimite spre aprobare."
-    />
-  ),
+  component: Page,
 });
+
+function Page() {
+  const { t } = useTranslation();
+  return (
+    <PagePlaceholder
+      title={t("placeholder.routes.checklist.title")}
+      description={t("placeholder.routes.checklist.description")}
+    />
+  );
+}
