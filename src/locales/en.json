@@ -162,8 +162,13 @@
     "invalidCredentials": "Invalid email or password. Please try again.",
     "sessionConfirmationFailed": "Session confirmation failed. Please try again.",
     "orContinueAs": "or continue as",
-    "demoCredentials": "Demo: {{email}} / any password"
+    "demoCredentials": "Demo: {{email}} / any password",
+    "pageTitleLogin": "Sign In | PMS Platform",
+    "pageTitleReset": "Reset Password | PMS Platform",
+    "invalidEmail": "Please enter a valid email address",
+    "passwordRequired": "Password is required"
   },
+
   "roles": {
     "SYSTEM_ADMINISTRATOR": "System Administrator",
     "OWNER": "Owner",
