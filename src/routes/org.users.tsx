@@ -95,7 +95,9 @@ function OrgUsersPage() {
   const toggleStatus = async (userId: string, currentStatus?: string) => {
     await toggleActive.mutateAsync(userId);
     toast.success(
-      currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
+      currentStatus === "ACTIVE"
+        ? t("orgAdmin.users.toastDeactivated")
+        : t("orgAdmin.users.toastActivated"),
     );
   };
 
@@ -123,7 +125,7 @@ function OrgUsersPage() {
       // free up a slot
       decrementOrgUserCount(limits.organizationId, 1);
     }
-    toast.success(`User ${u.name} removed.`);
+    toast.success(t("orgAdmin.users.toastRemoved", { name: u.name }));
   };
 
   const handleUndoRemove = (u: { id: string; name: string }) => {
@@ -131,7 +133,7 @@ function OrgUsersPage() {
     if (limits.organizationId) {
       incrementOrgUserCount(limits.organizationId, 1);
     }
-    toast.success(`Removal of ${u.name} undone.`);
+    toast.success(t("orgAdmin.users.toastUndo", { name: u.name }));
   };
 
   const addButton = (
@@ -146,7 +148,7 @@ function OrgUsersPage() {
       )}
     >
       <Plus className="h-4 w-4" />
-      Add User
+      {t("orgAdmin.users.addButton")}
       {limits.limitStatus === "near" && limits.canAddUser && (
         <span
           aria-hidden
@@ -160,9 +162,9 @@ function OrgUsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.users.title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {limits.currentUserCount} users in {organization?.name}
+            {t("orgAdmin.users.subtitleCount", { count: limits.currentUserCount, org: organization?.name ?? "" })}
           </p>
         </div>
         {limits.isAtLimit ? (
@@ -190,18 +192,18 @@ function OrgUsersPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Utilizatori în organizație ({sortedUsers.length})
+            {t("orgAdmin.users.tableTitle", { count: sortedUsers.length })}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Utilizator</TableHead>
-                <TableHead>Rol</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Ultima activitate</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
+                <TableHead>{t("orgAdmin.users.colUser")}</TableHead>
+                <TableHead>{t("orgAdmin.users.colRole")}</TableHead>
+                <TableHead>{t("orgAdmin.users.colStatus")}</TableHead>
+                <TableHead>{t("orgAdmin.users.colLastActive")}</TableHead>
+                <TableHead className="text-right">{t("orgAdmin.users.colActions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -227,15 +229,15 @@ function OrgUsersPage() {
                         </Badge>
                       ) : u.status === "REMOVED" ? (
                         <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">
-                          Eliminat
+                          {t("orgAdmin.users.statusRemoved")}
                         </Badge>
                       ) : u.status === "INACTIVE" ? (
                         <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
-                          Inactiv
+                          {t("orgAdmin.users.statusInactive")}
                         </Badge>
                       ) : (
                         <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300">
-                          Activ
+                          {t("orgAdmin.users.statusActive")}
                         </Badge>
                       )}
                     </TableCell>
@@ -276,7 +278,7 @@ function OrgUsersPage() {
                             onClick={() => handleUndoRemove({ id: u.id, name: u.name })}
                           >
                             <Undo2 className="h-3.5 w-3.5" />
-                            Undo
+                            {t("orgAdmin.users.undo")}
                           </Button>
                         ) : (
                           <>
@@ -287,7 +289,7 @@ function OrgUsersPage() {
                               onClick={() => setEditingUser(u as User)}
                             >
                               <Pencil className="h-3.5 w-3.5" />
-                              Edit
+                              {t("orgAdmin.users.edit")}
                             </Button>
                             {u.status === "ACTIVE" ? (
                               <Button
@@ -296,7 +298,7 @@ function OrgUsersPage() {
                                 className="border-red-300 text-red-700 hover:bg-red-50"
                                 onClick={() => toggleStatus(u.id, u.status)}
                               >
-                                Dezactivează
+                                {t("orgAdmin.users.deactivate")}
                               </Button>
                             ) : (
                               <Button
@@ -304,7 +306,7 @@ function OrgUsersPage() {
                                 className="bg-green-600 hover:bg-green-700 text-white"
                                 onClick={() => toggleStatus(u.id, u.status)}
                               >
-                                Activează
+                                {t("orgAdmin.users.activate")}
                               </Button>
                             )}
                             <Button
@@ -316,7 +318,7 @@ function OrgUsersPage() {
                               }
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                              Remove
+                              {t("orgAdmin.users.remove")}
                             </Button>
                           </>
                         )}
@@ -330,7 +332,7 @@ function OrgUsersPage() {
               {sortedUsers.length === 0 && !isLoading && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
-                    Niciun utilizator în organizație încă.
+                    {t("orgAdmin.users.empty")}
                   </TableCell>
                 </TableRow>
               )}
@@ -370,7 +372,7 @@ function OrgUsersPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRevoke}
               className="bg-red-600 hover:bg-red-700 text-white"
