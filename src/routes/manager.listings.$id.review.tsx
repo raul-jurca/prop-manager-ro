@@ -250,30 +250,30 @@ function ManagerReviewPage() {
 
   const handleApprove = () => {
     updateListingStatus("APPROVED");
-    toast.success("Listing approved", {
-      description: "The listing has been moved to the publishing queue.",
+    toast.success(t("manager.review.approveToast"), {
+      description: t("manager.review.approveToastDesc"),
     });
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleReturn = () => {
     if (returnReason.trim().length < 20) {
-      toast.error("The reason must be at least 20 characters.");
+      toast.error(t("manager.review.returnDialog.errorMin"));
       return;
     }
     updateListingStatus("RETURNED_TO_AGENT", returnReason.trim());
-    toast.success("Listing returned to agent for corrections.");
+    toast.success(t("manager.review.returnDialog.returnedToast"));
     setReturnOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
 
   const handleSuspend = () => {
     if (suspendReason.trim().length < 10) {
-      toast.error("Suspension reason is required.");
+      toast.error(t("manager.review.suspendDialog.errorMin"));
       return;
     }
     updateListingStatus("SUSPENDED", suspendReason.trim());
-    toast.success("Listing suspended.");
+    toast.success(t("manager.review.suspendDialog.suspendedToast"));
     setSuspendOpen(false);
     setTimeout(() => navigate({ to: "/aprobari" }), 700);
   };
