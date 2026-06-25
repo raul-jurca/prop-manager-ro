@@ -429,7 +429,7 @@ export function PublishingManagerDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Approved — Ready to Publish
+            {t("manager.dashboard.readyTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -438,18 +438,18 @@ export function PublishingManagerDashboard() {
           ) : readyToPublish.length === 0 ? (
             <EmptyState
               icon={Inbox}
-              title="No approved listings pending"
-              description="Approved listings will appear here, ready to publish on OTA."
+              title={t("manager.dashboard.emptyReadyTitle")}
+              description={t("manager.dashboard.emptyReadyDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Approved On</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colAgent")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colApprovedOn")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
