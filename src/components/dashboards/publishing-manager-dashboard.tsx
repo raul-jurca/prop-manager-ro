@@ -109,7 +109,7 @@ export function PublishingManagerDashboard() {
     { id: "a4", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1642"), listingId: "list-6" },
     { id: "a5", type: "suspended", text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1710"), listingId: "list-6" },
     { id: "a6", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }), when: t("manager.dashboard.when.yesterday1108"), listingId: "list-3" },
-    { id: "a7", type: "publishedOn" as any === "publishedOn" ? "published" : "published", text: t("manager.dashboard.activity.publishedOn", { title: "Apartament boutique", platform: "Booking" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-2" },
+    { id: "a7", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Apartament boutique", platform: "Booking" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-2" },
     { id: "a8", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-5" },
     { id: "a9", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-5" },
     { id: "a10", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Studio modern", platform: "Airbnb" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-3" },
