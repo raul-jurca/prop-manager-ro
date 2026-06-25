@@ -411,13 +411,13 @@ function ManagerReviewPage() {
                   {/* AMENITIES */}
                   <TabsContent value="amenities" className="mt-6">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {AMENITIES.map((a) => (
+                      {AMENITY_KEYS.map((k) => (
                         <div
-                          key={a}
+                          key={k}
                           className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-sm"
                         >
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                          {a}
+                          {t(`manager.review.amenities.${k}`)}
                         </div>
                       ))}
                     </div>
