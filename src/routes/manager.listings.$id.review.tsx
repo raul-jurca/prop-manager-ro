@@ -61,39 +61,26 @@ export const Route = createFileRoute("/manager/listings/$id/review")({
 });
 
 const REQUIRED_DOCS = [
-  { key: "contract", name: "Property contract" },
-  { key: "autorizatie", name: "Hotel authorization" },
-  { key: "energetic", name: "Energy certificate" },
-  { key: "buletin", name: "Owner ID card" },
-  { key: "iban", name: "Owner IBAN" },
+  { key: "contract", nameKey: "manager.review.requiredDocs.contract" },
+  { key: "autorizatie", nameKey: "manager.review.requiredDocs.autorizatie" },
+  { key: "energetic", nameKey: "manager.review.requiredDocs.energetic" },
+  { key: "buletin", nameKey: "manager.review.requiredDocs.buletin" },
+  { key: "iban", nameKey: "manager.review.requiredDocs.iban" },
 ] as const;
 
 const CHECKLIST_ITEMS = [
-  { key: "general", label: "General info" },
-  { key: "photos", label: "Photos (min. 8)" },
-  { key: "amenities", label: "Amenities" },
-  { key: "pricing", label: "Pricing" },
-  { key: "rules", label: "House rules" },
-  { key: "calendar", label: "Calendar & check-in" },
-  { key: "documents", label: "Required documents" },
+  { key: "general", labelKey: "manager.review.checklist.general" },
+  { key: "photos", labelKey: "manager.review.checklist.photos" },
+  { key: "amenities", labelKey: "manager.review.checklist.amenities" },
+  { key: "pricing", labelKey: "manager.review.checklist.pricing" },
+  { key: "rules", labelKey: "manager.review.checklist.rules" },
+  { key: "calendar", labelKey: "manager.review.checklist.calendar" },
+  { key: "documents", labelKey: "manager.review.checklist.documents" },
 ] as const;
 
-const AMENITIES = [
-  "Fast WiFi",
-  "Free parking",
-  "Air conditioning",
-  "Smart TV",
-  "Equipped kitchen",
-  "Washing machine",
-];
+const AMENITY_KEYS = ["wifi", "parking", "ac", "tv", "kitchen", "washer"] as const;
 
-const HOUSE_RULES = [
-  "Check-in: after 15:00",
-  "Check-out: before 11:00",
-  "No smoking indoors",
-  "Pets accepted with prior agreement",
-  "Quiet hours between 22:00 and 08:00",
-];
+const HOUSE_RULE_KEYS = ["checkin", "checkout", "noSmoking", "pets", "quiet"] as const;
 
 type HistoryEvent = {
   id: number;
