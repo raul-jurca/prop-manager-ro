@@ -64,9 +64,10 @@ function LoginPage() {
     setFocus,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema(t)),
     defaultValues: { email: "", password: "" },
   });
+
 
   useEffect(() => {
     setFocus("email");
