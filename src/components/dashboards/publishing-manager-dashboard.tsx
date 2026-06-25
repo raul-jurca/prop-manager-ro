@@ -478,7 +478,7 @@ export function PublishingManagerDashboard() {
                             onClick={() => handlePublish(l)}
                           >
                             <Globe2 className="h-4 w-4 mr-1" />
-                            Publish on OTA
+                            {t("manager.dashboard.publishOta")}
                           </Button>
                         </div>
                       </TableCell>
