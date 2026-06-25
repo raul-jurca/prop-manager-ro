@@ -770,8 +770,8 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Listing Preview</DialogTitle>
-            <DialogDescription>Read-only view</DialogDescription>
+            <DialogTitle>{t("manager.dashboard.previewTitle")}</DialogTitle>
+            <DialogDescription>{t("manager.dashboard.previewSubtitle")}</DialogDescription>
           </DialogHeader>
           {previewTarget && (() => {
             const prop = getProperty(previewTarget.property_id);
@@ -796,31 +796,31 @@ export function PublishingManagerDashboard() {
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <dt className="text-muted-foreground">Property</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.property")}</dt>
                     <dd className="text-foreground">{prop?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Address</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.address")}</dt>
                     <dd className="text-foreground">
                       {prop ? `${prop.address}, ${prop.city}` : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Type</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.type")}</dt>
                     <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Capacity</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.capacity")}</dt>
                     <dd className="text-foreground">
-                      {prop?.max_guests ? `${prop.max_guests} guests` : "—"}
+                      {prop?.max_guests ? t("manager.dashboard.guestsCount", { count: prop.max_guests }) : "—"}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Agent</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.colAgent")}</dt>
                     <dd className="text-foreground">{agent?.name ?? "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Owner</dt>
+                    <dt className="text-muted-foreground">{t("manager.dashboard.colOwner")}</dt>
                     <dd className="text-foreground">{owner?.name ?? "—"}</dd>
                   </div>
                 </dl>
@@ -829,7 +829,7 @@ export function PublishingManagerDashboard() {
           })()}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewTarget(null)}>
-              Close
+              {t("common.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
