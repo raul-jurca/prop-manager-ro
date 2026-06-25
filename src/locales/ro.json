@@ -860,6 +860,7 @@
   },
   "settings": {
     "title": "Setări cont",
+    "subtitle": "Gestionează preferințele tale personale.",
     "profile": "Profilul meu",
     "security": "Securitate",
     "notifications": "Notificări",
@@ -875,6 +876,62 @@
     "twoFactor": "Autentificare în 2 pași (2FA)",
     "activeSessions": "Sesiuni active",
     "disconnect": "Deconectează",
+    "profileTab": {
+      "title": "Profilul meu",
+      "changePhoto": "Schimbă",
+      "photoPickerMock": "Selector de fotografie (mock)",
+      "changeEmail": "Schimbă email",
+      "changeEmailMock": "Trimitere link de schimbare email (mock)",
+      "phone": "Telefon",
+      "preferredLang": "Limbă preferată",
+      "timezone": "Fus orar",
+      "namesRequired": "Prenumele și numele sunt obligatorii",
+      "saved": "Modificările au fost salvate",
+      "langRo": "Română",
+      "langEn": "Engleză"
+    },
+    "securityTab": {
+      "fillAll": "Completează toate câmpurile",
+      "noMatch": "Parolele nu coincid",
+      "tooWeak": "Parolă prea slabă",
+      "updated": "Parola a fost actualizată",
+      "enter6": "Introdu codul de 6 cifre",
+      "twofaEnabled": "2FA activat cu succes",
+      "updatePassword": "Actualizează parola",
+      "strengthWeak": "Slabă",
+      "strengthOk": "Acceptabilă",
+      "strengthGood": "Bună",
+      "strengthStrong": "Puternică",
+      "strengthLabel": "Putere",
+      "enable2fa": "Activează 2FA",
+      "enable2faDesc": "Adaugă un nivel suplimentar de securitate contului tău.",
+      "qrMock": "[Cod QR mock]",
+      "scanGoogle": "Scanează cu Google Authenticator",
+      "verifyCode": "Cod de verificare",
+      "verifyAndEnable": "Verifică și activează",
+      "currentSessionBadge": "Sesiune curentă",
+      "disconnected": "{{device}} deconectat"
+    },
+    "notificationsTab": {
+      "title": "Preferințe notificări",
+      "save": "Salvează preferințele",
+      "saved": "Preferințe salvate",
+      "categories": {
+        "listings": "Listing-uri și aprobări",
+        "bookings": "Rezervări și plăți",
+        "account": "Cont"
+      },
+      "items": {
+        "listing_approved": "Când un listing este aprobat",
+        "listing_returned": "Când un listing este returnat",
+        "listing_published": "Când un listing devine LIVE pe OTA",
+        "booking_new": "Rezervare nouă",
+        "booking_cancelled": "Rezervare anulată",
+        "payout": "Plată procesată",
+        "security_alert": "Alerte de securitate",
+        "weekly_digest": "Raport săptămânal pe email"
+      }
+    },
     "appearance": {
       "title": "Aparență",
       "theme": "Temă",
@@ -885,6 +942,7 @@
       "small": "Mic",
       "normal": "Normal",
       "large": "Mare",
+      "preview": "Previzualizare: acesta este un exemplu de text afișat la dimensiunea selectată.",
       "language": "Limba interfeței",
       "languageDescription": "Alege limba pentru întreaga interfață.",
       "languageSaved": "Limba a fost actualizată cu succes.",
