@@ -786,26 +786,26 @@ function ManagerReviewPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Suspend listing</DialogTitle>
+              <DialogTitle>{t("manager.review.suspendDialog.title")}</DialogTitle>
               <DialogDescription>
-                Suspension stops all activity on the listing and notifies the agent and owner.
+                {t("manager.review.suspendDialog.description")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="suspend-reason">
-                Suspension reason <span className="text-red-600">*</span>
+                {t("manager.review.suspendDialog.reasonLabel")} <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="suspend-reason"
                 rows={4}
-                placeholder="E.g.: Documents cannot be verified with the authorities..."
+                placeholder={t("manager.review.suspendDialog.placeholder")}
                 value={suspendReason}
                 onChange={(e) => setSuspendReason(e.target.value)}
               />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setSuspendOpen(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={handleSuspend}
@@ -813,7 +813,7 @@ function ManagerReviewPage() {
                 variant="destructive"
               >
                 <X className="h-4 w-4 mr-1.5" />
-                Suspend
+                {t("manager.review.suspendDialog.suspend")}
               </Button>
             </DialogFooter>
           </DialogContent>
