@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { PagePlaceholder } from "@/components/layout/page-placeholder";
 
 export const Route = createFileRoute("/platforme")({
-  component: () => (
-    <PagePlaceholder
-      title="Platforme OTA"
-      description="Conectare și status pentru Booking, Airbnb și alte canale."
-    />
-  ),
+  component: Page,
 });
+
+function Page() {
+  const { t } = useTranslation();
+  return (
+    <PagePlaceholder
+      title={t("placeholder.routes.platforme.title")}
+      description={t("placeholder.routes.platforme.description")}
+    />
+  );
+}

@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { PagePlaceholder } from "@/components/layout/page-placeholder";
 
 export const Route = createFileRoute("/calendar")({
-  component: () => (
-    <PagePlaceholder
-      title="Calendar rezervări"
-      description="Vizualizare unificată a rezervărilor de pe toate canalele."
-    />
-  ),
+  component: Page,
 });
+
+function Page() {
+  const { t } = useTranslation();
+  return (
+    <PagePlaceholder
+      title={t("placeholder.routes.calendar.title")}
+      description={t("placeholder.routes.calendar.description")}
+    />
+  );
+}

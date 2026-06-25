@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -17,32 +18,33 @@ export const Route = createFileRoute("/anunturi")({
 });
 
 function AnunturiPage() {
+  const { t } = useTranslation();
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Anunțuri
+            {t("anunturi.title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Toate anunțurile aflate în pregătire sau publicate.
+            {t("anunturi.description")}
           </p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("placeholder.mockup")}</Badge>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Listă anunțuri</CardTitle>
+          <CardTitle className="text-base">{t("anunturi.listTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Titlu</TableHead>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actualizat</TableHead>
+                <TableHead>{t("anunturi.colTitle")}</TableHead>
+                <TableHead>{t("anunturi.colProperty")}</TableHead>
+                <TableHead>{t("anunturi.colStatus")}</TableHead>
+                <TableHead className="text-right">{t("anunturi.colUpdated")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

@@ -14,12 +14,16 @@ import type { Role } from "@/lib/roles";
 
 type NotifType = "warning" | "success" | "info" | "danger";
 
-interface Notification {
+interface NotifSeed {
   id: string;
   type: NotifType;
+  timeKey: string;
+  read: boolean;
+}
+
+interface Notification extends NotifSeed {
   message: string;
   timeAgo: string;
-  read: boolean;
 }
 
 const DOT: Record<NotifType, string> = {
@@ -29,60 +33,66 @@ const DOT: Record<NotifType, string> = {
   danger: "bg-red-500",
 };
 
-const NOTIFICATIONS_BY_ROLE: Record<Role, Notification[]> = {
+const SEEDS_BY_ROLE: Record<Role, NotifSeed[]> = {
   AGENT: [
-    { id: "n1", type: "warning", message: "Listing-ul tău a fost returnat de manager. Motiv: Lipsesc poze.", timeAgo: "acum 5 min", read: false },
-    { id: "n2", type: "info", message: "Manager Cristian a comentat la listing-ul Studio Herăstrău.", timeAgo: "acum 1 oră", read: false },
-    { id: "n3", type: "success", message: "Listing-ul Vila Oana a fost aprobat.", timeAgo: "acum 3 ore", read: false },
-    { id: "n4", type: "info", message: "Ți s-a atribuit un nou listing: Apartament Centrul Vechi.", timeAgo: "ieri", read: true },
-    { id: "n5", type: "warning", message: "Checklist incomplet pentru Casă Sibiu (60%).", timeAgo: "acum 2 zile", read: true },
+    { id: "n1", type: "warning", timeKey: "min5", read: false },
+    { id: "n2", type: "info", timeKey: "hour1", read: false },
+    { id: "n3", type: "success", timeKey: "hour3", read: false },
+    { id: "n4", type: "info", timeKey: "yesterday", read: true },
+    { id: "n5", type: "warning", timeKey: "day2", read: true },
   ],
   OWNER: [
-    { id: "n1", type: "success", message: "Proprietatea ta a fost publicată pe Airbnb și Booking.com!", timeAgo: "acum 10 min", read: false },
-    { id: "n2", type: "success", message: "Rezervare nouă pentru Vila Oana — 3 nopți.", timeAgo: "acum 2 ore", read: false },
-    { id: "n3", type: "info", message: "Raport venituri lunar disponibil.", timeAgo: "acum 5 ore", read: false },
-    { id: "n4", type: "warning", message: "Calendar dezsincronizat pentru Apartament Lipscani.", timeAgo: "ieri", read: true },
-    { id: "n5", type: "info", message: "Agentul Maria a actualizat descrierea pentru Studio Herăstrău.", timeAgo: "acum 3 zile", read: true },
+    { id: "n1", type: "success", timeKey: "min10", read: false },
+    { id: "n2", type: "success", timeKey: "hour2", read: false },
+    { id: "n3", type: "info", timeKey: "hour5", read: false },
+    { id: "n4", type: "warning", timeKey: "yesterday", read: true },
+    { id: "n5", type: "info", timeKey: "day3", read: true },
   ],
   PUBLISHING_MANAGER: [
-    { id: "n1", type: "warning", message: "3 listing-uri noi așteaptă aprobarea ta.", timeAgo: "acum 15 min", read: false },
-    { id: "n2", type: "info", message: "Agent Ion Popescu a trimis Vila Oana spre aprobare.", timeAgo: "acum 1 oră", read: false },
-    { id: "n3", type: "danger", message: "Eroare sincronizare cu Booking.com.", timeAgo: "acum 4 ore", read: false },
-    { id: "n4", type: "success", message: "5 listing-uri au fost publicate cu succes.", timeAgo: "ieri", read: true },
-    { id: "n5", type: "info", message: "Raport săptămânal de aprobări disponibil.", timeAgo: "acum 2 zile", read: true },
+    { id: "n1", type: "warning", timeKey: "min15", read: false },
+    { id: "n2", type: "info", timeKey: "hour1", read: false },
+    { id: "n3", type: "danger", timeKey: "hour4", read: false },
+    { id: "n4", type: "success", timeKey: "yesterday", read: true },
+    { id: "n5", type: "info", timeKey: "day2", read: true },
   ],
   ORG_ADMIN: [
-    { id: "n1", type: "info", message: "Organizație nouă înregistrată: Mountain Stays SRL.", timeAgo: "acum 30 min", read: false },
-    { id: "n2", type: "warning", message: "Plan Enterprise expiră în 7 zile pentru Sunset Apartments.", timeAgo: "acum 2 ore", read: false },
-    { id: "n3", type: "danger", message: "Tentativă de autentificare eșuată de 5 ori pentru radu@dev.ro.", timeAgo: "acum 5 ore", read: false },
-    { id: "n4", type: "success", message: "Backup săptămânal finalizat cu succes.", timeAgo: "ieri", read: true },
-    { id: "n5", type: "info", message: "Audit log lunar generat.", timeAgo: "acum 3 zile", read: true },
+    { id: "n1", type: "info", timeKey: "min30", read: false },
+    { id: "n2", type: "warning", timeKey: "hour2", read: false },
+    { id: "n3", type: "danger", timeKey: "hour5", read: false },
+    { id: "n4", type: "success", timeKey: "yesterday", read: true },
+    { id: "n5", type: "info", timeKey: "day3", read: true },
   ],
   DEVELOPER: [
-    { id: "n1", type: "danger", message: "Latență ridicată detectată pe API /listings.", timeAgo: "acum 20 min", read: false },
-    { id: "n2", type: "warning", message: "Deprecation warning: endpoint OTA v1 expiră în 30 zile.", timeAgo: "acum 2 ore", read: false },
-    { id: "n3", type: "info", message: "Build #1247 a fost deployat în producție.", timeAgo: "acum 6 ore", read: false },
-    { id: "n4", type: "success", message: "Testele E2E au trecut (218/218).", timeAgo: "ieri", read: true },
-    { id: "n5", type: "info", message: "Raport uptime lunar: 99.98%.", timeAgo: "acum 4 zile", read: true },
+    { id: "n1", type: "danger", timeKey: "min20", read: false },
+    { id: "n2", type: "warning", timeKey: "hour2", read: false },
+    { id: "n3", type: "info", timeKey: "hour6", read: false },
+    { id: "n4", type: "success", timeKey: "yesterday", read: true },
+    { id: "n5", type: "info", timeKey: "day4", read: true },
   ],
   SYSTEM_ADMINISTRATOR: [
-    { id: "n1", type: "danger", message: "Alertă infrastructură: nod DB-2 indisponibil.", timeAgo: "acum 10 min", read: false },
-    { id: "n2", type: "warning", message: "Utilizare CPU > 85% pe cluster API.", timeAgo: "acum 1 oră", read: false },
-    { id: "n3", type: "info", message: "Backup global finalizat cu succes.", timeAgo: "acum 3 ore", read: true },
+    { id: "n1", type: "danger", timeKey: "min10", read: false },
+    { id: "n2", type: "warning", timeKey: "hour1", read: false },
+    { id: "n3", type: "info", timeKey: "hour3", read: true },
   ],
 };
 
 export function NotificationsBell() {
   const { role } = useRole();
   const { t } = useTranslation();
-  const initial = useMemo(() => NOTIFICATIONS_BY_ROLE[role], [role]);
+  const localize = (seeds: NotifSeed[]): Notification[] =>
+    seeds.map((s) => ({
+      ...s,
+      message: t(`notifications.feed.${role}.${s.id}`),
+      timeAgo: t(`notifications.time.${s.timeKey}`),
+    }));
+  const initial = useMemo(() => localize(SEEDS_BY_ROLE[role]), [role, t]);
   const [items, setItems] = useState<Notification[]>(initial);
 
   // reset when role changes
   const [lastRole, setLastRole] = useState<Role>(role);
   if (lastRole !== role) {
     setLastRole(role);
-    setItems(NOTIFICATIONS_BY_ROLE[role]);
+    setItems(localize(SEEDS_BY_ROLE[role]));
   }
 
   const unreadCount = items.filter((n) => !n.read).length;
