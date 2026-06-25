@@ -18,10 +18,12 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
-const schema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-});
-type FormValues = z.infer<typeof schema>;
+const makeSchema = (t: (k: string) => string) =>
+  z.object({
+    email: z.string().email(t("auth.invalidEmail")),
+  });
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
+
 
 function ResetPasswordPage() {
   const { t } = useTranslation();
