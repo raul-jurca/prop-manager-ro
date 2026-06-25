@@ -496,27 +496,27 @@ export function PublishingManagerDashboard() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Globe2 className="h-4 w-4 text-muted-foreground" />
-            Live Listings — Monitoring
+            {t("manager.dashboard.liveTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {liveListings.length === 0 ? (
             <EmptyState
               icon={Globe2}
-              title="No live listings"
-              description="Listings published on OTA will appear here."
+              title={t("manager.dashboard.emptyLiveTitle")}
+              description={t("manager.dashboard.emptyLiveDesc")}
             />
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Listing</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead className="text-center">Airbnb</TableHead>
-                  <TableHead className="text-center">Booking</TableHead>
-                  <TableHead className="text-center">Vrbo</TableHead>
-                  <TableHead>Last Sync</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("manager.dashboard.colListing")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colOwner")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colAirbnb")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colBooking")}</TableHead>
+                  <TableHead className="text-center">{t("manager.dashboard.colVrbo")}</TableHead>
+                  <TableHead>{t("manager.dashboard.colLastSync")}</TableHead>
+                  <TableHead className="text-right">{t("common.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
