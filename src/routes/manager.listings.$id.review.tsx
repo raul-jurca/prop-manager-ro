@@ -536,7 +536,7 @@ function ManagerReviewPage() {
                             : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200",
                       )}
                     >
-                      QA Score: {qaScore}/100
+                      {t("manager.review.qaScore", { score: qaScore })}
                     </Badge>
                   </div>
                   <Progress value={qaScore} className="mt-2 h-1.5" />
