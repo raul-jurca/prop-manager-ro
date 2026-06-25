@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { useAppTranslation } from "@/hooks/use-app-translation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -23,9 +24,10 @@ import {
   useDeactivateUser,
 } from "@/hooks/queries/use-users";
 import { useOrganizations } from "@/hooks/queries/use-organizations";
-import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import { ROLE_ORDER, type Role } from "@/lib/roles";
 
 export function UsersTable() {
+  const { t } = useAppTranslation();
   const { data: users = [] } = useUsers();
   const { data: orgs = [] } = useOrganizations();
   const updateRole = useUpdateUserRole();
@@ -33,13 +35,15 @@ export function UsersTable() {
 
   const handleRoleChange = async (userId: string, role: Role) => {
     await updateRole.mutateAsync({ id: userId, role });
-    toast.success(`Rol actualizat: ${ROLES[role].label}`);
+    toast.success(t("adminUsers.toastRole", { role: t(`roles.${role}`) }));
   };
 
   const toggleStatus = async (userId: string, currentStatus?: string) => {
     await toggleActive.mutateAsync(userId);
     toast.success(
-      currentStatus === "ACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
+      currentStatus === "ACTIVE"
+        ? t("adminUsers.toastDeactivated")
+        : t("adminUsers.toastActivated"),
     );
   };
 
@@ -50,29 +54,29 @@ export function UsersTable() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Utilizatori
+          {t("adminUsers.title")}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Administrează conturile și permisiunile pe întreaga platformă.
+          {t("adminUsers.subtitle")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Toți utilizatorii ({users.length})
+            {t("adminUsers.tableTitle", { count: users.length })}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Utilizator</TableHead>
-                <TableHead>Rol</TableHead>
-                <TableHead>Organizație</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Ultima activitate</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
+                <TableHead>{t("adminUsers.colUser")}</TableHead>
+                <TableHead>{t("adminUsers.colRole")}</TableHead>
+                <TableHead>{t("adminUsers.colOrg")}</TableHead>
+                <TableHead>{t("adminUsers.colStatus")}</TableHead>
+                <TableHead>{t("adminUsers.colLastActivity")}</TableHead>
+                <TableHead className="text-right">{t("common.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -95,7 +99,7 @@ export function UsersTable() {
                       <SelectContent>
                         {ROLE_ORDER.map((r) => (
                           <SelectItem key={r} value={r}>
-                            {ROLES[r].label}
+                            {t(`roles.${r}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -107,11 +111,11 @@ export function UsersTable() {
                   <TableCell>
                     {u.status === "INACTIVE" ? (
                       <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">
-                        Inactiv
+                        {t("adminUsers.statusInactive")}
                       </Badge>
                     ) : (
                       <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">
-                        Activ
+                        {t("adminUsers.statusActive")}
                       </Badge>
                     )}
                   </TableCell>
@@ -127,7 +131,7 @@ export function UsersTable() {
                           className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
                           onClick={() => toggleStatus(u.id, u.status)}
                         >
-                          Dezactivează
+                          {t("adminUsers.deactivate")}
                         </Button>
                       ) : (
                         <Button
@@ -135,7 +139,7 @@ export function UsersTable() {
                           className="bg-green-600 hover:bg-green-700 text-white"
                           onClick={() => toggleStatus(u.id, u.status)}
                         >
-                          Activează
+                          {t("adminUsers.activate")}
                         </Button>
                       )}
                     </div>
