@@ -162,8 +162,13 @@
     "invalidCredentials": "Email sau parolă invalidă. Te rugăm să încerci din nou.",
     "sessionConfirmationFailed": "Confirmarea sesiunii a eșuat. Te rugăm să încerci din nou.",
     "orContinueAs": "sau continuă ca",
-    "demoCredentials": "Demo: {{email}} / orice parolă"
+    "demoCredentials": "Demo: {{email}} / orice parolă",
+    "pageTitleLogin": "Autentificare | PMS Platform",
+    "pageTitleReset": "Resetare parolă | PMS Platform",
+    "invalidEmail": "Introdu o adresă de email validă",
+    "passwordRequired": "Parola este obligatorie"
   },
+
   "roles": {
     "SYSTEM_ADMINISTRATOR": "Administrator de Sistem",
     "OWNER": "Proprietar",
