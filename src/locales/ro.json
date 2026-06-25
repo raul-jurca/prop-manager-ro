@@ -1756,5 +1756,44 @@
     "incidentsHint": "Ultimele 24 de ore",
     "organizations": "Organizații",
     "mockup": "Mockup"
+  },
+  "placeholder": {
+    "mockup": "Mockup",
+    "comingSoonTitle": "În curând",
+    "comingSoonBody": "Această secțiune face parte din structura de navigație și va fi completată cu funcționalitate în pașii următori.",
+    "routes": {
+      "venituri": { "title": "Venituri", "description": "Rapoarte financiare și payout-uri pentru proprietăți." },
+      "trimitere": { "title": "Trimite spre aprobare", "description": "Trimite anunțurile finalizate către managerul de publicare." },
+      "loguri": { "title": "Loguri sistem", "description": "Jurnalele aplicației pentru diagnoză și monitorizare." },
+      "fotografii": { "title": "Fotografii", "description": "Încarcă și organizează fotografiile pentru fiecare proprietate." },
+      "checklist": { "title": "Checklist", "description": "Verifică toate cerințele înainte de a trimite spre aprobare." },
+      "calendar": { "title": "Calendar rezervări", "description": "Vizualizare unificată a rezervărilor de pe toate canalele." },
+      "organizatii": { "title": "Organizații", "description": "Companii și echipe care folosesc platforma." },
+      "platforme": { "title": "Platforme OTA", "description": "Conectare și status pentru Booking, Airbnb și alte canale." },
+      "proprietati": { "title": "Proprietățile mele", "description": "Adaugă și administrează proprietățile listate pe platformă." },
+      "publicate": { "title": "Anunțuri publicate", "description": "Listă cu anunțurile distribuite către platformele OTA." },
+      "setari": { "title": "Setări platformă", "description": "Configurări globale pentru întreaga platformă." },
+      "adminGeneral": { "title": "General", "description": "Configurări globale pentru platformă." },
+      "adminCommissions": { "title": "Comisioane și taxe", "description": "Configurează comisioanele, taxele și TVA pentru platformă." }
+    }
+  },
+  "anunturi": {
+    "title": "Anunțuri",
+    "description": "Toate anunțurile aflate în pregătire sau publicate.",
+    "listTitle": "Listă anunțuri",
+    "colTitle": "Titlu",
+    "colProperty": "Proprietate",
+    "colStatus": "Status",
+    "colUpdated": "Actualizat"
+  },
+  "aprobari": {
+    "title": "Aprobări",
+    "description": "Anunțuri în așteptare pentru aprobare și publicare.",
+    "restrictedTitle": "Acces restricționat",
+    "restrictedDesc": "Această pagină este disponibilă doar pentru rolul Manager Publicare.",
+    "emptyTitle": "Niciun listing în așteptare",
+    "emptyDesc": "Toate listing-urile au fost procesate.",
+    "sentBy": "Trimis de {{name}}",
+    "review": "Revizuiește"
   }
 }
