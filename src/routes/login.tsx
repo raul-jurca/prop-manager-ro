@@ -27,11 +27,13 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-const schema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
-});
-type FormValues = z.infer<typeof schema>;
+const makeSchema = (t: (k: string) => string) =>
+  z.object({
+    email: z.string().email(t("auth.invalidEmail")),
+    password: z.string().min(1, t("auth.passwordRequired")),
+  });
+type FormValues = z.infer<ReturnType<typeof makeSchema>>;
+
 
 const DEMO_ROLES: { role: Role }[] = [
   { role: "SYSTEM_ADMINISTRATOR" },
@@ -62,9 +64,10 @@ function LoginPage() {
     setFocus,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(makeSchema(t)),
     defaultValues: { email: "", password: "" },
   });
+
 
   useEffect(() => {
     setFocus("email");

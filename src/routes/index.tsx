@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { useRole } from "@/lib/auth-context";
 import { ROLES } from "@/lib/roles";
 import { OwnerDashboard } from "@/components/dashboards/owner-dashboard";
@@ -25,46 +26,46 @@ export const Route = createFileRoute("/")({
 });
 
 interface Stat {
-  label: string;
+  key: string;
   value: string;
-  hint: string;
   icon: LucideIcon;
 }
 
 const STATS: Record<Role, Stat[]> = {
   OWNER: [
-    { label: "Proprietăți active", value: "4", hint: "Bucuresti, Brașov", icon: Building2 },
-    { label: "Rezervări luna aceasta", value: "27", hint: "+12% vs luna trecută", icon: CalendarDays },
-    { label: "Venit (RON)", value: "18.420", hint: "Net după comisioane", icon: Wallet },
+    { key: "s1", value: "4", icon: Building2 },
+    { key: "s2", value: "27", icon: CalendarDays },
+    { key: "s3", value: "18.420", icon: Wallet },
   ],
   AGENT: [
-    { label: "Anunțuri în lucru", value: "6", hint: "2 aproape gata", icon: ListChecks },
-    { label: "Checklist complet", value: "4 / 6", hint: "Lipsesc fotografii", icon: CheckCircle2 },
-    { label: "Trimise spre aprobare", value: "3", hint: "Așteaptă manager", icon: Building2 },
+    { key: "s1", value: "6", icon: ListChecks },
+    { key: "s2", value: "4 / 6", icon: CheckCircle2 },
+    { key: "s3", value: "3", icon: Building2 },
   ],
   PUBLISHING_MANAGER: [
-    { label: "În așteptare", value: "8", hint: "De aprobat astăzi", icon: CheckCircle2 },
-    { label: "Publicate pe OTA", value: "42", hint: "Booking, Airbnb", icon: Globe2 },
-    { label: "Respinse", value: "2", hint: "Necesită corecții", icon: ListChecks },
+    { key: "s1", value: "8", icon: CheckCircle2 },
+    { key: "s2", value: "42", icon: Globe2 },
+    { key: "s3", value: "2", icon: ListChecks },
   ],
   ORG_ADMIN: [
-    { label: "Utilizatori activi", value: "128", hint: "Pe 14 organizații", icon: Users },
-    { label: "Organizații", value: "14", hint: "+1 luna aceasta", icon: Building2 },
-    { label: "Incidente", value: "0", hint: "Ultimele 7 zile", icon: ScrollText },
+    { key: "s1", value: "128", icon: Users },
+    { key: "s2", value: "14", icon: Building2 },
+    { key: "s3", value: "0", icon: ScrollText },
   ],
   DEVELOPER: [
-    { label: "Loguri (24h)", value: "3.412", hint: "12 erori", icon: ScrollText },
-    { label: "Latență medie API", value: "184ms", hint: "P95: 412ms", icon: ListChecks },
-    { label: "Uptime", value: "99.98%", hint: "Ultimele 30 zile", icon: CheckCircle2 },
+    { key: "s1", value: "3.412", icon: ScrollText },
+    { key: "s2", value: "184ms", icon: ListChecks },
+    { key: "s3", value: "99.98%", icon: CheckCircle2 },
   ],
   SYSTEM_ADMINISTRATOR: [
-    { label: "Organizații", value: "—", hint: "Vezi /system", icon: Building2 },
-    { label: "Utilizatori platformă", value: "—", hint: "Vezi /system/users", icon: Users },
-    { label: "Incidente sistem", value: "—", hint: "Vezi /system/security", icon: ScrollText },
+    { key: "s1", value: "—", icon: Building2 },
+    { key: "s2", value: "—", icon: Users },
+    { key: "s3", value: "—", icon: ScrollText },
   ],
 };
 
 function Index() {
+  const { t } = useTranslation();
   const { role } = useRole();
   const meta = ROLES[role];
   const stats = STATS[role];
@@ -77,27 +78,28 @@ function Index() {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
-
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Bine ai venit, {meta.user.name.split(" ")[0]}
+            {t("indexDashboard.welcome", { name: meta.user.name.split(" ")[0] })}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Vizualizezi panoul pentru rolul{" "}
-            <span className="font-medium text-foreground">{meta.label}</span>.
+            {t("indexDashboard.viewing")}{" "}
+            <span className="font-medium text-foreground">{t(`roles.${role}`)}</span>.
           </p>
         </div>
-        <Badge variant="outline">Mockup</Badge>
+        <Badge variant="outline">{t("indexDashboard.mockup")}</Badge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((s) => {
           const Icon = s.icon;
+          const label = t(`indexDashboard.stats.${role}.${s.key}.label`);
+          const hint = t(`indexDashboard.stats.${role}.${s.key}.hint`);
           return (
-            <Card key={s.label}>
+            <Card key={s.key}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {s.label}
+                  {label}
                 </CardTitle>
                 <Icon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
@@ -105,7 +107,7 @@ function Index() {
                 <div className="text-2xl font-semibold text-foreground">
                   {s.value}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">{s.hint}</p>
+                <p className="text-xs text-muted-foreground mt-1">{hint}</p>
               </CardContent>
             </Card>
           );
@@ -114,11 +116,10 @@ function Index() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Despre acest rol</CardTitle>
+          <CardTitle className="text-base">{t("indexDashboard.aboutRole")}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          {meta.description}. Folosește comutatorul de roluri din bara de sus
-          pentru a explora celelalte panouri.
+          {t(`roleDescriptions.${role}`, meta.description)}. {t("indexDashboard.aboutHint")}
         </CardContent>
       </Card>
     </div>

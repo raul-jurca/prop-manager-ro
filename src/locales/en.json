@@ -162,8 +162,13 @@
     "invalidCredentials": "Invalid email or password. Please try again.",
     "sessionConfirmationFailed": "Session confirmation failed. Please try again.",
     "orContinueAs": "or continue as",
-    "demoCredentials": "Demo: {{email}} / any password"
+    "demoCredentials": "Demo: {{email}} / any password",
+    "pageTitleLogin": "Sign In | PMS Platform",
+    "pageTitleReset": "Reset Password | PMS Platform",
+    "invalidEmail": "Please enter a valid email address",
+    "passwordRequired": "Password is required"
   },
+
   "roles": {
     "SYSTEM_ADMINISTRATOR": "System Administrator",
     "OWNER": "Owner",
@@ -1923,5 +1928,45 @@
     "toastFull": "Vila Oana set to 100% full (300/300).",
     "toastNear": "Vila Oana set to 95% near limit (285/300).",
     "toastHealthy": "Vila Oana set to 50% healthy (150/300)."
+  },
+  "indexDashboard": {
+    "welcome": "Welcome, {{name}}",
+    "viewing": "You are viewing the dashboard for the role",
+    "mockup": "Mockup",
+    "aboutRole": "About this role",
+    "aboutHint": "Use the role switcher in the top bar to explore the other dashboards.",
+    "stats": {
+      "OWNER": {
+        "s1": { "label": "Active properties", "hint": "Bucharest, Brașov" },
+        "s2": { "label": "Bookings this month", "hint": "+12% vs last month" },
+        "s3": { "label": "Revenue (RON)", "hint": "Net after commissions" }
+      },
+      "AGENT": {
+        "s1": { "label": "Listings in progress", "hint": "2 nearly ready" },
+        "s2": { "label": "Checklist complete", "hint": "Photos missing" },
+        "s3": { "label": "Sent for approval", "hint": "Waiting for manager" }
+      },
+      "PUBLISHING_MANAGER": {
+        "s1": { "label": "Pending", "hint": "To approve today" },
+        "s2": { "label": "Published on OTAs", "hint": "Booking, Airbnb" },
+        "s3": { "label": "Rejected", "hint": "Need corrections" }
+      },
+      "ORG_ADMIN": {
+        "s1": { "label": "Active users", "hint": "Across 14 organizations" },
+        "s2": { "label": "Organizations", "hint": "+1 this month" },
+        "s3": { "label": "Incidents", "hint": "Last 7 days" }
+      },
+      "DEVELOPER": {
+        "s1": { "label": "Logs (24h)", "hint": "12 errors" },
+        "s2": { "label": "Avg. API latency", "hint": "P95: 412ms" },
+        "s3": { "label": "Uptime", "hint": "Last 30 days" }
+      },
+      "SYSTEM_ADMINISTRATOR": {
+        "s1": { "label": "Organizations", "hint": "See /system" },
+        "s2": { "label": "Platform users", "hint": "See /system/users" },
+        "s3": { "label": "System incidents", "hint": "See /system/security" }
+      }
+    }
   }
 }
+
