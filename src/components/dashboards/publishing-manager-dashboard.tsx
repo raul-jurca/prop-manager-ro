@@ -197,7 +197,7 @@ export function PublishingManagerDashboard() {
     setSuspendTarget(null);
     setSuspendReason("");
     rerender();
-    toast.success("Listing has been suspended.");
+    toast.success(t("manager.dashboard.suspendedToast"));
   };
 
   const handleReactivate = (l: Listing) => {
@@ -206,7 +206,7 @@ export function PublishingManagerDashboard() {
     target.status = "LIVE";
     target.updated_at = new Date().toISOString().slice(0, 10);
     rerender();
-    toast.success(`${target.title} has been reactivated.`);
+    toast.success(t("manager.dashboard.reactivatedToast", { title: target.title }));
   };
 
   const handleConfirmOverridePrice = () => {
