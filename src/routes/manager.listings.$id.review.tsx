@@ -524,7 +524,7 @@ function ManagerReviewPage() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base">QA & Compliance</CardTitle>
+                    <CardTitle className="text-base">{t("manager.review.qaCompliance")}</CardTitle>
                     <Badge
                       variant="outline"
                       className={cn(
