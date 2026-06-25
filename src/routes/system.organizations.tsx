@@ -286,7 +286,7 @@ function OrganizationsPage() {
                     ) : (
                       <div className="inline-flex items-center gap-1.5 text-xs text-red-400">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        Not assigned
+                        {t("system.organizations.notAssigned")}
                       </div>
                     )}
                   </TableCell>
@@ -322,20 +322,20 @@ function OrganizationsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-56">
                           <DropdownMenuItem onClick={() => handleSuspend(org)}>
-                            <ShieldOff className="h-4 w-4" /> Suspend organization
+                            <ShieldOff className="h-4 w-4" /> {t("system.organizations.suspendOrg")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleResetSU(org)}>
-                            <KeyRound className="h-4 w-4" /> Reset Super User password
+                            <KeyRound className="h-4 w-4" /> {t("system.organizations.resetSuperUserPwd")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate({ to: "/system/audit" })}>
-                            <ScrollText className="h-4 w-4" /> View audit log
+                            <ScrollText className="h-4 w-4" /> {t("system.organizations.viewAuditLog")}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-red-600 focus:text-red-600"
                             onClick={() => { setDeleteTarget(org); setDeleteConfirm(""); }}
                           >
-                            <Trash2 className="h-4 w-4" /> Delete organization
+                            <Trash2 className="h-4 w-4" /> {t("system.organizations.deleteOrg")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -359,9 +359,9 @@ function OrganizationsPage() {
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete organization</DialogTitle>
+            <DialogTitle>{t("system.organizations.deleteOrgTitle")}</DialogTitle>
             <DialogDescription>
-              This action is permanent. Type the organization name to confirm deletion:
+              {t("system.organizations.deleteOrgDesc")}
               <span className="ml-1 font-semibold">{deleteTarget?.name}</span>
             </DialogDescription>
           </DialogHeader>
@@ -372,13 +372,13 @@ function OrganizationsPage() {
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</Button>
             <Button
               variant="destructive"
               disabled={!deleteTarget || deleteConfirm !== deleteTarget.name}
               onClick={confirmDelete}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -397,11 +397,12 @@ function PlanBadge({ plan }: { plan: SystemOrganization["plan"] }) {
 }
 
 function StatusBadge({ status }: { status: SystemOrganization["status"] }) {
-  const map: Record<SystemOrganization["status"], { label: string; cls: string }> = {
-    ACTIVE: { label: "Active", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-    SUSPENDED: { label: "Suspended", cls: "bg-red-500/15 text-red-300 border-red-500/30" },
-    PENDING: { label: "Pending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+  const { t } = useAppTranslation();
+  const map: Record<SystemOrganization["status"], { key: string; cls: string }> = {
+    ACTIVE: { key: "system.organizations.statusActive", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
+    SUSPENDED: { key: "system.organizations.statusSuspended", cls: "bg-red-500/15 text-red-300 border-red-500/30" },
+    PENDING: { key: "system.organizations.statusPending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
   };
-  const { label, cls } = map[status];
-  return <Badge variant="outline" className={cn("border", cls)}>{label}</Badge>;
+  const { key, cls } = map[status];
+  return <Badge variant="outline" className={cn("border", cls)}>{t(key)}</Badge>;
 }
