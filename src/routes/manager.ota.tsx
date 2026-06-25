@@ -491,6 +491,7 @@ function PlatformCell({
   state: OtaState;
   onClick: () => void;
 }) {
+  const { t } = useTranslation();
   if (state === "syncing") {
     return (
       <div className="flex justify-center">
@@ -503,7 +504,7 @@ function PlatformCell({
       <button
         onClick={onClick}
         className="flex items-center justify-center gap-1 text-orange-600 dark:text-orange-300 hover:text-orange-700 mx-auto"
-        title="Eroare de sincronizare"
+        title={t("manager.ota.syncErrorTooltip")}
       >
         <AlertTriangle className="h-4 w-4" />
       </button>
