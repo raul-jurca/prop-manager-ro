@@ -716,7 +716,7 @@ function ManagerReviewPage() {
                   </Button>
                 </div>
                 <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
-                  {photoZoom + 1} / {photos.length}
+                  {t("manager.review.photoCounter", { n: photoZoom + 1, total: photos.length })}
                 </div>
               </div>
             )}
