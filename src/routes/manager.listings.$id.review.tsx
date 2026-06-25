@@ -481,9 +481,9 @@ function ManagerReviewPage() {
                           <div className="flex items-center gap-3 min-w-0">
                             <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
                             <div className="min-w-0">
-                              <div className="text-sm font-medium truncate">{d.name}</div>
+                              <div className="text-sm font-medium truncate">{t(d.nameKey)}</div>
                               <div className="text-xs text-muted-foreground">
-                                {d.key}-document.pdf · uploaded May 12 2025
+                                {t("manager.review.docUploaded", { file: `${d.key}-document.pdf`, date: "May 12 2025" })}
                               </div>
                             </div>
                           </div>
