@@ -847,22 +847,22 @@ export function PublishingManagerDashboard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Suspendă listing-ul</DialogTitle>
+            <DialogTitle>{t("manager.dashboard.suspendTitle")}</DialogTitle>
             <DialogDescription>{suspendTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="suspend-reason">
-              Suspension Reason <span className="text-red-600">*</span>
+              {t("manager.dashboard.suspendReason")} <span className="text-red-600">*</span>
             </Label>
             <Textarea
               id="suspend-reason"
-              placeholder="Why are you suspending this listing?"
+              placeholder={t("manager.dashboard.suspendPlaceholder")}
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               rows={4}
             />
             <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">Minimum 10 characters</span>
+              <span className="text-muted-foreground">{t("manager.dashboard.minChars", { count: 10 })}</span>
               <span
                 className={
                   suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
@@ -874,14 +874,14 @@ export function PublishingManagerDashboard() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSuspendTarget(null)}>
-              Anulează
+              {t("common.cancel")}
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
               disabled={suspendReason.trim().length < 10}
               onClick={handleConfirmSuspend}
             >
-              Suspendă
+              {t("manager.dashboard.suspend")}
             </Button>
           </DialogFooter>
         </DialogContent>
