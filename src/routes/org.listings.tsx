@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Search } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { useListings } from "@/hooks/queries/use-listings";
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/org/listings")({
 });
 
 function OrgListingsPage() {
+  const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
   const [search, setSearch] = useState("");
@@ -46,9 +48,9 @@ function OrgListingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Anunțuri</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.listings.title")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Toate anunțurile organizației tale ({orgListings.length}).
+          {t("orgAdmin.listings.subtitle", { count: orgListings.length })}
         </p>
       </div>
 
@@ -57,7 +59,7 @@ function OrgListingsPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Caută după titlu..."
+              placeholder={t("orgAdmin.listings.searchPlaceholder")}
               className="pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -68,18 +70,18 @@ function OrgListingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Listă anunțuri</CardTitle>
+          <CardTitle className="text-base">{t("orgAdmin.listings.tableTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Titlu</TableHead>
-                <TableHead>Proprietate</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Actualizat</TableHead>
-                <TableHead>OTA</TableHead>
+                <TableHead>{t("orgAdmin.listings.colTitle")}</TableHead>
+                <TableHead>{t("orgAdmin.listings.colProperty")}</TableHead>
+                <TableHead>{t("orgAdmin.listings.colStatus")}</TableHead>
+                <TableHead>{t("orgAdmin.listings.colAgent")}</TableHead>
+                <TableHead>{t("orgAdmin.listings.colUpdated")}</TableHead>
+                <TableHead>{t("orgAdmin.listings.colOta")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -106,7 +108,7 @@ function OrgListingsPage() {
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center text-sm text-muted-foreground py-8">
-                    Niciun anunț.
+                    {t("orgAdmin.listings.empty")}
                   </TableCell>
                 </TableRow>
               )}

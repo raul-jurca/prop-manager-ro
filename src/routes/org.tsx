@@ -1,4 +1,5 @@
 import { createFileRoute, Navigate, Outlet } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/org")({
@@ -6,6 +7,7 @@ export const Route = createFileRoute("/org")({
 });
 
 function OrgLayout() {
+  const { t } = useTranslation();
   const { role, organization } = useAuth();
 
   // Only Org Admins (and System Admins, for support) reach these pages.
@@ -16,7 +18,7 @@ function OrgLayout() {
   if (!organization) {
     return (
       <div className="p-6 text-sm text-muted-foreground">
-        Nicio organizație asociată contului tău.
+        {t("orgAdmin.noOrganization")}
       </div>
     );
   }

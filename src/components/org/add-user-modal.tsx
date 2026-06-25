@@ -94,20 +94,20 @@ const ROLE_CARDS: RoleCard[] = [
   {
     id: "PUBLISHING_MANAGER",
     icon: ClipboardList,
-    title: "Publishing Manager",
-    description: "Approves listings, publishes on OTA",
+    title: "orgAdmin.addUser.roleManagerTitle",
+    description: "orgAdmin.addUser.roleManagerDesc",
   },
   {
     id: "AGENT",
     icon: Home,
-    title: "Agent",
-    description: "Manages listings, uploads photos, completes forms",
+    title: "orgAdmin.addUser.roleAgentTitle",
+    description: "orgAdmin.addUser.roleAgentDesc",
   },
   {
     id: "OWNER",
     icon: UserIcon,
-    title: "Owner",
-    description: "Views properties, revenue reports, calendar",
+    title: "orgAdmin.addUser.roleOwnerTitle",
+    description: "orgAdmin.addUser.roleOwnerDesc",
   },
 ];
 
@@ -312,7 +312,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
         phone: values.phone?.trim() || null,
         mfaMethod: values.mfaMethod,
       });
-      toast.success(`User ${fullName} updated.`);
+      toast.success(t("orgAdmin.addUser.userUpdated", { name: fullName }));
       onUserUpdated?.(user.id);
       onOpenChange(false);
       return;
@@ -356,7 +356,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     const nextStatus = user.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
     updateUserInMock(user.id, { status: nextStatus });
     toast.success(
-      nextStatus === "INACTIVE" ? "Utilizator dezactivat" : "Utilizator activat",
+      nextStatus === "INACTIVE"
+        ? t("orgAdmin.users.toastDeactivated")
+        : t("orgAdmin.users.toastActivated"),
     );
     onUserUpdated?.(user.id);
     onOpenChange(false);
@@ -398,7 +400,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
           <div className="border-b px-6 py-4">
             <h2 className="text-lg font-semibold leading-none tracking-tight">
               {isEdit
-                ? `Edit user: ${user?.name ?? ""}`
+                ? t("orgAdmin.addUser.editTitle", { name: user?.name ?? "" })
                 : t("orgAdmin.addUser.title")}
             </h2>
             {!isEdit && (
@@ -416,7 +418,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
               <div className="flex items-center gap-2">
                 <Label>{t("orgAdmin.addUser.profilePicture")}</Label>
                 <Badge variant="secondary" className="text-[10px] uppercase">
-                  Optional
+                  {t("orgAdmin.addUser.optional")}
                 </Badge>
               </div>
               <div className="flex flex-col items-center gap-3 rounded-md border border-dashed bg-muted/30 p-5">
@@ -429,7 +431,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   {avatarPreview ? (
                     <img
                       src={avatarPreview}
-                      alt="Avatar preview"
+                      alt={t("orgAdmin.addUser.avatarAlt")}
                       className="h-full w-full object-cover"
                     />
                   ) : initials ? (
@@ -478,7 +480,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 </Label>
                 <Input
                   id="firstName"
-                  placeholder="John"
+                  placeholder={t("orgAdmin.addUser.firstNamePlaceholder")}
                   {...register("firstName")}
                   className={cn(errors.firstName && "border-red-500")}
                 />
@@ -492,7 +494,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 </Label>
                 <Input
                   id="lastName"
-                  placeholder="Smith"
+                  placeholder={t("orgAdmin.addUser.lastNamePlaceholder")}
                   {...register("lastName")}
                   className={cn(errors.lastName && "border-red-500")}
                 />
@@ -511,7 +513,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 <Input
                   id="email"
                   type="email"
-                  placeholder="john.smith@example.com"
+                  placeholder={t("orgAdmin.addUser.emailPlaceholder")}
                   {...register("email", {
                     onBlur: handleEmailBlur,
                   })}
@@ -529,7 +531,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 </Label>
                 <Input
                   id="phone"
-                  placeholder="+40 7XX XXX XXX"
+                  placeholder={t("orgAdmin.addUser.phonePlaceholder")}
                   {...register("phone", {
                     onChange: () => {
                       if (selectedMfa === "phone") trigger("phone");
@@ -580,10 +582,10 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                       )}
                       <div className="flex items-center gap-2">
                         <Icon className="h-4 w-4 text-indigo-600" />
-                        <span className="font-medium text-sm">{card.title}</span>
+                        <span className="font-medium text-sm">{t(card.title)}</span>
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
-                        {card.description}
+                        {t(card.description)}
                       </p>
                     </button>
                   );
@@ -677,14 +679,16 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                     : "border-red-300 text-red-700 hover:bg-red-50"
                 }
               >
-                {user?.status === "INACTIVE" ? "Activate user" : "Deactivate user"}
+                {user?.status === "INACTIVE"
+                  ? t("orgAdmin.addUser.activateUser")
+                  : t("orgAdmin.addUser.deactivateUser")}
               </Button>
             ) : (
-              <p className="text-xs text-muted-foreground">* Required fields</p>
+              <p className="text-xs text-muted-foreground">{t("orgAdmin.addUser.requiredFields")}</p>
             )}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
-                Cancel
+                {t("orgAdmin.addUser.cancel")}
               </Button>
               <Button
                 type="submit"
@@ -697,11 +701,11 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {isEdit ? "Saving..." : t("orgAdmin.addUser.addingButton")}
+                    {isEdit ? t("orgAdmin.addUser.saving") : t("orgAdmin.addUser.addingButton")}
                   </>
                 ) : (
                   <>
-                    {isEdit ? "Save changes" : t("orgAdmin.addUser.addButton")}
+                    {isEdit ? t("orgAdmin.addUser.saveChanges") : t("orgAdmin.addUser.addButton")}
                     {!isEdit && <span aria-hidden>→</span>}
                   </>
                 )}
