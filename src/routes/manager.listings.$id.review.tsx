@@ -440,13 +440,13 @@ function ManagerReviewPage() {
                   {/* RULES */}
                   <TabsContent value="rules" className="mt-6">
                     <ul className="space-y-2">
-                      {HOUSE_RULES.map((r) => (
+                      {HOUSE_RULE_KEYS.map((k) => (
                         <li
-                          key={r}
+                          key={k}
                           className="flex items-start gap-2 text-sm rounded-md border bg-muted/30 px-3 py-2"
                         >
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 mt-0.5 shrink-0" />
-                          <span>{r}</span>
+                          <span>{t(`manager.review.houseRules.${k}`)}</span>
                         </li>
                       ))}
                     </ul>
