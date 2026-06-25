@@ -202,11 +202,11 @@ function ManagerReviewPage() {
   if (role !== "PUBLISHING_MANAGER") {
     return (
       <EmptyState
-        title="Access restricted"
-        description="This page is only available for the Publishing Manager role."
+        title={t("common.accessRestricted")}
+        description={t("manager.review.accessRestricted")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/" })}>
-            Back to dashboard
+            {t("common.backToDashboard")}
           </Button>
         }
       />
@@ -216,11 +216,11 @@ function ManagerReviewPage() {
   if (!listing || !property) {
     return (
       <EmptyState
-        title="Listing not found"
-        description="This listing could not be found."
+        title={t("manager.review.listingNotFound")}
+        description={t("manager.review.listingNotFoundDesc")}
         action={
           <Button variant="outline" onClick={() => navigate({ to: "/aprobari" })}>
-            Back to approvals
+            {t("manager.review.backToApprovals")}
           </Button>
         }
       />
