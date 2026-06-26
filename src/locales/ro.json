@@ -168,7 +168,6 @@
     "invalidEmail": "Introdu o adresă de email validă",
     "passwordRequired": "Parola este obligatorie"
   },
-
   "roles": {
     "SYSTEM_ADMINISTRATOR": "Administrator de Sistem",
     "OWNER": "Proprietar",
@@ -1826,19 +1825,58 @@
     "comingSoonTitle": "În curând",
     "comingSoonBody": "Această secțiune face parte din structura de navigație și va fi completată cu funcționalitate în pașii următori.",
     "routes": {
-      "venituri": { "title": "Venituri", "description": "Rapoarte financiare și payout-uri pentru proprietăți." },
-      "trimitere": { "title": "Trimite spre aprobare", "description": "Trimite anunțurile finalizate către managerul de publicare." },
-      "loguri": { "title": "Loguri sistem", "description": "Jurnalele aplicației pentru diagnoză și monitorizare." },
-      "fotografii": { "title": "Fotografii", "description": "Încarcă și organizează fotografiile pentru fiecare proprietate." },
-      "checklist": { "title": "Checklist", "description": "Verifică toate cerințele înainte de a trimite spre aprobare." },
-      "calendar": { "title": "Calendar rezervări", "description": "Vizualizare unificată a rezervărilor de pe toate canalele." },
-      "organizatii": { "title": "Organizații", "description": "Companii și echipe care folosesc platforma." },
-      "platforme": { "title": "Platforme OTA", "description": "Conectare și status pentru Booking, Airbnb și alte canale." },
-      "proprietati": { "title": "Proprietățile mele", "description": "Adaugă și administrează proprietățile listate pe platformă." },
-      "publicate": { "title": "Anunțuri publicate", "description": "Listă cu anunțurile distribuite către platformele OTA." },
-      "setari": { "title": "Setări platformă", "description": "Configurări globale pentru întreaga platformă." },
-      "adminGeneral": { "title": "General", "description": "Configurări globale pentru platformă." },
-      "adminCommissions": { "title": "Comisioane și taxe", "description": "Configurează comisioanele, taxele și TVA pentru platformă." }
+      "venituri": {
+        "title": "Venituri",
+        "description": "Rapoarte financiare și payout-uri pentru proprietăți."
+      },
+      "trimitere": {
+        "title": "Trimite spre aprobare",
+        "description": "Trimite anunțurile finalizate către managerul de publicare."
+      },
+      "loguri": {
+        "title": "Loguri sistem",
+        "description": "Jurnalele aplicației pentru diagnoză și monitorizare."
+      },
+      "fotografii": {
+        "title": "Fotografii",
+        "description": "Încarcă și organizează fotografiile pentru fiecare proprietate."
+      },
+      "checklist": {
+        "title": "Checklist",
+        "description": "Verifică toate cerințele înainte de a trimite spre aprobare."
+      },
+      "calendar": {
+        "title": "Calendar rezervări",
+        "description": "Vizualizare unificată a rezervărilor de pe toate canalele."
+      },
+      "organizatii": {
+        "title": "Organizații",
+        "description": "Companii și echipe care folosesc platforma."
+      },
+      "platforme": {
+        "title": "Platforme OTA",
+        "description": "Conectare și status pentru Booking, Airbnb și alte canale."
+      },
+      "proprietati": {
+        "title": "Proprietățile mele",
+        "description": "Adaugă și administrează proprietățile listate pe platformă."
+      },
+      "publicate": {
+        "title": "Anunțuri publicate",
+        "description": "Listă cu anunțurile distribuite către platformele OTA."
+      },
+      "setari": {
+        "title": "Setări platformă",
+        "description": "Configurări globale pentru întreaga platformă."
+      },
+      "adminGeneral": {
+        "title": "General",
+        "description": "Configurări globale pentru platformă."
+      },
+      "adminCommissions": {
+        "title": "Comisioane și taxe",
+        "description": "Configurează comisioanele, taxele și TVA pentru platformă."
+      }
     }
   },
   "anunturi": {
@@ -1883,26 +1921,86 @@
       "read": "Citite"
     },
     "items": {
-      "n1": { "title": "Listing aprobat", "description": "Listing-ul tău Vila Oana a fost aprobat de manager." },
-      "n2": { "title": "Listing returnat pentru corecții", "description": "Casa Sibiu a fost returnată. Motiv: poze prea întunecate." },
-      "n3": { "title": "Listing live pe Airbnb", "description": "Listing-ul Vila Oana este acum LIVE pe Airbnb." },
-      "n4": { "title": "Eroare sincronizare OTA", "description": "Eroare sincronizare Booking.com pentru 2 listing-uri." },
-      "n5": { "title": "Rezervare nouă", "description": "Rezervare nouă: 15-18 Iulie · Familie Pop · Vila Oana." },
-      "n6": { "title": "Mesaj nou", "description": "Mesaj nou de la Ion Popescu (Agent)." },
-      "n7": { "title": "Listing publicat pe Booking", "description": "Apartament Centrul Vechi este acum LIVE pe Booking.com." },
-      "n8": { "title": "Checklist complet", "description": "Listing-ul Studio Herăstrău are checklist 100%." },
-      "n9": { "title": "Comentariu nou", "description": "Manager Cristian a comentat la Studio Herăstrău." },
-      "n10": { "title": "Backup săptămânal", "description": "Backup săptămânal finalizat cu succes." },
-      "m1": { "title": "Rezervare confirmată", "description": "Rezervare 22-25 Iulie · Andrei Munteanu." },
-      "m2": { "title": "Preț actualizat", "description": "Prețul pentru Vila Oana a fost actualizat pe Airbnb." },
-      "m3": { "title": "Listing aprobat", "description": "Pachet sezon iarnă a fost aprobat." },
-      "m4": { "title": "Corecții solicitate", "description": "Lipsește descrierea pentru parcare." },
-      "m5": { "title": "Mesaj nou", "description": "Maria Ionescu a trimis un mesaj." },
-      "m6": { "title": "Mentenanță programată", "description": "Mentenanță programată duminică între 02:00-04:00." },
-      "m7": { "title": "Anulare rezervare", "description": "Rezervarea pentru 5-7 Iunie a fost anulată." },
-      "m8": { "title": "Listing nou atribuit", "description": "Apartament Cluj ți-a fost atribuit." },
-      "m9": { "title": "Listing aprobat", "description": "Casă Brașov aprobată pentru publicare." },
-      "m10": { "title": "Plan reînnoit", "description": "Abonamentul Pro a fost reînnoit automat." }
+      "n1": {
+        "title": "Listing aprobat",
+        "description": "Listing-ul tău Vila Oana a fost aprobat de manager."
+      },
+      "n2": {
+        "title": "Listing returnat pentru corecții",
+        "description": "Casa Sibiu a fost returnată. Motiv: poze prea întunecate."
+      },
+      "n3": {
+        "title": "Listing live pe Airbnb",
+        "description": "Listing-ul Vila Oana este acum LIVE pe Airbnb."
+      },
+      "n4": {
+        "title": "Eroare sincronizare OTA",
+        "description": "Eroare sincronizare Booking.com pentru 2 listing-uri."
+      },
+      "n5": {
+        "title": "Rezervare nouă",
+        "description": "Rezervare nouă: 15-18 Iulie · Familie Pop · Vila Oana."
+      },
+      "n6": {
+        "title": "Mesaj nou",
+        "description": "Mesaj nou de la Ion Popescu (Agent)."
+      },
+      "n7": {
+        "title": "Listing publicat pe Booking",
+        "description": "Apartament Centrul Vechi este acum LIVE pe Booking.com."
+      },
+      "n8": {
+        "title": "Checklist complet",
+        "description": "Listing-ul Studio Herăstrău are checklist 100%."
+      },
+      "n9": {
+        "title": "Comentariu nou",
+        "description": "Manager Cristian a comentat la Studio Herăstrău."
+      },
+      "n10": {
+        "title": "Backup săptămânal",
+        "description": "Backup săptămânal finalizat cu succes."
+      },
+      "m1": {
+        "title": "Rezervare confirmată",
+        "description": "Rezervare 22-25 Iulie · Andrei Munteanu."
+      },
+      "m2": {
+        "title": "Preț actualizat",
+        "description": "Prețul pentru Vila Oana a fost actualizat pe Airbnb."
+      },
+      "m3": {
+        "title": "Listing aprobat",
+        "description": "Pachet sezon iarnă a fost aprobat."
+      },
+      "m4": {
+        "title": "Corecții solicitate",
+        "description": "Lipsește descrierea pentru parcare."
+      },
+      "m5": {
+        "title": "Mesaj nou",
+        "description": "Maria Ionescu a trimis un mesaj."
+      },
+      "m6": {
+        "title": "Mentenanță programată",
+        "description": "Mentenanță programată duminică între 02:00-04:00."
+      },
+      "m7": {
+        "title": "Anulare rezervare",
+        "description": "Rezervarea pentru 5-7 Iunie a fost anulată."
+      },
+      "m8": {
+        "title": "Listing nou atribuit",
+        "description": "Apartament Cluj ți-a fost atribuit."
+      },
+      "m9": {
+        "title": "Listing aprobat",
+        "description": "Casă Brașov aprobată pentru publicare."
+      },
+      "m10": {
+        "title": "Plan reînnoit",
+        "description": "Abonamentul Pro a fost reînnoit automat."
+      }
     },
     "time": {
       "day5": "acum 5 zile",
@@ -1937,36 +2035,125 @@
     "aboutHint": "Folosește comutatorul de roluri din bara de sus pentru a explora celelalte panouri.",
     "stats": {
       "OWNER": {
-        "s1": { "label": "Proprietăți active", "hint": "București, Brașov" },
-        "s2": { "label": "Rezervări luna aceasta", "hint": "+12% vs luna trecută" },
-        "s3": { "label": "Venit (RON)", "hint": "Net după comisioane" }
+        "s1": {
+          "label": "Proprietăți active",
+          "hint": "București, Brașov"
+        },
+        "s2": {
+          "label": "Rezervări luna aceasta",
+          "hint": "+12% vs luna trecută"
+        },
+        "s3": {
+          "label": "Venit (RON)",
+          "hint": "Net după comisioane"
+        }
       },
       "AGENT": {
-        "s1": { "label": "Anunțuri în lucru", "hint": "2 aproape gata" },
-        "s2": { "label": "Checklist complet", "hint": "Lipsesc fotografii" },
-        "s3": { "label": "Trimise spre aprobare", "hint": "Așteaptă manager" }
+        "s1": {
+          "label": "Anunțuri în lucru",
+          "hint": "2 aproape gata"
+        },
+        "s2": {
+          "label": "Checklist complet",
+          "hint": "Lipsesc fotografii"
+        },
+        "s3": {
+          "label": "Trimise spre aprobare",
+          "hint": "Așteaptă manager"
+        }
       },
       "PUBLISHING_MANAGER": {
-        "s1": { "label": "În așteptare", "hint": "De aprobat astăzi" },
-        "s2": { "label": "Publicate pe OTA", "hint": "Booking, Airbnb" },
-        "s3": { "label": "Respinse", "hint": "Necesită corecții" }
+        "s1": {
+          "label": "În așteptare",
+          "hint": "De aprobat astăzi"
+        },
+        "s2": {
+          "label": "Publicate pe OTA",
+          "hint": "Booking, Airbnb"
+        },
+        "s3": {
+          "label": "Respinse",
+          "hint": "Necesită corecții"
+        }
       },
       "ORG_ADMIN": {
-        "s1": { "label": "Utilizatori activi", "hint": "Pe 14 organizații" },
-        "s2": { "label": "Organizații", "hint": "+1 luna aceasta" },
-        "s3": { "label": "Incidente", "hint": "Ultimele 7 zile" }
+        "s1": {
+          "label": "Utilizatori activi",
+          "hint": "Pe 14 organizații"
+        },
+        "s2": {
+          "label": "Organizații",
+          "hint": "+1 luna aceasta"
+        },
+        "s3": {
+          "label": "Incidente",
+          "hint": "Ultimele 7 zile"
+        }
       },
       "DEVELOPER": {
-        "s1": { "label": "Loguri (24h)", "hint": "12 erori" },
-        "s2": { "label": "Latență medie API", "hint": "P95: 412ms" },
-        "s3": { "label": "Uptime", "hint": "Ultimele 30 zile" }
+        "s1": {
+          "label": "Loguri (24h)",
+          "hint": "12 erori"
+        },
+        "s2": {
+          "label": "Latență medie API",
+          "hint": "P95: 412ms"
+        },
+        "s3": {
+          "label": "Uptime",
+          "hint": "Ultimele 30 zile"
+        }
       },
       "SYSTEM_ADMINISTRATOR": {
-        "s1": { "label": "Organizații", "hint": "Vezi /system" },
-        "s2": { "label": "Utilizatori platformă", "hint": "Vezi /system/users" },
-        "s3": { "label": "Incidente sistem", "hint": "Vezi /system/security" }
+        "s1": {
+          "label": "Organizații",
+          "hint": "Vezi /system"
+        },
+        "s2": {
+          "label": "Utilizatori platformă",
+          "hint": "Vezi /system/users"
+        },
+        "s3": {
+          "label": "Incidente sistem",
+          "hint": "Vezi /system/security"
+        }
       }
+    }
+  },
+  "audit": {
+    "title": "Audit Log",
+    "subtitle": "Istoricul tuturor acțiunilor importante de pe platformă.",
+    "filters": "Filtre",
+    "role": "Rol",
+    "actionType": "Tip acțiune",
+    "from": "De la",
+    "to": "Până la",
+    "allRoles": "Toate rolurile",
+    "allActions": "Toate acțiunile",
+    "system": "Sistem",
+    "pickDate": "Alege data",
+    "reset": "Resetează",
+    "countOf": "{{shown}} / {{total}} înregistrări",
+    "entries": "Înregistrări",
+    "noEntries": "Nicio înregistrare nu corespunde filtrelor.",
+    "timestamp": "Timestamp",
+    "user": "Utilizator",
+    "action": "Acțiune",
+    "resource": "Resursă",
+    "details": "Detalii",
+    "fullDescription": "Descriere completă",
+    "metadata": "Metadate",
+    "actions": {
+      "LISTING_SUBMITTED": "Trimitere spre aprobare",
+      "LISTING_APPROVED": "Aprobare listing",
+      "LISTING_RETURNED": "Returnare la agent",
+      "LISTING_PUBLISHED": "Publicare pe OTA",
+      "PROPERTY_ADDED": "Adăugare proprietate",
+      "USER_ROLE_CHANGED": "Modificare rol",
+      "USER_ACTIVATED": "Activare utilizator",
+      "USER_DEACTIVATED": "Dezactivare utilizator",
+      "OTA_SYNC_ERROR": "Eroare sincronizare OTA",
+      "LOGIN": "Autentificare"
     }
   }
 }
-

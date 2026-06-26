@@ -168,7 +168,6 @@
     "invalidEmail": "Please enter a valid email address",
     "passwordRequired": "Password is required"
   },
-
   "roles": {
     "SYSTEM_ADMINISTRATOR": "System Administrator",
     "OWNER": "Owner",
@@ -1826,19 +1825,58 @@
     "comingSoonTitle": "Coming soon",
     "comingSoonBody": "This section is part of the navigation structure and will be filled with functionality in the next steps.",
     "routes": {
-      "venituri": { "title": "Revenues", "description": "Financial reports and payouts for properties." },
-      "trimitere": { "title": "Submit for approval", "description": "Send finalized listings to the publishing manager." },
-      "loguri": { "title": "System logs", "description": "Application logs for diagnostics and monitoring." },
-      "fotografii": { "title": "Photos", "description": "Upload and organize photos for each property." },
-      "checklist": { "title": "Checklist", "description": "Verify all requirements before submitting for approval." },
-      "calendar": { "title": "Booking calendar", "description": "Unified view of bookings across all channels." },
-      "organizatii": { "title": "Organizations", "description": "Companies and teams using the platform." },
-      "platforme": { "title": "OTA Platforms", "description": "Connection and status for Booking, Airbnb and other channels." },
-      "proprietati": { "title": "My properties", "description": "Add and manage properties listed on the platform." },
-      "publicate": { "title": "Published listings", "description": "List of listings distributed to OTA platforms." },
-      "setari": { "title": "Platform settings", "description": "Global configuration for the entire platform." },
-      "adminGeneral": { "title": "General", "description": "Global platform configuration." },
-      "adminCommissions": { "title": "Commissions & Taxes", "description": "Configure platform commissions, fees, and tax rates." }
+      "venituri": {
+        "title": "Revenues",
+        "description": "Financial reports and payouts for properties."
+      },
+      "trimitere": {
+        "title": "Submit for approval",
+        "description": "Send finalized listings to the publishing manager."
+      },
+      "loguri": {
+        "title": "System logs",
+        "description": "Application logs for diagnostics and monitoring."
+      },
+      "fotografii": {
+        "title": "Photos",
+        "description": "Upload and organize photos for each property."
+      },
+      "checklist": {
+        "title": "Checklist",
+        "description": "Verify all requirements before submitting for approval."
+      },
+      "calendar": {
+        "title": "Booking calendar",
+        "description": "Unified view of bookings across all channels."
+      },
+      "organizatii": {
+        "title": "Organizations",
+        "description": "Companies and teams using the platform."
+      },
+      "platforme": {
+        "title": "OTA Platforms",
+        "description": "Connection and status for Booking, Airbnb and other channels."
+      },
+      "proprietati": {
+        "title": "My properties",
+        "description": "Add and manage properties listed on the platform."
+      },
+      "publicate": {
+        "title": "Published listings",
+        "description": "List of listings distributed to OTA platforms."
+      },
+      "setari": {
+        "title": "Platform settings",
+        "description": "Global configuration for the entire platform."
+      },
+      "adminGeneral": {
+        "title": "General",
+        "description": "Global platform configuration."
+      },
+      "adminCommissions": {
+        "title": "Commissions & Taxes",
+        "description": "Configure platform commissions, fees, and tax rates."
+      }
     }
   },
   "anunturi": {
@@ -1883,26 +1921,86 @@
       "read": "Read"
     },
     "items": {
-      "n1": { "title": "Listing approved", "description": "Your Vila Oana listing was approved by the manager." },
-      "n2": { "title": "Listing returned for fixes", "description": "Casa Sibiu was returned. Reason: photos too dark." },
-      "n3": { "title": "Listing live on Airbnb", "description": "The Vila Oana listing is now LIVE on Airbnb." },
-      "n4": { "title": "OTA sync error", "description": "Booking.com sync error for 2 listings." },
-      "n5": { "title": "New booking", "description": "New booking: 15-18 July · Pop family · Vila Oana." },
-      "n6": { "title": "New message", "description": "New message from Ion Popescu (Agent)." },
-      "n7": { "title": "Listing published on Booking", "description": "Old Town Apartment is now LIVE on Booking.com." },
-      "n8": { "title": "Checklist complete", "description": "Studio Herăstrău listing has a 100% checklist." },
-      "n9": { "title": "New comment", "description": "Manager Cristian commented on Studio Herăstrău." },
-      "n10": { "title": "Weekly backup", "description": "Weekly backup completed successfully." },
-      "m1": { "title": "Booking confirmed", "description": "Booking 22-25 July · Andrei Munteanu." },
-      "m2": { "title": "Price updated", "description": "Price for Vila Oana was updated on Airbnb." },
-      "m3": { "title": "Listing approved", "description": "Winter season package was approved." },
-      "m4": { "title": "Fixes requested", "description": "Parking description is missing." },
-      "m5": { "title": "New message", "description": "Maria Ionescu sent a message." },
-      "m6": { "title": "Scheduled maintenance", "description": "Maintenance scheduled Sunday 02:00–04:00." },
-      "m7": { "title": "Booking canceled", "description": "Booking for 5-7 June was canceled." },
-      "m8": { "title": "New listing assigned", "description": "Cluj Apartment was assigned to you." },
-      "m9": { "title": "Listing approved", "description": "Brașov House approved for publishing." },
-      "m10": { "title": "Plan renewed", "description": "Pro subscription was renewed automatically." }
+      "n1": {
+        "title": "Listing approved",
+        "description": "Your Vila Oana listing was approved by the manager."
+      },
+      "n2": {
+        "title": "Listing returned for fixes",
+        "description": "Casa Sibiu was returned. Reason: photos too dark."
+      },
+      "n3": {
+        "title": "Listing live on Airbnb",
+        "description": "The Vila Oana listing is now LIVE on Airbnb."
+      },
+      "n4": {
+        "title": "OTA sync error",
+        "description": "Booking.com sync error for 2 listings."
+      },
+      "n5": {
+        "title": "New booking",
+        "description": "New booking: 15-18 July · Pop family · Vila Oana."
+      },
+      "n6": {
+        "title": "New message",
+        "description": "New message from Ion Popescu (Agent)."
+      },
+      "n7": {
+        "title": "Listing published on Booking",
+        "description": "Old Town Apartment is now LIVE on Booking.com."
+      },
+      "n8": {
+        "title": "Checklist complete",
+        "description": "Studio Herăstrău listing has a 100% checklist."
+      },
+      "n9": {
+        "title": "New comment",
+        "description": "Manager Cristian commented on Studio Herăstrău."
+      },
+      "n10": {
+        "title": "Weekly backup",
+        "description": "Weekly backup completed successfully."
+      },
+      "m1": {
+        "title": "Booking confirmed",
+        "description": "Booking 22-25 July · Andrei Munteanu."
+      },
+      "m2": {
+        "title": "Price updated",
+        "description": "Price for Vila Oana was updated on Airbnb."
+      },
+      "m3": {
+        "title": "Listing approved",
+        "description": "Winter season package was approved."
+      },
+      "m4": {
+        "title": "Fixes requested",
+        "description": "Parking description is missing."
+      },
+      "m5": {
+        "title": "New message",
+        "description": "Maria Ionescu sent a message."
+      },
+      "m6": {
+        "title": "Scheduled maintenance",
+        "description": "Maintenance scheduled Sunday 02:00–04:00."
+      },
+      "m7": {
+        "title": "Booking canceled",
+        "description": "Booking for 5-7 June was canceled."
+      },
+      "m8": {
+        "title": "New listing assigned",
+        "description": "Cluj Apartment was assigned to you."
+      },
+      "m9": {
+        "title": "Listing approved",
+        "description": "Brașov House approved for publishing."
+      },
+      "m10": {
+        "title": "Plan renewed",
+        "description": "Pro subscription was renewed automatically."
+      }
     },
     "time": {
       "day5": "5 days ago",
@@ -1937,36 +2035,125 @@
     "aboutHint": "Use the role switcher in the top bar to explore the other dashboards.",
     "stats": {
       "OWNER": {
-        "s1": { "label": "Active properties", "hint": "Bucharest, Brașov" },
-        "s2": { "label": "Bookings this month", "hint": "+12% vs last month" },
-        "s3": { "label": "Revenue (RON)", "hint": "Net after commissions" }
+        "s1": {
+          "label": "Active properties",
+          "hint": "Bucharest, Brașov"
+        },
+        "s2": {
+          "label": "Bookings this month",
+          "hint": "+12% vs last month"
+        },
+        "s3": {
+          "label": "Revenue (RON)",
+          "hint": "Net after commissions"
+        }
       },
       "AGENT": {
-        "s1": { "label": "Listings in progress", "hint": "2 nearly ready" },
-        "s2": { "label": "Checklist complete", "hint": "Photos missing" },
-        "s3": { "label": "Sent for approval", "hint": "Waiting for manager" }
+        "s1": {
+          "label": "Listings in progress",
+          "hint": "2 nearly ready"
+        },
+        "s2": {
+          "label": "Checklist complete",
+          "hint": "Photos missing"
+        },
+        "s3": {
+          "label": "Sent for approval",
+          "hint": "Waiting for manager"
+        }
       },
       "PUBLISHING_MANAGER": {
-        "s1": { "label": "Pending", "hint": "To approve today" },
-        "s2": { "label": "Published on OTAs", "hint": "Booking, Airbnb" },
-        "s3": { "label": "Rejected", "hint": "Need corrections" }
+        "s1": {
+          "label": "Pending",
+          "hint": "To approve today"
+        },
+        "s2": {
+          "label": "Published on OTAs",
+          "hint": "Booking, Airbnb"
+        },
+        "s3": {
+          "label": "Rejected",
+          "hint": "Need corrections"
+        }
       },
       "ORG_ADMIN": {
-        "s1": { "label": "Active users", "hint": "Across 14 organizations" },
-        "s2": { "label": "Organizations", "hint": "+1 this month" },
-        "s3": { "label": "Incidents", "hint": "Last 7 days" }
+        "s1": {
+          "label": "Active users",
+          "hint": "Across 14 organizations"
+        },
+        "s2": {
+          "label": "Organizations",
+          "hint": "+1 this month"
+        },
+        "s3": {
+          "label": "Incidents",
+          "hint": "Last 7 days"
+        }
       },
       "DEVELOPER": {
-        "s1": { "label": "Logs (24h)", "hint": "12 errors" },
-        "s2": { "label": "Avg. API latency", "hint": "P95: 412ms" },
-        "s3": { "label": "Uptime", "hint": "Last 30 days" }
+        "s1": {
+          "label": "Logs (24h)",
+          "hint": "12 errors"
+        },
+        "s2": {
+          "label": "Avg. API latency",
+          "hint": "P95: 412ms"
+        },
+        "s3": {
+          "label": "Uptime",
+          "hint": "Last 30 days"
+        }
       },
       "SYSTEM_ADMINISTRATOR": {
-        "s1": { "label": "Organizations", "hint": "See /system" },
-        "s2": { "label": "Platform users", "hint": "See /system/users" },
-        "s3": { "label": "System incidents", "hint": "See /system/security" }
+        "s1": {
+          "label": "Organizations",
+          "hint": "See /system"
+        },
+        "s2": {
+          "label": "Platform users",
+          "hint": "See /system/users"
+        },
+        "s3": {
+          "label": "System incidents",
+          "hint": "See /system/security"
+        }
       }
+    }
+  },
+  "audit": {
+    "title": "Audit Log",
+    "subtitle": "History of all important actions across the platform.",
+    "filters": "Filters",
+    "role": "Role",
+    "actionType": "Action type",
+    "from": "From",
+    "to": "To",
+    "allRoles": "All roles",
+    "allActions": "All actions",
+    "system": "System",
+    "pickDate": "Pick a date",
+    "reset": "Reset",
+    "countOf": "{{shown}} / {{total}} entries",
+    "entries": "Entries",
+    "noEntries": "No entries match the filters.",
+    "timestamp": "Timestamp",
+    "user": "User",
+    "action": "Action",
+    "resource": "Resource",
+    "details": "Details",
+    "fullDescription": "Full description",
+    "metadata": "Metadata",
+    "actions": {
+      "LISTING_SUBMITTED": "Submitted for approval",
+      "LISTING_APPROVED": "Listing approved",
+      "LISTING_RETURNED": "Returned to agent",
+      "LISTING_PUBLISHED": "Published to OTA",
+      "PROPERTY_ADDED": "Property added",
+      "USER_ROLE_CHANGED": "Role changed",
+      "USER_ACTIVATED": "User activated",
+      "USER_DEACTIVATED": "User deactivated",
+      "OTA_SYNC_ERROR": "OTA sync error",
+      "LOGIN": "Login"
     }
   }
 }
-
