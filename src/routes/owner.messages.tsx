@@ -132,11 +132,50 @@ interface Conversation {
 function MessagesPage() {
   const { t } = useTranslation();
   const { role } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL);
-  const [selectedId, setSelectedId] = useState<string>(INITIAL[0].id);
+  const initial = useMemo<Conversation[]>(
+    () =>
+      INITIAL_MOCK.map((c) => ({
+        ...c,
+        lastMessageTime: t(c.lastMessageTimeKey),
+        messages: c.messages.map((m) => ({
+          id: m.id,
+          fromOwner: m.fromOwner,
+          text: t(m.textKey),
+          time: m.timeKey ? t(m.timeKey) : (m.time ?? ""),
+        })),
+      })),
+    [t],
+  );
+  const [conversations, setConversations] = useState<Conversation[]>(initial);
+  const [selectedId, setSelectedId] = useState<string>(INITIAL_MOCK[0].id);
   const [draft, setDraft] = useState("");
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Re-translate when language changes (but keep newly added messages as-is)
+  useEffect(() => {
+    setConversations((prev) =>
+      prev.map((c) => {
+        const mock = INITIAL_MOCK.find((m) => m.id === c.id);
+        if (!mock) return c;
+        return {
+          ...c,
+          lastMessageTime: t(mock.lastMessageTimeKey),
+          messages: c.messages.map((msg) => {
+            const seed = mock.messages.find((s) => s.id === msg.id);
+            if (!seed) return msg;
+            return {
+              ...msg,
+              text: t(seed.textKey),
+              time: seed.timeKey ? t(seed.timeKey) : (seed.time ?? msg.time),
+            };
+          }),
+        };
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+
 
   const selected = useMemo(
     () => conversations.find((c) => c.id === selectedId) ?? conversations[0],
