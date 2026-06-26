@@ -295,7 +295,7 @@ function OwnerReportsPage() {
           <CardContent>
             <div className="h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={REVENUE_DATA} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart data={revenueData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis
                     dataKey="month"
@@ -334,7 +334,7 @@ function OwnerReportsPage() {
           <CardContent>
             <div className="h-[260px]">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={OCCUPANCY_DATA} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <LineChart data={occupancyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis
                     dataKey="month"
@@ -406,7 +406,7 @@ function OwnerReportsPage() {
                 {TRANSACTIONS.map((tx) => (
                   <TableRow key={tx.id}>
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {tx.date}
+                      {formatTxDate(tx)}
                     </TableCell>
                     <TableCell className="font-medium text-sm max-w-[200px] truncate">
                       {tx.property}
