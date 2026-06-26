@@ -46,18 +46,18 @@ type ActionType =
   | "OTA_SYNC_ERROR"
   | "LOGIN";
 
-const ACTION_LABELS: Record<ActionType, string> = {
-  LISTING_SUBMITTED: "Trimitere spre aprobare",
-  LISTING_APPROVED: "Aprobare listing",
-  LISTING_RETURNED: "Returnare la agent",
-  LISTING_PUBLISHED: "Publicare pe OTA",
-  PROPERTY_ADDED: "Adăugare proprietate",
-  USER_ROLE_CHANGED: "Modificare rol",
-  USER_ACTIVATED: "Activare utilizator",
-  USER_DEACTIVATED: "Dezactivare utilizator",
-  OTA_SYNC_ERROR: "Eroare sincronizare OTA",
-  LOGIN: "Autentificare",
-};
+const ACTION_TYPES: ActionType[] = [
+  "LISTING_SUBMITTED",
+  "LISTING_APPROVED",
+  "LISTING_RETURNED",
+  "LISTING_PUBLISHED",
+  "PROPERTY_ADDED",
+  "USER_ROLE_CHANGED",
+  "USER_ACTIVATED",
+  "USER_DEACTIVATED",
+  "OTA_SYNC_ERROR",
+  "LOGIN",
+];
 
 interface AuditEntry {
   id: string;
