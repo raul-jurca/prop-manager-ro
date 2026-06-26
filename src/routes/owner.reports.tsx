@@ -103,10 +103,13 @@ function ReportsPageSkeleton() {
 
 type TxStatus = "paid" | "pending" | "refunded";
 type TxType = "booking" | "cancellation";
+type MonthKey = "jan" | "feb" | "mar" | "apr" | "may" | "jun" | "jul" | "aug" | "sep" | "oct" | "nov" | "dec";
 
 interface Transaction {
   id: string;
-  date: string;
+  day: number;
+  monthKey: MonthKey;
+  year: number;
   property: string;
   type: TxType;
   amount: number;
@@ -114,35 +117,22 @@ interface Transaction {
 }
 
 const TRANSACTIONS: Transaction[] = [
-  { id: "t-1", date: "15 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "booking", amount: 2450, status: "paid" },
-  { id: "t-2", date: "14 Iun 2025", property: "Apartament Centrul Vechi", type: "booking", amount: 890, status: "paid" },
-  { id: "t-3", date: "13 Iun 2025", property: "Studio Herastrău", type: "booking", amount: 560, status: "pending" },
-  { id: "t-4", date: "12 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "cancellation", amount: 2450, status: "refunded" },
-  { id: "t-5", date: "10 Iun 2025", property: "Apartament Centrul Vechi", type: "booking", amount: 1200, status: "paid" },
-  { id: "t-6", date: "08 Iun 2025", property: "Casa Sibiu - Piața Mare", type: "booking", amount: 1800, status: "pending" },
-  { id: "t-7", date: "05 Iun 2025", property: "Vila Oana - Poiana Brașov", type: "booking", amount: 320, status: "paid" },
-  { id: "t-8", date: "03 Iun 2025", property: "Studio Herastrău", type: "booking", amount: 480, status: "paid" },
+  { id: "t-1", day: 15, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "booking", amount: 2450, status: "paid" },
+  { id: "t-2", day: 14, monthKey: "jun", year: 2025, property: "Apartament Centrul Vechi", type: "booking", amount: 890, status: "paid" },
+  { id: "t-3", day: 13, monthKey: "jun", year: 2025, property: "Studio Herastrău", type: "booking", amount: 560, status: "pending" },
+  { id: "t-4", day: 12, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "cancellation", amount: 2450, status: "refunded" },
+  { id: "t-5", day: 10, monthKey: "jun", year: 2025, property: "Apartament Centrul Vechi", type: "booking", amount: 1200, status: "paid" },
+  { id: "t-6", day: 8, monthKey: "jun", year: 2025, property: "Casa Sibiu - Piața Mare", type: "booking", amount: 1800, status: "pending" },
+  { id: "t-7", day: 5, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "booking", amount: 320, status: "paid" },
+  { id: "t-8", day: 3, monthKey: "jun", year: 2025, property: "Studio Herastrău", type: "booking", amount: 480, status: "paid" },
 ];
 
-const REVENUE_DATA = [
-  { month: "Ian", value: 8200 },
-  { month: "Feb", value: 7400 },
-  { month: "Mar", value: 9100 },
-  { month: "Apr", value: 10500 },
-  { month: "Mai", value: 11800 },
-  { month: "Iun", value: 12450 },
-];
-
-const OCCUPANCY_DATA = [
-  { month: "Ian", value: 58 },
-  { month: "Feb", value: 52 },
-  { month: "Mar", value: 65 },
-  { month: "Apr", value: 70 },
-  { month: "Mai", value: 74 },
-  { month: "Iun", value: 78 },
-];
+const CHART_MONTHS: MonthKey[] = ["jan", "feb", "mar", "apr", "may", "jun"];
+const REVENUE_VALUES = [8200, 7400, 9100, 10500, 11800, 12450];
+const OCCUPANCY_VALUES = [58, 52, 65, 70, 74, 78];
 
 const ronFormatter = new Intl.NumberFormat("ro-RO");
+
 
 function StatusBadge({ status }: { status: TxStatus }) {
   const { t } = useTranslation();
