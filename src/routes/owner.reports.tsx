@@ -168,8 +168,17 @@ function OwnerReportsPage() {
     return () => clearTimeout(tm);
   }, []);
 
+  const revenueData = useMemo(
+    () => CHART_MONTHS.map((m, i) => ({ month: t(`reports.monthsShort.${m}`), value: REVENUE_VALUES[i] })),
+    [t],
+  );
+  const occupancyData = useMemo(
+    () => CHART_MONTHS.map((m, i) => ({ month: t(`reports.monthsShort.${m}`), value: OCCUPANCY_VALUES[i] })),
+    [t],
+  );
+
   const totalRevenue = useMemo(
-    () => REVENUE_DATA.reduce((sum, d) => sum + d.value, 0),
+    () => REVENUE_VALUES.reduce((sum, v) => sum + v, 0),
     [],
   );
 
@@ -177,6 +186,10 @@ function OwnerReportsPage() {
     () => Math.round(totalRevenue / 14),
     [totalRevenue],
   );
+
+  const formatTxDate = (tx: Transaction) =>
+    `${String(tx.day).padStart(2, "0")} ${t(`reports.monthsShort.${tx.monthKey}`)} ${tx.year}`;
+
 
   if (isLoading) {
     return <ReportsPageSkeleton />;
