@@ -714,6 +714,20 @@
     "txType": {
       "booking": "Rezervare",
       "cancellation": "Anulare"
+    },
+    "monthsShort": {
+      "jan": "Ian",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "Mai",
+      "jun": "Iun",
+      "jul": "Iul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Noi",
+      "dec": "Dec"
     }
   },
   "calendar": {
