@@ -62,13 +62,13 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
           <DropdownMenuItem asChild>
             <Link to="/settings/profile" onClick={onNavigate} className="cursor-pointer">
               <Settings className="h-4 w-4 mr-2" />
-              {t("auth.accountSettings", "Setări cont")}
+              {t("auth.accountSettings")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger className="cursor-pointer">
               <UserCog className="h-4 w-4 mr-2" />
-              {t("auth.switchRole", "Schimbă rolul")}
+              {t("auth.switchRole")}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-64">
               {ROLE_ORDER.map((r: Role) => {
