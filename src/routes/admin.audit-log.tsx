@@ -326,48 +326,48 @@ function AuditLogPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-          Audit Log
+          {t("audit.title")}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Istoricul tuturor acțiunilor importante de pe platformă.
+          {t("audit.subtitle")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Filtre</CardTitle>
+          <CardTitle className="text-base">{t("audit.filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Rol</label>
+              <label className="text-xs text-muted-foreground">{t("audit.role")}</label>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger className="h-9 w-[180px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Toate rolurile</SelectItem>
-                  <SelectItem value="OWNER">Proprietar</SelectItem>
-                  <SelectItem value="AGENT">Agent</SelectItem>
-                  <SelectItem value="PUBLISHING_MANAGER">Manager Publicare</SelectItem>
-                  <SelectItem value="ORG_ADMIN">Administrator Organizație</SelectItem>
-                  <SelectItem value="DEVELOPER">Developer</SelectItem>
-                  <SelectItem value="SYSTEM">Sistem</SelectItem>
+                  <SelectItem value="ALL">{t("audit.allRoles")}</SelectItem>
+                  <SelectItem value="OWNER">{t("roles.OWNER")}</SelectItem>
+                  <SelectItem value="AGENT">{t("roles.AGENT")}</SelectItem>
+                  <SelectItem value="PUBLISHING_MANAGER">{t("roles.PUBLISHING_MANAGER")}</SelectItem>
+                  <SelectItem value="ORG_ADMIN">{t("roles.ORG_ADMIN")}</SelectItem>
+                  <SelectItem value="DEVELOPER">{t("roles.DEVELOPER")}</SelectItem>
+                  <SelectItem value="SYSTEM">{t("audit.system")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Tip acțiune</label>
+              <label className="text-xs text-muted-foreground">{t("audit.actionType")}</label>
               <Select value={actionFilter} onValueChange={setActionFilter}>
                 <SelectTrigger className="h-9 w-[220px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Toate acțiunile</SelectItem>
-                  {(Object.keys(ACTION_LABELS) as ActionType[]).map((a) => (
+                  <SelectItem value="ALL">{t("audit.allActions")}</SelectItem>
+                  {ACTION_TYPES.map((a) => (
                     <SelectItem key={a} value={a}>
-                      {ACTION_LABELS[a]}
+                      {actionLabel(a)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -375,7 +375,7 @@ function AuditLogPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">De la</label>
+              <label className="text-xs text-muted-foreground">{t("audit.from")}</label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -386,7 +386,7 @@ function AuditLogPage() {
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {from ? format(from, "dd MMM yyyy") : "Alege data"}
+                    {from ? format(from, "dd MMM yyyy") : t("audit.pickDate")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -401,7 +401,7 @@ function AuditLogPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Până la</label>
+              <label className="text-xs text-muted-foreground">{t("audit.to")}</label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -412,7 +412,7 @@ function AuditLogPage() {
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {to ? format(to, "dd MMM yyyy") : "Alege data"}
+                    {to ? format(to, "dd MMM yyyy") : t("audit.pickDate")}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
@@ -434,12 +434,12 @@ function AuditLogPage() {
                 className="h-9"
               >
                 <X className="h-4 w-4 mr-1" />
-                Resetează
+                {t("audit.reset")}
               </Button>
             )}
 
             <div className="ml-auto text-sm text-muted-foreground">
-              {filtered.length} / {ENTRIES.length} înregistrări
+              {t("audit.countOf", { shown: filtered.length, total: ENTRIES.length })}
             </div>
           </div>
         </CardContent>
@@ -447,19 +447,19 @@ function AuditLogPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Înregistrări</CardTitle>
+          <CardTitle className="text-base">{t("audit.entries")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8" />
-                <TableHead>Timestamp</TableHead>
-                <TableHead>Utilizator</TableHead>
-                <TableHead>Rol</TableHead>
-                <TableHead>Acțiune</TableHead>
-                <TableHead>Resursă</TableHead>
-                <TableHead>Detalii</TableHead>
+                <TableHead>{t("audit.timestamp")}</TableHead>
+                <TableHead>{t("audit.user")}</TableHead>
+                <TableHead>{t("audit.role")}</TableHead>
+                <TableHead>{t("audit.action")}</TableHead>
+                <TableHead>{t("audit.resource")}</TableHead>
+                <TableHead>{t("audit.details")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -469,7 +469,7 @@ function AuditLogPage() {
                     colSpan={7}
                     className="text-center text-sm text-muted-foreground py-8"
                   >
-                    Nicio înregistrare nu corespunde filtrelor.
+                    {t("audit.noEntries")}
                   </TableCell>
                 </TableRow>
               )}
@@ -495,20 +495,20 @@ function AuditLogPage() {
                         {e.user}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{ROLE_LABEL(e.role)}</Badge>
+                        <Badge variant="secondary">{roleLabel(e.role)}</Badge>
                       </TableCell>
                       <TableCell>
                         {e.action === "OTA_SYNC_ERROR" ? (
                           <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100">
-                            {ACTION_LABELS[e.action]}
+                            {actionLabel(e.action)}
                           </Badge>
                         ) : e.action === "LISTING_RETURNED" ? (
                           <Badge className="bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 hover:bg-orange-100">
-                            {ACTION_LABELS[e.action]}
+                            {actionLabel(e.action)}
                           </Badge>
                         ) : (
                           <Badge variant="outline">
-                            {ACTION_LABELS[e.action]}
+                            {actionLabel(e.action)}
                           </Badge>
                         )}
                       </TableCell>
@@ -526,7 +526,7 @@ function AuditLogPage() {
                           <div className="rounded-md border bg-background p-4 space-y-3">
                             <div>
                               <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                                Descriere completă
+                                {t("audit.fullDescription")}
                               </div>
                               <div className="mt-1 text-sm text-foreground">
                                 {e.description}
@@ -534,7 +534,7 @@ function AuditLogPage() {
                             </div>
                             <div>
                               <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                                Metadate
+                                {t("audit.metadata")}
                               </div>
                               <dl className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
                                 {Object.entries(e.details).map(([k, v]) => (
