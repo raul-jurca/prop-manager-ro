@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -151,12 +152,6 @@ const PLAN_BADGE: Record<OrgPlan, string> = {
   Enterprise: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100",
 };
 
-const STATUS_LABEL: Record<OrgStatus, string> = {
-  ACTIVE: "Activ",
-  SUSPENDED: "Suspendat",
-  TRIAL: "Trial",
-};
-
 const STATUS_BADGE: Record<OrgStatus, string> = {
   ACTIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100",
   SUSPENDED: "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100",
@@ -182,6 +177,7 @@ const emptyOrg = (): OrgRow => ({
 });
 
 function OrganizationsPage() {
+  const { t } = useTranslation();
   const { role, startImpersonation } = useAuth();
   const [orgs, setOrgs] = useState<OrgRow[]>(INITIAL_ORGS);
   const [search, setSearch] = useState("");
@@ -214,10 +210,10 @@ function OrganizationsPage() {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">
-          Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.
+          {t("adminOrgs.restricted")}
           <div className="mt-4">
             <Button asChild variant="outline">
-              <Link to="/">Înapoi la dashboard</Link>
+              <Link to="/">{t("adminOrgs.backToDashboard")}</Link>
             </Button>
           </div>
         </CardContent>
@@ -248,10 +244,10 @@ function OrganizationsPage() {
   };
 
   const handleSave = (o: OrgRow) => {
-    if (!o.name.trim()) return toast.error("Denumirea organizației este obligatorie.");
+    if (!o.name.trim()) return toast.error(t("adminOrgs.validation.nameRequired"));
     if (!CUI_RE.test(o.cui.trim()))
-      return toast.error("CUI invalid (format RO12345678).");
-    if (!o.email.includes("@")) return toast.error("Email contact invalid.");
+      return toast.error(t("adminOrgs.validation.invalidCui"));
+    if (!o.email.includes("@")) return toast.error(t("adminOrgs.validation.invalidEmail"));
     setOrgs((prev) => {
       const exists = prev.some((x) => x.id === o.id);
       if (exists) return prev.map((x) => (x.id === o.id ? o : x));
@@ -259,7 +255,7 @@ function OrganizationsPage() {
     });
     setDialogOpen(false);
     setEditing(null);
-    toast.success("Organizație salvată.");
+    toast.success(t("adminOrgs.saved"));
   };
 
   const toggleStatus = (o: OrgRow) => {
@@ -271,14 +267,14 @@ function OrganizationsPage() {
       ),
     );
     toast.success(
-      o.status === "ACTIVE" ? "Organizație suspendată." : "Organizație activată.",
+      o.status === "ACTIVE" ? t("adminOrgs.suspended") : t("adminOrgs.activated"),
     );
   };
 
   const confirmImpersonate = () => {
     if (!impersonateTarget) return;
     startImpersonation({ id: impersonateTarget.id, name: impersonateTarget.name });
-    toast.success(`Ai intrat în ${impersonateTarget.name} ca Super User Organizațional.`);
+    toast.success(t("adminOrgs.impersonate.toast", { name: impersonateTarget.name }));
     setImpersonateTarget(null);
   };
 
@@ -287,58 +283,58 @@ function OrganizationsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Organizații
+            {t("adminOrgs.title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Companiile care folosesc platforma — planuri, status și impersonare.
+            {t("adminOrgs.subtitle")}
           </p>
         </div>
         <Button onClick={openAdd}>
           <Plus className="h-4 w-4" />
-          Adaugă organizație
+          {t("adminOrgs.addOrg")}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Filtre</CardTitle>
+          <CardTitle className="text-base">{t("adminOrgs.filters")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1 flex-1 min-w-[220px]">
-              <Label className="text-xs text-muted-foreground">Caută</Label>
+              <Label className="text-xs text-muted-foreground">{t("adminOrgs.search")}</Label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Nume, CUI sau email…"
+                  placeholder={t("adminOrgs.searchPlaceholder")}
                   className="pl-8"
                 />
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Status</Label>
+              <Label className="text-xs text-muted-foreground">{t("adminOrgs.status")}</Label>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="h-9 w-[170px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Toate</SelectItem>
-                  <SelectItem value="ACTIVE">Activ</SelectItem>
-                  <SelectItem value="SUSPENDED">Suspendat</SelectItem>
-                  <SelectItem value="TRIAL">Trial</SelectItem>
+                  <SelectItem value="ALL">{t("adminOrgs.all")}</SelectItem>
+                  <SelectItem value="ACTIVE">{t("adminOrgs.statusLabel.ACTIVE")}</SelectItem>
+                  <SelectItem value="SUSPENDED">{t("adminOrgs.statusLabel.SUSPENDED")}</SelectItem>
+                  <SelectItem value="TRIAL">{t("adminOrgs.statusLabel.TRIAL")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Plan</Label>
+              <Label className="text-xs text-muted-foreground">{t("adminOrgs.plan")}</Label>
               <Select value={planFilter} onValueChange={setPlanFilter}>
                 <SelectTrigger className="h-9 w-[170px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Toate</SelectItem>
+                  <SelectItem value="ALL">{t("adminOrgs.all")}</SelectItem>
                   <SelectItem value="Basic">Basic</SelectItem>
                   <SelectItem value="Pro">Pro</SelectItem>
                   <SelectItem value="Enterprise">Enterprise</SelectItem>
@@ -346,7 +342,7 @@ function OrganizationsPage() {
               </Select>
             </div>
             <div className="ml-auto text-sm text-muted-foreground">
-              {filtered.length} / {orgs.length} organizații
+              {t("adminOrgs.countOf", { shown: filtered.length, total: orgs.length })}
             </div>
           </div>
         </CardContent>
@@ -354,27 +350,27 @@ function OrganizationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Listă organizații</CardTitle>
+          <CardTitle className="text-base">{t("adminOrgs.listTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Organizație</TableHead>
-                <TableHead>CUI</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead>Utilizatori</TableHead>
-                <TableHead>Proprietăți</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Data creare</TableHead>
-                <TableHead className="text-right">Acțiuni</TableHead>
+                <TableHead>{t("adminOrgs.table.organization")}</TableHead>
+                <TableHead>{t("adminOrgs.table.cui")}</TableHead>
+                <TableHead>{t("adminOrgs.table.plan")}</TableHead>
+                <TableHead>{t("adminOrgs.table.users")}</TableHead>
+                <TableHead>{t("adminOrgs.table.properties")}</TableHead>
+                <TableHead>{t("adminOrgs.table.status")}</TableHead>
+                <TableHead>{t("adminOrgs.table.createdAt")}</TableHead>
+                <TableHead className="text-right">{t("adminOrgs.table.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center text-sm text-muted-foreground py-8">
-                    Nicio organizație nu corespunde filtrelor.
+                    {t("adminOrgs.noMatch")}
                   </TableCell>
                 </TableRow>
               )}
@@ -398,7 +394,7 @@ function OrganizationsPage() {
                   <TableCell className="text-sm">{countUsers(o.id)}</TableCell>
                   <TableCell className="text-sm">{countProperties(o.id)}</TableCell>
                   <TableCell>
-                    <Badge className={STATUS_BADGE[o.status]}>{STATUS_LABEL[o.status]}</Badge>
+                    <Badge className={STATUS_BADGE[o.status]}>{t(`adminOrgs.statusLabel.${o.status}`)}</Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {format(new Date(o.createdAt), "dd MMM yyyy")}
@@ -407,7 +403,7 @@ function OrganizationsPage() {
                     <div className="flex justify-end gap-2">
                       <Button size="sm" variant="outline" onClick={() => openEdit(o)}>
                         <Pencil className="h-3.5 w-3.5" />
-                        Editează
+                        {t("adminOrgs.edit")}
                       </Button>
                       {o.status === "ACTIVE" ? (
                         <Button
@@ -416,7 +412,7 @@ function OrganizationsPage() {
                           className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
                           onClick={() => toggleStatus(o)}
                         >
-                          Suspendă
+                          {t("adminOrgs.suspend")}
                         </Button>
                       ) : (
                         <Button
@@ -424,7 +420,7 @@ function OrganizationsPage() {
                           className="bg-green-600 hover:bg-green-700 text-white"
                           onClick={() => toggleStatus(o)}
                         >
-                          Activează
+                          {t("adminOrgs.activate")}
                         </Button>
                       )}
                       <Button
@@ -434,7 +430,7 @@ function OrganizationsPage() {
                         onClick={() => setImpersonateTarget(o)}
                       >
                         <LogIn className="h-3.5 w-3.5" />
-                        Intră ca Super User
+                        {t("adminOrgs.enterAsSuper")}
                       </Button>
                     </div>
                   </TableCell>
@@ -451,20 +447,18 @@ function OrganizationsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Intri în mod impersonare</AlertDialogTitle>
+            <AlertDialogTitle>{t("adminOrgs.impersonate.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Vei intra în organizația{" "}
-              <strong className="text-foreground">{impersonateTarget?.name}</strong>{" "}
-              ca Super User Organizațional. Toate acțiunile tale vor fi logate. Continui?
+              {t("adminOrgs.impersonate.description", { name: impersonateTarget?.name ?? "" })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Anulează</AlertDialogCancel>
+            <AlertDialogCancel>{t("adminOrgs.impersonate.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-amber-600 hover:bg-amber-700"
               onClick={confirmImpersonate}
             >
-              Continuă
+              {t("adminOrgs.impersonate.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -501,6 +495,7 @@ interface OrgDialogProps {
 }
 
 function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDialogProps) {
+  const { t } = useTranslation();
   const set = <K extends keyof OrgRow>(k: K, v: OrgRow[K]) =>
     onChange({ ...value, [k]: v });
 
@@ -511,51 +506,51 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>
-            {value.name ? `Editează: ${value.name}` : "Adaugă organizație"}
+            {value.name ? t("adminOrgs.editPrefix", { name: value.name }) : t("adminOrgs.dialog.addTitle")}
           </DialogTitle>
           <DialogDescription>
-            Configurează informațiile, planul de facturare și utilizatorii.
+            {t("adminOrgs.dialog.description")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-6">
           <Tabs defaultValue="info">
             <TabsList className="grid grid-cols-4 w-full">
-              <TabsTrigger value="info">Informații</TabsTrigger>
-              <TabsTrigger value="billing">Plan & Facturare</TabsTrigger>
-              <TabsTrigger value="users">Utilizatori</TabsTrigger>
-              <TabsTrigger value="settings">Setări</TabsTrigger>
+              <TabsTrigger value="info">{t("adminOrgs.dialog.tabs.info")}</TabsTrigger>
+              <TabsTrigger value="billing">{t("adminOrgs.dialog.tabs.billing")}</TabsTrigger>
+              <TabsTrigger value="users">{t("adminOrgs.dialog.tabs.users")}</TabsTrigger>
+              <TabsTrigger value="settings">{t("adminOrgs.dialog.tabs.settings")}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="info" className="space-y-3 pt-4">
               <div className="space-y-1">
-                <Label>Denumire organizație</Label>
+                <Label>{t("adminOrgs.dialog.name")}</Label>
                 <Input value={value.name} onChange={(e) => set("name", e.target.value)} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>CUI</Label>
+                  <Label>{t("adminOrgs.dialog.cui")}</Label>
                   <Input
                     value={value.cui}
                     onChange={(e) => set("cui", e.target.value)}
                     placeholder="RO12345678"
                   />
                   {value.cui && !CUI_RE.test(value.cui.trim()) && (
-                    <p className="text-xs text-red-600">Format invalid (RO + 2-10 cifre).</p>
+                    <p className="text-xs text-red-600">{t("adminOrgs.validation.invalidCuiHint")}</p>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <Label>Telefon</Label>
+                  <Label>{t("adminOrgs.dialog.phone")}</Label>
                   <Input value={value.phone} onChange={(e) => set("phone", e.target.value)} />
                 </div>
               </div>
               <div className="space-y-1">
-                <Label>Adresă sediu</Label>
+                <Label>{t("adminOrgs.dialog.address")}</Label>
                 <Input value={value.address} onChange={(e) => set("address", e.target.value)} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>Email contact</Label>
+                  <Label>{t("adminOrgs.dialog.email")}</Label>
                   <Input
                     type="email"
                     value={value.email}
@@ -563,7 +558,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Website (opțional)</Label>
+                  <Label>{t("adminOrgs.dialog.website")}</Label>
                   <Input
                     type="url"
                     value={value.website ?? ""}
@@ -576,21 +571,21 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
 
             <TabsContent value="billing" className="space-y-3 pt-4">
               <div className="space-y-1">
-                <Label>Plan abonament</Label>
+                <Label>{t("adminOrgs.dialog.planLabel")}</Label>
                 <Select value={value.plan} onValueChange={(v) => set("plan", v as OrgPlan)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Basic">Basic (0–10 proprietăți)</SelectItem>
-                    <SelectItem value="Pro">Pro (11–50 proprietăți)</SelectItem>
-                    <SelectItem value="Enterprise">Enterprise (50+ proprietăți)</SelectItem>
+                    <SelectItem value="Basic">{t("adminOrgs.dialog.planBasic")}</SelectItem>
+                    <SelectItem value="Pro">{t("adminOrgs.dialog.planPro")}</SelectItem>
+                    <SelectItem value="Enterprise">{t("adminOrgs.dialog.planEnterprise")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>Data reînnoire abonament</Label>
+                  <Label>{t("adminOrgs.dialog.renewalDate")}</Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -601,7 +596,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                         )}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {renewal ? format(renewal, "dd MMM yyyy") : "Alege data"}
+                        {renewal ? format(renewal, "dd MMM yyyy") : t("adminOrgs.dialog.pickDate")}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
@@ -617,7 +612,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                   </Popover>
                 </div>
                 <div className="space-y-1">
-                  <Label>Status facturare</Label>
+                  <Label>{t("adminOrgs.dialog.billingStatus")}</Label>
                   <Select
                     value={value.billingStatus}
                     onValueChange={(v) => set("billingStatus", v as BillingStatus)}
@@ -626,19 +621,19 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="CURRENT">La zi</SelectItem>
-                      <SelectItem value="OVERDUE">Restanță</SelectItem>
+                      <SelectItem value="CURRENT">{t("adminOrgs.dialog.current")}</SelectItem>
+                      <SelectItem value="OVERDUE">{t("adminOrgs.dialog.overdue")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="space-y-1">
-                <Label>Note facturare</Label>
+                <Label>{t("adminOrgs.dialog.billingNotes")}</Label>
                 <Textarea
                   rows={4}
                   value={value.billingNotes}
                   onChange={(e) => set("billingNotes", e.target.value)}
-                  placeholder="Detalii contractuale, mod de plată, observații…"
+                  placeholder={t("adminOrgs.dialog.billingNotesPh")}
                 />
               </div>
             </TabsContent>
@@ -649,7 +644,7 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
 
             <TabsContent value="settings" className="pt-4">
               <div className="space-y-1">
-                <Label>Status organizație</Label>
+                <Label>{t("adminOrgs.dialog.orgStatus")}</Label>
                 <Select
                   value={value.status}
                   onValueChange={(v) => set("status", v as OrgStatus)}
@@ -658,13 +653,13 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ACTIVE">Activ</SelectItem>
-                    <SelectItem value="TRIAL">Trial</SelectItem>
-                    <SelectItem value="SUSPENDED">Suspendat</SelectItem>
+                    <SelectItem value="ACTIVE">{t("adminOrgs.statusLabel.ACTIVE")}</SelectItem>
+                    <SelectItem value="TRIAL">{t("adminOrgs.statusLabel.TRIAL")}</SelectItem>
+                    <SelectItem value="SUSPENDED">{t("adminOrgs.statusLabel.SUSPENDED")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Suspendarea blochează login-ul pentru toți utilizatorii organizației.
+                  {t("adminOrgs.dialog.suspendHint")}
                 </p>
               </div>
             </TabsContent>
@@ -673,22 +668,22 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
           <div className="space-y-3">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Statistici organizație</CardTitle>
+                <CardTitle className="text-sm">{t("adminOrgs.dialog.statsTitle")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm">
-                <StatRow label="Total proprietăți" value={stats.properties} />
-                <StatRow label="Total utilizatori" value={stats.users} />
-                <StatRow label="Listing-uri live" value={stats.liveListings} />
+                <StatRow label={t("adminOrgs.dialog.totalProperties")} value={stats.properties} />
+                <StatRow label={t("adminOrgs.dialog.totalUsers")} value={stats.users} />
+                <StatRow label={t("adminOrgs.dialog.liveListings")} value={stats.liveListings} />
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Plan curent</CardTitle>
+                <CardTitle className="text-sm">{t("adminOrgs.dialog.currentPlan")}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
                 <Badge className={PLAN_BADGE[value.plan]}>{value.plan}</Badge>
                 <div className="mt-2 text-xs text-muted-foreground">
-                  Reînnoire: {value.renewalAt ? format(new Date(value.renewalAt), "dd MMM yyyy") : "—"}
+                  {t("adminOrgs.dialog.renewal")}: {value.renewalAt ? format(new Date(value.renewalAt), "dd MMM yyyy") : "—"}
                 </div>
               </CardContent>
             </Card>
@@ -697,9 +692,9 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Anulează
+            {t("adminOrgs.dialog.cancel")}
           </Button>
-          <Button onClick={() => onSave(value)}>Salvează</Button>
+          <Button onClick={() => onSave(value)}>{t("adminOrgs.dialog.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -716,11 +711,12 @@ function StatRow({ label, value }: { label: string; value: number }) {
 }
 
 function UsersList({ orgId }: { orgId: string }) {
+  const { t } = useTranslation();
   const list = users.filter((u) => u.organization_id === orgId);
   if (list.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nu există utilizatori în această organizație.
+        {t("adminOrgs.users.empty")}
       </p>
     );
   }
@@ -728,10 +724,10 @@ function UsersList({ orgId }: { orgId: string }) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Nume</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Rol</TableHead>
-          <TableHead>Status</TableHead>
+          <TableHead>{t("adminOrgs.users.name")}</TableHead>
+          <TableHead>{t("adminOrgs.users.email")}</TableHead>
+          <TableHead>{t("adminOrgs.users.role")}</TableHead>
+          <TableHead>{t("adminOrgs.users.status")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -742,9 +738,9 @@ function UsersList({ orgId }: { orgId: string }) {
             <TableCell className="text-sm">{u.role}</TableCell>
             <TableCell>
               {u.status === "ACTIVE" ? (
-                <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">Activ</Badge>
+                <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">{t("adminOrgs.users.active")}</Badge>
               ) : (
-                <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">Inactiv</Badge>
+                <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">{t("adminOrgs.users.inactive")}</Badge>
               )}
             </TableCell>
           </TableRow>

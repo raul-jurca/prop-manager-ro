@@ -2155,5 +2155,103 @@
       "OTA_SYNC_ERROR": "Eroare sincronizare OTA",
       "LOGIN": "Autentificare"
     }
+  },
+  "adminOrgs": {
+    "title": "Organizații",
+    "subtitle": "Companiile care folosesc platforma — planuri, status și impersonare.",
+    "addOrg": "Adaugă organizație",
+    "editPrefix": "Editează: {{name}}",
+    "filters": "Filtre",
+    "search": "Caută",
+    "searchPlaceholder": "Nume, CUI sau email…",
+    "status": "Status",
+    "plan": "Plan",
+    "all": "Toate",
+    "countOf": "{{shown}} / {{total}} organizații",
+    "listTitle": "Listă organizații",
+    "noMatch": "Nicio organizație nu corespunde filtrelor.",
+    "table": {
+      "organization": "Organizație",
+      "cui": "CUI",
+      "plan": "Plan",
+      "users": "Utilizatori",
+      "properties": "Proprietăți",
+      "status": "Status",
+      "createdAt": "Data creare",
+      "actions": "Acțiuni"
+    },
+    "edit": "Editează",
+    "suspend": "Suspendă",
+    "activate": "Activează",
+    "enterAsSuper": "Intră ca Super User",
+    "impersonate": {
+      "title": "Intri în mod impersonare",
+      "description": "Vei intra în organizația {{name}} ca Super User Organizațional. Toate acțiunile tale vor fi logate. Continui?",
+      "cancel": "Anulează",
+      "confirm": "Continuă",
+      "toast": "Ai intrat în {{name}} ca Super User Organizațional."
+    },
+    "restricted": "Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.",
+    "backToDashboard": "Înapoi la dashboard",
+    "validation": {
+      "nameRequired": "Denumirea organizației este obligatorie.",
+      "invalidCui": "CUI invalid (format RO12345678).",
+      "invalidEmail": "Email contact invalid.",
+      "invalidCuiHint": "Format invalid (RO + 2-10 cifre)."
+    },
+    "saved": "Organizație salvată.",
+    "suspended": "Organizație suspendată.",
+    "activated": "Organizație activată.",
+    "dialog": {
+      "addTitle": "Adaugă organizație",
+      "description": "Configurează informațiile, planul de facturare și utilizatorii.",
+      "tabs": {
+        "info": "Informații",
+        "billing": "Plan & Facturare",
+        "users": "Utilizatori",
+        "settings": "Setări"
+      },
+      "name": "Denumire organizație",
+      "cui": "CUI",
+      "phone": "Telefon",
+      "address": "Adresă sediu",
+      "email": "Email contact",
+      "website": "Website (opțional)",
+      "planLabel": "Plan abonament",
+      "renewalDate": "Data reînnoire abonament",
+      "pickDate": "Alege data",
+      "billingStatus": "Status facturare",
+      "current": "La zi",
+      "overdue": "Restanță",
+      "billingNotes": "Note facturare",
+      "billingNotesPh": "Detalii contractuale, mod de plată, observații…",
+      "orgStatus": "Status organizație",
+      "suspendHint": "Suspendarea blochează login-ul pentru toți utilizatorii organizației.",
+      "statsTitle": "Statistici organizație",
+      "totalProperties": "Total proprietăți",
+      "totalUsers": "Total utilizatori",
+      "liveListings": "Listing-uri live",
+      "currentPlan": "Plan curent",
+      "renewal": "Reînnoire",
+      "cancel": "Anulează",
+      "save": "Salvează",
+      "planBasic": "Basic (0–10 proprietăți)",
+      "planPro": "Pro (11–50 proprietăți)",
+      "planEnterprise": "Enterprise (50+ proprietăți)"
+    },
+    "users": {
+      "empty": "Nu există utilizatori în această organizație.",
+      "name": "Nume",
+      "email": "Email",
+      "role": "Rol",
+      "status": "Status",
+      "active": "Activ",
+      "inactive": "Inactiv"
+    },
+    "statusLabel": {
+      "ACTIVE": "Activ",
+      "SUSPENDED": "Suspendat",
+      "TRIAL": "Trial"
+    }
   }
 }

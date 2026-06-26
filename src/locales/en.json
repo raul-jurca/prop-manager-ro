@@ -2155,5 +2155,103 @@
       "OTA_SYNC_ERROR": "OTA sync error",
       "LOGIN": "Login"
     }
+  },
+  "adminOrgs": {
+    "title": "Organizations",
+    "subtitle": "Companies that use the platform — plans, status and impersonation.",
+    "addOrg": "Add organization",
+    "editPrefix": "Edit: {{name}}",
+    "filters": "Filters",
+    "search": "Search",
+    "searchPlaceholder": "Name, VAT ID or email…",
+    "status": "Status",
+    "plan": "Plan",
+    "all": "All",
+    "countOf": "{{shown}} / {{total}} organizations",
+    "listTitle": "Organizations list",
+    "noMatch": "No organization matches the filters.",
+    "table": {
+      "organization": "Organization",
+      "cui": "VAT ID",
+      "plan": "Plan",
+      "users": "Users",
+      "properties": "Properties",
+      "status": "Status",
+      "createdAt": "Created at",
+      "actions": "Actions"
+    },
+    "edit": "Edit",
+    "suspend": "Suspend",
+    "activate": "Activate",
+    "enterAsSuper": "Enter as Super User",
+    "impersonate": {
+      "title": "Entering impersonation mode",
+      "description": "You will enter the organization {{name}} as Organizational Super User. All your actions will be logged. Continue?",
+      "cancel": "Cancel",
+      "confirm": "Continue",
+      "toast": "You entered {{name}} as Organizational Super User."
+    },
+    "restricted": "Access restricted. Only the System Administrator can view this page.",
+    "backToDashboard": "Back to dashboard",
+    "validation": {
+      "nameRequired": "Organization name is required.",
+      "invalidCui": "Invalid VAT ID (format RO12345678).",
+      "invalidEmail": "Invalid contact email.",
+      "invalidCuiHint": "Invalid format (RO + 2-10 digits)."
+    },
+    "saved": "Organization saved.",
+    "suspended": "Organization suspended.",
+    "activated": "Organization activated.",
+    "dialog": {
+      "addTitle": "Add organization",
+      "description": "Configure information, billing plan and users.",
+      "tabs": {
+        "info": "Information",
+        "billing": "Plan & Billing",
+        "users": "Users",
+        "settings": "Settings"
+      },
+      "name": "Organization name",
+      "cui": "VAT ID",
+      "phone": "Phone",
+      "address": "Headquarters address",
+      "email": "Contact email",
+      "website": "Website (optional)",
+      "planLabel": "Subscription plan",
+      "renewalDate": "Subscription renewal date",
+      "pickDate": "Pick a date",
+      "billingStatus": "Billing status",
+      "current": "Current",
+      "overdue": "Overdue",
+      "billingNotes": "Billing notes",
+      "billingNotesPh": "Contract details, payment method, notes…",
+      "orgStatus": "Organization status",
+      "suspendHint": "Suspending blocks login for all users in the organization.",
+      "statsTitle": "Organization stats",
+      "totalProperties": "Total properties",
+      "totalUsers": "Total users",
+      "liveListings": "Live listings",
+      "currentPlan": "Current plan",
+      "renewal": "Renewal",
+      "cancel": "Cancel",
+      "save": "Save",
+      "planBasic": "Basic (0–10 properties)",
+      "planPro": "Pro (11–50 properties)",
+      "planEnterprise": "Enterprise (50+ properties)"
+    },
+    "users": {
+      "empty": "No users in this organization.",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "statusLabel": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "TRIAL": "Trial"
+    }
   }
 }
