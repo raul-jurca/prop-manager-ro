@@ -1,0 +1,1332 @@
+# BACKEND_CLAUDE.md
+
+Reference document for Claude Code (and any AI agent) building the **NestJS backend** that serves the PMS frontend in this repository.
+
+Read this **before** writing backend code. Every contract here is derived from `src/services/*`, `src/types/*`, `src/data/*`, `src/lib/api-client.ts`, `src/lib/auth-context.tsx`, `src/lib/permissions.ts`, and `src/lib/roles.ts` as they exist in this frontend.
+
+---
+
+## SECTION 1 — PROJECT OVERVIEW
+
+### What the backend does
+A **Property Management System API** for short-term rentals. It serves the React/TanStack-Start frontend in this repo and orchestrates four user types working on the same listings: Owners list properties; Agents prepare listings; Publishing Managers approve and push to OTA channels; Org Admins and System Admins manage tenants, users, branding and billing.
+
+### Stack (fixed — do NOT substitute)
+| Concern        | Library/Service |
+| -------------- | --------------- |
+| Framework      | **NestJS** (Node.js + TypeScript) |
+| ORM            | **Prisma** |
+| Database       | **PostgreSQL** (direct connection, NOT Supabase) |
+| Auth           | **Custom JWT** — `@nestjs/jwt` + `passport-jwt` (no Supabase / Auth0 / Clerk) |
+| Object storage | **Cloudflare R2** via AWS SDK v3 (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) |
+| Queue          | **BullMQ** + Redis |
+| Email          | **Resend** (`resend` npm) |
+| WebSockets     | **Socket.io** (`@nestjs/websockets` + `@nestjs/platform-socket.io`) |
+| RBAC           | **CASL.js** (`@casl/ability`) |
+| Validation     | `class-validator` + `class-transformer` |
+| Hashing        | `bcrypt` (12 rounds for passwords, 10 for tokens) |
+
+### Multi-tenant architecture
+- **Single PostgreSQL database, single schema.**
+- Tenant isolation is enforced at the **application layer** via mandatory `organization_id` filter on every Prisma query touching business data.
+- The active `organization_id` is **derived from the JWT payload**, never from the request body or URL (except System Admin endpoints).
+- `SYSTEM_ADMINISTRATOR` users have `organization_id = null` in the JWT and may bypass the tenant filter via an explicit `?organizationId=…` query parameter.
+- Subdomain → organization resolution still happens client-side (`src/lib/tenant-host.ts`), but the server trusts only the JWT.
+
+### Current phase
+**Phase 2 — replacing all mock services.** The frontend `src/services/*.ts` files already contain an `if (USE_MOCKS) { … } else { return apiClient.x(...) }` branch. The backend's job is to implement the `else` branches so that setting `VITE_USE_MOCKS=false` and `VITE_API_URL=<backend-url>` makes the app work unchanged.
+
+### Wire-format basics
+- **Base URL:** every endpoint is prefixed with `/api` (Nest `app.setGlobalPrefix('api')`).
+- **Auth header:** `Authorization: Bearer <access-token>` on every authenticated request. Already attached by `src/lib/api-client.ts`.
+- **Tenant header:** `X-Organization-Id: <org-uuid>` is sent on every request by `src/lib/api-client.ts`. The backend MAY read it for logging / impersonation, but MUST NOT use it for authorization — only the JWT `organization_id` claim is authoritative. The exception is `SYSTEM_ADMINISTRATOR` impersonation, where this header may scope queries.
+- **Content type:** `application/json` for all bodies except multipart uploads (which are not used — uploads go through R2 presigned URLs).
+- **CORS:** allow the frontend origin(s) from `CORS_ORIGINS` env, with credentials.
+
+---
+
+## SECTION 2 — COMPLETE PRISMA SCHEMA
+
+> Source of truth in the frontend: `src/data/mockData.ts`, `src/data/mock-system-organizations.ts`, `src/data/mock-branding.ts`, `src/data/mock-sessions.ts`, and the matching `src/types/*.ts`.
+>
+> Convention for all business-data models:
+> ```
+> id              String   @id @default(cuid())
+> organization_id String
+> created_at      DateTime @default(now())
+> updated_at      DateTime @updatedAt
+> @@index([organization_id])
+> ```
+> Platform-level tables (`Organization`, `SystemAuditLog`) do not carry `organization_id`.
+
+```prisma
+// schema.prisma
+
+generator client { provider = "prisma-client-js" }
+datasource db    { provider = "postgresql"; url = env("DATABASE_URL") }
+
+// ─────────────────────────────────────────────────────────────
+// ENUMS — values must match frontend string literals EXACTLY
+// ─────────────────────────────────────────────────────────────
+
+enum Role {
+  SYSTEM_ADMINISTRATOR
+  ORG_ADMIN
+  PUBLISHING_MANAGER
+  AGENT
+  OWNER
+  DEVELOPER
+}
+
+enum UserStatus    { ACTIVE  INACTIVE  INVITED  REMOVED }
+enum MfaMethod     { email   phone }
+
+enum OrgStatus     { ACTIVE  SUSPENDED  PENDING }
+enum OrgPlan       { Basic   Pro        Enterprise }
+enum LegalForm     { SRL  SA  PFA  SNC  RA  Other }
+enum BillingStatus { UP_TO_DATE  OVERDUE  SUSPENDED }
+
+enum PropertyStatus { ACTIVE  INACTIVE  ONBOARDING }
+enum PropertyType   { Apartament  Vila  Camera }   // frontend uses "Vilă"/"Cameră"; map at boundary
+
+enum ListingStatus {
+  DRAFT
+  IN_PROGRESS
+  READY_FOR_APPROVAL
+  PENDING_APPROVAL
+  APPROVED
+  LIVE
+  RETURNED_TO_AGENT
+  SUSPENDED
+  ARCHIVED
+}
+
+enum OtaPlatform   { Booking  Airbnb  VRBO  Expedia }
+enum OtaSyncState  { PENDING  SYNCING  SYNCED  FAILED }
+
+enum DeviceType    { desktop  tablet  mobile }
+enum DocumentKind  { contract autorizatie energetic buletin iban asigurare poze_pro }
+
+enum NotificationType {
+  LISTING_RETURNED  LISTING_APPROVED  LISTING_PUBLISHED
+  USER_INVITED      USER_REMOVED
+  SESSION_TERMINATED
+  ORG_LIMIT_REACHED
+  GENERIC
+}
+
+// ─────────────────────────────────────────────────────────────
+// PLATFORM-LEVEL (no organization_id)
+// ─────────────────────────────────────────────────────────────
+
+/// Maps to src/data/mock-system-organizations.ts → SystemOrganization
+/// + src/data/mockData.ts → Organization (lightweight view).
+model Organization {
+  id                      String        @id @default(cuid())
+  name                    String
+  cui                     String        @unique
+  legalForm               LegalForm
+  registrationNumber      String
+  address                 String
+  city                    String
+  county                  String
+  contactEmail            String
+  contactPhone            String
+  website                 String
+  subdomain               String        @unique
+  plan                    OrgPlan       @default(Basic)
+  maxUsers                Int           @default(100)   // Basic=100 Pro=300 Enterprise=1000
+  currentUserCount        Int           @default(0)     // denormalized — updated transactionally
+  maxProperties           Int           @default(-1)    // -1 = unlimited
+  maxListingsPerProperty  Int           @default(50)
+  status                  OrgStatus     @default(PENDING)
+  billingEmail            String
+  renewalDate             DateTime
+  billingStatus           BillingStatus @default(UP_TO_DATE)
+  internalNotes           String        @default("")
+
+  created_at              DateTime      @default(now())
+  updated_at              DateTime      @updatedAt
+
+  branding                TenantBranding?
+  users                   User[]
+  properties              Property[]
+  listings                Listing[]
+  bookings                Booking[]
+  auditLogs               AuditLog[]
+  notifications           Notification[]
+  messageThreads          MessageThread[]
+
+  @@index([subdomain])
+  @@index([status])
+}
+
+/// Maps to src/types/tenant-branding.types.ts → TenantBranding.
+/// One-to-one with Organization; per-org override of branding.
+model TenantBranding {
+  organization_id String       @id
+  slug            String       @unique
+  organizationName String
+  logoUrl         String?
+  logoAltText     String
+  loginImageUrl   String
+  loginImageAlt   String
+  tagline         String
+  primaryColor    String       // hex like "#4F46E5"
+  faviconUrl      String?
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+  organization    Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────────────────────
+// USERS / AUTH
+// ─────────────────────────────────────────────────────────────
+
+/// Maps to src/data/mockData.ts → User and src/types/user.types.ts.
+/// SYSTEM_ADMINISTRATOR rows have organization_id = NULL.
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  passwordHash    String     // bcrypt, 12 rounds — NEVER returned in any response
+  firstName       String
+  lastName        String
+  phone           String?
+  avatarUrl       String?
+  avatarInitials  String     // 2-char fallback ("MI")
+  role            Role
+  status          UserStatus @default(INVITED)
+  mfaMethod       MfaMethod  @default(email)
+  lastLoginAt     DateTime?
+  lastActivityAt  DateTime?
+
+  organization_id String?
+  organization    Organization? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  created_at      DateTime   @default(now())
+  updated_at      DateTime   @updatedAt
+
+  sessions             UserSession[]
+  refreshTokens        RefreshToken[]
+  passwordResetTokens  PasswordResetToken[]
+  assignedListings     Listing[]      @relation("AgentListings")
+  ownedProperties      Property[]     @relation("OwnerProperties")
+  auditLogs            AuditLog[]
+  notifications        Notification[]
+  messagesSent         Message[]      @relation("MessagesFrom")
+  messageParticipants  MessageThreadParticipant[]
+
+  @@index([organization_id])
+  @@index([role])
+  @@index([status])
+}
+
+/// Maps to src/types/session.types.ts → UserSession + ConcurrentSessionGroup.
+model UserSession {
+  id              String     @id @default(cuid())
+  user_id         String
+  user            User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  organization_id String?
+  deviceType      DeviceType
+  browser         String
+  os              String
+  ipAddress       String
+  location        String
+  isSuspicious    Boolean    @default(false)
+  suspiciousReason String?
+  isActive        Boolean    @default(true)     // checked on every request
+  loginAt         DateTime   @default(now())
+  lastActivityAt  DateTime   @default(now())
+  terminatedAt    DateTime?
+
+  @@index([user_id])
+  @@index([organization_id])
+  @@index([isActive])
+}
+
+model RefreshToken {
+  id          String   @id @default(cuid())
+  user_id     String
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique           // bcrypt of the refresh token
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedById String?
+  ipAddress   String?
+  userAgent   String?
+  created_at  DateTime @default(now())
+
+  @@index([user_id])
+  @@index([tokenHash])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(cuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  created_at DateTime @default(now())
+  @@index([user_id])
+}
+
+// ─────────────────────────────────────────────────────────────
+// PROPERTIES / LISTINGS
+// ─────────────────────────────────────────────────────────────
+
+/// Maps to src/data/mockData.ts → Property and src/types/property.types.ts.
+model Property {
+  id              String         @id @default(cuid())
+  organization_id String
+  organization    Organization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  owner_id        String
+  owner           User           @relation("OwnerProperties", fields: [owner_id], references: [id])
+
+  name            String
+  address         String
+  city            String
+  county          String
+  status          PropertyStatus @default(ONBOARDING)
+  thumbnailUrl    String
+  propertyType    PropertyType
+  rooms           Int?
+  bathrooms       Int?
+  maxGuests       Int?
+  floorArea       Int?
+
+  created_at      DateTime       @default(now())
+  updated_at      DateTime       @updatedAt
+
+  listings        Listing[]
+  bookings        Booking[]
+  messageThreads  MessageThread[]
+
+  @@index([organization_id])
+  @@index([owner_id])
+}
+
+/// Maps to src/data/mockData.ts → Listing + src/types/listing.types.ts.
+model Listing {
+  id                  String         @id @default(cuid())
+  organization_id     String
+  organization        Organization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  property_id         String
+  property            Property       @relation(fields: [property_id], references: [id], onDelete: Cascade)
+  assigned_agent_id   String
+  assignedAgent       User           @relation("AgentListings", fields: [assigned_agent_id], references: [id])
+
+  title               String
+  description         String         @default("")
+  status              ListingStatus  @default(DRAFT)
+  otaPlatforms        OtaPlatform[]
+  returnReason        String?
+  suspendReason       String?
+
+  // Submission readiness (mirrors src/routes/listings.$id.edit.tsx)
+  houseRules          String         @default("")
+  defaultAvailability String?
+  checkinInfo         String         @default("")
+  checkinDays         String[]       @default([])
+
+  created_at          DateTime       @default(now())
+  updated_at          DateTime       @updatedAt
+
+  photos              ListingPhoto[]
+  documents           ListingDocument[]
+  amenities           ListingAmenity[]
+  pricing             ListingPricing?
+  calendarBlocks      ListingCalendarBlock[]
+  bookings            Booking[]
+  otaSyncs            OtaSync[]
+  statusTransitions   ListingStatusTransition[]
+
+  @@index([organization_id])
+  @@index([property_id])
+  @@index([assigned_agent_id])
+  @@index([status])
+}
+
+model ListingPhoto {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  r2Key           String   // {orgId}/listings/{listingId}/photos/{uuid}.jpg
+  url             String   // public R2 URL
+  caption         String?
+  width           Int?
+  height          Int?
+  position        Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id])
+  @@index([listing_id])
+}
+
+model ListingDocument {
+  id              String        @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing       @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  kind            DocumentKind  // matches REQUIRED_DOCS keys in listings.$id.edit.tsx
+  r2Key           String        // private bucket path
+  fileName        String
+  mimeType        String
+  sizeBytes       Int
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+  @@unique([listing_id, kind])
+  @@index([organization_id])
+}
+
+model ListingAmenity {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  key             String   // e.g. "wifi" | "parking" | "kitchen" — closed vocab in code
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@unique([listing_id, key])
+  @@index([organization_id])
+}
+
+model ListingPricing {
+  listing_id      String   @id
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  organization_id String
+  currency        String   @default("RON")
+  minPrice        Int      // RON, integers
+  defaultPrice    Int
+  cleaningFee     Int
+  cityTax         Int
+  weekendUplift   Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id])
+}
+
+model ListingCalendarBlock {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  startDate       DateTime
+  endDate         DateTime
+  reason          String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id])
+  @@index([listing_id, startDate])
+}
+
+/// Append-only log of every transition produced by ListingStateMachineService.
+model ListingStatusTransition {
+  id              String        @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing       @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  fromStatus      ListingStatus
+  toStatus        ListingStatus
+  actor_id        String
+  reason          String?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+  @@index([organization_id])
+  @@index([listing_id])
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  organization_id String
+  organization    Organization @relation(fields: [organization_id], references: [id])
+  property_id     String
+  property        Property @relation(fields: [property_id], references: [id])
+  listing_id      String?
+  listing         Listing? @relation(fields: [listing_id], references: [id])
+  guestName       String
+  guestEmail      String?
+  checkIn         DateTime
+  checkOut        DateTime
+  totalAmount     Int
+  currency        String   @default("RON")
+  source          OtaPlatform?
+  externalRef     String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id])
+  @@index([property_id, checkIn])
+}
+
+model OtaSync {
+  id              String        @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing       @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  platform        OtaPlatform
+  externalId      String?
+  state           OtaSyncState  @default(PENDING)
+  lastSyncAt      DateTime?
+  lastError       String?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+  @@unique([listing_id, platform])
+  @@index([organization_id])
+}
+
+// ─────────────────────────────────────────────────────────────
+// MESSAGING / NOTIFICATIONS / AUDIT
+// ─────────────────────────────────────────────────────────────
+
+/// Maps to src/data/mockData.ts → PropertyMessage (extended to threads).
+model MessageThread {
+  id              String   @id @default(cuid())
+  organization_id String
+  organization    Organization @relation(fields: [organization_id], references: [id])
+  property_id     String?
+  property        Property? @relation(fields: [property_id], references: [id])
+  subject         String
+  lastMessageAt   DateTime @default(now())
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  messages        Message[]
+  participants    MessageThreadParticipant[]
+  @@index([organization_id])
+  @@index([property_id])
+}
+
+model MessageThreadParticipant {
+  id          String   @id @default(cuid())
+  thread_id   String
+  thread      MessageThread @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+  user_id     String
+  user        User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lastReadAt  DateTime?
+  @@unique([thread_id, user_id])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  organization_id String
+  thread_id       String
+  thread          MessageThread @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+  from_user_id    String
+  fromUser        User     @relation("MessagesFrom", fields: [from_user_id], references: [id])
+  body            String
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id])
+  @@index([thread_id, created_at])
+}
+
+model Notification {
+  id              String   @id @default(cuid())
+  organization_id String?
+  organization    Organization? @relation(fields: [organization_id], references: [id])
+  user_id         String
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  type            NotificationType
+  title           String
+  body            String
+  payload         Json?
+  readAt          DateTime?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([user_id, readAt])
+  @@index([organization_id])
+}
+
+/// Append-only audit log. Written by AuditInterceptor on every mutation.
+model AuditLog {
+  id              String   @id @default(cuid())
+  organization_id String?
+  organization    Organization? @relation(fields: [organization_id], references: [id])
+  actor_id        String?
+  actor           User?    @relation(fields: [actor_id], references: [id])
+  action          String   // "listing.transition", "user.invite", ...
+  entity          String   // "Listing" | "User" | "Organization" | ...
+  entityId        String?
+  before          Json?
+  after           Json?
+  ipAddress       String?
+  userAgent       String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  @@index([organization_id, created_at])
+  @@index([entity, entityId])
+}
+```
+
+### Frontend → Prisma model mapping (cheat sheet)
+
+| Frontend type / interface (file) | Prisma model |
+| --- | --- |
+| `Role` (`src/lib/roles.ts`) | `enum Role` |
+| `Organization` (`src/data/mockData.ts`) + `SystemOrganization` (`src/data/mock-system-organizations.ts`) | `Organization` |
+| `TenantBranding` (`src/types/tenant-branding.types.ts`) | `TenantBranding` |
+| `User` (`src/data/mockData.ts` / `src/types/user.types.ts`) | `User` |
+| `UserSession` (`src/types/session.types.ts`) | `UserSession` |
+| `Property`, `PropertyType`, `PropertyStatus` (`src/data/mockData.ts`) | `Property` |
+| `Listing`, `ListingStatus` (`src/data/mockData.ts`) | `Listing` + child tables |
+| `REQUIRED_DOCS` (`src/routes/listings.$id.edit.tsx`) | `ListingDocument` (`kind`) |
+| `ChecklistItem` (`src/types/listing.types.ts`) | derived from `Listing` + children (NOT stored) |
+| `PropertyMessage` (`src/data/mockData.ts`) | `Message` / `MessageThread` |
+| `RevenueReport`, `OccupancyReport` (`src/types/report.types.ts`) | derived from `Booking` (NOT stored) |
+
+---
+
+## SECTION 3 — ALL API ENDPOINTS
+
+All endpoints under `/api`. All authenticated endpoints require `Authorization: Bearer <access>`. "Tenant scoped: yes" means the service MUST add `where: { organization_id: jwt.organization_id }` to every Prisma query unless the caller is `SYSTEM_ADMINISTRATOR`.
+
+Standard error envelope (see Section 9) applies to every endpoint.
+
+### AUTH MODULE — `/api/auth/*`
+*Frontend caller: `src/services/auth.service.ts` and `src/lib/api-client.ts`.*
+
+#### `POST /api/auth/login`
+- Description: authenticate with email + password.
+- Auth required: **no**.
+- Roles allowed: any.
+- Tenant scoped: no.
+- Body: `{ email: string; password: string }`
+- Response (200): `{ token: string; expiresAt: string /* ISO */ }` — shape **must equal** `AuthSession` in `src/services/auth.service.ts`.
+- Response (409 conflict, single active session exists):
+  ```ts
+  {
+    code: "ACTIVE_SESSION_EXISTS",
+    confirmToken: string,
+    existingSession: {
+      device: string,      // "Chrome on Windows · Desktop"
+      location: string,    // "Bucharest, Romania"
+      lastActivity: string,// ISO
+      loginAt: string      // ISO
+    }
+  }
+  ```
+  Exact shape consumed by `ActiveSessionDialog`. The 409 response body MUST be returned as the JSON body with HTTP status **409** so the frontend's `apiClient` propagates it as `ApiError`.
+- Status codes: `200` ok • `400` invalid body • `401` bad credentials • `409` active session conflict • `423` account locked / suspended.
+
+#### `POST /api/auth/confirm-session-override`
+- Description: take over the active session after the user confirms in `ActiveSessionDialog`.
+- Body: `{ confirmToken: string }`
+- Response (200): `AuthSession` (same shape as login).
+- Side effect: revoke all prior `UserSession` rows for that user (set `isActive=false`), emit Socket.io `session:terminated` to the displaced sessions (Section 8).
+- Status codes: `200` • `400` • `401 invalid/expired confirmToken`.
+
+#### `POST /api/auth/logout`
+- Auth: yes.
+- Body: `{}`
+- Response (204): empty.
+- Side effect: deactivate current `UserSession` + revoke current refresh token.
+
+#### `POST /api/auth/refresh`
+- Auth: refresh token (separate strategy, `jwt-refresh`).
+- Body: `{ refreshToken: string }`
+- Response (200): `AuthSession` + a new refresh token. Rotate: revoke old, issue new, set `replacedById`.
+- Status codes: `200` • `401` revoked/expired.
+
+#### `POST /api/auth/reset-password`
+- Description: send reset email via Resend.
+- Body: `{ email: string }`
+- Response (204). **Always 204**, even if email unknown (do not leak existence).
+
+#### `POST /api/auth/reset-password/confirm`
+- Body: `{ token: string; newPassword: string }`
+- Response (204). Validates token, hashes new password, invalidates all sessions for the user.
+
+---
+
+### ORGANIZATIONS MODULE — `/api/organizations/*`
+*Frontend caller: `src/services/organizations.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET    | `/api/organizations`            | yes | `SYSTEM_ADMINISTRATOR` only | no  | Returns `SystemOrganization[]`. |
+| GET    | `/api/organizations/:id`        | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (own org only) | partial | 403 if `ORG_ADMIN` and id≠jwt.organization_id. |
+| POST   | `/api/organizations`            | yes | `SYSTEM_ADMINISTRATOR` | no | Body: `CreateOrganizationDto` (see `src/types/organization.types.ts`). |
+| PATCH  | `/api/organizations/:id`        | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (own org, **locked fields enforced — Section 6**) | partial | Body: `Partial<CreateOrganizationDto>`. |
+| PUT    | `/api/organizations/:id`        | yes | `SYSTEM_ADMINISTRATOR` | no | Full replace (`organizationsService.upsert`). |
+| DELETE | `/api/organizations/:id`        | yes | `SYSTEM_ADMINISTRATOR` | no | Soft delete preferred. Cascades branding. |
+
+All responses use the type from `src/data/mock-system-organizations.ts` (`SystemOrganization`).
+
+Status codes: `200/201` • `400` • `401` • `403` (incl. locked field write by Org Admin) • `404`.
+
+---
+
+### USERS MODULE — `/api/users/*`
+*Frontend caller: `src/services/users.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET    | `/api/users?organizationId=` | yes | `SYSTEM_ADMINISTRATOR` (all), `ORG_ADMIN` (own org) | yes | Returns `User[]` (without `passwordHash`). |
+| GET    | `/api/users/:id` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (same org) | yes | 404 if not in tenant. |
+| POST   | `/api/users/invite` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Body: `InviteUserDto` (`{ name, email, role, organization_id }`). **Enforce user-limit, Section 6**. Emails invite via Resend. |
+| PATCH  | `/api/users/:id/role` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Body: `{ role: Role }`. Org Admin cannot create another `SYSTEM_ADMINISTRATOR`. |
+| POST   | `/api/users/:id/toggle-status` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Toggles `ACTIVE`⇄`INACTIVE`. Increments/decrements `Organization.currentUserCount` accordingly inside a transaction. |
+| DELETE | `/api/users/:id` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Sets `status=REMOVED`, decrements `currentUserCount`. |
+
+Limit-exceeded response (HTTP **403**):
+```ts
+{ statusCode: 403, code: "USER_LIMIT_REACHED", message: "...", maxUsers: number, currentCount: number }
+```
+
+---
+
+### PROPERTIES MODULE — `/api/properties/*`
+*Frontend caller: `src/services/properties.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET    | `/api/properties?organizationId=` | yes | all authenticated | yes | Returns `Property[]`. OWNER sees only their own (`owner_id = me`). |
+| GET    | `/api/properties/:id` | yes | all in org | yes | |
+| POST   | `/api/properties` | yes | `ORG_ADMIN`, `AGENT`, `OWNER` | yes | Body: `CreatePropertyDto`. Status seeds to `ONBOARDING`. |
+| PATCH  | `/api/properties/:id` | yes | `ORG_ADMIN`, `AGENT`, `OWNER` (own) | yes | Body: `UpdatePropertyDto`. |
+
+---
+
+### LISTINGS MODULE — `/api/listings/*`
+*Frontend caller: `src/services/listings.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `Listing[]`. |
+| GET    | `/api/listings/:id` | yes | all in org | yes | Includes photos/docs/amenities/pricing as relations. |
+| POST   | `/api/listings` | yes | `AGENT`, `ORG_ADMIN` | yes | Body: `CreateListingDto`. Status defaults to `DRAFT`. |
+| PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. |
+| POST   | `/api/listings/:id/transition` | yes | role per Section 4 | yes | Body: `{ status: ListingStatus; reason?: string }`. Goes through `ListingStateMachineService`. |
+| GET    | `/api/listings/:id/checklist` | yes | all in org | yes | Returns `ChecklistItem[]` (Section 4). |
+
+---
+
+### APPROVALS MODULE — `/api/approvals/*`
+Thin wrapper over the listing state machine, exists because the manager UI groups actions by intent.
+
+| Method | Path | Roles | Body | Net effect |
+| --- | --- | --- | --- | --- |
+| GET  | `/api/approvals/queue` | `PUBLISHING_MANAGER` | — | Returns listings where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL}` for the org. |
+| POST | `/api/approvals/:listingId/approve` | `PUBLISHING_MANAGER` | `{}` | `PENDING_APPROVAL → APPROVED`. |
+| POST | `/api/approvals/:listingId/return`  | `PUBLISHING_MANAGER` | `{ reason: string /* ≥20 chars */ }` | `PENDING_APPROVAL → RETURNED_TO_AGENT`. |
+| POST | `/api/approvals/:listingId/suspend` | `PUBLISHING_MANAGER` | `{ reason: string /* ≥10 chars */ }` | `APPROVED|LIVE → SUSPENDED`. |
+| POST | `/api/approvals/:listingId/publish` | `PUBLISHING_MANAGER` | `{}` | `APPROVED → LIVE` (queues OTA push job, Section 8). |
+
+All four call the same state-machine service internally (see Section 4).
+
+---
+
+### CHECKLIST MODULE — `/api/listings/:id/checklist`
+*Server-side mirror of the 7-section gate in `src/routes/listings.$id.edit.tsx`.*
+
+Response: `ChecklistItem[]` where `id ∈ { "general" | "photos" | "amenities" | "pricing" | "rules" | "calendar" | "documents" }`.
+
+```ts
+type ChecklistItem = { id: string; label: string; done: boolean };
+```
+
+Each `done` is derived using **exactly** the rules in Section 4. The same evaluation is run as a precondition inside `POST /api/listings/:id/transition` when transitioning into `READY_FOR_APPROVAL`.
+
+---
+
+### FILES MODULE — `/api/files/*`
+The frontend currently does not have a dedicated `files.service.ts`; uploads happen inline in each editor. The backend must expose:
+
+| Method | Path | Roles | Body | Response |
+| --- | --- | --- | --- | --- |
+| POST | `/api/files/presign-upload` | authenticated | `{ kind: "photo"\|"document"\|"logo"\|"avatar"\|"login-image"; listingId?: string; mimeType: string; sizeBytes: number; fileName: string }` | `{ key: string; url: string; method: "PUT"; headers: Record<string,string>; expiresAt: string; publicUrl?: string }` |
+| POST | `/api/files/presign-download` | authenticated | `{ key: string }` | `{ url: string; expiresAt: string }` (private documents only). |
+| POST | `/api/files/commit` | authenticated | `{ key: string; entity: "listing-photo"\|"listing-document"\|"branding-logo"\|"avatar"; entityId: string; meta?: object }` | `{ key: string; url: string }` — backend writes the DB row. |
+
+R2 path convention: `${organizationId}/${kind}/${uuid}.${ext}`. See Section 7 for size/format rules.
+
+---
+
+### OTA MODULE — `/api/ota/*`
+Backs `/manager/ota` and the `LIVE` transition.
+
+| Method | Path | Roles | Notes |
+| --- | --- | --- | --- |
+| GET    | `/api/ota/channels` | `PUBLISHING_MANAGER` | List `OtaSync` rows for the org, grouped by listing. |
+| POST   | `/api/ota/listings/:id/connect`    | `PUBLISHING_MANAGER` | Body: `{ platform: OtaPlatform; credentials: object }`. Queues a BullMQ sync job. |
+| POST   | `/api/ota/listings/:id/resync`     | `PUBLISHING_MANAGER` | Body: `{ platform: OtaPlatform }`. |
+| DELETE | `/api/ota/listings/:id/:platform`  | `PUBLISHING_MANAGER` | Disconnect channel. |
+
+---
+
+### SESSIONS MODULE — `/api/sessions/*`
+*Frontend caller: `src/services/sessions.service.ts`.*
+
+| Method | Path | Auth | Roles | Notes |
+| --- | --- | --- | --- | --- |
+| GET    | `/api/sessions` | yes | `SYSTEM_ADMINISTRATOR` | Returns `UserSession[]` (typed exactly as in `src/types/session.types.ts`). |
+| GET    | `/api/sessions/concurrent` | yes | `SYSTEM_ADMINISTRATOR` | Returns `ConcurrentSessionGroup[]`. |
+| DELETE | `/api/sessions/:sessionId` | yes | `SYSTEM_ADMINISTRATOR` (or self) | Marks `isActive=false`, emits `session:terminated`. |
+| DELETE | `/api/sessions/user/:userId` | yes | `SYSTEM_ADMINISTRATOR` | Terminates all sessions for a user. |
+| POST   | `/api/sessions/user/:userId/notify` | yes | `SYSTEM_ADMINISTRATOR` | Sends a notification (no termination). |
+
+---
+
+### BRANDING MODULE — `/api/branding/*`
+*Frontend caller: `src/services/branding.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET   | `/api/branding/:orgId` | yes | any (subdomain resolution requires unauthenticated read — see exception below) | partial | Returns `TenantBranding`. |
+| PATCH | `/api/branding/:orgId` | yes | `ORG_ADMIN` (own org), `SYSTEM_ADMINISTRATOR` | yes | Body: `Partial<TenantBranding>`. |
+
+Exception: `GET /api/branding/by-slug/:slug` is **public** (no auth) — used by the login screen to render the right logo before the user has a token.
+
+---
+
+### NOTIFICATIONS MODULE — `/api/notifications/*`
+Used by `NotificationsBell` and `/notifications`.
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET    | `/api/notifications?unread=1&page=1&limit=20` | yes | Returns notifications for `jwt.sub`. |
+| POST   | `/api/notifications/:id/read` | yes | Marks read. |
+| POST   | `/api/notifications/read-all` | yes | |
+| DELETE | `/api/notifications/:id` | yes | |
+
+---
+
+### REPORTS MODULE — `/api/reports/*`
+*Frontend caller: `src/services/reports.service.ts`.*
+
+| Method | Path | Auth | Roles | Tenant | Notes |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/api/reports/revenue?organizationId=&from=&to=` | yes | `OWNER`, `ORG_ADMIN`, `SYSTEM_ADMINISTRATOR` | yes | Returns `RevenueReport`. |
+| GET | `/api/reports/occupancy?organizationId=&from=&to=` | yes | same | yes | Returns `OccupancyReport`. |
+
+Both response shapes must match `src/types/report.types.ts` exactly (incl. `currency: "RON"`, `series: { date: "YYYY-MM-DD"; value: number }[]`).
+
+---
+
+### AUDIT MODULE — `/api/audit/*`
+Backs `/admin/audit-log` and `/system/audit`.
+
+| Method | Path | Auth | Roles | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/api/audit?page=&limit=&entity=&actor=&from=&to=` | yes | `SYSTEM_ADMINISTRATOR` (all), `ORG_ADMIN` (own org) | Paginated `AuditLog[]`. |
+| GET | `/api/audit/:id` | yes | same | Single entry with `before`/`after`. |
+
+---
+
+## SECTION 4 — LISTING STATE MACHINE CONTRACT
+
+The state machine is the single source of truth for any `Listing.status` change. **All transitions go through `ListingStateMachineService.transition(listingId, toStatus, ctx)`** — never write `status` directly from a repository.
+
+### Status values (`ListingStatus`)
+| Value | Meaning |
+| --- | --- |
+| `DRAFT` | Newly created listing, nothing filled in. |
+| `IN_PROGRESS` | Agent is actively filling sections; checklist < 100%. |
+| `READY_FOR_APPROVAL` | All 7 checklist sections satisfied; agent has not yet pressed submit. |
+| `PENDING_APPROVAL` | Agent submitted; awaiting Publishing Manager. |
+| `APPROVED` | Manager approved; not yet pushed to OTAs. |
+| `LIVE` | Published to at least one OTA. |
+| `RETURNED_TO_AGENT` | Manager rejected; `returnReason` populated. |
+| `SUSPENDED` | Manager pulled it from publishing; `suspendReason` populated. |
+| `ARCHIVED` | Terminal; soft-deleted. |
+
+### `VALID_TRANSITIONS` (must mirror frontend exactly)
+
+```ts
+export const VALID_TRANSITIONS: Record<ListingStatus, ListingStatus[]> = {
+  DRAFT:              ["IN_PROGRESS", "ARCHIVED"],
+  IN_PROGRESS:        ["READY_FOR_APPROVAL", "DRAFT", "ARCHIVED"],
+  READY_FOR_APPROVAL: ["PENDING_APPROVAL", "IN_PROGRESS"],
+  PENDING_APPROVAL:   ["APPROVED", "RETURNED_TO_AGENT"],
+  APPROVED:           ["LIVE", "SUSPENDED", "RETURNED_TO_AGENT"],
+  LIVE:               ["SUSPENDED", "ARCHIVED"],
+  RETURNED_TO_AGENT:  ["IN_PROGRESS"],
+  SUSPENDED:          ["APPROVED", "ARCHIVED"],
+  ARCHIVED:           [],
+};
+```
+
+### Transition matrix (role × endpoint)
+| From → To | Allowed role | Endpoint |
+| --- | --- | --- |
+| `DRAFT|IN_PROGRESS → IN_PROGRESS/DRAFT` (autosave) | `AGENT` (assigned) | `PATCH /api/listings/:id` (status not allowed via PATCH; backend derives `DRAFT→IN_PROGRESS` on first field write) |
+| `IN_PROGRESS → READY_FOR_APPROVAL` | `AGENT` | `POST /api/listings/:id/transition` (server re-runs full checklist) |
+| `READY_FOR_APPROVAL → PENDING_APPROVAL` | `AGENT` | `POST /api/listings/:id/transition` |
+| `RETURNED_TO_AGENT → IN_PROGRESS` | `AGENT` | `POST /api/listings/:id/transition` |
+| `PENDING_APPROVAL → APPROVED` | `PUBLISHING_MANAGER` | `POST /api/approvals/:id/approve` |
+| `PENDING_APPROVAL → RETURNED_TO_AGENT` | `PUBLISHING_MANAGER` | `POST /api/approvals/:id/return` — `reason ≥ 20 chars` required |
+| `APPROVED → LIVE` | `PUBLISHING_MANAGER` | `POST /api/approvals/:id/publish` (queues OTA jobs) |
+| `APPROVED|LIVE → SUSPENDED` | `PUBLISHING_MANAGER` | `POST /api/approvals/:id/suspend` — `reason ≥ 10 chars` required |
+| `* → ARCHIVED` | `ORG_ADMIN` | `POST /api/listings/:id/transition` |
+
+### Checklist rules enforced server-side
+Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, done }[]` and MUST gate any `IN_PROGRESS → READY_FOR_APPROVAL` transition (reject with `400 CHECKLIST_INCOMPLETE` + array of failing items).
+
+| Section id | `done` when |
+| --- | --- |
+| `general`   | `title` non-empty AND `description.trim().length >= 200` |
+| `photos`    | `photos.length >= 10` (`REQUIRED_PHOTOS = 10`) |
+| `amenities` | `amenities.length >= 3` |
+| `pricing`   | `pricing` row exists AND `minPrice > 0` AND `defaultPrice > 0` AND `cleaningFee != null` AND `cityTax != null` |
+| `rules`     | `houseRules.trim().length > 20` |
+| `calendar`  | `defaultAvailability != null` AND `checkinDays.length >= 1` AND `checkinInfo.trim().length >= 20` |
+| `documents` | All five required `DocumentKind` rows present: `contract`, `autorizatie`, `energetic`, `buletin`, `iban` (`asigurare`, `poze_pro` are optional) |
+
+### Mandatory server-side enforcement on every transition
+1. Checklist re-evaluation when entering `READY_FOR_APPROVAL`.
+2. Role authorization (the `Roles allowed` column above).
+3. Organization isolation: caller's `jwt.organization_id` MUST match `listing.organization_id` (System Admin exempt).
+4. `returnReason` required (`≥20`) for `→ RETURNED_TO_AGENT`; `suspendReason` required (`≥10`) for `→ SUSPENDED`.
+5. Write `ListingStatusTransition` row inside the same `prisma.$transaction` as the listing update.
+6. Write `AuditLog` entry (`action: "listing.transition"`, `before`/`after` JSON).
+7. Emit Socket.io `listing:status-changed` (Section 8) and create `Notification` rows for: assigned agent (on return/approve/suspend/publish) and property owner (on publish/suspend).
+
+---
+
+## SECTION 5 — AUTHENTICATION CONTRACT
+
+### Access token (JWT)
+- Secret: `JWT_ACCESS_SECRET`.
+- TTL: **15 minutes** (`JWT_ACCESS_EXPIRES=15m`).
+- Header: `Authorization: Bearer <token>` (already attached by `src/lib/api-client.ts`).
+- Payload:
+  ```ts
+  interface AccessTokenPayload {
+    sub: string;              // user id
+    email: string;
+    role: Role;               // matches Role enum exactly
+    organization_id: string | null; // null only for SYSTEM_ADMINISTRATOR
+    sid: string;              // UserSession.id  ← used by JwtAccessGuard to check isActive
+    type: "access";
+    iat: number; exp: number;
+  }
+  ```
+
+### Refresh token (JWT)
+- Secret: `JWT_REFRESH_SECRET`.
+- TTL: **7 days** (`JWT_REFRESH_EXPIRES=7d`).
+- Stored hashed (bcrypt 10) in `RefreshToken.tokenHash`.
+- Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a revoked token MUST revoke the entire chain (token-theft protection) and emit `session:terminated`.
+- Request body field name: `refreshToken` (string).
+
+### Single-session policy
+- A successful login that detects an existing active `UserSession` for the user returns **HTTP 409** with the `ACTIVE_SESSION_EXISTS` body (Section 3). It does NOT log the user in yet.
+- The frontend `ActiveSessionDialog` lets the user confirm; the client then calls `POST /api/auth/confirm-session-override` with the `confirmToken`. Only then are prior sessions revoked and the new session created.
+- `JwtAccessGuard` MUST look up `UserSession` by `payload.sid` on every request. If `isActive=false`, respond **HTTP 401** with body `{ "message": "SESSION_TERMINATED" }` — the exact string the frontend's `SessionTerminatedOverlay` listens for via `session-events`.
+
+### Frontend HTTP-status handling (must match)
+The frontend (`src/lib/api-client.ts`) reads these response shapes. Backend MUST conform.
+
+| Status | Body | Frontend behavior |
+| --- | --- | --- |
+| `200/201/204` | per endpoint | success |
+| `400` | `{ statusCode:400, code:"VALIDATION_ERROR", message, errors:[{field,message}] }` | toast `errors.invalid` |
+| `401` + body `{ message: "SESSION_TERMINATED" }` | as shown | `SessionTerminatedOverlay` shown (full-screen blocker) |
+| `401` (anything else) | `{ statusCode:401, code:"UNAUTHENTICATED", message }` | redirect to `/login?reason=session_expired` |
+| `403` | `{ statusCode:403, code:"FORBIDDEN" \| "USER_LIMIT_REACHED" \| "LOCKED_FIELD", message, ... }` | inline error / toast |
+| `404` | standard envelope | inline 404 page |
+| `409` (login) | `ACTIVE_SESSION_EXISTS` body | `ActiveSessionDialog` opens |
+| `409` (resource conflict) | `{ statusCode:409, code:"CONFLICT", message }` | toast |
+| `422` | `{ statusCode:422, code:"CHECKLIST_INCOMPLETE", items:[{id,label}] }` | listings editor shows blockers |
+| `5xx` | standard envelope | toast `errors.generic` |
+
+### Password requirements
+The frontend's `validated-input` strength indicator enforces these — the backend MUST validate identically on `/api/auth/reset-password/confirm`, `/api/users/invite` (initial password set), and any password-change endpoint:
+
+- Min length: **10 characters**
+- At least one uppercase letter (A–Z)
+- At least one lowercase letter (a–z)
+- At least one digit (0–9)
+- At least one special character from `!@#$%^&*()_+-=[]{};':"\\|,.<>/?`
+- No 4+ consecutive identical chars (`aaaa` rejected)
+- Not in a basic breach blocklist (top 10k common passwords)
+
+Hashing: **bcrypt cost 12** for passwords, **bcrypt cost 10** for refresh / reset tokens. Never store plaintext.
+
+---
+
+## SECTION 6 — MULTI-TENANT RULES
+
+### Tenant isolation
+1. Every Prisma call against a model that carries `organization_id` MUST include `where: { organization_id: ctx.organizationId }` — `ctx.organizationId` comes from `req.user.organization_id` (JWT), never from body / query / header.
+2. `SYSTEM_ADMINISTRATOR` is the only role allowed to pass `?organizationId=<other>` to scope queries to another org.
+3. Implement a `TenantInterceptor` that attaches `ctx.organizationId` from the JWT, and a `PrismaTenantExtension` (Prisma client extension) that — for every find/update/delete — asserts the model's `organization_id` matches `ctx.organizationId` unless an explicit `bypassTenantGuard()` token is set in the call site (used only by sysadmin services).
+4. Cross-tenant joins are forbidden. To compose data across orgs (sysadmin-only), do separate queries.
+
+### User-limit enforcement (mirrors `useOrganizationLimits`)
+Source: `src/hooks/use-organization-limits.ts`.
+
+- `Organization.maxUsers` is set by System Admin via `PATCH /api/organizations/:id`. Plan defaults: `Basic=100`, `Pro=300`, `Enterprise=1000`.
+- `Organization.currentUserCount` is **denormalized** and updated transactionally on every user create/activate/deactivate/delete.
+- `POST /api/users/invite` must:
+  ```ts
+  await prisma.$transaction(async (tx) => {
+    const org = await tx.organization.findUnique({ where: { id }, select: { maxUsers: true, currentUserCount: true } });
+    if (org.currentUserCount >= org.maxUsers) {
+      throw new ForbiddenException({
+        statusCode: 403, code: "USER_LIMIT_REACHED",
+        message: "Organization has reached its user limit.",
+        maxUsers: org.maxUsers, currentCount: org.currentUserCount,
+      });
+    }
+    await tx.user.create({ data: { ... } });
+    await tx.organization.update({ where: { id }, data: { currentUserCount: { increment: 1 } } });
+  });
+  ```
+- Toggling `INACTIVE → ACTIVE` re-checks the limit. Toggling `ACTIVE → INACTIVE` and deletes decrement.
+- Near-limit thresholds (`>= 90%`) are computed client-side only; backend exposes raw counts.
+
+### Role hierarchy → CASL
+From `src/lib/permissions.ts`:
+```
+SYSTEM_ADMINISTRATOR=100  ORG_ADMIN=80  PUBLISHING_MANAGER=40  AGENT=20  OWNER=15  DEVELOPER=10
+```
+
+Define abilities in `CaslAbilityFactory.createForUser(user)`:
+
+| Role | Can |
+| --- | --- |
+| `SYSTEM_ADMINISTRATOR` | `manage` `all` (no tenant filter). |
+| `ORG_ADMIN` | `manage` `Organization` (own, locked fields excluded), `manage` `User` (own org), `manage` `Property`, `manage` `Listing`, `manage` `TenantBranding`, `read` `AuditLog`, `read` `Report`. Cannot `manage` `UserSession` of others. |
+| `PUBLISHING_MANAGER` | `read,update` `Listing` where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL, APPROVED, LIVE, SUSPENDED}`. `manage` `OtaSync`. Cannot edit listing content fields (use field-level conditions). |
+| `AGENT` | `read,update` `Listing` where `assigned_agent_id = user.id`, status NOT in `{APPROVED, LIVE, SUSPENDED, ARCHIVED}`. `manage` `ListingPhoto/Document/Amenity/Pricing/CalendarBlock` for those listings. `read` `Property` (own org). |
+| `OWNER`  | `read` `Property` where `owner_id = user.id`. `read` `Listing` for own properties. `read` `Booking`, `Report`, `Message` for own properties. |
+| `DEVELOPER` | `read` `AuditLog`, system logs. No business mutations. |
+
+Apply via `@CheckAbilities({ action: 'update', subject: 'Listing' })` decorator + `AbilityGuard`.
+
+### Org Admin locked fields
+Frontend reference: an Org Admin editing `/org/details` cannot edit the same fields the System Admin manages on `/system/organizations`. The backend MUST reject (`403 LOCKED_FIELD`) any `PATCH /api/organizations/:id` from an Org Admin that includes a field in this list:
+
+```ts
+const ORG_ADMIN_LOCKED_FIELDS = [
+  "plan",
+  "maxUsers",
+  "maxProperties",
+  "maxListingsPerProperty",
+  "status",
+  "billingStatus",
+  "billingEmail",
+  "renewalDate",
+  "cui",
+  "legalForm",
+  "registrationNumber",
+  "subdomain",        // subdomain change requires sysadmin
+  "internalNotes",
+  "currentUserCount", // denormalized, never settable
+] as const;
+```
+
+Org Admin MAY update: `name`, `address`, `city`, `county`, `contactEmail`, `contactPhone`, `website`, plus the entire `TenantBranding` record via `/api/branding/:orgId`.
+
+---
+
+## SECTION 7 — FILE UPLOAD CONTRACT
+
+All uploads go through R2 via presigned PUT URLs. Frontend pattern:
+1. `POST /api/files/presign-upload` → get `{ key, url, headers }`.
+2. `fetch(url, { method: "PUT", headers, body: file })` straight to R2.
+3. `POST /api/files/commit` → backend writes the DB row, returns `{ key, url }`.
+
+| Upload type | Accepted MIME | Max size | Count limit | R2 path | Visibility | Presign expiry |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Listing photo** | `image/jpeg`, `image/png`, `image/webp` | **10 MB** | min **10** for submission, max 50 per listing | `{orgId}/listings/{listingId}/photos/{uuid}.{ext}` | **public** (CDN URL) | 5 min upload |
+| **Listing document** | `application/pdf`, `image/jpeg`, `image/png` | **20 MB** | per `DocumentKind` (5 required + 2 optional) | `{orgId}/listings/{listingId}/documents/{kind}/{uuid}.{ext}` | **private** | 5 min upload / 5 min download |
+| **Branding logo** | `image/svg+xml`, `image/png`, `image/webp` | **2 MB** | 1 per org | `{orgId}/branding/logo.{ext}` | public | 5 min |
+| **Branding login image** | `image/jpeg`, `image/png`, `image/webp` | **5 MB** | 1 per org | `{orgId}/branding/login.{ext}` | public | 5 min |
+| **Avatar** | `image/jpeg`, `image/png`, `image/webp` | **2 MB** | 1 per user | `{orgId|"_user"}/avatars/{userId}.{ext}` | public | 5 min |
+
+`R2_PUBLIC_URL` (e.g. `https://cdn.staymanager.app`) is prepended to public keys when forming the URL returned to the client.
+
+Frontend always expects responses of the shape `{ key: string; url: string }` after commit.
+
+---
+
+## SECTION 8 — WEBSOCKET / REAL-TIME EVENTS
+
+Mount Socket.io under `/ws`. Authenticate the connection with the same access token (passed in `auth.token` on `io.connect`). Rooms: `user:{userId}`, `org:{organizationId}`.
+
+| Event | Direction | Payload | Recipients | Triggered by | Frontend handler |
+| --- | --- | --- | --- | --- | --- |
+| `session:terminated` | server → client | `{ sessionId: string; reason: "OVERRIDDEN"\|"ADMIN"\|"LOGOUT" }` | the specific `user:{userId}` of the displaced session | `confirmSessionOverride`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id` | `src/components/auth/session-terminated-overlay.tsx` via `src/lib/session-events.ts` (`emitSessionTerminated()`) |
+| `notification:new` | server → client | `Notification` row | `user:{userId}` | every `Notification` insert | `NotificationsBell` (re-fetches and bumps count) |
+| `listing:status-changed` | server → client | `{ listingId: string; from: ListingStatus; to: ListingStatus; reason?: string }` | `org:{organizationId}` | `ListingStateMachineService.transition` | Approval queue and listing pages invalidate TanStack Query keys |
+| `session:updated` | server → client | `UserSession` | `org:{organizationId}` if sysadmin viewing, else `user:{userId}` | session create / heartbeat / terminate | `/system/sessions` page |
+| `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete | `<UserLimitBar />` / `useOrganizationLimits` (replaces today's browser event) |
+| `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `/manager/ota` |
+
+Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).
+
+---
+
+## SECTION 9 — RESPONSE SHAPES
+
+### Standard envelopes
+```ts
+// Collection
+{ data: T[], meta: { total: number, page: number, limit: number } }
+
+// Single resource
+{ data: T }
+
+// Error (all errors)
+{
+  statusCode: number,
+  code: string,                              // machine code, see table below
+  message: string,                           // human-readable, never i18n-formatted
+  errors?: { field: string, message: string }[],
+  // optional, code-specific extras:
+  maxUsers?: number, currentCount?: number,  // USER_LIMIT_REACHED
+  confirmToken?: string, existingSession?: {...}, // login conflict (returned with HTTP 409)
+  items?: { id: string, label: string }[],   // CHECKLIST_INCOMPLETE
+}
+```
+
+### Pagination query params (default)
+```
+?page=1&limit=20&sort=created_at&order=desc
+```
+Backend MUST clamp: `1 ≤ page`, `1 ≤ limit ≤ 100`.
+
+### Endpoints that deviate from the envelope
+The following return the bare object/array (no `data:` wrapper) because the frontend services consume them directly today. Keep this shape:
+
+- `POST /api/auth/login` → `AuthSession` or `ActiveSessionConflict` (raw object).
+- `POST /api/auth/confirm-session-override` → `AuthSession`.
+- `POST /api/auth/refresh` → `AuthSession`.
+- All `branding.service.ts` calls — return `TenantBranding` directly.
+- All `sessions.service.ts` calls — return `UserSession[]` / `ConcurrentSessionGroup[]` directly.
+- All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
+- All `properties.service.ts`, `listings.service.ts`, `organizations.service.ts`, `users.service.ts` collection getters today return arrays directly (no envelope). Phase 2: keep arrays for backward compat, OR add envelope and update the service files in the same PR. **Default: keep arrays, add `?envelope=1` for opt-in paginated calls.**
+
+Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `SESSION_TERMINATED`, `INTERNAL_ERROR`.
+
+---
+
+## SECTION 10 — BACKEND MODULE STRUCTURE
+
+```
+backend/
+├── prisma/
+│   ├── schema.prisma
+│   ├── migrations/
+│   └── seed.ts
+├── src/
+│   ├── main.ts                          # bootstrap, CORS, global pipes/filters
+│   ├── app.module.ts
+│   ├── config/
+│   │   ├── env.validation.ts            # Zod/Joi validation of process.env
+│   │   └── configuration.ts
+│   │
+│   ├── prisma/
+│   │   ├── prisma.module.ts
+│   │   ├── prisma.service.ts            # extends PrismaClient
+│   │   └── prisma-tenant.extension.ts   # auto-injects organization_id where clause
+│   │
+│   ├── common/
+│   │   ├── decorators/
+│   │   │   ├── current-user.decorator.ts
+│   │   │   ├── organization-id.decorator.ts
+│   │   │   ├── roles.decorator.ts        # @Roles(Role.AGENT, ...)
+│   │   │   ├── check-abilities.decorator.ts
+│   │   │   └── public.decorator.ts
+│   │   ├── guards/
+│   │   │   ├── jwt-access.guard.ts       # global; checks UserSession.isActive
+│   │   │   ├── jwt-refresh.guard.ts
+│   │   │   ├── roles.guard.ts
+│   │   │   ├── tenant.guard.ts           # asserts org isolation
+│   │   │   └── ability.guard.ts          # CASL
+│   │   ├── interceptors/
+│   │   │   ├── audit.interceptor.ts      # writes AuditLog on mutations
+│   │   │   ├── tenant.interceptor.ts     # attaches ctx.organizationId
+│   │   │   └── envelope.interceptor.ts   # optional response wrapping
+│   │   ├── filters/
+│   │   │   └── http-exception.filter.ts  # produces the standard error envelope
+│   │   ├── casl/
+│   │   │   ├── casl-ability.factory.ts
+│   │   │   └── ability.types.ts
+│   │   ├── pipes/
+│   │   │   └── validation.pipe.ts        # class-validator wrapper
+│   │   └── services/
+│   │       ├── crypto.service.ts         # bcrypt, signed tokens, password rules
+│   │       └── storage.service.ts        # R2 presign + key naming
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.service.ts
+│   │   │   ├── token.service.ts          # access/refresh issuance + rotation
+│   │   │   ├── session.service.ts        # UserSession lifecycle
+│   │   │   ├── strategies/
+│   │   │   │   ├── jwt-access.strategy.ts
+│   │   │   │   └── jwt-refresh.strategy.ts
+│   │   │   └── dto/
+│   │   │       ├── login.dto.ts
+│   │   │       ├── confirm-override.dto.ts
+│   │   │       ├── refresh.dto.ts
+│   │   │       ├── reset-password.dto.ts
+│   │   │       └── confirm-reset.dto.ts
+│   │   │
+│   │   ├── organizations/
+│   │   │   ├── organizations.controller.ts
+│   │   │   ├── organizations.service.ts
+│   │   │   ├── organizations.repository.ts
+│   │   │   └── dto/{create,update,query}.dto.ts
+│   │   │   # Enforces ORG_ADMIN_LOCKED_FIELDS at service layer.
+│   │   │
+│   │   ├── users/
+│   │   │   ├── users.controller.ts
+│   │   │   ├── users.service.ts          # owns user-limit transactional check
+│   │   │   ├── users.repository.ts
+│   │   │   └── dto/{invite,update-role,toggle-status,query}.dto.ts
+│   │   │
+│   │   ├── properties/   { controller, service, repository, dto/ }
+│   │   ├── listings/
+│   │   │   ├── listings.controller.ts
+│   │   │   ├── listings.service.ts
+│   │   │   ├── listings.repository.ts
+│   │   │   ├── state-machine/
+│   │   │   │   ├── listing-state-machine.service.ts
+│   │   │   │   ├── valid-transitions.ts          # mirrors frontend
+│   │   │   │   └── checklist.evaluator.ts        # mirrors src/routes/listings.$id.edit.tsx
+│   │   │   └── dto/{create,update,transition}.dto.ts
+│   │   │
+│   │   ├── checklist/    { controller, service }
+│   │   ├── approvals/    { controller, service }   # thin wrapper on state machine
+│   │   ├── files/        { controller, service, dto/ }   # uses common StorageService
+│   │   ├── ota/          { controller, service, repository, queue/, dto/ }
+│   │   ├── sessions/     { controller, service, repository, dto/ }
+│   │   ├── branding/     { controller, service, repository, dto/ }
+│   │   ├── notifications/{ controller, service, repository, dto/ }
+│   │   ├── reports/      { controller, service, repository, dto/ }
+│   │   ├── audit/        { controller, service, repository, dto/ }
+│   │   │
+│   │   └── realtime/
+│   │       ├── realtime.gateway.ts       # Socket.io gateway under /ws
+│   │       ├── realtime.service.ts       # emit helpers used by other modules
+│   │       └── ws-jwt.guard.ts
+│   │
+│   ├── queue/
+│   │   ├── queue.module.ts               # BullMQ bootstrap
+│   │   ├── email.processor.ts            # Resend transactional emails
+│   │   ├── ota-sync.processor.ts
+│   │   └── audit-flush.processor.ts
+│   │
+│   └── mail/
+│       ├── mail.module.ts
+│       ├── mail.service.ts               # Resend wrapper
+│       └── templates/                    # invite, reset-password, return-to-agent
+└── test/
+```
+
+`JwtAccessGuard` is registered as a global guard. Endpoints opt out with `@Public()`. `RolesGuard` and `AbilityGuard` run after authentication.
+
+---
+
+## SECTION 11 — ENVIRONMENT VARIABLES
+
+| Variable | Required | Description | Example |
+| --- | :-: | --- | --- |
+| `DATABASE_URL` | yes | Postgres connection string. | `postgresql://pms:pass@db.internal:5432/pms?schema=public` |
+| `JWT_ACCESS_SECRET` | yes | HMAC secret for access tokens (≥64 chars). | `change-me-very-long-string` |
+| `JWT_REFRESH_SECRET` | yes | HMAC secret for refresh tokens (≥64 chars, ≠ access). | `another-long-string` |
+| `JWT_ACCESS_EXPIRES` | yes | TTL string. | `15m` |
+| `JWT_REFRESH_EXPIRES` | yes | TTL string. | `7d` |
+| `R2_ACCOUNT_ID` | yes | Cloudflare account id. | `abc123...` |
+| `R2_ACCESS_KEY_ID` | yes | R2 S3 access key. | `aaa...` |
+| `R2_SECRET_ACCESS_KEY` | yes | R2 S3 secret. | `sss...` |
+| `R2_BUCKET_NAME` | yes | Bucket name. | `pms-assets` |
+| `R2_PUBLIC_URL` | yes | CDN base URL for public objects. | `https://cdn.staymanager.app` |
+| `REDIS_URL` | yes | Redis for BullMQ. | `redis://default:pass@redis.internal:6379` |
+| `RESEND_API_KEY` | yes | Resend API key. | `re_xxx...` |
+| `RESEND_FROM_EMAIL` | yes | Verified sender. | `StayManager <no-reply@staymanager.app>` |
+| `PORT` | yes | HTTP port. | `3000` |
+| `NODE_ENV` | yes | `development` \| `production` \| `test`. | `production` |
+| `FRONTEND_URL` | yes | Used in email links and password-reset CTA. | `https://app.staymanager.app` |
+| `CORS_ORIGINS` | yes | Comma-separated allowlist. | `https://app.staymanager.app,https://*.staymanager.app` |
+| `PASSWORD_BCRYPT_ROUNDS` | no | Default 12. | `12` |
+| `LOG_LEVEL` | no | `debug` \| `info` \| `warn` \| `error`. | `info` |
+
+---
+
+## SECTION 12 — CRITICAL RULES FOR CLAUDE CODE
+
+### ALWAYS
+- Include the `organization_id` filter on every Prisma query touching business data. Use the `PrismaTenantExtension` so it's automatic; raw queries must still pass `ctx.organizationId`.
+- Read `organization_id` from `req.user` (JWT), never from the request body, URL, or `X-Organization-Id` header (except for sysadmin impersonation logging).
+- Route every `Listing.status` change through `ListingStateMachineService.transition(...)`.
+- Re-evaluate the checklist server-side before any `→ READY_FOR_APPROVAL` transition.
+- Write an `AuditLog` row (via `AuditInterceptor` or explicitly in the service) for every mutation.
+- Hash all passwords (bcrypt 12) and all refresh / reset tokens (bcrypt 10) before storing.
+- Wrap multi-table mutations in `prisma.$transaction` — especially user create + `currentUserCount` increment, listing transition + transition log + audit, refresh-token rotation.
+- Return `{ data: T }` for single resources, `{ data: T[], meta }` for collections (except the listed deviations in Section 9).
+- Validate every request body with a `class-validator` DTO. Reject unknown fields (`whitelist: true, forbidNonWhitelisted: true`).
+- Apply `@Roles(...)` AND `@CheckAbilities(...)` on every protected route. Default-deny.
+- Update `Organization.currentUserCount` inside the same transaction as any change to a user's `status` or row existence.
+- Emit the matching Socket.io event for every state change listed in Section 8.
+
+### NEVER
+- Query without `organization_id` filter (System Admin is the only exempt path, and even then call `bypassTenantGuard()` explicitly).
+- Store plaintext passwords, refresh tokens, reset tokens, or OTA credentials.
+- Mutate `Listing.status` outside the state machine.
+- Let `ORG_ADMIN` write any field in `ORG_ADMIN_LOCKED_FIELDS` (Section 6).
+- Allow `POST /api/users/invite` (or `toggle-status → ACTIVE`) when `currentUserCount >= maxUsers`.
+- Return `passwordHash`, `tokenHash`, or any internal token in API responses.
+- Use the `any` TypeScript type — use `unknown` + narrowing.
+- Modify the DB outside `prisma migrate dev` / `prisma migrate deploy`.
+- Put business logic in controllers (controllers only orchestrate DTO → service → response).
+- Put raw Prisma calls in services — they belong in repositories (`*.repository.ts`).
+- Trust the `X-Organization-Id` header for authorization.
+- Introduce Supabase, Auth0, Clerk, Drizzle, TypeORM, Mongoose, or any other ORM/auth provider.
+
+### SESSION RULES
+- One active session per user. New login with an existing active session returns **HTTP 409** + `ACTIVE_SESSION_EXISTS` body. Override requires `POST /api/auth/confirm-session-override` with the `confirmToken`.
+- `JwtAccessGuard` re-checks `UserSession.isActive` (and `terminatedAt IS NULL`) on **every** request — do not cache.
+- Refresh-token rotation: every successful refresh revokes the old row and issues a new one. Reuse of a revoked token revokes the entire chain.
+- `SESSION_TERMINATED` response is exactly: **HTTP 401** with body `{ "message": "SESSION_TERMINATED" }`. No envelope, no extra fields — the frontend matches on `message === "SESSION_TERMINATED"`.
+
+---
+
+## SECTION 13 — PHASE TRANSITION NOTES
+
+### Per service-file mapping
+
+| Frontend file | Mock behavior today | Phase 2 change | Real endpoints it will hit |
+| --- | --- | --- | --- |
+| `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — already routes to `apiClient` in `else` branch | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh`, `POST /api/auth/reset-password` |
+| `src/services/organizations.service.ts` | in-memory array in `mock-system-organizations.ts` | none | `GET/POST/PATCH/PUT/DELETE /api/organizations[/:id]` |
+| `src/services/users.service.ts` | mutates `users` array, fires `USERS_UPDATE_EVENT` | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status` |
+| `src/services/properties.service.ts` | mutates `properties` array | none | `GET/POST/PATCH /api/properties` |
+| `src/services/listings.service.ts` | mutates `listings` array, static checklist | none — `transitionStatus` already maps to `POST /listings/:id/transition` | `GET/POST/PATCH /api/listings`, `POST /api/listings/:id/transition`, `GET /api/listings/:id/checklist` |
+| `src/services/branding.service.ts` | localStorage + `BRANDING_UPDATE_EVENT` | none | `GET/PATCH /api/branding/:orgId` |
+| `src/services/sessions.service.ts` | `buildMockSessions()` cache | none | `GET /api/sessions`, `GET /api/sessions/concurrent`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id`, `POST /api/sessions/user/:id/notify` |
+| `src/services/reports.service.ts` | deterministic `Math.sin` series | none | `GET /api/reports/revenue`, `GET /api/reports/occupancy` |
+
+To flip the entire app to the real backend: set in the frontend `.env`:
+```
+VITE_USE_MOCKS=false
+VITE_API_URL=https://api.staymanager.app/api
+```
+
+### `src/lib/api-client.ts` — what's already done
+- Reads `localStorage["auth-token"]` and attaches `Authorization: Bearer <token>`.
+- Reads `localStorage["demo-org-id"]` and attaches `X-Organization-Id`.
+- Throws `ApiError(status, message)` on non-2xx — the backend's standard error envelope's `message` field is what surfaces.
+
+### `src/lib/api-client.ts` — what to add when wiring real auth
+- Persist refresh token (return it from login alongside `token`, or expose via secure cookie — recommended).
+- Auto-refresh on `401 UNAUTHENTICATED` (not `SESSION_TERMINATED`) by calling `POST /api/auth/refresh` once, then retrying the original request.
+- Connect Socket.io at app boot using the access token, subscribe to `session:terminated` and call `emitSessionTerminated()`.
+
+### What the frontend does NOT need to change
+- Component code — all data flows through hooks, never raw service calls.
+- TanStack Query hooks under `src/hooks/queries/*` — keys, `staleTime`, and mutation signatures stay identical.
+- TypeScript types in `src/types/*` — they are the contract the backend must match (Section 2).
+- Routing, role-based navigation (`ROLE_NAV`), and `useAuth()`/`useRole()` — `role` and `organization_id` come from the JWT exactly as they came from `localStorage["demo-role"]` before.
+- i18n (`src/locales/*`) — purely client-side.
+- Tenant resolution priority in `useTenantBranding()` — host → user.org → localStorage → default. The backend just needs to expose `GET /api/branding/by-slug/:slug` publicly so the host-based lookup works pre-login.
+
+---
+
+**End of BACKEND_CLAUDE.md.** Any change to a frontend type in `src/types/*`, the state machine in the listing editor, or the role hierarchy in `src/lib/permissions.ts` MUST be reflected here and in the corresponding Prisma model / service before backend code is written.
