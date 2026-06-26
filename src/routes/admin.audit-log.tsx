@@ -273,10 +273,12 @@ const ENTRIES: AuditEntry[] = [
   },
 ];
 
-const ROLE_LABEL = (r: Role | "SYSTEM") =>
-  r === "SYSTEM" ? "Sistem" : ROLES[r].label;
-
 function AuditLogPage() {
+  const { t } = useTranslation();
+  const roleLabel = (r: Role | "SYSTEM") =>
+    r === "SYSTEM" ? t("audit.system") : t(`roles.${r}`, ROLES[r].label);
+  const actionLabel = (a: ActionType) => t(`audit.actions.${a}`);
+
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
   const [actionFilter, setActionFilter] = useState<string>("ALL");
   const [from, setFrom] = useState<Date | undefined>();
