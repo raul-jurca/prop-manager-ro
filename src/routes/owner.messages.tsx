@@ -32,26 +32,47 @@ interface Conversation {
   messages: Message[];
 }
 
-const INITIAL: Conversation[] = [
+interface MockMessage {
+  id: string;
+  fromOwner: boolean;
+  textKey: string;
+  timeKey?: string;
+  time?: string;
+}
+
+interface MockConversation {
+  id: string;
+  agentName: string;
+  agentInitials: string;
+  agentColor: string;
+  propertyName: string;
+  lastMessageTimeKey: string;
+  unread: boolean;
+  online: boolean;
+  lastSeenKey: "online" | "yesterday" | { daysAgo: number };
+  messages: MockMessage[];
+}
+
+const INITIAL_MOCK: MockConversation[] = [
   {
     id: "c1",
     agentName: "Maria Ionescu",
     agentInitials: "MI",
     agentColor: "bg-indigo-500",
     propertyName: "Apartament Centru Cluj",
-    lastMessageTime: "acum 2 ore",
+    lastMessageTimeKey: "messages.time.hoursAgo2",
     unread: true,
     online: true,
     lastSeenKey: "online",
     messages: [
-      { id: "m1", fromOwner: false, text: "Bună ziua! Am început procesul de onboarding pentru apartamentul dvs.", time: "10:02" },
-      { id: "m2", fromOwner: true, text: "Bună, Maria! Mulțumesc. De ce ai nevoie de la mine?", time: "10:15" },
-      { id: "m3", fromOwner: false, text: "Aș avea nevoie de actul de proprietate și o copie după CI.", time: "10:17" },
-      { id: "m4", fromOwner: true, text: "Le trimit pe email până diseară.", time: "10:20" },
-      { id: "m5", fromOwner: false, text: "Perfect! Mâine programez ședința foto. E ok la ora 11?", time: "10:21" },
-      { id: "m6", fromOwner: true, text: "Da, e perfect.", time: "10:45" },
-      { id: "m7", fromOwner: false, text: "Excelent. Vă rog să aerisiți și să aprindeți toate luminile înainte.", time: "11:30" },
-      { id: "m8", fromOwner: false, text: "Mai aveți întrebări despre tarife sau platforme?", time: "12:05" },
+      { id: "m1", fromOwner: false, textKey: "messages.mock.c1m1", time: "10:02" },
+      { id: "m2", fromOwner: true, textKey: "messages.mock.c1m2", time: "10:15" },
+      { id: "m3", fromOwner: false, textKey: "messages.mock.c1m3", time: "10:17" },
+      { id: "m4", fromOwner: true, textKey: "messages.mock.c1m4", time: "10:20" },
+      { id: "m5", fromOwner: false, textKey: "messages.mock.c1m5", time: "10:21" },
+      { id: "m6", fromOwner: true, textKey: "messages.mock.c1m6", time: "10:45" },
+      { id: "m7", fromOwner: false, textKey: "messages.mock.c1m7", time: "11:30" },
+      { id: "m8", fromOwner: false, textKey: "messages.mock.c1m8", time: "12:05" },
     ],
   },
   {
@@ -60,14 +81,14 @@ const INITIAL: Conversation[] = [
     agentInitials: "AV",
     agentColor: "bg-emerald-500",
     propertyName: "Garsonieră Herăstrău",
-    lastMessageTime: "ieri",
+    lastMessageTimeKey: "messages.time.yesterday",
     unread: false,
     online: false,
     lastSeenKey: "yesterday",
     messages: [
-      { id: "m1", fromOwner: false, text: "Listing-ul este publicat pe Airbnb și Booking.", time: "Ieri 18:10" },
-      { id: "m2", fromOwner: true, text: "Super! Mulțumesc pentru rapiditate.", time: "Ieri 18:30" },
-      { id: "m3", fromOwner: false, text: "Cu drag. Voi monitoriza primele rezervări.", time: "Ieri 18:32" },
+      { id: "m1", fromOwner: false, textKey: "messages.mock.c2m1", timeKey: "messages.time.yesterday1810" },
+      { id: "m2", fromOwner: true, textKey: "messages.mock.c2m2", timeKey: "messages.time.yesterday1830" },
+      { id: "m3", fromOwner: false, textKey: "messages.mock.c2m3", timeKey: "messages.time.yesterday1832" },
     ],
   },
   {
@@ -76,26 +97,85 @@ const INITIAL: Conversation[] = [
     agentInitials: "DM",
     agentColor: "bg-rose-500",
     propertyName: "Vilă Brașov",
-    lastMessageTime: "3 zile",
+    lastMessageTimeKey: "messages.time.daysAgo3",
     unread: false,
     online: false,
     lastSeenKey: { daysAgo: 3 },
     messages: [
-      { id: "m1", fromOwner: false, text: "Bună! Vila a fost aprobată de manager.", time: "Luni 09:00" },
-      { id: "m2", fromOwner: true, text: "Mulțumesc, Diana! Când va apărea online?", time: "Luni 09:30" },
-      { id: "m3", fromOwner: false, text: "În maxim 24h va fi vizibilă pe toate platformele.", time: "Luni 09:32" },
+      { id: "m1", fromOwner: false, textKey: "messages.mock.c3m1", timeKey: "messages.time.monday0900" },
+      { id: "m2", fromOwner: true, textKey: "messages.mock.c3m2", timeKey: "messages.time.monday0930" },
+      { id: "m3", fromOwner: false, textKey: "messages.mock.c3m3", timeKey: "messages.time.monday0932" },
     ],
   },
 ];
 
+interface Message {
+  id: string;
+  fromOwner: boolean;
+  text: string;
+  time: string;
+}
+
+interface Conversation {
+  id: string;
+  agentName: string;
+  agentInitials: string;
+  agentColor: string;
+  propertyName: string;
+  lastMessageTime: string;
+  unread: boolean;
+  online: boolean;
+  lastSeenKey: "online" | "yesterday" | { daysAgo: number };
+  messages: Message[];
+}
+
 function MessagesPage() {
   const { t } = useTranslation();
   const { role } = useAuth();
-  const [conversations, setConversations] = useState<Conversation[]>(INITIAL);
-  const [selectedId, setSelectedId] = useState<string>(INITIAL[0].id);
+  const initial = useMemo<Conversation[]>(
+    () =>
+      INITIAL_MOCK.map((c) => ({
+        ...c,
+        lastMessageTime: t(c.lastMessageTimeKey),
+        messages: c.messages.map((m) => ({
+          id: m.id,
+          fromOwner: m.fromOwner,
+          text: t(m.textKey),
+          time: m.timeKey ? t(m.timeKey) : (m.time ?? ""),
+        })),
+      })),
+    [t],
+  );
+  const [conversations, setConversations] = useState<Conversation[]>(initial);
+  const [selectedId, setSelectedId] = useState<string>(INITIAL_MOCK[0].id);
   const [draft, setDraft] = useState("");
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Re-translate when language changes (but keep newly added messages as-is)
+  useEffect(() => {
+    setConversations((prev) =>
+      prev.map((c) => {
+        const mock = INITIAL_MOCK.find((m) => m.id === c.id);
+        if (!mock) return c;
+        return {
+          ...c,
+          lastMessageTime: t(mock.lastMessageTimeKey),
+          messages: c.messages.map((msg) => {
+            const seed = mock.messages.find((s) => s.id === msg.id);
+            if (!seed) return msg;
+            return {
+              ...msg,
+              text: t(seed.textKey),
+              time: seed.timeKey ? t(seed.timeKey) : (seed.time ?? msg.time),
+            };
+          }),
+        };
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+
 
   const selected = useMemo(
     () => conversations.find((c) => c.id === selectedId) ?? conversations[0],

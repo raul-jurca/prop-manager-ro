@@ -714,6 +714,20 @@
     "txType": {
       "booking": "Booking",
       "cancellation": "Cancellation"
+    },
+    "monthsShort": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
     }
   },
   "calendar": {
@@ -1180,7 +1194,34 @@
     "secondsAgo": "a few seconds ago",
     "online": "Online now",
     "lastSeenYesterday": "Last seen yesterday",
-    "lastSeenDaysAgo": "Last seen {{count}} days ago"
+    "lastSeenDaysAgo": "Last seen {{count}} days ago",
+    "time": {
+      "hoursAgo2": "2 hours ago",
+      "yesterday": "yesterday",
+      "daysAgo3": "3 days ago",
+      "yesterday1810": "Yesterday 18:10",
+      "yesterday1830": "Yesterday 18:30",
+      "yesterday1832": "Yesterday 18:32",
+      "monday0900": "Mon 09:00",
+      "monday0930": "Mon 09:30",
+      "monday0932": "Mon 09:32"
+    },
+    "mock": {
+      "c1m1": "Hello! I have started the onboarding process for your apartment.",
+      "c1m2": "Hi Maria! Thanks. What do you need from me?",
+      "c1m3": "I would need the property deed and a copy of your ID.",
+      "c1m4": "I'll send them by email tonight.",
+      "c1m5": "Perfect! I'll schedule the photo session tomorrow. Is 11 AM OK?",
+      "c1m6": "Yes, that's perfect.",
+      "c1m7": "Excellent. Please air out the place and turn on all the lights beforehand.",
+      "c1m8": "Any other questions about rates or platforms?",
+      "c2m1": "The listing is published on Airbnb and Booking.",
+      "c2m2": "Great! Thanks for the quick turnaround.",
+      "c2m3": "With pleasure. I'll monitor the first reservations.",
+      "c3m1": "Hi! The villa has been approved by the manager.",
+      "c3m2": "Thank you, Diana! When will it go live?",
+      "c3m3": "It will be visible on all platforms within 24h."
+    }
   },
   "listingPreview": {
     "banner": "Preview — This is a preview of your listing (read-only)",
