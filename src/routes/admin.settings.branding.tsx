@@ -108,7 +108,7 @@ function BrandingPage() {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">
-          Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.
+          {t("adminUsers.restrictedAccess")}
         </CardContent>
       </Card>
     );
