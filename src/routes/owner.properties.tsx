@@ -268,7 +268,7 @@ function OwnerPropertiesPage() {
                   key={p.id}
                   property={p}
                   onContact={() => setContactProp(p)}
-                  onDetails={() => navigate({ to: "/" })}
+                  onDetails={() => setDetailsProp(p)}
                 />
               ))}
             </div>
@@ -276,7 +276,7 @@ function OwnerPropertiesPage() {
             <PropertyTable
               rows={filtered}
               onContact={(p) => setContactProp(p)}
-              onDetails={() => navigate({ to: "/" })}
+              onDetails={(p) => setDetailsProp(p)}
             />
           )}
         </>
