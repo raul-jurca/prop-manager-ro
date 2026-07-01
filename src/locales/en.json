@@ -586,6 +586,25 @@
       "sentToast": "Message sent to agent",
       "sentDesc": "For \"{{name}}\"."
     },
+    "detailsDialog": {
+      "title": "Property details",
+      "location": "Location",
+      "specs": "Specifications",
+      "performance": "Performance",
+      "address": "Address",
+      "city": "City",
+      "county": "County",
+      "type": "Type",
+      "status": "Status",
+      "rooms": "Rooms",
+      "bathrooms": "Bathrooms",
+      "maxGuests": "Max guests",
+      "floorArea": "Floor area",
+      "occupancy": "Occupancy this month",
+      "revenue": "Revenue this month",
+      "listingStatus": "Listing status",
+      "close": "Close"
+    },
     "propertyType": {
       "apartment": "Apartment",
       "villa": "Villa",
