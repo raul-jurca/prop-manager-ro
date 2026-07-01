@@ -208,8 +208,10 @@ export function OwnerDashboard() {
                       {ronFormatter.format(r.revenue)} RON
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm">
-                        {t("common.details")}
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link to="/owner/properties">
+                          {t("common.details")}
+                        </Link>
                       </Button>
                     </TableCell>
                   </TableRow>
