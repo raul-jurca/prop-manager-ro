@@ -116,6 +116,7 @@ function OwnerPropertiesPage() {
   const [cityFilter, setCityFilter] = useState<string>("Toate");
   const [addOpen, setAddOpen] = useState(false);
   const [contactProp, setContactProp] = useState<Property | null>(null);
+  const [detailsProp, setDetailsProp] = useState<Property | null>(null);
   const [view, setView] = useState<ViewMode>(() => {
     if (typeof window === "undefined") return "card";
     const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
