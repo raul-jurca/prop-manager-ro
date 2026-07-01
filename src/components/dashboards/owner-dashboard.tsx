@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -207,8 +208,10 @@ export function OwnerDashboard() {
                       {ronFormatter.format(r.revenue)} RON
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm">
-                        {t("common.details")}
+                      <Button variant="ghost" size="sm" asChild>
+                        <Link to="/owner/properties">
+                          {t("common.details")}
+                        </Link>
                       </Button>
                     </TableCell>
                   </TableRow>
