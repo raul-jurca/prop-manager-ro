@@ -116,6 +116,7 @@ function OwnerPropertiesPage() {
   const [cityFilter, setCityFilter] = useState<string>("Toate");
   const [addOpen, setAddOpen] = useState(false);
   const [contactProp, setContactProp] = useState<Property | null>(null);
+  const [detailsProp, setDetailsProp] = useState<Property | null>(null);
   const [view, setView] = useState<ViewMode>(() => {
     if (typeof window === "undefined") return "card";
     const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
@@ -267,7 +268,7 @@ function OwnerPropertiesPage() {
                   key={p.id}
                   property={p}
                   onContact={() => setContactProp(p)}
-                  onDetails={() => navigate({ to: "/" })}
+                  onDetails={() => setDetailsProp(p)}
                 />
               ))}
             </div>
@@ -275,7 +276,7 @@ function OwnerPropertiesPage() {
             <PropertyTable
               rows={filtered}
               onContact={(p) => setContactProp(p)}
-              onDetails={() => navigate({ to: "/" })}
+              onDetails={(p) => setDetailsProp(p)}
             />
           )}
         </>
@@ -293,6 +294,11 @@ function OwnerPropertiesPage() {
         property={contactProp}
         onOpenChange={(open) => !open && setContactProp(null)}
         fromUserId={currentUser.id}
+      />
+
+      <PropertyDetailsDialog
+        property={detailsProp}
+        onOpenChange={(open) => !open && setDetailsProp(null)}
       />
     </div>
   );
@@ -626,5 +632,117 @@ function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgent
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface PropertyDetailsDialogProps {
+  property: Property | null;
+  onOpenChange: (open: boolean) => void;
+}
+
+function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialogProps) {
+  const { t } = useTranslation();
+  if (!property) {
+    return (
+      <Dialog open={false} onOpenChange={onOpenChange}>
+        <DialogContent />
+      </Dialog>
+    );
+  }
+  const occupancy = OCCUPANCY[property.id] ?? 60;
+  const revenue = REVENUE[property.id] ?? 2000;
+  const listingStatus = getListingStatus(property.id);
+
+  return (
+    <Dialog open={!!property} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t("property.detailsDialog.title")}</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div className="flex gap-4">
+            <img
+              src={property.thumbnail_url}
+              alt={property.name}
+              className="h-28 w-40 rounded-md object-cover"
+              loading="lazy"
+            />
+            <div className="min-w-0 space-y-1">
+              <h3 className="text-lg font-semibold text-foreground">{property.name}</h3>
+              <p className="text-sm text-muted-foreground">{property.address}</p>
+              <ListingStatusBadge status={listingStatus} className="mt-1" />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <DetailSection title={t("property.detailsDialog.location")}>
+              <DetailRow label={t("property.detailsDialog.city")} value={property.city} />
+              <DetailRow label={t("property.detailsDialog.county")} value={property.county} />
+              <DetailRow label={t("property.detailsDialog.address")} value={property.address} />
+            </DetailSection>
+
+            <DetailSection title={t("property.detailsDialog.specs")}>
+              <DetailRow
+                label={t("property.detailsDialog.type")}
+                value={t(`property.propertyType.${property.property_type}`, property.property_type)}
+              />
+              <DetailRow label={t("property.detailsDialog.rooms")} value={String(property.rooms ?? 0)} />
+              <DetailRow label={t("property.detailsDialog.bathrooms")} value={String(property.bathrooms ?? 0)} />
+              <DetailRow label={t("property.detailsDialog.maxGuests")} value={String(property.max_guests ?? 0)} />
+              <DetailRow
+                label={t("property.detailsDialog.floorArea")}
+                value={t("property.card.sqm", { value: property.floor_area ?? 0 })}
+              />
+            </DetailSection>
+
+            <DetailSection title={t("property.detailsDialog.performance")} className="sm:col-span-2">
+              <DetailRow
+                label={t("property.detailsDialog.occupancy")}
+                value={`${occupancy}%`}
+              />
+              <DetailRow
+                label={t("property.detailsDialog.revenue")}
+                value={`${ronFormatter.format(revenue)} RON`}
+              />
+            </DetailSection>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("property.detailsDialog.close")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DetailSection({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-2">
+        {title}
+      </h4>
+      <div className="space-y-1.5 text-sm">{children}</div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-medium text-foreground text-right">{value}</span>
+    </div>
   );
 }
