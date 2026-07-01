@@ -295,6 +295,11 @@ function OwnerPropertiesPage() {
         onOpenChange={(open) => !open && setContactProp(null)}
         fromUserId={currentUser.id}
       />
+
+      <PropertyDetailsDialog
+        property={detailsProp}
+        onOpenChange={(open) => !open && setDetailsProp(null)}
+      />
     </div>
   );
 }
