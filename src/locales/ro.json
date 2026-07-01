@@ -586,6 +586,25 @@
       "sentToast": "Mesaj trimis agentului",
       "sentDesc": "Pentru \"{{name}}\"."
     },
+    "detailsDialog": {
+      "title": "Detalii proprietate",
+      "location": "Locație",
+      "specs": "Specificații",
+      "performance": "Performanță",
+      "address": "Adresă",
+      "city": "Oraș",
+      "county": "Județ",
+      "type": "Tip",
+      "status": "Status",
+      "rooms": "Camere",
+      "bathrooms": "Băi",
+      "maxGuests": "Oaspeți maxim",
+      "floorArea": "Suprafață",
+      "occupancy": "Ocupare luna aceasta",
+      "revenue": "Venit luna aceasta",
+      "listingStatus": "Status anunț",
+      "close": "Închide"
+    },
     "propertyType": {
       "apartment": "Apartament",
       "villa": "Vilă",
