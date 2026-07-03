@@ -209,9 +209,7 @@ export function OwnerDashboard() {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm" asChild>
-                        <Link to="/owner/properties">
-                          {t("common.details")}
-                        </Link>
+                        <Link to="/owner/properties">{t("common.details")}</Link>
                       </Button>
                     </TableCell>
                   </TableRow>

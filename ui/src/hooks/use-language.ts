@@ -1,9 +1,5 @@
 import { useTranslation } from "react-i18next";
-import {
-  changeLanguage,
-  SUPPORTED_LANGUAGES,
-  type SupportedLanguage,
-} from "@/lib/change-language";
+import { changeLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/lib/change-language";
 
 export function useLanguage() {
   const { i18n } = useTranslation();

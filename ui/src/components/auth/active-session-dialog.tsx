@@ -1,18 +1,6 @@
 import { useTranslation } from "react-i18next";
-import {
-  AlertTriangle,
-  Clock,
-  Loader2,
-  LogIn,
-  MapPin,
-  Monitor,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AlertTriangle, Clock, Loader2, LogIn, MapPin, Monitor } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatTimeAgo } from "@/lib/time-ago";
 import type { ActiveSessionInfo } from "@/services/auth.service";
@@ -25,13 +13,7 @@ interface Props {
   onConfirm: () => void;
 }
 
-export function ActiveSessionDialog({
-  open,
-  session,
-  confirming,
-  onCancel,
-  onConfirm,
-}: Props) {
+export function ActiveSessionDialog({ open, session, confirming, onCancel, onConfirm }: Props) {
   const { t } = useTranslation();
   if (!session) return null;
 
@@ -49,9 +31,7 @@ export function ActiveSessionDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <p className="text-sm text-muted-foreground">
-          {t("auth.activeSessionBody")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("auth.activeSessionBody")}</p>
 
         <div className="rounded-md bg-muted/60 p-4 space-y-2.5 text-sm">
           <Row
@@ -111,22 +91,12 @@ export function ActiveSessionDialog({
   );
 }
 
-function Row({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
+function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="flex items-start gap-2.5">
       <span className="mt-0.5">{icon}</span>
       <div className="flex-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">
-          {label}
-        </span>
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
         <span className="text-sm font-medium text-foreground">{value}</span>
       </div>
     </div>

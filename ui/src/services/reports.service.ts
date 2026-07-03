@@ -45,8 +45,7 @@ export const reportsService = {
       const propCount = properties.filter((p) => p.organization_id === orgId).length;
       const base = 60 + Math.min(30, propCount * 3);
       const series = seriesFor(30, base);
-      const avg =
-        series.reduce((s, p) => s + p.value, 0) / Math.max(1, series.length);
+      const avg = series.reduce((s, p) => s + p.value, 0) / Math.max(1, series.length);
       return { averagePct: Math.round(avg), series };
     }
     return apiClient.get<OccupancyReport>(

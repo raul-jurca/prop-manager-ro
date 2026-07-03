@@ -15,7 +15,6 @@ import {
   User as UserIcon,
 } from "lucide-react";
 
-
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,37 +33,31 @@ type MfaMethod = "email" | "phone";
 
 const ROMANIAN_PHONE = /^(\+40\d{9}|07\d{8})$/;
 
-const schema = z
-  .object({
-    avatar: z.string().optional(),
-    firstName: z
-      .string()
-      .trim()
-      .min(2, { message: "First name must be at least 2 characters." })
-      .max(50, { message: "First name must be less than 50 characters." }),
-    lastName: z
-      .string()
-      .trim()
-      .min(2, { message: "Last name must be at least 2 characters." })
-      .max(50, { message: "Last name must be less than 50 characters." }),
-    email: z
-      .string()
-      .trim()
-      .email({ message: "Please enter a valid email address." }),
-    phone: z
-      .string()
-      .trim()
-      .min(1, { message: "Phone number is required." })
-      .refine(
-        (v) => ROMANIAN_PHONE.test(v.replace(/\s+/g, "")),
-        { message: "Please enter a valid phone number." },
-      ),
-    role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER"], {
-      message: "Please select a role",
+const schema = z.object({
+  avatar: z.string().optional(),
+  firstName: z
+    .string()
+    .trim()
+    .min(2, { message: "First name must be at least 2 characters." })
+    .max(50, { message: "First name must be less than 50 characters." }),
+  lastName: z
+    .string()
+    .trim()
+    .min(2, { message: "Last name must be at least 2 characters." })
+    .max(50, { message: "Last name must be less than 50 characters." }),
+  email: z.string().trim().email({ message: "Please enter a valid email address." }),
+  phone: z
+    .string()
+    .trim()
+    .min(1, { message: "Phone number is required." })
+    .refine((v) => ROMANIAN_PHONE.test(v.replace(/\s+/g, "")), {
+      message: "Please enter a valid phone number.",
     }),
-    mfaMethod: z.enum(["email", "phone"]).optional(),
-  });
-
+  role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER"], {
+    message: "Please select a role",
+  }),
+  mfaMethod: z.enum(["email", "phone"]).optional(),
+});
 
 type FormValues = z.infer<typeof schema>;
 
@@ -110,7 +103,6 @@ const ROLE_CARDS: RoleCard[] = [
     description: "orgAdmin.addUser.roleOwnerDesc",
   },
 ];
-
 
 interface Props {
   open: boolean;
@@ -159,7 +151,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
       // role intentionally undefined so user must pick one
       role: undefined as unknown as SelectableRole,
       mfaMethod: undefined,
-
     },
   });
 
@@ -182,12 +173,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
 
   const remaining = limits.remainingSlots;
   const subtitleColor =
-    remaining <= 10
-      ? "text-amber-600 dark:text-amber-400"
-      : "text-muted-foreground";
+    remaining <= 10 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground";
 
   void phoneValue;
-
 
   const resetAll = () => {
     if (objectUrlRef.current) {
@@ -264,9 +252,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
       setEmailError(null);
       return;
     }
-    const duplicate = MOCK_USERS.some(
-      (u) => u.email.toLowerCase() === value && u.id !== user?.id,
-    );
+    const duplicate = MOCK_USERS.some((u) => u.email.toLowerCase() === value && u.id !== user?.id);
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
       setEmailError(msg);
@@ -280,9 +266,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
   const onValid = async (values: FormValues) => {
     // Re-check duplicates at submit time
     const duplicate = MOCK_USERS.some(
-      (u) =>
-        u.email.toLowerCase() === values.email.trim().toLowerCase() &&
-        u.id !== user?.id,
+      (u) => u.email.toLowerCase() === values.email.trim().toLowerCase() && u.id !== user?.id,
     );
     if (duplicate) {
       const msg = t("orgAdmin.addUser.emailDuplicate");
@@ -364,7 +348,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     onOpenChange(false);
   };
 
-
   const triggerShake = () => {
     setShake(true);
     setTimeout(() => setShake(false), 400);
@@ -410,7 +393,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
             )}
           </div>
 
-
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
             {/* Profile picture */}
@@ -446,22 +428,13 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                     {t("orgAdmin.addUser.uploadPhoto")}
                   </Button>
                   {avatarPreview && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleRemoveAvatar}
-                    >
+                    <Button type="button" variant="ghost" size="sm" onClick={handleRemoveAvatar}>
                       {t("orgAdmin.addUser.removePhoto")}
                     </Button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("orgAdmin.addUser.photoHelper")}
-                </p>
-                {avatarError && (
-                  <p className="text-xs text-red-600">{avatarError}</p>
-                )}
+                <p className="text-xs text-muted-foreground">{t("orgAdmin.addUser.photoHelper")}</p>
+                {avatarError && <p className="text-xs text-red-600">{avatarError}</p>}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -520,9 +493,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   className={cn((errors.email || emailError) && "border-red-500")}
                 />
                 {(errors.email?.message || emailError) && (
-                  <p className="text-xs text-red-600">
-                    {emailError ?? errors.email?.message}
-                  </p>
+                  <p className="text-xs text-red-600">{emailError ?? errors.email?.message}</p>
                 )}
               </div>
               <div className="space-y-1.5" data-field-error={!!errors.phone}>
@@ -539,11 +510,8 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   })}
                   className={cn(errors.phone && "border-red-500")}
                 />
-                {errors.phone && (
-                  <p className="text-xs text-red-600">{errors.phone.message}</p>
-                )}
+                {errors.phone && <p className="text-xs text-red-600">{errors.phone.message}</p>}
               </div>
-
             </section>
 
             {/* Role */}
@@ -584,21 +552,15 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                         <Icon className="h-4 w-4 text-indigo-600" />
                         <span className="font-medium text-sm">{t(card.title)}</span>
                       </div>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        {t(card.description)}
-                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">{t(card.description)}</p>
                     </button>
                   );
                 })}
               </div>
               {errors.role && (
-                <p className="text-xs text-red-600">
-                  {t("orgAdmin.addUser.roleRequired")}
-                </p>
+                <p className="text-xs text-red-600">{t("orgAdmin.addUser.roleRequired")}</p>
               )}
-              <p className="text-xs text-muted-foreground">
-                {t("orgAdmin.addUser.orgAdminNote")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("orgAdmin.addUser.orgAdminNote")}</p>
             </section>
 
             {/* MFA */}
@@ -610,7 +572,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {([
+                {[
                   {
                     id: "email" as MfaMethod,
                     icon: Mail,
@@ -623,7 +585,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                     title: t("orgAdmin.addUser.mfaPhone"),
                     description: t("orgAdmin.addUser.mfaPhoneDescription"),
                   },
-                ]).map((opt) => {
+                ].map((opt) => {
                   const Icon = opt.icon;
                   const isSelected = selectedMfa === opt.id;
                   return (
@@ -654,15 +616,12 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                         <Icon className="h-4 w-4 text-indigo-600" />
                         <span className="font-medium text-sm">{opt.title}</span>
                       </div>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        {opt.description}
-                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">{opt.description}</p>
                     </button>
                   );
                 })}
               </div>
             </section>
-
           </div>
 
           {/* Footer */}
@@ -684,7 +643,9 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   : t("orgAdmin.addUser.deactivateUser")}
               </Button>
             ) : (
-              <p className="text-xs text-muted-foreground">{t("orgAdmin.addUser.requiredFields")}</p>
+              <p className="text-xs text-muted-foreground">
+                {t("orgAdmin.addUser.requiredFields")}
+              </p>
             )}
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
@@ -712,7 +673,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
               </Button>
             </div>
           </div>
-
         </form>
       </DialogContent>
     </Dialog>

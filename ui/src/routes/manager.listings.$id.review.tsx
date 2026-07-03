@@ -30,12 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -45,11 +40,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 
 import { useAuth } from "@/lib/auth-context";
@@ -95,13 +86,77 @@ type HistoryEvent = {
 };
 
 const HISTORY_EVENTS: HistoryEvent[] = [
-  { id: 1, date: "May 24, 2025", time: "10:30", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "createListing", type: "agent" },
-  { id: 2, date: "May 24, 2025", time: "11:15", relativeKey: "threeDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "uploadedPhotos", type: "agent" },
-  { id: 3, date: "May 25, 2025", time: "09:00", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "checklist100", type: "agent" },
-  { id: 4, date: "May 25, 2025", time: "14:20", relativeKey: "twoDaysAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "submitted", type: "agent" },
-  { id: 5, date: "May 26, 2025", time: "16:45", relativeKey: "yesterday", user: "Maria Ionescu", roleKey: "manager", actionKey: "returned", noteKey: "returnedNote", type: "manager" },
-  { id: 6, date: "May 26, 2025", time: "18:10", relativeKey: "yesterday", user: "Ion Popescu", roleKey: "agent", actionKey: "added2Photos", type: "agent" },
-  { id: 7, date: "May 27, 2025", time: "08:30", relativeKey: "threeHoursAgo", user: "Ion Popescu", roleKey: "agent", actionKey: "resubmitted", type: "agent" },
+  {
+    id: 1,
+    date: "May 24, 2025",
+    time: "10:30",
+    relativeKey: "threeDaysAgo",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "createListing",
+    type: "agent",
+  },
+  {
+    id: 2,
+    date: "May 24, 2025",
+    time: "11:15",
+    relativeKey: "threeDaysAgo",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "uploadedPhotos",
+    type: "agent",
+  },
+  {
+    id: 3,
+    date: "May 25, 2025",
+    time: "09:00",
+    relativeKey: "twoDaysAgo",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "checklist100",
+    type: "agent",
+  },
+  {
+    id: 4,
+    date: "May 25, 2025",
+    time: "14:20",
+    relativeKey: "twoDaysAgo",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "submitted",
+    type: "agent",
+  },
+  {
+    id: 5,
+    date: "May 26, 2025",
+    time: "16:45",
+    relativeKey: "yesterday",
+    user: "Maria Ionescu",
+    roleKey: "manager",
+    actionKey: "returned",
+    noteKey: "returnedNote",
+    type: "manager",
+  },
+  {
+    id: 6,
+    date: "May 26, 2025",
+    time: "18:10",
+    relativeKey: "yesterday",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "added2Photos",
+    type: "agent",
+  },
+  {
+    id: 7,
+    date: "May 27, 2025",
+    time: "08:30",
+    relativeKey: "threeHoursAgo",
+    user: "Ion Popescu",
+    roleKey: "agent",
+    actionKey: "resubmitted",
+    type: "agent",
+  },
 ];
 
 function ManagerReviewPage() {
@@ -163,8 +218,9 @@ function ManagerReviewPage() {
     );
   }
 
-  const photos = Array.from({ length: 8 }, (_, i) =>
-    `https://picsum.photos/seed/${property.id}-rev-${i}/800/600`,
+  const photos = Array.from(
+    { length: 8 },
+    (_, i) => `https://picsum.photos/seed/${property.id}-rev-${i}/800/600`,
   );
 
   const verifiedDocCount = Object.values(verifiedDocs).filter(Boolean).length;
@@ -244,7 +300,11 @@ function ManagerReviewPage() {
                   <span className="font-medium text-foreground">{agent?.name ?? "—"}</span>
                 </span>
                 <span>·</span>
-                <span>{t("manager.review.submittedAgo", { time: t("manager.review.submittedAgoSample") })}</span>
+                <span>
+                  {t("manager.review.submittedAgo", {
+                    time: t("manager.review.submittedAgoSample"),
+                  })}
+                </span>
               </div>
             </div>
           </div>
@@ -280,16 +340,23 @@ function ManagerReviewPage() {
                   <TabsList className="flex flex-wrap h-auto gap-1">
                     <TabsTrigger value="info">{t("manager.review.tabs.info")}</TabsTrigger>
                     <TabsTrigger value="photos">{t("manager.review.tabs.photos")}</TabsTrigger>
-                    <TabsTrigger value="amenities">{t("manager.review.tabs.amenities")}</TabsTrigger>
+                    <TabsTrigger value="amenities">
+                      {t("manager.review.tabs.amenities")}
+                    </TabsTrigger>
                     <TabsTrigger value="pricing">{t("manager.review.tabs.pricing")}</TabsTrigger>
                     <TabsTrigger value="rules">{t("manager.review.tabs.rules")}</TabsTrigger>
                     <TabsTrigger value="calendar">{t("manager.review.tabs.calendar")}</TabsTrigger>
-                    <TabsTrigger value="documents">{t("manager.review.tabs.documents")}</TabsTrigger>
+                    <TabsTrigger value="documents">
+                      {t("manager.review.tabs.documents")}
+                    </TabsTrigger>
                   </TabsList>
 
                   {/* INFO */}
                   <TabsContent value="info" className="mt-6 space-y-5">
-                    <ReadField label={t("manager.review.fields.listingTitle")} value={listing.title} />
+                    <ReadField
+                      label={t("manager.review.fields.listingTitle")}
+                      value={listing.title}
+                    />
                     <ReadField
                       label={t("manager.review.fields.shortTitle")}
                       value={t("manager.review.fields.shortTitleSample")}
@@ -300,24 +367,56 @@ function ManagerReviewPage() {
                       multiline
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label={t("manager.review.fields.propertyType")} value={property.property_type ?? "—"} />
-                      <ReadField label={t("manager.review.fields.offerType")} value={t("manager.review.fields.offerTypeSample")} />
+                      <ReadField
+                        label={t("manager.review.fields.propertyType")}
+                        value={property.property_type ?? "—"}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.offerType")}
+                        value={t("manager.review.fields.offerTypeSample")}
+                      />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <ReadField label={t("manager.review.fields.address")} value={property.address ?? "—"} />
-                      <ReadField label={t("manager.review.fields.city")} value={property.city ?? "—"} />
-                      <ReadField label={t("manager.review.fields.county")} value={property.county ?? "—"} />
+                      <ReadField
+                        label={t("manager.review.fields.address")}
+                        value={property.address ?? "—"}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.city")}
+                        value={property.city ?? "—"}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.county")}
+                        value={property.county ?? "—"}
+                      />
                       <ReadField label={t("manager.review.fields.postal")} value="500001" />
                     </div>
                     <Separator />
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                      <ReadField label={t("manager.review.fields.guests")} value={String(property.max_guests ?? 0)} />
-                      <ReadField label={t("manager.review.fields.bedrooms")} value={String(property.rooms ?? 0)} />
-                      <ReadField label={t("manager.review.fields.beds")} value={String(property.rooms ?? 0)} />
-                      <ReadField label={t("manager.review.fields.bathrooms")} value={String(property.bathrooms ?? 0)} />
+                      <ReadField
+                        label={t("manager.review.fields.guests")}
+                        value={String(property.max_guests ?? 0)}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.bedrooms")}
+                        value={String(property.rooms ?? 0)}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.beds")}
+                        value={String(property.rooms ?? 0)}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.bathrooms")}
+                        value={String(property.bathrooms ?? 0)}
+                      />
                     </div>
-                    <ReadField label={t("manager.review.fields.area")} value={t("manager.review.fields.areaValue", { value: property.floor_area ?? 0 })} />
+                    <ReadField
+                      label={t("manager.review.fields.area")}
+                      value={t("manager.review.fields.areaValue", {
+                        value: property.floor_area ?? 0,
+                      })}
+                    />
                   </TabsContent>
 
                   {/* PHOTOS */}
@@ -362,14 +461,38 @@ function ManagerReviewPage() {
                   {/* PRICING */}
                   <TabsContent value="pricing" className="mt-6 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <ReadField label={t("manager.review.fields.nightly")} value={t("manager.review.fields.ronValue", { value: 189 })} />
-                      <ReadField label={t("manager.review.fields.weekend")} value={t("manager.review.fields.ronValue", { value: 229 })} />
-                      <ReadField label={t("manager.review.fields.minPrice")} value={t("manager.review.fields.ronValue", { value: 149 })} />
-                      <ReadField label={t("manager.review.fields.maxPrice")} value={t("manager.review.fields.ronValue", { value: 349 })} />
-                      <ReadField label={t("manager.review.fields.minStay")} value={t("manager.review.fields.nightSingular")} />
-                      <ReadField label={t("manager.review.fields.maxStay")} value={t("manager.review.fields.nightsValue", { count: 30 })} />
-                      <ReadField label={t("manager.review.fields.cleaning")} value={t("manager.review.fields.ronValue", { value: 80 })} />
-                      <ReadField label={t("manager.review.fields.cityTax")} value={t("manager.review.fields.percentPerNight", { value: 1 })} />
+                      <ReadField
+                        label={t("manager.review.fields.nightly")}
+                        value={t("manager.review.fields.ronValue", { value: 189 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.weekend")}
+                        value={t("manager.review.fields.ronValue", { value: 229 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.minPrice")}
+                        value={t("manager.review.fields.ronValue", { value: 149 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.maxPrice")}
+                        value={t("manager.review.fields.ronValue", { value: 349 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.minStay")}
+                        value={t("manager.review.fields.nightSingular")}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.maxStay")}
+                        value={t("manager.review.fields.nightsValue", { count: 30 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.cleaning")}
+                        value={t("manager.review.fields.ronValue", { value: 80 })}
+                      />
+                      <ReadField
+                        label={t("manager.review.fields.cityTax")}
+                        value={t("manager.review.fields.percentPerNight", { value: 1 })}
+                      />
                     </div>
                   </TabsContent>
 
@@ -419,7 +542,10 @@ function ManagerReviewPage() {
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">{t(d.nameKey)}</div>
                               <div className="text-xs text-muted-foreground">
-                                {t("manager.review.docUploaded", { file: `${d.key}-document.pdf`, date: "May 12 2025" })}
+                                {t("manager.review.docUploaded", {
+                                  file: `${d.key}-document.pdf`,
+                                  date: "May 12 2025",
+                                })}
                               </div>
                             </div>
                           </div>
@@ -430,15 +556,15 @@ function ManagerReviewPage() {
                                 className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 gap-1"
                               >
                                 <CheckCircle2 className="h-3 w-3" />
-                                {t("manager.review.verifiedByInitials", { initials: currentUser.avatar_initials ?? "MP" })}
+                                {t("manager.review.verifiedByInitials", {
+                                  initials: currentUser.avatar_initials ?? "MP",
+                                })}
                               </Badge>
                             ) : (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() =>
-                                  setVerifiedDocs((p) => ({ ...p, [d.key]: true }))
-                                }
+                                onClick={() => setVerifiedDocs((p) => ({ ...p, [d.key]: true }))}
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />
                                 {t("manager.review.check")}
@@ -484,10 +610,7 @@ function ManagerReviewPage() {
                       const isEditing = editingNote === item.key;
                       const note = itemNotes[item.key] ?? "";
                       return (
-                        <div
-                          key={item.key}
-                          className="rounded-md border bg-card p-2.5 space-y-1.5"
-                        >
+                        <div key={item.key} className="rounded-md border bg-card p-2.5 space-y-1.5">
                           <div className="flex items-center gap-2">
                             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 shrink-0" />
                             <span className="text-sm flex-1 truncate">{t(item.labelKey)}</span>
@@ -495,9 +618,7 @@ function ManagerReviewPage() {
                               <TooltipTrigger asChild>
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    setEditingNote(isEditing ? null : item.key)
-                                  }
+                                  onClick={() => setEditingNote(isEditing ? null : item.key)}
                                   className="text-muted-foreground hover:text-foreground p-1 rounded"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
@@ -517,7 +638,9 @@ function ManagerReviewPage() {
                                   : "bg-muted text-muted-foreground border-border hover:bg-muted/70",
                               )}
                             >
-                              {checked ? t("manager.review.verifiedShort") : t("manager.review.verifyShort")}
+                              {checked
+                                ? t("manager.review.verifiedShort")
+                                : t("manager.review.verifyShort")}
                             </button>
                           </div>
                           {isEditing && (
@@ -534,9 +657,7 @@ function ManagerReviewPage() {
                             />
                           )}
                           {!isEditing && note && (
-                            <p className="text-xs text-muted-foreground italic pl-6">
-                              „{note}"
-                            </p>
+                            <p className="text-xs text-muted-foreground italic pl-6">„{note}"</p>
                           )}
                         </div>
                       );
@@ -645,7 +766,9 @@ function ManagerReviewPage() {
                                       variant="outline"
                                       className={cn("text-[10px] px-1.5 py-0", roleBadgeColor)}
                                     >
-                                      {t(`manager.review.${evt.roleKey === "manager" ? "managerRole" : "agentRole"}`)}
+                                      {t(
+                                        `manager.review.${evt.roleKey === "manager" ? "managerRole" : "agentRole"}`,
+                                      )}
                                     </Badge>
                                   </div>
                                   <p className="text-sm text-foreground">
@@ -659,7 +782,8 @@ function ManagerReviewPage() {
                                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                                     <Clock className="h-3 w-3" />
                                     <span>
-                                      {evt.date} · {evt.time} · {t(`manager.review.history.${evt.relativeKey}`)}
+                                      {evt.date} · {evt.time} ·{" "}
+                                      {t(`manager.review.history.${evt.relativeKey}`)}
                                     </span>
                                   </div>
                                 </div>
@@ -734,13 +858,12 @@ function ManagerReviewPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t("manager.review.returnDialog.title")}</DialogTitle>
-              <DialogDescription>
-                {t("manager.review.returnDialog.description")}
-              </DialogDescription>
+              <DialogDescription>{t("manager.review.returnDialog.description")}</DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="return-reason">
-                {t("manager.review.returnDialog.reasonLabel")} <span className="text-red-600">*</span>
+                {t("manager.review.returnDialog.reasonLabel")}{" "}
+                <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="return-reason"
@@ -752,9 +875,7 @@ function ManagerReviewPage() {
               <p
                 className={cn(
                   "text-xs tabular-nums",
-                  returnReason.trim().length < 20
-                    ? "text-muted-foreground"
-                    : "text-emerald-600",
+                  returnReason.trim().length < 20 ? "text-muted-foreground" : "text-emerald-600",
                 )}
               >
                 {t("manager.review.returnDialog.charsMin", { count: returnReason.trim().length })}
@@ -787,13 +908,12 @@ function ManagerReviewPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t("manager.review.suspendDialog.title")}</DialogTitle>
-              <DialogDescription>
-                {t("manager.review.suspendDialog.description")}
-              </DialogDescription>
+              <DialogDescription>{t("manager.review.suspendDialog.description")}</DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="suspend-reason">
-                {t("manager.review.suspendDialog.reasonLabel")} <span className="text-red-600">*</span>
+                {t("manager.review.suspendDialog.reasonLabel")}{" "}
+                <span className="text-red-600">*</span>
               </Label>
               <Textarea
                 id="suspend-reason"

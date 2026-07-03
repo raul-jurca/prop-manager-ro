@@ -86,9 +86,24 @@ const INITIAL_MOCK: MockConversation[] = [
     online: false,
     lastSeenKey: "yesterday",
     messages: [
-      { id: "m1", fromOwner: false, textKey: "messages.mock.c2m1", timeKey: "messages.time.yesterday1810" },
-      { id: "m2", fromOwner: true, textKey: "messages.mock.c2m2", timeKey: "messages.time.yesterday1830" },
-      { id: "m3", fromOwner: false, textKey: "messages.mock.c2m3", timeKey: "messages.time.yesterday1832" },
+      {
+        id: "m1",
+        fromOwner: false,
+        textKey: "messages.mock.c2m1",
+        timeKey: "messages.time.yesterday1810",
+      },
+      {
+        id: "m2",
+        fromOwner: true,
+        textKey: "messages.mock.c2m2",
+        timeKey: "messages.time.yesterday1830",
+      },
+      {
+        id: "m3",
+        fromOwner: false,
+        textKey: "messages.mock.c2m3",
+        timeKey: "messages.time.yesterday1832",
+      },
     ],
   },
   {
@@ -102,9 +117,24 @@ const INITIAL_MOCK: MockConversation[] = [
     online: false,
     lastSeenKey: { daysAgo: 3 },
     messages: [
-      { id: "m1", fromOwner: false, textKey: "messages.mock.c3m1", timeKey: "messages.time.monday0900" },
-      { id: "m2", fromOwner: true, textKey: "messages.mock.c3m2", timeKey: "messages.time.monday0930" },
-      { id: "m3", fromOwner: false, textKey: "messages.mock.c3m3", timeKey: "messages.time.monday0932" },
+      {
+        id: "m1",
+        fromOwner: false,
+        textKey: "messages.mock.c3m1",
+        timeKey: "messages.time.monday0900",
+      },
+      {
+        id: "m2",
+        fromOwner: true,
+        textKey: "messages.mock.c3m2",
+        timeKey: "messages.time.monday0930",
+      },
+      {
+        id: "m3",
+        fromOwner: false,
+        textKey: "messages.mock.c3m3",
+        timeKey: "messages.time.monday0932",
+      },
     ],
   },
 ];
@@ -176,10 +206,9 @@ function MessagesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t]);
 
-
   const selected = useMemo(
     () => conversations.find((c) => c.id === selectedId) ?? conversations[0],
-    [conversations, selectedId]
+    [conversations, selectedId],
   );
 
   useEffect(() => {
@@ -189,7 +218,9 @@ function MessagesPage() {
   }, [selected?.messages.length, selectedId]);
 
   if (role !== "OWNER") {
-    return <EmptyState title={t("common.accessRestricted")} description={t("messages.restrictedDesc")} />;
+    return (
+      <EmptyState title={t("common.accessRestricted")} description={t("messages.restrictedDesc")} />
+    );
   }
 
   function lastSeenLabel(c: Conversation): string {
@@ -217,8 +248,8 @@ function MessagesPage() {
               lastMessageTime: t("messages.secondsAgo"),
               messages: [...c.messages, { id: `m-${Date.now()}`, fromOwner: true, text, time }],
             }
-          : c
-      )
+          : c,
+      ),
     );
     setDraft("");
   }
@@ -229,10 +260,7 @@ function MessagesPage() {
       <div className="flex h-[calc(100vh-12rem)] overflow-hidden rounded-lg border bg-card">
         {/* LEFT PANEL */}
         <aside
-          className={cn(
-            "w-full border-r md:w-[35%]",
-            mobileChatOpen ? "hidden md:block" : "block"
-          )}
+          className={cn("w-full border-r md:w-[35%]", mobileChatOpen ? "hidden md:block" : "block")}
         >
           <div className="border-b p-4">
             <h2 className="font-medium">{t("messages.conversations")}</h2>
@@ -240,7 +268,8 @@ function MessagesPage() {
           <ul className="divide-y overflow-y-auto">
             {conversations.map((c) => {
               const lastMsg = c.messages[c.messages.length - 1];
-              const preview = lastMsg.text.length > 60 ? `${lastMsg.text.slice(0, 60)}…` : lastMsg.text;
+              const preview =
+                lastMsg.text.length > 60 ? `${lastMsg.text.slice(0, 60)}…` : lastMsg.text;
               const isActive = c.id === selectedId;
               return (
                 <li key={c.id}>
@@ -249,13 +278,13 @@ function MessagesPage() {
                     onClick={() => selectConversation(c.id)}
                     className={cn(
                       "flex w-full items-start gap-3 p-4 text-left transition hover:bg-muted/50",
-                      isActive && "bg-muted"
+                      isActive && "bg-muted",
                     )}
                   >
                     <div
                       className={cn(
                         "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white",
-                        c.agentColor
+                        c.agentColor,
                       )}
                     >
                       {c.agentInitials}
@@ -263,12 +292,16 @@ function MessagesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-medium">{c.agentName}</p>
-                        <span className="shrink-0 text-xs text-muted-foreground">{c.lastMessageTime}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {c.lastMessageTime}
+                        </span>
                       </div>
                       <p className="truncate text-xs text-muted-foreground">{c.propertyName}</p>
                       <p className="mt-1 truncate text-xs text-muted-foreground">{preview}</p>
                     </div>
-                    {c.unread && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />}
+                    {c.unread && (
+                      <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />
+                    )}
                   </button>
                 </li>
               );
@@ -280,7 +313,7 @@ function MessagesPage() {
         <section
           className={cn(
             "flex w-full flex-col md:w-[65%]",
-            mobileChatOpen ? "flex" : "hidden md:flex"
+            mobileChatOpen ? "flex" : "hidden md:flex",
           )}
         >
           <header className="flex items-center gap-3 border-b p-4">
@@ -296,7 +329,7 @@ function MessagesPage() {
             <div
               className={cn(
                 "flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold text-white",
-                selected.agentColor
+                selected.agentColor,
               )}
             >
               {selected.agentInitials}
@@ -305,7 +338,9 @@ function MessagesPage() {
               <p className="truncate font-medium">{selected.agentName}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {selected.propertyName} ·{" "}
-                <span className={selected.online ? "text-emerald-600" : ""}>{lastSeenLabel(selected)}</span>
+                <span className={selected.online ? "text-emerald-600" : ""}>
+                  {lastSeenLabel(selected)}
+                </span>
               </p>
             </div>
           </header>
@@ -319,7 +354,7 @@ function MessagesPage() {
                       "rounded-2xl px-4 py-2 text-sm",
                       m.fromOwner
                         ? "bg-indigo-600 text-white rounded-br-sm"
-                        : "bg-muted text-foreground rounded-bl-sm"
+                        : "bg-muted text-foreground rounded-bl-sm",
                     )}
                   >
                     {m.text}
@@ -327,7 +362,7 @@ function MessagesPage() {
                   <p
                     className={cn(
                       "mt-1 text-[10px] text-muted-foreground",
-                      m.fromOwner ? "text-right" : "text-left"
+                      m.fromOwner ? "text-right" : "text-left",
                     )}
                   >
                     {m.time}
@@ -350,7 +385,12 @@ function MessagesPage() {
               placeholder={t("messages.messagePlaceholder")}
               className="flex-1"
             />
-            <Button type="submit" size="icon" disabled={!draft.trim()} aria-label={t("common.send")}>
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!draft.trim()}
+              aria-label={t("common.send")}
+            >
               <Send className="h-4 w-4" />
             </Button>
           </form>

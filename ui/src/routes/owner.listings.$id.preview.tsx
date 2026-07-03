@@ -35,7 +35,15 @@ export const Route = createFileRoute("/owner/listings/$id/preview")({
 
 type Platform = "airbnb" | "booking" | "vrbo";
 
-const PLATFORMS: { id: Platform; label: string; accent: string; accentBg: string; accentBorder: string; accentText: string; priceBtn: string }[] = [
+const PLATFORMS: {
+  id: Platform;
+  label: string;
+  accent: string;
+  accentBg: string;
+  accentBorder: string;
+  accentText: string;
+  priceBtn: string;
+}[] = [
   {
     id: "airbnb",
     label: "Airbnb",
@@ -123,10 +131,7 @@ function ListingPreviewPage() {
 
   if (property.owner_id !== currentUser.id) {
     return (
-      <EmptyState
-        title={t("common.accessRestricted")}
-        description={t("listingPreview.notYours")}
-      />
+      <EmptyState title={t("common.accessRestricted")} description={t("listingPreview.notYours")} />
     );
   }
 
@@ -188,11 +193,7 @@ function ListingPreviewPage() {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 space-y-6">
         {/* Hero photo */}
         <div className="rounded-xl overflow-hidden">
-          <img
-            src={heroUrl}
-            alt={property.name}
-            className="w-full h-[320px] object-cover"
-          />
+          <img src={heroUrl} alt={property.name} className="w-full h-[320px] object-cover" />
         </div>
 
         {/* Photo grid 2x2 */}
@@ -216,12 +217,16 @@ function ListingPreviewPage() {
               <h1 className="text-2xl font-bold text-foreground">{property.name}</h1>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <MapPin className="h-4 w-4" />
-                <span>{property.city}, {t("listingPreview.country")}</span>
+                <span>
+                  {property.city}, {t("listingPreview.country")}
+                </span>
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Star className={cn("h-4 w-4 fill-current", activePlatform.accentText)} />
                 <span className="font-semibold text-foreground">4.87</span>
-                <span className="text-muted-foreground">{t("listingPreview.reviews", { count: 124 })}</span>
+                <span className="text-muted-foreground">
+                  {t("listingPreview.reviews", { count: 124 })}
+                </span>
               </div>
             </div>
 
@@ -236,29 +241,49 @@ function ListingPreviewPage() {
               </Avatar>
               <div>
                 <div className="text-sm text-muted-foreground">{t("listingPreview.hostedBy")}</div>
-                <div className="font-semibold text-foreground">{agent?.name ?? t("listingPreview.unknownAgent")}</div>
+                <div className="font-semibold text-foreground">
+                  {agent?.name ?? t("listingPreview.unknownAgent")}
+                </div>
               </div>
             </div>
 
             {/* Key stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-border">
-              <Stat icon={Users} value={property.max_guests ?? 0} label={t("listingPreview.guests")} />
+              <Stat
+                icon={Users}
+                value={property.max_guests ?? 0}
+                label={t("listingPreview.guests")}
+              />
               <Stat icon={Bed} value={property.rooms ?? 0} label={t("listingPreview.bedrooms")} />
-              <Stat icon={Bath} value={property.bathrooms ?? 0} label={t("listingPreview.bathrooms")} />
-              <Stat icon={Maximize} value={property.floor_area ?? 0} label={t("listingPreview.sqm")} />
+              <Stat
+                icon={Bath}
+                value={property.bathrooms ?? 0}
+                label={t("listingPreview.bathrooms")}
+              />
+              <Stat
+                icon={Maximize}
+                value={property.floor_area ?? 0}
+                label={t("listingPreview.sqm")}
+              />
             </div>
 
             {/* Description */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.aboutProperty")}</h2>
-              <p className="text-sm text-muted-foreground leading-relaxed">{t("listingPreview.description")}</p>
+              <h2 className="text-lg font-semibold text-foreground">
+                {t("listingPreview.aboutProperty")}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t("listingPreview.description")}
+              </p>
             </section>
 
             <hr className="border-border" />
 
             {/* Facilities */}
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.facilities")}</h2>
+              <h2 className="text-lg font-semibold text-foreground">
+                {t("listingPreview.facilities")}
+              </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {FACILITY_KEYS.map((f) => (
                   <div key={f.key} className="flex items-center gap-2 text-sm text-foreground">
@@ -273,11 +298,18 @@ function ListingPreviewPage() {
 
             {/* House rules */}
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-foreground">{t("listingPreview.houseRules")}</h2>
+              <h2 className="text-lg font-semibold text-foreground">
+                {t("listingPreview.houseRules")}
+              </h2>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 {houseRules.map((rule, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <span className={cn("inline-block w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0", activePlatform.accentBg)} />
+                    <span
+                      className={cn(
+                        "inline-block w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0",
+                        activePlatform.accentBg,
+                      )}
+                    />
                     <span>{rule}</span>
                   </li>
                 ))}
@@ -291,7 +323,9 @@ function ListingPreviewPage() {
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-baseline gap-1">
                   <span className="text-2xl font-bold text-foreground">189 RON</span>
-                  <span className="text-sm text-muted-foreground">{t("listingPreview.perNight")}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {t("listingPreview.perNight")}
+                  </span>
                 </div>
                 <div className="text-xs text-muted-foreground border border-border rounded-md p-3 space-y-1">
                   <div className="flex justify-between">

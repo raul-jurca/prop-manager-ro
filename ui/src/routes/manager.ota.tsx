@@ -1,13 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  RefreshCw,
-  WifiOff,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,26 +100,17 @@ function OtaManagementPage() {
   const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState(t("manager.ota.lastSyncMin", { count: 14 }));
-  const [pending, setPending] = useState<
-    | { listingId: string; platform: OtaPlatform; nextState: OtaState }
-    | null
-  >(null);
-  const [selectedListing, setSelectedListing] = useState<string>(
-    INITIAL_ROWS[0].listingId,
+  const [pending, setPending] = useState<{
+    listingId: string;
+    platform: OtaPlatform;
+    nextState: OtaState;
+  } | null>(null);
+  const [selectedListing, setSelectedListing] = useState<string>(INITIAL_ROWS[0].listingId);
+  const [overrides, setOverrides] = useState<Record<string, Partial<Record<OtaPlatform, string>>>>(
+    {},
   );
-  const [overrides, setOverrides] = useState<
-    Record<string, Partial<Record<OtaPlatform, string>>>
-  >({});
 
-  if (role !== "PUBLISHING_MANAGER") {
-    return (
-      <EmptyState
-        title={t("common.accessRestricted")}
-        description={t("manager.ota.accessRestricted")}
-      />
-    );
-  }
-
+  // Hooks must run unconditionally, before any early return below.
   const errorRows = useMemo(
     () =>
       rows.flatMap((r) =>
@@ -144,6 +129,15 @@ function OtaManagementPage() {
     return m;
   }, [errorRows]);
 
+  if (role !== "PUBLISHING_MANAGER") {
+    return (
+      <EmptyState
+        title={t("common.accessRestricted")}
+        description={t("manager.ota.accessRestricted")}
+      />
+    );
+  }
+
   const handleSyncAll = () => {
     setSyncing(true);
     setTimeout(() => {
@@ -155,11 +149,7 @@ function OtaManagementPage() {
     }, 1400);
   };
 
-  const togglePlatform = (
-    listingId: string,
-    platform: OtaPlatform,
-    state: OtaState,
-  ) => {
+  const togglePlatform = (listingId: string, platform: OtaPlatform, state: OtaState) => {
     if (state === "syncing") return;
     const next: OtaState = state === "on" ? "off" : "on";
     setPending({ listingId, platform, nextState: next });
@@ -171,17 +161,13 @@ function OtaManagementPage() {
     setPending(null);
     setRows((prev) =>
       prev.map((r) =>
-        r.listingId === listingId
-          ? { ...r, states: { ...r.states, [platform]: "syncing" } }
-          : r,
+        r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "syncing" } } : r,
       ),
     );
     setTimeout(() => {
       setRows((prev) =>
         prev.map((r) =>
-          r.listingId === listingId
-            ? { ...r, states: { ...r.states, [platform]: nextState } }
-            : r,
+          r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: nextState } } : r,
         ),
       );
       const row = rows.find((r) => r.listingId === listingId);
@@ -198,17 +184,13 @@ function OtaManagementPage() {
   const retrySync = (listingId: string, platform: OtaPlatform) => {
     setRows((prev) =>
       prev.map((r) =>
-        r.listingId === listingId
-          ? { ...r, states: { ...r.states, [platform]: "syncing" } }
-          : r,
+        r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "syncing" } } : r,
       ),
     );
     setTimeout(() => {
       setRows((prev) =>
         prev.map((r) =>
-          r.listingId === listingId
-            ? { ...r, states: { ...r.states, [platform]: "on" } }
-            : r,
+          r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "on" } } : r,
         ),
       );
       toast.success(t("manager.ota.syncSuccess"));
@@ -222,7 +204,8 @@ function OtaManagementPage() {
     if (vals.some((v) => v === "syncing"))
       return { label: t("manager.ota.statusSyncing"), variant: "secondary" as const };
     const onCount = vals.filter((v) => v === "on").length;
-    if (onCount === 0) return { label: t("manager.ota.statusInactive"), variant: "outline" as const };
+    if (onCount === 0)
+      return { label: t("manager.ota.statusInactive"), variant: "outline" as const };
     return {
       label: t("manager.ota.statusLive", { on: onCount, total: vals.length }),
       variant: "default" as const,
@@ -231,9 +214,7 @@ function OtaManagementPage() {
 
   const selectedRow = rows.find((r) => r.listingId === selectedListing);
   const pendingRow = pending ? rows.find((r) => r.listingId === pending.listingId) : null;
-  const pendingPlatform = pending
-    ? PLATFORMS.find((p) => p.key === pending.platform)
-    : null;
+  const pendingPlatform = pending ? PLATFORMS.find((p) => p.key === pending.platform) : null;
 
   return (
     <div className="space-y-6">
@@ -242,9 +223,7 @@ function OtaManagementPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("manager.ota.title")}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("manager.ota.subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("manager.ota.subtitle")}</p>
         </div>
         <Button onClick={handleSyncAll} disabled={syncing}>
           {syncing ? (
@@ -296,9 +275,7 @@ function OtaManagementPage() {
                       <TableRow key={r.listingId}>
                         <TableCell>
                           <div className="font-medium">{r.title}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {r.property}
-                          </div>
+                          <div className="text-xs text-muted-foreground">{r.property}</div>
                         </TableCell>
                         {PLATFORMS.map((p) => {
                           const s = r.states[p.key];
@@ -306,9 +283,7 @@ function OtaManagementPage() {
                             <TableCell key={p.key} className="text-center">
                               <PlatformCell
                                 state={s}
-                                onClick={() =>
-                                  togglePlatform(r.listingId, p.key, s)
-                                }
+                                onClick={() => togglePlatform(r.listingId, p.key, s)}
                               />
                             </TableCell>
                           );
@@ -332,14 +307,11 @@ function OtaManagementPage() {
                   {t("manager.ota.syncErrors")}
                 </CardTitle>
                 <div className="text-sm text-muted-foreground">
-                  {Array.from(errorsByPlatform.entries()).map(
-                    ([platform, count]) => (
-                      <div key={platform}>
-                        {t("manager.ota.errorsByPlatform", { count })}{" "}
-                        <strong>{platform}</strong>
-                      </div>
-                    ),
-                  )}
+                  {Array.from(errorsByPlatform.entries()).map(([platform, count]) => (
+                    <div key={platform}>
+                      {t("manager.ota.errorsByPlatform", { count })} <strong>{platform}</strong>
+                    </div>
+                  ))}
                 </div>
               </CardHeader>
               <CardContent>
@@ -364,9 +336,7 @@ function OtaManagementPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() =>
-                              retrySync(e.listingId, e.platform.key)
-                            }
+                            onClick={() => retrySync(e.listingId, e.platform.key)}
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
                             {t("manager.ota.retry")}
@@ -388,10 +358,7 @@ function OtaManagementPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>{t("manager.ota.selectListing")}</Label>
-              <Select
-                value={selectedListing}
-                onValueChange={setSelectedListing}
-              >
+              <Select value={selectedListing} onValueChange={setSelectedListing}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -408,10 +375,7 @@ function OtaManagementPage() {
             {selectedRow && (
               <div className="space-y-3">
                 {PLATFORMS.map((p) => (
-                  <div
-                    key={p.key}
-                    className="rounded-md border p-3 space-y-2"
-                  >
+                  <div key={p.key} className="rounded-md border p-3 space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{p.label}</span>
                       <span className="text-muted-foreground">
@@ -437,9 +401,7 @@ function OtaManagementPage() {
               </div>
             )}
 
-            <p className="text-xs text-muted-foreground">
-              {t("manager.ota.overrideHint")}
-            </p>
+            <p className="text-xs text-muted-foreground">{t("manager.ota.overrideHint")}</p>
 
             <Button
               className="w-full"
@@ -455,16 +417,19 @@ function OtaManagementPage() {
         </Card>
       </div>
 
-      <AlertDialog
-        open={!!pending}
-        onOpenChange={(o) => !o && setPending(null)}
-      >
+      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
               {pending?.nextState === "on"
-                ? t("manager.ota.confirmPublishTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })
-                : t("manager.ota.confirmRemoveTitle", { title: pendingRow?.title, platform: pendingPlatform?.label })}
+                ? t("manager.ota.confirmPublishTitle", {
+                    title: pendingRow?.title,
+                    platform: pendingPlatform?.label,
+                  })
+                : t("manager.ota.confirmRemoveTitle", {
+                    title: pendingRow?.title,
+                    platform: pendingPlatform?.label,
+                  })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pending?.nextState === "on"
@@ -484,13 +449,7 @@ function OtaManagementPage() {
   );
 }
 
-function PlatformCell({
-  state,
-  onClick,
-}: {
-  state: OtaState;
-  onClick: () => void;
-}) {
+function PlatformCell({ state, onClick }: { state: OtaState; onClick: () => void }) {
   const { t } = useTranslation();
   if (state === "syncing") {
     return (

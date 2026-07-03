@@ -41,17 +41,12 @@ function OrgDetailsPage() {
 
   if (isLoading) return <OrgDetailsSkeleton />;
 
-
   return (
     <div className="space-y-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("orgAdmin.details.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("orgAdmin.details.subtitle")}
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.details.title")}</h1>
+          <p className="text-sm text-muted-foreground mt-1">{t("orgAdmin.details.subtitle")}</p>
         </div>
         <Badge variant="outline">
           {draft.status === "SUSPENDED"
@@ -86,9 +81,7 @@ function OrgDetailsPage() {
             </Field>
             <Field label={t("orgAdmin.details.plan")}>
               <Input value={draft.plan ?? "Starter"} readOnly className="bg-muted" />
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("orgAdmin.details.planHint")}
-              </p>
+              <p className="text-xs text-muted-foreground mt-1">{t("orgAdmin.details.planHint")}</p>
             </Field>
           </CardContent>
         </Card>
@@ -182,4 +175,3 @@ function OrgDetailsSkeleton() {
     </div>
   );
 }
-

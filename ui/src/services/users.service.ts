@@ -9,9 +9,7 @@ export const usersService = {
   async getAll(orgId?: string): Promise<User[]> {
     if (USE_MOCKS) {
       await delay(200);
-      return orgId
-        ? users.filter((u) => u.organization_id === orgId)
-        : [...users];
+      return orgId ? users.filter((u) => u.organization_id === orgId) : [...users];
     }
     const qs = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : "";
     return apiClient.get<User[]>(`/users${qs}`);

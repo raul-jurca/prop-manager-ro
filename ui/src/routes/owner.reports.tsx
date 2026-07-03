@@ -87,7 +87,10 @@ function ReportsPageSkeleton() {
             ))}
           </div>
           {Array.from({ length: 6 }).map((_, r) => (
-            <div key={r} className="px-6 py-4 border-b last:border-b-0 grid grid-cols-5 gap-4 items-center">
+            <div
+              key={r}
+              className="px-6 py-4 border-b last:border-b-0 grid grid-cols-5 gap-4 items-center"
+            >
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-4 w-20" />
@@ -103,7 +106,19 @@ function ReportsPageSkeleton() {
 
 type TxStatus = "paid" | "pending" | "refunded";
 type TxType = "booking" | "cancellation";
-type MonthKey = "jan" | "feb" | "mar" | "apr" | "may" | "jun" | "jul" | "aug" | "sep" | "oct" | "nov" | "dec";
+type MonthKey =
+  | "jan"
+  | "feb"
+  | "mar"
+  | "apr"
+  | "may"
+  | "jun"
+  | "jul"
+  | "aug"
+  | "sep"
+  | "oct"
+  | "nov"
+  | "dec";
 
 interface Transaction {
   id: string;
@@ -117,14 +132,86 @@ interface Transaction {
 }
 
 const TRANSACTIONS: Transaction[] = [
-  { id: "t-1", day: 15, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "booking", amount: 2450, status: "paid" },
-  { id: "t-2", day: 14, monthKey: "jun", year: 2025, property: "Apartament Centrul Vechi", type: "booking", amount: 890, status: "paid" },
-  { id: "t-3", day: 13, monthKey: "jun", year: 2025, property: "Studio Herastrău", type: "booking", amount: 560, status: "pending" },
-  { id: "t-4", day: 12, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "cancellation", amount: 2450, status: "refunded" },
-  { id: "t-5", day: 10, monthKey: "jun", year: 2025, property: "Apartament Centrul Vechi", type: "booking", amount: 1200, status: "paid" },
-  { id: "t-6", day: 8, monthKey: "jun", year: 2025, property: "Casa Sibiu - Piața Mare", type: "booking", amount: 1800, status: "pending" },
-  { id: "t-7", day: 5, monthKey: "jun", year: 2025, property: "Vila Oana - Poiana Brașov", type: "booking", amount: 320, status: "paid" },
-  { id: "t-8", day: 3, monthKey: "jun", year: 2025, property: "Studio Herastrău", type: "booking", amount: 480, status: "paid" },
+  {
+    id: "t-1",
+    day: 15,
+    monthKey: "jun",
+    year: 2025,
+    property: "Vila Oana - Poiana Brașov",
+    type: "booking",
+    amount: 2450,
+    status: "paid",
+  },
+  {
+    id: "t-2",
+    day: 14,
+    monthKey: "jun",
+    year: 2025,
+    property: "Apartament Centrul Vechi",
+    type: "booking",
+    amount: 890,
+    status: "paid",
+  },
+  {
+    id: "t-3",
+    day: 13,
+    monthKey: "jun",
+    year: 2025,
+    property: "Studio Herastrău",
+    type: "booking",
+    amount: 560,
+    status: "pending",
+  },
+  {
+    id: "t-4",
+    day: 12,
+    monthKey: "jun",
+    year: 2025,
+    property: "Vila Oana - Poiana Brașov",
+    type: "cancellation",
+    amount: 2450,
+    status: "refunded",
+  },
+  {
+    id: "t-5",
+    day: 10,
+    monthKey: "jun",
+    year: 2025,
+    property: "Apartament Centrul Vechi",
+    type: "booking",
+    amount: 1200,
+    status: "paid",
+  },
+  {
+    id: "t-6",
+    day: 8,
+    monthKey: "jun",
+    year: 2025,
+    property: "Casa Sibiu - Piața Mare",
+    type: "booking",
+    amount: 1800,
+    status: "pending",
+  },
+  {
+    id: "t-7",
+    day: 5,
+    monthKey: "jun",
+    year: 2025,
+    property: "Vila Oana - Poiana Brașov",
+    type: "booking",
+    amount: 320,
+    status: "paid",
+  },
+  {
+    id: "t-8",
+    day: 3,
+    monthKey: "jun",
+    year: 2025,
+    property: "Studio Herastrău",
+    type: "booking",
+    amount: 480,
+    status: "paid",
+  },
 ];
 
 const CHART_MONTHS: MonthKey[] = ["jan", "feb", "mar", "apr", "may", "jun"];
@@ -132,7 +219,6 @@ const REVENUE_VALUES = [8200, 7400, 9100, 10500, 11800, 12450];
 const OCCUPANCY_VALUES = [58, 52, 65, 70, 74, 78];
 
 const ronFormatter = new Intl.NumberFormat("ro-RO");
-
 
 function StatusBadge({ status }: { status: TxStatus }) {
   const { t } = useTranslation();
@@ -169,27 +255,28 @@ function OwnerReportsPage() {
   }, []);
 
   const revenueData = useMemo(
-    () => CHART_MONTHS.map((m, i) => ({ month: t(`reports.monthsShort.${m}`), value: REVENUE_VALUES[i] })),
+    () =>
+      CHART_MONTHS.map((m, i) => ({
+        month: t(`reports.monthsShort.${m}`),
+        value: REVENUE_VALUES[i],
+      })),
     [t],
   );
   const occupancyData = useMemo(
-    () => CHART_MONTHS.map((m, i) => ({ month: t(`reports.monthsShort.${m}`), value: OCCUPANCY_VALUES[i] })),
+    () =>
+      CHART_MONTHS.map((m, i) => ({
+        month: t(`reports.monthsShort.${m}`),
+        value: OCCUPANCY_VALUES[i],
+      })),
     [t],
   );
 
-  const totalRevenue = useMemo(
-    () => REVENUE_VALUES.reduce((sum, v) => sum + v, 0),
-    [],
-  );
+  const totalRevenue = useMemo(() => REVENUE_VALUES.reduce((sum, v) => sum + v, 0), []);
 
-  const avgBooking = useMemo(
-    () => Math.round(totalRevenue / 14),
-    [totalRevenue],
-  );
+  const avgBooking = useMemo(() => Math.round(totalRevenue / 14), [totalRevenue]);
 
   const formatTxDate = (tx: Transaction) =>
     `${String(tx.day).padStart(2, "0")} ${t(`reports.monthsShort.${tx.monthKey}`)} ${tx.year}`;
-
 
   if (isLoading) {
     return <ReportsPageSkeleton />;
@@ -216,9 +303,7 @@ function OwnerReportsPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("reports.title")}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("reports.subtitle")}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t("reports.subtitle")}</p>
       </div>
 
       {/* Section 1 — Summary Cards */}
@@ -317,7 +402,10 @@ function OwnerReportsPage() {
                       borderRadius: "0.5rem",
                       fontSize: 12,
                     }}
-                    formatter={(value: number) => [`${ronFormatter.format(value)} RON`, t("reports.tooltipRevenue")]}
+                    formatter={(value: number) => [
+                      `${ronFormatter.format(value)} RON`,
+                      t("reports.tooltipRevenue"),
+                    ]}
                   />
                   <Bar dataKey="value" fill="#4F46E5" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -417,7 +505,9 @@ function OwnerReportsPage() {
                     <TableCell className="text-right text-sm font-medium tabular-nums">
                       {ronFormatter.format(tx.amount)} RON
                     </TableCell>
-                    <TableCell><StatusBadge status={tx.status} /></TableCell>
+                    <TableCell>
+                      <StatusBadge status={tx.status} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

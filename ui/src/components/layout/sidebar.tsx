@@ -73,7 +73,12 @@ function NavRow({
         <Icon className="h-5 w-5" />
       </span>
       <span className="flex flex-col items-center leading-tight w-full px-1">
-        <span className={cn("block truncate max-w-full text-sm", active ? "font-semibold" : "font-medium")}>
+        <span
+          className={cn(
+            "block truncate max-w-full text-sm",
+            active ? "font-semibold" : "font-medium",
+          )}
+        >
           {t(item.labelKey, item.label)}
         </span>
         {caption && (

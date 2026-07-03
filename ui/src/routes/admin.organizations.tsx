@@ -3,14 +3,7 @@ import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import {
-  Building2,
-  CalendarIcon,
-  LogIn,
-  Pencil,
-  Plus,
-  Search,
-} from "lucide-react";
+import { Building2, CalendarIcon, LogIn, Pencil, Plus, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,11 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -149,7 +138,8 @@ const INITIAL_ORGS: OrgRow[] = [
 const PLAN_BADGE: Record<OrgPlan, string> = {
   Basic: "bg-slate-100 dark:bg-slate-900/40 text-slate-700 dark:text-slate-300 hover:bg-slate-100",
   Pro: "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100",
-  Enterprise: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100",
+  Enterprise:
+    "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100",
 };
 
 const STATUS_BADGE: Record<OrgStatus, string> = {
@@ -221,17 +211,12 @@ function OrganizationsPage() {
     );
   }
 
-  const countUsers = (orgId: string) =>
-    users.filter((u) => u.organization_id === orgId).length;
+  const countUsers = (orgId: string) => users.filter((u) => u.organization_id === orgId).length;
   const countProperties = (orgId: string) =>
     properties.filter((p) => p.organization_id === orgId).length;
   const countLiveListings = (orgId: string) => {
-    const propIds = new Set(
-      properties.filter((p) => p.organization_id === orgId).map((p) => p.id),
-    );
-    return listings.filter(
-      (l) => propIds.has(l.property_id) && l.status === "LIVE",
-    ).length;
+    const propIds = new Set(properties.filter((p) => p.organization_id === orgId).map((p) => p.id));
+    return listings.filter((l) => propIds.has(l.property_id) && l.status === "LIVE").length;
   };
 
   const openAdd = () => {
@@ -245,8 +230,7 @@ function OrganizationsPage() {
 
   const handleSave = (o: OrgRow) => {
     if (!o.name.trim()) return toast.error(t("adminOrgs.validation.nameRequired"));
-    if (!CUI_RE.test(o.cui.trim()))
-      return toast.error(t("adminOrgs.validation.invalidCui"));
+    if (!CUI_RE.test(o.cui.trim())) return toast.error(t("adminOrgs.validation.invalidCui"));
     if (!o.email.includes("@")) return toast.error(t("adminOrgs.validation.invalidEmail"));
     setOrgs((prev) => {
       const exists = prev.some((x) => x.id === o.id);
@@ -261,14 +245,10 @@ function OrganizationsPage() {
   const toggleStatus = (o: OrgRow) => {
     setOrgs((prev) =>
       prev.map((x) =>
-        x.id === o.id
-          ? { ...x, status: x.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" }
-          : x,
+        x.id === o.id ? { ...x, status: x.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" } : x,
       ),
     );
-    toast.success(
-      o.status === "ACTIVE" ? t("adminOrgs.suspended") : t("adminOrgs.activated"),
-    );
+    toast.success(o.status === "ACTIVE" ? t("adminOrgs.suspended") : t("adminOrgs.activated"));
   };
 
   const confirmImpersonate = () => {
@@ -285,9 +265,7 @@ function OrganizationsPage() {
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("adminOrgs.title")}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("adminOrgs.subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("adminOrgs.subtitle")}</p>
         </div>
         <Button onClick={openAdd}>
           <Plus className="h-4 w-4" />
@@ -394,7 +372,9 @@ function OrganizationsPage() {
                   <TableCell className="text-sm">{countUsers(o.id)}</TableCell>
                   <TableCell className="text-sm">{countProperties(o.id)}</TableCell>
                   <TableCell>
-                    <Badge className={STATUS_BADGE[o.status]}>{t(`adminOrgs.statusLabel.${o.status}`)}</Badge>
+                    <Badge className={STATUS_BADGE[o.status]}>
+                      {t(`adminOrgs.statusLabel.${o.status}`)}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                     {format(new Date(o.createdAt), "dd MMM yyyy")}
@@ -496,8 +476,7 @@ interface OrgDialogProps {
 
 function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDialogProps) {
   const { t } = useTranslation();
-  const set = <K extends keyof OrgRow>(k: K, v: OrgRow[K]) =>
-    onChange({ ...value, [k]: v });
+  const set = <K extends keyof OrgRow>(k: K, v: OrgRow[K]) => onChange({ ...value, [k]: v });
 
   const renewal = value.renewalAt ? new Date(value.renewalAt) : undefined;
 
@@ -506,11 +485,11 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>
-            {value.name ? t("adminOrgs.editPrefix", { name: value.name }) : t("adminOrgs.dialog.addTitle")}
+            {value.name
+              ? t("adminOrgs.editPrefix", { name: value.name })
+              : t("adminOrgs.dialog.addTitle")}
           </DialogTitle>
-          <DialogDescription>
-            {t("adminOrgs.dialog.description")}
-          </DialogDescription>
+          <DialogDescription>{t("adminOrgs.dialog.description")}</DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-6">
@@ -536,7 +515,9 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                     placeholder="RO12345678"
                   />
                   {value.cui && !CUI_RE.test(value.cui.trim()) && (
-                    <p className="text-xs text-red-600">{t("adminOrgs.validation.invalidCuiHint")}</p>
+                    <p className="text-xs text-red-600">
+                      {t("adminOrgs.validation.invalidCuiHint")}
+                    </p>
                   )}
                 </div>
                 <div className="space-y-1">
@@ -579,7 +560,9 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
                   <SelectContent>
                     <SelectItem value="Basic">{t("adminOrgs.dialog.planBasic")}</SelectItem>
                     <SelectItem value="Pro">{t("adminOrgs.dialog.planPro")}</SelectItem>
-                    <SelectItem value="Enterprise">{t("adminOrgs.dialog.planEnterprise")}</SelectItem>
+                    <SelectItem value="Enterprise">
+                      {t("adminOrgs.dialog.planEnterprise")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -645,17 +628,16 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
             <TabsContent value="settings" className="pt-4">
               <div className="space-y-1">
                 <Label>{t("adminOrgs.dialog.orgStatus")}</Label>
-                <Select
-                  value={value.status}
-                  onValueChange={(v) => set("status", v as OrgStatus)}
-                >
+                <Select value={value.status} onValueChange={(v) => set("status", v as OrgStatus)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ACTIVE">{t("adminOrgs.statusLabel.ACTIVE")}</SelectItem>
                     <SelectItem value="TRIAL">{t("adminOrgs.statusLabel.TRIAL")}</SelectItem>
-                    <SelectItem value="SUSPENDED">{t("adminOrgs.statusLabel.SUSPENDED")}</SelectItem>
+                    <SelectItem value="SUSPENDED">
+                      {t("adminOrgs.statusLabel.SUSPENDED")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-2">
@@ -683,7 +665,8 @@ function OrgDialog({ open, onOpenChange, value, onChange, onSave, stats }: OrgDi
               <CardContent className="text-sm">
                 <Badge className={PLAN_BADGE[value.plan]}>{value.plan}</Badge>
                 <div className="mt-2 text-xs text-muted-foreground">
-                  {t("adminOrgs.dialog.renewal")}: {value.renewalAt ? format(new Date(value.renewalAt), "dd MMM yyyy") : "—"}
+                  {t("adminOrgs.dialog.renewal")}:{" "}
+                  {value.renewalAt ? format(new Date(value.renewalAt), "dd MMM yyyy") : "—"}
                 </div>
               </CardContent>
             </Card>
@@ -714,11 +697,7 @@ function UsersList({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
   const list = users.filter((u) => u.organization_id === orgId);
   if (list.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {t("adminOrgs.users.empty")}
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">{t("adminOrgs.users.empty")}</p>;
   }
   return (
     <Table>
@@ -738,9 +717,13 @@ function UsersList({ orgId }: { orgId: string }) {
             <TableCell className="text-sm">{u.role}</TableCell>
             <TableCell>
               {u.status === "ACTIVE" ? (
-                <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">{t("adminOrgs.users.active")}</Badge>
+                <Badge className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100">
+                  {t("adminOrgs.users.active")}
+                </Badge>
               ) : (
-                <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">{t("adminOrgs.users.inactive")}</Badge>
+                <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">
+                  {t("adminOrgs.users.inactive")}
+                </Badge>
               )}
             </TableCell>
           </TableRow>

@@ -2,19 +2,13 @@ import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
 import { addProperty, properties } from "@/data/mockData";
-import type {
-  CreatePropertyDto,
-  Property,
-  UpdatePropertyDto,
-} from "@/types/property.types";
+import type { CreatePropertyDto, Property, UpdatePropertyDto } from "@/types/property.types";
 
 export const propertiesService = {
   async getAll(orgId?: string): Promise<Property[]> {
     if (USE_MOCKS) {
       await delay(200);
-      return orgId
-        ? properties.filter((p) => p.organization_id === orgId)
-        : [...properties];
+      return orgId ? properties.filter((p) => p.organization_id === orgId) : [...properties];
     }
     const qs = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : "";
     return apiClient.get<Property[]>(`/properties${qs}`);

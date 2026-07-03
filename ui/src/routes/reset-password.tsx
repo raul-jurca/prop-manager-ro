@@ -24,7 +24,6 @@ const makeSchema = (t: (k: string) => string) =>
   });
 type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
-
 function ResetPasswordPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -39,7 +38,6 @@ function ResetPasswordPage() {
     resolver: zodResolver(makeSchema(t)),
     defaultValues: { email: "" },
   });
-
 
   const onSubmit = async (values: FormValues) => {
     setSubmitting(true);
@@ -63,21 +61,15 @@ function ResetPasswordPage() {
       <AuthLogo />
 
       <div>
-        <h1 className="text-xl font-semibold text-foreground">
-          {t("auth.resetPassword")}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          {t("auth.resetEnterEmail")}
-        </p>
+        <h1 className="text-xl font-semibold text-foreground">{t("auth.resetPassword")}</h1>
+        <p className="mt-1 text-sm text-gray-500">{t("auth.resetEnterEmail")}</p>
       </div>
 
       <div className="mt-6 transition-opacity duration-300" key={sentEmail ? "success" : "form"}>
         {sentEmail ? (
           <div className="rounded-lg bg-green-50 dark:bg-green-950 p-6 text-center animate-in fade-in duration-300">
             <CheckCircle className="mx-auto h-10 w-10 text-green-600" />
-            <h2 className="mt-3 font-semibold text-foreground">
-              {t("auth.checkEmail")}
-            </h2>
+            <h2 className="mt-3 font-semibold text-foreground">{t("auth.checkEmail")}</h2>
             <p className="mt-2 text-sm text-gray-500">
               {t("auth.resetEmailSent", { email: sentEmail })} {t("auth.resetEmailCheckInbox")}
             </p>
@@ -104,9 +96,7 @@ function ResetPasswordPage() {
                 autoFocus
                 {...register("email")}
               />
-              {errors.email && (
-                <p className="text-xs text-red-600">{errors.email.message}</p>
-              )}
+              {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
             </div>
 
             <Button

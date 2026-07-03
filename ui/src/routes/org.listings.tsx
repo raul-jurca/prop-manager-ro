@@ -40,10 +40,8 @@ function OrgListingsPage() {
     return orgListings.filter((l) => l.title.toLowerCase().includes(q));
   }, [orgListings, search]);
 
-  const propertyName = (id: string) =>
-    orgProperties.find((p) => p.id === id)?.name ?? "—";
-  const agentName = (id: string) =>
-    allUsers.find((u) => u.id === id)?.name ?? "—";
+  const propertyName = (id: string) => orgProperties.find((p) => p.id === id)?.name ?? "—";
+  const agentName = (id: string) => allUsers.find((u) => u.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-6">
@@ -94,12 +92,8 @@ function OrgListingsPage() {
                   <TableCell>
                     <ListingStatusBadge status={l.status} />
                   </TableCell>
-                  <TableCell className="text-sm">
-                    {agentName(l.assigned_agent_id)}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {l.updated_at}
-                  </TableCell>
+                  <TableCell className="text-sm">{agentName(l.assigned_agent_id)}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{l.updated_at}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {l.ota_platforms.length ? l.ota_platforms.join(", ") : "—"}
                   </TableCell>

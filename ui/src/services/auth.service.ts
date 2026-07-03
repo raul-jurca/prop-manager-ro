@@ -23,9 +23,7 @@ export interface ActiveSessionConflict {
 
 export type LoginResult = AuthSession | ActiveSessionConflict;
 
-export function isActiveSessionConflict(
-  result: LoginResult,
-): result is ActiveSessionConflict {
+export function isActiveSessionConflict(result: LoginResult): result is ActiveSessionConflict {
   return (result as ActiveSessionConflict).code === "ACTIVE_SESSION_EXISTS";
 }
 
@@ -105,8 +103,7 @@ export const authService = {
       await delay(150);
       return {
         token:
-          (typeof window !== "undefined" &&
-            window.localStorage.getItem("auth-token")) ||
+          (typeof window !== "undefined" && window.localStorage.getItem("auth-token")) ||
           `mock_refresh_${Date.now()}`,
         expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
       };

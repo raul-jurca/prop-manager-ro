@@ -36,12 +36,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/system/dashboard")({
@@ -60,12 +55,60 @@ interface OrgRow {
 }
 
 const INITIAL_ORGS: OrgRow[] = [
-  { id: "vila-oana", name: "Vila Oana SRL", plan: "Pro", activeOwners: 187, totalUsers: 412, liveListings: 48, maxUsers: 500 },
-  { id: "sunset-apartments", name: "Sunset Apartments", plan: "Pro", activeOwners: 125, totalUsers: 287, liveListings: 31, maxUsers: 300 },
-  { id: "mountain-retreats", name: "Mountain Retreats", plan: "Basic", activeOwners: 43, totalUsers: 98, liveListings: 12, maxUsers: 100 },
-  { id: "coastal-villas", name: "Coastal Villas", plan: "Enterprise", activeOwners: 201, totalUsers: 543, liveListings: 67, maxUsers: 1000 },
-  { id: "urban-stays", name: "Urban Stays", plan: "Basic", activeOwners: 18, totalUsers: 34, liveListings: 6, maxUsers: 100 },
-  { id: "transylvania-bnb", name: "Transylvania B&B", plan: "Pro", activeOwners: 92, totalUsers: 201, liveListings: 24, maxUsers: 300 },
+  {
+    id: "vila-oana",
+    name: "Vila Oana SRL",
+    plan: "Pro",
+    activeOwners: 187,
+    totalUsers: 412,
+    liveListings: 48,
+    maxUsers: 500,
+  },
+  {
+    id: "sunset-apartments",
+    name: "Sunset Apartments",
+    plan: "Pro",
+    activeOwners: 125,
+    totalUsers: 287,
+    liveListings: 31,
+    maxUsers: 300,
+  },
+  {
+    id: "mountain-retreats",
+    name: "Mountain Retreats",
+    plan: "Basic",
+    activeOwners: 43,
+    totalUsers: 98,
+    liveListings: 12,
+    maxUsers: 100,
+  },
+  {
+    id: "coastal-villas",
+    name: "Coastal Villas",
+    plan: "Enterprise",
+    activeOwners: 201,
+    totalUsers: 543,
+    liveListings: 67,
+    maxUsers: 1000,
+  },
+  {
+    id: "urban-stays",
+    name: "Urban Stays",
+    plan: "Basic",
+    activeOwners: 18,
+    totalUsers: 34,
+    liveListings: 6,
+    maxUsers: 100,
+  },
+  {
+    id: "transylvania-bnb",
+    name: "Transylvania B&B",
+    plan: "Pro",
+    activeOwners: 92,
+    totalUsers: 201,
+    liveListings: 24,
+    maxUsers: 300,
+  },
 ];
 
 const GROWTH_DATA = [
@@ -108,16 +151,67 @@ interface SysEvent {
   timeKey: string;
 }
 const EVENTS: SysEvent[] = [
-  { type: "security", actionKey: "system.events.secConcurrent", actionVars: { count: 6, email: "agent@viloana.ro" }, detailKey: "system.events.secConcurrentDetail", timeKey: "system.events.twoMinAgo" },
-  { type: "org", actionKey: "system.events.orgNew", actionVars: { name: "Urban Stays SRL" }, detailKey: "system.events.orgNewDetail", detailVars: { user: "Maria Ionescu" }, timeKey: "system.events.oneHourAgo" },
-  { type: "limit", actionKey: "system.events.limitReached", actionVars: { name: "Sunset Apartments SRL", pct: 96 }, detailKey: "system.events.limitReachedDetail", detailVars: { cur: 287, max: 300 }, timeKey: "system.events.threeHoursAgo" },
-  { type: "auth", actionKey: "system.events.authLogin", actionVars: { email: "admin@coastalvillas.ro" }, detailKey: "system.events.authLoginDetail", detailVars: { ip: "89.33.x.x", loc: "Bucharest, RO" }, timeKey: "system.events.fiveHoursAgo" },
-  { type: "security", actionKey: "system.events.secFailed", actionVars: { n: 5, email: "unknown@viloana.ro" }, detailKey: "system.events.secFailedDetail", detailVars: { min: 15 }, timeKey: "system.events.sixHoursAgo" },
-  { type: "platform", actionKey: "system.events.platformSync", detailKey: "system.events.platformSyncDetail", detailVars: { n: 47 }, timeKey: "system.events.eightHoursAgo" },
-  { type: "auth", actionKey: "system.events.authReset", actionVars: { email: "owner@transylvania.ro" }, detailKey: "system.events.authResetDetail", timeKey: "system.events.twelveHoursAgo" },
-  { type: "org", actionKey: "system.events.orgUpgrade", actionVars: { name: "Mountain Retreats SRL", plan: "Pro" }, detailKey: "system.events.orgUpgradeDetail", timeKey: "system.events.oneDayAgo" },
+  {
+    type: "security",
+    actionKey: "system.events.secConcurrent",
+    actionVars: { count: 6, email: "agent@viloana.ro" },
+    detailKey: "system.events.secConcurrentDetail",
+    timeKey: "system.events.twoMinAgo",
+  },
+  {
+    type: "org",
+    actionKey: "system.events.orgNew",
+    actionVars: { name: "Urban Stays SRL" },
+    detailKey: "system.events.orgNewDetail",
+    detailVars: { user: "Maria Ionescu" },
+    timeKey: "system.events.oneHourAgo",
+  },
+  {
+    type: "limit",
+    actionKey: "system.events.limitReached",
+    actionVars: { name: "Sunset Apartments SRL", pct: 96 },
+    detailKey: "system.events.limitReachedDetail",
+    detailVars: { cur: 287, max: 300 },
+    timeKey: "system.events.threeHoursAgo",
+  },
+  {
+    type: "auth",
+    actionKey: "system.events.authLogin",
+    actionVars: { email: "admin@coastalvillas.ro" },
+    detailKey: "system.events.authLoginDetail",
+    detailVars: { ip: "89.33.x.x", loc: "Bucharest, RO" },
+    timeKey: "system.events.fiveHoursAgo",
+  },
+  {
+    type: "security",
+    actionKey: "system.events.secFailed",
+    actionVars: { n: 5, email: "unknown@viloana.ro" },
+    detailKey: "system.events.secFailedDetail",
+    detailVars: { min: 15 },
+    timeKey: "system.events.sixHoursAgo",
+  },
+  {
+    type: "platform",
+    actionKey: "system.events.platformSync",
+    detailKey: "system.events.platformSyncDetail",
+    detailVars: { n: 47 },
+    timeKey: "system.events.eightHoursAgo",
+  },
+  {
+    type: "auth",
+    actionKey: "system.events.authReset",
+    actionVars: { email: "owner@transylvania.ro" },
+    detailKey: "system.events.authResetDetail",
+    timeKey: "system.events.twelveHoursAgo",
+  },
+  {
+    type: "org",
+    actionKey: "system.events.orgUpgrade",
+    actionVars: { name: "Mountain Retreats SRL", plan: "Pro" },
+    detailKey: "system.events.orgUpgradeDetail",
+    timeKey: "system.events.oneDayAgo",
+  },
 ];
-
 
 const EVENT_DOT: Record<EventType, string> = {
   security: "bg-red-500",
@@ -187,11 +281,10 @@ function SystemDashboardPage() {
         {/* Header */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-100">
-              {t("system.systemDashboard")}
-            </h1>
+            <h1 className="text-2xl font-semibold text-slate-100">{t("system.systemDashboard")}</h1>
             <p className="text-sm text-slate-400 mt-1">
-              {t("system.platformOverview")} — <span suppressHydrationWarning>{today || "\u00A0"}</span>
+              {t("system.platformOverview")} —{" "}
+              <span suppressHydrationWarning>{today || "\u00A0"}</span>
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -308,8 +401,7 @@ function SystemDashboardPage() {
                 <tbody>
                   {filtered.map((o) => {
                     const pct = usagePct(o);
-                    const tone =
-                      pct > 95 ? "bg-red-500/10" : pct >= 80 ? "bg-amber-500/10" : "";
+                    const tone = pct > 95 ? "bg-red-500/10" : pct >= 80 ? "bg-amber-500/10" : "";
                     const barColor =
                       pct > 95 ? "bg-red-500" : pct >= 80 ? "bg-amber-500" : "bg-emerald-500";
                     return (
@@ -404,8 +496,16 @@ function SystemDashboardPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={GROWTH_DATA} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="month" stroke="#64748b" tick={{ fill: "#94a3b8", fontSize: 12 }} />
-                    <YAxis yAxisId="left" stroke="#6366f1" tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                    <XAxis
+                      dataKey="month"
+                      stroke="#64748b"
+                      tick={{ fill: "#94a3b8", fontSize: 12 }}
+                    />
+                    <YAxis
+                      yAxisId="left"
+                      stroke="#6366f1"
+                      tick={{ fill: "#94a3b8", fontSize: 12 }}
+                    />
                     <YAxis
                       yAxisId="right"
                       orientation="right"
@@ -486,10 +586,7 @@ function SystemDashboardPage() {
                 <ul className="space-y-2 text-sm">
                   {PLAN_DATA.map((p) => (
                     <li key={p.name} className="flex items-center gap-2 text-slate-300">
-                      <span
-                        className="h-2.5 w-2.5 rounded-sm"
-                        style={{ background: p.color }}
-                      />
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
                       <span className="font-medium">{p.name}</span>
                       <span className="text-slate-500">· {p.value}</span>
                     </li>
@@ -585,9 +682,7 @@ function SystemDashboardPage() {
                         "flex items-start gap-3 rounded-md -mx-2 px-2 py-1",
                         clickable && "cursor-pointer hover:bg-slate-800/40",
                       )}
-                      onClick={
-                        clickable ? () => navigate({ to: "/system/sessions" }) : undefined
-                      }
+                      onClick={clickable ? () => navigate({ to: "/system/sessions" }) : undefined}
                     >
                       <span
                         className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", EVENT_DOT[e.type])}
@@ -601,9 +696,13 @@ function SystemDashboardPage() {
                         >
                           {t(e.actionKey, e.actionVars)}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">{t(e.detailKey, e.detailVars)}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          {t(e.detailKey, e.detailVars)}
+                        </div>
                       </div>
-                      <span className="text-xs text-slate-500 whitespace-nowrap">{t(e.timeKey)}</span>
+                      <span className="text-xs text-slate-500 whitespace-nowrap">
+                        {t(e.timeKey)}
+                      </span>
                     </li>
                   );
                 })}

@@ -10,20 +10,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth-context";
 import { useAppTranslation } from "@/hooks/use-app-translation";
-import {
-  organizations,
-  users,
-  properties,
-  listings,
-} from "@/data/mockData";
-import {
-  Building,
-  Users,
-  Home,
-  Globe2,
-  Wallet,
-  AlertTriangle,
-} from "lucide-react";
+import { organizations, users, properties, listings } from "@/data/mockData";
+import { Building, Users, Home, Globe2, Wallet, AlertTriangle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface KPI {
@@ -41,9 +29,7 @@ export function SuperUserDashboard() {
   const org = organizations.find((o) => o.id === orgId);
   const orgUsers = users.filter((u) => u.organization_id === orgId);
   const orgProperties = properties.filter((p) => p.organization_id === orgId);
-  const orgListings = listings.filter((l) =>
-    orgProperties.some((p) => p.id === l.property_id),
-  );
+  const orgListings = listings.filter((l) => orgProperties.some((p) => p.id === l.property_id));
   const liveCount = orgListings.filter((l) => l.status === "LIVE").length;
 
   const kpis: KPI[] = [
@@ -117,9 +103,7 @@ export function SuperUserDashboard() {
                 <Icon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-semibold text-foreground">
-                  {k.value}
-                </div>
+                <div className="text-2xl font-semibold text-foreground">{k.value}</div>
                 <p className="text-xs text-muted-foreground mt-1">{k.hint}</p>
               </CardContent>
             </Card>

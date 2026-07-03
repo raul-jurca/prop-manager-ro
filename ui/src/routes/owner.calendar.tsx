@@ -17,7 +17,6 @@ export const Route = createFileRoute("/owner/calendar")({
   component: OwnerCalendarPage,
 });
 
-
 type BookingSource = "Airbnb" | "Booking";
 interface Booking {
   guest: string;
@@ -53,27 +52,90 @@ const PROPERTY_CALENDARS: Record<string, PropertyCalendar> = {
   "prop-1": {
     occupancy: 86,
     bookings: [
-      { guest: "Familia Popescu", guestShort: "Familia Pop.", checkIn: ymd(CUR_Y, CUR_M, 2), checkOut: ymd(CUR_Y, CUR_M, 6), amount: 1840, source: "Airbnb" },
-      { guest: "Mihai Ionescu", guestShort: "M. Ionescu", checkIn: ymd(CUR_Y, CUR_M, 8), checkOut: ymd(CUR_Y, CUR_M, 12), amount: 2100, source: "Booking" },
-      { guest: "Familia Radu", guestShort: "Familia Rad.", checkIn: ymd(CUR_Y, CUR_M, 14), checkOut: ymd(CUR_Y, CUR_M, 21), amount: 3520, source: "Airbnb" },
-      { guest: "Andreea Marin", guestShort: "A. Marin", checkIn: ymd(CUR_Y, CUR_M, 23), checkOut: ymd(CUR_Y, CUR_M, 28), amount: 2340, source: "Booking" },
+      {
+        guest: "Familia Popescu",
+        guestShort: "Familia Pop.",
+        checkIn: ymd(CUR_Y, CUR_M, 2),
+        checkOut: ymd(CUR_Y, CUR_M, 6),
+        amount: 1840,
+        source: "Airbnb",
+      },
+      {
+        guest: "Mihai Ionescu",
+        guestShort: "M. Ionescu",
+        checkIn: ymd(CUR_Y, CUR_M, 8),
+        checkOut: ymd(CUR_Y, CUR_M, 12),
+        amount: 2100,
+        source: "Booking",
+      },
+      {
+        guest: "Familia Radu",
+        guestShort: "Familia Rad.",
+        checkIn: ymd(CUR_Y, CUR_M, 14),
+        checkOut: ymd(CUR_Y, CUR_M, 21),
+        amount: 3520,
+        source: "Airbnb",
+      },
+      {
+        guest: "Andreea Marin",
+        guestShort: "A. Marin",
+        checkIn: ymd(CUR_Y, CUR_M, 23),
+        checkOut: ymd(CUR_Y, CUR_M, 28),
+        amount: 2340,
+        source: "Booking",
+      },
     ],
     blocked: [{ start: ymd(CUR_Y, CUR_M, 12), end: ymd(CUR_Y, CUR_M, 14) }],
   },
   "prop-2": {
     occupancy: 72,
     bookings: [
-      { guest: "Familia Stoica", guestShort: "Familia Sto.", checkIn: ymd(CUR_Y, CUR_M, 1), checkOut: ymd(CUR_Y, CUR_M, 5), amount: 1320, source: "Booking" },
-      { guest: "George Vlad", guestShort: "G. Vlad", checkIn: ymd(CUR_Y, CUR_M, 10), checkOut: ymd(CUR_Y, CUR_M, 17), amount: 2240, source: "Airbnb" },
-      { guest: "Familia Munteanu", guestShort: "Familia Mun.", checkIn: ymd(CUR_Y, CUR_M, 20), checkOut: ymd(CUR_Y, CUR_M, 26), amount: 1980, source: "Airbnb" },
+      {
+        guest: "Familia Stoica",
+        guestShort: "Familia Sto.",
+        checkIn: ymd(CUR_Y, CUR_M, 1),
+        checkOut: ymd(CUR_Y, CUR_M, 5),
+        amount: 1320,
+        source: "Booking",
+      },
+      {
+        guest: "George Vlad",
+        guestShort: "G. Vlad",
+        checkIn: ymd(CUR_Y, CUR_M, 10),
+        checkOut: ymd(CUR_Y, CUR_M, 17),
+        amount: 2240,
+        source: "Airbnb",
+      },
+      {
+        guest: "Familia Munteanu",
+        guestShort: "Familia Mun.",
+        checkIn: ymd(CUR_Y, CUR_M, 20),
+        checkOut: ymd(CUR_Y, CUR_M, 26),
+        amount: 1980,
+        source: "Airbnb",
+      },
     ],
     blocked: [{ start: ymd(CUR_Y, CUR_M, 17), end: ymd(CUR_Y, CUR_M, 20) }],
   },
   "prop-3": {
     occupancy: 54,
     bookings: [
-      { guest: "Ana Dobre", guestShort: "A. Dobre", checkIn: ymd(CUR_Y, CUR_M, 4), checkOut: ymd(CUR_Y, CUR_M, 9), amount: 980, source: "Airbnb" },
-      { guest: "Robert Pană", guestShort: "R. Pană", checkIn: ymd(CUR_Y, CUR_M, 15), checkOut: ymd(CUR_Y, CUR_M, 22), amount: 1420, source: "Booking" },
+      {
+        guest: "Ana Dobre",
+        guestShort: "A. Dobre",
+        checkIn: ymd(CUR_Y, CUR_M, 4),
+        checkOut: ymd(CUR_Y, CUR_M, 9),
+        amount: 980,
+        source: "Airbnb",
+      },
+      {
+        guest: "Robert Pană",
+        guestShort: "R. Pană",
+        checkIn: ymd(CUR_Y, CUR_M, 15),
+        checkOut: ymd(CUR_Y, CUR_M, 22),
+        amount: 1420,
+        source: "Booking",
+      },
     ],
     blocked: [],
   },
@@ -106,11 +168,9 @@ function OwnerCalendarPage() {
     return () => window.clearTimeout(tm);
   }, []);
 
-
   if (isLoading) return <CalendarPageSkeleton />;
 
   if (role !== "OWNER") {
-
     return (
       <EmptyState
         title={t("common.accessRestricted")}
@@ -158,7 +218,8 @@ function OwnerCalendarPage() {
       for (const b of calData.bookings) {
         if (inRange(ds, b.checkIn, b.checkOut)) {
           booked++;
-          const nights = (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000;
+          const nights =
+            (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000;
           revenue += b.amount / nights;
           break;
         }
@@ -173,9 +234,7 @@ function OwnerCalendarPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("calendar.title")}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("calendar.subtitle")}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t("calendar.subtitle")}</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[30%_1fr]">
@@ -209,16 +268,28 @@ function OwnerCalendarPage() {
                 <CardContent className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-semibold text-foreground">{selectedProp.name}</h3>
+                      <h3 className="text-base font-semibold text-foreground">
+                        {selectedProp.name}
+                      </h3>
                       <p className="text-sm text-muted-foreground">
                         {monthNames[viewMonth]} {viewYear}
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      <Button variant="outline" size="icon" onClick={prevMonth} aria-label={t("common.previous")}>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={prevMonth}
+                        aria-label={t("common.previous")}
+                      >
                         <ChevronLeft className="h-4 w-4" />
                       </Button>
-                      <Button variant="outline" size="icon" onClick={nextMonth} aria-label={t("common.next")}>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={nextMonth}
+                        aria-label={t("common.next")}
+                      >
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
@@ -226,7 +297,9 @@ function OwnerCalendarPage() {
 
                   <div className="grid grid-cols-7 gap-1 text-xs font-medium text-muted-foreground">
                     {dayNames.map((d) => (
-                      <div key={d} className="text-center py-1">{d}</div>
+                      <div key={d} className="text-center py-1">
+                        {d}
+                      </div>
                     ))}
                   </div>
 
@@ -234,12 +307,12 @@ function OwnerCalendarPage() {
                     {cells.map((day, idx) => {
                       if (day === null) return <div key={idx} className="aspect-square" />;
                       const ds = ymd(viewYear, viewMonth, day);
-                      const booking = calData.bookings.find((b) => inRange(ds, b.checkIn, b.checkOut));
+                      const booking = calData.bookings.find((b) =>
+                        inRange(ds, b.checkIn, b.checkOut),
+                      );
                       const isBlocked = calData.blocked.some((b) => inRange(ds, b.start, b.end));
                       const isToday =
-                        day === TODAY.getDate() &&
-                        viewMonth === CUR_M &&
-                        viewYear === CUR_Y;
+                        day === TODAY.getDate() && viewMonth === CUR_M && viewYear === CUR_Y;
 
                       const baseCell = cn(
                         "aspect-square rounded-md text-xs flex flex-col items-center justify-center p-1 transition relative overflow-hidden",
@@ -264,7 +337,9 @@ function OwnerCalendarPage() {
                         return (
                           <Popover key={idx}>
                             <PopoverTrigger asChild>
-                              <button type="button" className={baseCell}>{cellInner}</button>
+                              <button type="button" className={baseCell}>
+                                {cellInner}
+                              </button>
                             </PopoverTrigger>
                             <PopoverContent className="w-64 pointer-events-auto" align="start">
                               <div className="space-y-2">
@@ -272,15 +347,21 @@ function OwnerCalendarPage() {
                                 <div className="text-xs space-y-1 text-muted-foreground">
                                   <div className="flex justify-between">
                                     <span>{t("calendar.popover.checkIn")}:</span>
-                                    <span className="text-foreground tabular-nums">{booking.checkIn}</span>
+                                    <span className="text-foreground tabular-nums">
+                                      {booking.checkIn}
+                                    </span>
                                   </div>
                                   <div className="flex justify-between">
                                     <span>{t("calendar.popover.checkOut")}:</span>
-                                    <span className="text-foreground tabular-nums">{booking.checkOut}</span>
+                                    <span className="text-foreground tabular-nums">
+                                      {booking.checkOut}
+                                    </span>
                                   </div>
                                   <div className="flex justify-between">
                                     <span>{t("calendar.popover.total")}:</span>
-                                    <span className="text-foreground font-medium">{ronFormatter.format(booking.amount)} RON</span>
+                                    <span className="text-foreground font-medium">
+                                      {ronFormatter.format(booking.amount)} RON
+                                    </span>
                                   </div>
                                   <div className="flex justify-between">
                                     <span>{t("calendar.popover.source")}:</span>
@@ -294,34 +375,61 @@ function OwnerCalendarPage() {
                       }
 
                       return (
-                        <div key={idx} className={baseCell}>{cellInner}</div>
+                        <div key={idx} className={baseCell}>
+                          {cellInner}
+                        </div>
                       );
                     })}
                   </div>
 
                   {/* Legend */}
                   <div className="flex flex-wrap gap-4 text-xs pt-2 border-t border-border">
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />} label={t("calendar.legend.booked")} />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-background border border-border" />} label={t("calendar.legend.available")} />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />} label={t("calendar.legend.blocked")} />
-                    <LegendItem swatch={<span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />} label={t("calendar.legend.today")} />
+                    <LegendItem
+                      swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />}
+                      label={t("calendar.legend.booked")}
+                    />
+                    <LegendItem
+                      swatch={
+                        <span className="inline-block w-4 h-4 rounded bg-background border border-border" />
+                      }
+                      label={t("calendar.legend.available")}
+                    />
+                    <LegendItem
+                      swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />}
+                      label={t("calendar.legend.blocked")}
+                    />
+                    <LegendItem
+                      swatch={
+                        <span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />
+                      }
+                      label={t("calendar.legend.today")}
+                    />
                   </div>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardContent className="p-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-3">{t("calendar.summary")}</h3>
+                  <h3 className="text-sm font-semibold text-foreground mb-3">
+                    {t("calendar.summary")}
+                  </h3>
                   <div className="grid grid-cols-3 gap-4">
                     <Stat label={t("calendar.occupiedDays")} value={String(booked)} />
                     <Stat label={t("calendar.availableDays")} value={String(available)} />
-                    <Stat label={t("calendar.estimatedRevenue")} value={`${ronFormatter.format(Math.round(revenue))} RON`} accent />
+                    <Stat
+                      label={t("calendar.estimatedRevenue")}
+                      value={`${ronFormatter.format(Math.round(revenue))} RON`}
+                      accent
+                    />
                   </div>
                 </CardContent>
               </Card>
             </>
           ) : (
-            <EmptyState title={t("calendar.selectProperty")} description={t("calendar.selectPropertyDesc")} />
+            <EmptyState
+              title={t("calendar.selectProperty")}
+              description={t("calendar.selectPropertyDesc")}
+            />
           )}
         </div>
       </div>
@@ -382,7 +490,12 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
   return (
     <div>
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("text-xl font-semibold tabular-nums mt-1", accent ? "text-emerald-600" : "text-foreground")}>
+      <div
+        className={cn(
+          "text-xl font-semibold tabular-nums mt-1",
+          accent ? "text-emerald-600" : "text-foreground",
+        )}
+      >
         {value}
       </div>
     </div>

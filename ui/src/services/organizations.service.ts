@@ -6,10 +6,7 @@ import {
   getSystemOrganizations,
   upsertSystemOrganization,
 } from "@/data/mock-system-organizations";
-import type {
-  CreateOrganizationDto,
-  SystemOrganization,
-} from "@/types/organization.types";
+import type { CreateOrganizationDto, SystemOrganization } from "@/types/organization.types";
 
 export const organizationsService = {
   async getAll(): Promise<SystemOrganization[]> {
@@ -44,10 +41,7 @@ export const organizationsService = {
     return apiClient.post<SystemOrganization>("/organizations", data);
   },
 
-  async update(
-    id: string,
-    data: Partial<CreateOrganizationDto>,
-  ): Promise<SystemOrganization> {
+  async update(id: string, data: Partial<CreateOrganizationDto>): Promise<SystemOrganization> {
     if (USE_MOCKS) {
       await delay(300);
       const current = getSystemOrganizations().find((o) => o.id === id);

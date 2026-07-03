@@ -14,8 +14,7 @@ const STATUS_CLASS: Record<ListingStatus, string> = {
     "bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800 hover:bg-orange-100 dark:bg-orange-950 dark:text-orange-200 dark:border-orange-900",
   APPROVED:
     "bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-200 dark:border-teal-900",
-  LIVE:
-    "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800 hover:bg-green-100 dark:bg-green-950 dark:text-green-200 dark:border-green-900",
+  LIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800 hover:bg-green-100 dark:bg-green-950 dark:text-green-200 dark:border-green-900",
   RETURNED_TO_AGENT:
     "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 hover:bg-red-100 dark:bg-red-950 dark:text-red-200 dark:border-red-900",
   SUSPENDED:

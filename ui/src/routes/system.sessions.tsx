@@ -55,7 +55,6 @@ function useTimeAgo() {
   };
 }
 
-
 function sessionStatus(s: UserSession): "active" | "idle" | "suspicious" {
   if (s.isSuspicious) return "suspicious";
   const min = (Date.now() - new Date(s.lastActivityAt).getTime()) / 60_000;
@@ -79,12 +78,24 @@ function RoleBadge({ role }: { role: Role }) {
 function StatusBadge({ status }: { status: "active" | "idle" | "suspicious" }) {
   const { t } = useAppTranslation();
   if (status === "suspicious") {
-    return <Badge className="bg-red-500/15 text-red-400 border-red-500/30">{t("system.sessions.suspicious")}</Badge>;
+    return (
+      <Badge className="bg-red-500/15 text-red-400 border-red-500/30">
+        {t("system.sessions.suspicious")}
+      </Badge>
+    );
   }
   if (status === "idle") {
-    return <Badge className="bg-slate-700/40 text-slate-300 border-slate-600">{t("system.sessions.idle")}</Badge>;
+    return (
+      <Badge className="bg-slate-700/40 text-slate-300 border-slate-600">
+        {t("system.sessions.idle")}
+      </Badge>
+    );
   }
-  return <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">{t("system.sessions.active")}</Badge>;
+  return (
+    <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30">
+      {t("system.sessions.active")}
+    </Badge>
+  );
 }
 
 function SystemSessionsPage() {
@@ -245,7 +256,8 @@ function SystemSessionsPage() {
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500">
-            {t("system.lastUpdated")}: <span suppressHydrationWarning>{lastUpdated || "\u00A0"}</span>
+            {t("system.lastUpdated")}:{" "}
+            <span suppressHydrationWarning>{lastUpdated || "\u00A0"}</span>
           </span>
           <Button
             variant="outline"
@@ -263,9 +275,7 @@ function SystemSessionsPage() {
         <Alert className="bg-red-500/10 border-red-500/40 text-red-200">
           <AlertTriangle className="h-4 w-4 !text-red-400" />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              ⚠ {t("system.sessions.flaggedAlert", { count: flaggedGroups.length })}
-            </span>
+            <span>⚠ {t("system.sessions.flaggedAlert", { count: flaggedGroups.length })}</span>
             <Button
               size="sm"
               className="bg-red-500 hover:bg-red-600 text-white"
@@ -392,7 +402,8 @@ function SystemSessionsPage() {
                       <div>
                         <div className="font-semibold text-slate-100 flex items-center gap-2">
                           <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                          {g.userName} · <span className="text-slate-400 font-normal">{g.userEmail}</span>
+                          {g.userName} ·{" "}
+                          <span className="text-slate-400 font-normal">{g.userEmail}</span>
                         </div>
                         <div className="text-xs text-slate-400 mt-1">
                           <RoleBadgeInline role={g.userRole} /> · {g.organizationName ?? "—"} ·{" "}
@@ -445,7 +456,8 @@ function SystemSessionsPage() {
                     key={g.userId}
                     className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm text-slate-500"
                   >
-                    {g.userName} · {g.userEmail} — {t("system.sessions.dismissed")} · {t("system.justNow")}
+                    {g.userName} · {g.userEmail} — {t("system.sessions.dismissed")} ·{" "}
+                    {t("system.justNow")}
                   </div>
                 ))}
               </div>
@@ -467,7 +479,9 @@ function SystemSessionsPage() {
                   <th className="py-2 px-2 font-medium">{t("system.sessions.colUser")}</th>
                   <th className="py-2 px-2 font-medium">{t("system.sessions.colRole")}</th>
                   <th className="py-2 px-2 font-medium">{t("system.sessions.colOrg")}</th>
-                  <th className="py-2 px-2 font-medium text-center">{t("system.sessions.colSessions")}</th>
+                  <th className="py-2 px-2 font-medium text-center">
+                    {t("system.sessions.colSessions")}
+                  </th>
                   <th className="py-2 px-2 font-medium">{t("system.sessions.colDevices")}</th>
                   <th className="py-2 px-2 font-medium">{t("system.sessions.colLastActivity")}</th>
                   <th className="py-2 px-2 font-medium text-right">{t("common.actions")}</th>

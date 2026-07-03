@@ -4,21 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import {
-  AlertTriangle,
-  CalendarIcon,
-  Eye,
-  EyeOff,
-  Upload,
-} from "lucide-react";
+import { AlertTriangle, CalendarIcon, Eye, EyeOff, Upload } from "lucide-react";
 
 import { useAppTranslation } from "@/hooks/use-app-translation";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,17 +88,43 @@ const schema = z
   })
   .superRefine((data, ctx) => {
     if (data.superUserMode === "create") {
-      if (!data.superUserFirstName) ctx.addIssue({ code: "custom", path: ["superUserFirstName"], message: "system.form.valRequired" });
-      if (!data.superUserLastName) ctx.addIssue({ code: "custom", path: ["superUserLastName"], message: "system.form.valRequired" });
+      if (!data.superUserFirstName)
+        ctx.addIssue({
+          code: "custom",
+          path: ["superUserFirstName"],
+          message: "system.form.valRequired",
+        });
+      if (!data.superUserLastName)
+        ctx.addIssue({
+          code: "custom",
+          path: ["superUserLastName"],
+          message: "system.form.valRequired",
+        });
       if (!data.superUserEmail || !/.+@.+\..+/.test(data.superUserEmail))
-        ctx.addIssue({ code: "custom", path: ["superUserEmail"], message: "system.form.valEmailRequired" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["superUserEmail"],
+          message: "system.form.valEmailRequired",
+        });
       if (!data.superUserTempPassword || data.superUserTempPassword.length < 8)
-        ctx.addIssue({ code: "custom", path: ["superUserTempPassword"], message: "system.form.valMin8" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["superUserTempPassword"],
+          message: "system.form.valMin8",
+        });
       if (data.superUserTempPassword !== data.superUserTempPasswordConfirm)
-        ctx.addIssue({ code: "custom", path: ["superUserTempPasswordConfirm"], message: "system.form.valPwdMismatch" });
+        ctx.addIssue({
+          code: "custom",
+          path: ["superUserTempPasswordConfirm"],
+          message: "system.form.valPwdMismatch",
+        });
     }
     if (data.superUserMode === "assign" && !data.superUserExistingEmail) {
-      ctx.addIssue({ code: "custom", path: ["superUserExistingEmail"], message: "system.form.valPickUser" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["superUserExistingEmail"],
+        message: "system.form.valPickUser",
+      });
     }
   });
 
@@ -117,16 +132,37 @@ export type OrgFormValues = z.infer<typeof schema>;
 
 const TAB_FIELDS: Record<string, (keyof OrgFormValues)[]> = {
   details: [
-    "name", "cui", "legalForm", "address", "city", "county",
-    "contactEmail", "contactPhone", "website",
-    "subdomain", "plan", "maxUsers", "status",
+    "name",
+    "cui",
+    "legalForm",
+    "address",
+    "city",
+    "county",
+    "contactEmail",
+    "contactPhone",
+    "website",
+    "subdomain",
+    "plan",
+    "maxUsers",
+    "status",
   ],
   branding: ["loginImageUrl", "logoUrl", "tagline", "primaryColor"],
   superUser: [
-    "superUserExistingEmail", "superUserFirstName", "superUserLastName",
-    "superUserEmail", "superUserTempPassword", "superUserTempPasswordConfirm",
+    "superUserExistingEmail",
+    "superUserFirstName",
+    "superUserLastName",
+    "superUserEmail",
+    "superUserTempPassword",
+    "superUserTempPasswordConfirm",
   ],
-  limits: ["maxProperties", "maxListingsPerProperty", "billingEmail", "renewalDate", "billingStatus", "internalNotes"],
+  limits: [
+    "maxProperties",
+    "maxListingsPerProperty",
+    "billingEmail",
+    "renewalDate",
+    "billingStatus",
+    "internalNotes",
+  ],
 };
 
 interface Props {
@@ -140,41 +176,84 @@ interface Props {
 function defaultValues(org: SystemOrganization | null): OrgFormValues {
   if (!org) {
     return {
-      name: "", cui: "", legalForm: "SRL", registrationNumber: "",
-      address: "", city: "", county: "București",
-      contactEmail: "", contactPhone: "", website: "",
-      subdomain: "", plan: "Basic", maxUsers: 100, status: "PENDING",
-      loginImageUrl: "", logoUrl: "", tagline: "", primaryColor: "#4F46E5",
+      name: "",
+      cui: "",
+      legalForm: "SRL",
+      registrationNumber: "",
+      address: "",
+      city: "",
+      county: "București",
+      contactEmail: "",
+      contactPhone: "",
+      website: "",
+      subdomain: "",
+      plan: "Basic",
+      maxUsers: 100,
+      status: "PENDING",
+      loginImageUrl: "",
+      logoUrl: "",
+      tagline: "",
+      primaryColor: "#4F46E5",
       superUserMode: "create",
       superUserExistingEmail: "",
-      superUserFirstName: "", superUserLastName: "", superUserEmail: "",
-      superUserTempPassword: "", superUserTempPasswordConfirm: "",
-      maxProperties: -1, maxListingsPerProperty: 5,
-      billingEmail: "", renewalDate: format(new Date(new Date().setFullYear(new Date().getFullYear() + 1)), "yyyy-MM-dd"),
-      billingStatus: "UP_TO_DATE", internalNotes: "",
+      superUserFirstName: "",
+      superUserLastName: "",
+      superUserEmail: "",
+      superUserTempPassword: "",
+      superUserTempPasswordConfirm: "",
+      maxProperties: -1,
+      maxListingsPerProperty: 5,
+      billingEmail: "",
+      renewalDate: format(
+        new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+        "yyyy-MM-dd",
+      ),
+      billingStatus: "UP_TO_DATE",
+      internalNotes: "",
     };
   }
   return {
-    name: org.name, cui: org.cui, legalForm: org.legalForm,
+    name: org.name,
+    cui: org.cui,
+    legalForm: org.legalForm,
     registrationNumber: org.registrationNumber,
-    address: org.address, city: org.city, county: org.county,
-    contactEmail: org.contactEmail, contactPhone: org.contactPhone, website: org.website,
-    subdomain: org.subdomain, plan: org.plan, maxUsers: org.maxUsers, status: org.status,
+    address: org.address,
+    city: org.city,
+    county: org.county,
+    contactEmail: org.contactEmail,
+    contactPhone: org.contactPhone,
+    website: org.website,
+    subdomain: org.subdomain,
+    plan: org.plan,
+    maxUsers: org.maxUsers,
+    status: org.status,
     loginImageUrl: org.branding.loginImageUrl || "",
     logoUrl: org.branding.logoUrl || "",
     tagline: org.branding.tagline,
     primaryColor: org.branding.primaryColor,
     superUserMode: "none",
     superUserExistingEmail: "",
-    superUserFirstName: "", superUserLastName: "", superUserEmail: "",
-    superUserTempPassword: "", superUserTempPasswordConfirm: "",
-    maxProperties: org.maxProperties, maxListingsPerProperty: org.maxListingsPerProperty,
-    billingEmail: org.billingEmail, renewalDate: org.renewalDate,
-    billingStatus: org.billingStatus, internalNotes: org.internalNotes,
+    superUserFirstName: "",
+    superUserLastName: "",
+    superUserEmail: "",
+    superUserTempPassword: "",
+    superUserTempPasswordConfirm: "",
+    maxProperties: org.maxProperties,
+    maxListingsPerProperty: org.maxListingsPerProperty,
+    billingEmail: org.billingEmail,
+    renewalDate: org.renewalDate,
+    billingStatus: org.billingStatus,
+    internalNotes: org.internalNotes,
   };
 }
 
-export function OrganizationFormDrawer({ open, onOpenChange, organization, allSubdomains, onSave }: Props) {
+export function OrganizationFormDrawer({
+  open,
+  onOpenChange,
+  organization,
+  allSubdomains,
+  onSave,
+}: Props) {
   const { t } = useAppTranslation();
   const isEdit = !!organization;
   const [tab, setTab] = useState("details");
@@ -200,17 +279,16 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
     const sd = (values.subdomain || "").toLowerCase().trim();
     if (!sd) return false;
     return allSubdomains.some(
-      (s) => s.toLowerCase() === sd && (!organization || s.toLowerCase() !== organization.subdomain.toLowerCase()),
+      (s) =>
+        s.toLowerCase() === sd &&
+        (!organization || s.toLowerCase() !== organization.subdomain.toLowerCase()),
     );
   }, [values.subdomain, allSubdomains, organization]);
 
   useEffect(() => {
     const planDefault = PLAN_DEFAULT_USERS[values.plan as SystemOrgPlan];
     const currentMax = Number(values.maxUsers);
-    if (
-      Object.values(PLAN_DEFAULT_USERS).includes(currentMax) &&
-      currentMax !== planDefault
-    ) {
+    if (Object.values(PLAN_DEFAULT_USERS).includes(currentMax) && currentMax !== planDefault) {
       form.setValue("maxUsers", planDefault);
     }
   }, [values.plan]); // eslint-disable-line
@@ -235,7 +313,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
           firstName: data.superUserFirstName,
           lastName: data.superUserLastName,
           email: data.superUserEmail,
-          avatarInitials: (data.superUserFirstName[0] || "").toUpperCase() + (data.superUserLastName[0] || "").toUpperCase(),
+          avatarInitials:
+            (data.superUserFirstName[0] || "").toUpperCase() +
+            (data.superUserLastName[0] || "").toUpperCase(),
           assignedSince: format(new Date(), "yyyy-MM-dd"),
         };
         invitedEmail = data.superUserEmail;
@@ -252,13 +332,19 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
       const out: SystemOrganization = {
         id,
-        name: data.name, cui: data.cui, legalForm: data.legalForm,
+        name: data.name,
+        cui: data.cui,
+        legalForm: data.legalForm,
         registrationNumber: data.registrationNumber || "",
-        address: data.address, city: data.city, county: data.county,
-        contactEmail: data.contactEmail, contactPhone: data.contactPhone || "",
+        address: data.address,
+        city: data.city,
+        county: data.county,
+        contactEmail: data.contactEmail,
+        contactPhone: data.contactPhone || "",
         website: data.website || "",
         subdomain: data.subdomain.toLowerCase(),
-        plan: data.plan, maxUsers: Number(data.maxUsers),
+        plan: data.plan,
+        maxUsers: Number(data.maxUsers),
         currentUserCount: organization?.currentUserCount ?? 0,
         maxProperties: Number(data.maxProperties),
         maxListingsPerProperty: Number(data.maxListingsPerProperty),
@@ -272,18 +358,21 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
         billingStatus: data.billingStatus,
         internalNotes: data.internalNotes || "",
         branding: {
-          ...(organization?.branding ?? {
-            organizationId: id,
-            slug: data.subdomain.toLowerCase(),
-            organizationName: data.name,
-            logoAltText: data.name,
-            loginImageAlt: data.name,
-            faviconUrl: null,
-          } as never),
+          ...(organization?.branding ??
+            ({
+              organizationId: id,
+              slug: data.subdomain.toLowerCase(),
+              organizationName: data.name,
+              logoAltText: data.name,
+              loginImageAlt: data.name,
+              faviconUrl: null,
+            } as never)),
           organizationId: id,
           slug: data.subdomain.toLowerCase(),
           organizationName: data.name,
-          loginImageUrl: data.loginImageUrl || "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80",
+          loginImageUrl:
+            data.loginImageUrl ||
+            "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80",
           loginImageAlt: data.name,
           logoUrl: data.logoUrl || null,
           logoAltText: data.name,
@@ -331,10 +420,16 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
               {(["details", "branding", "superUser", "limits"] as const).map((k) => {
                 const count = tabErrorCount(k);
                 return (
-                  <TabsTrigger key={k} value={k} className="data-[state=active]:bg-slate-800 data-[state=active]:text-slate-100 text-slate-400 text-xs relative">
+                  <TabsTrigger
+                    key={k}
+                    value={k}
+                    className="data-[state=active]:bg-slate-800 data-[state=active]:text-slate-100 text-slate-400 text-xs relative"
+                  >
                     {tabLabels[k]}
                     {count > 0 && (
-                      <Badge className="ml-1.5 h-5 px-1.5 bg-red-500 text-white text-[10px] hover:bg-red-500">{count}</Badge>
+                      <Badge className="ml-1.5 h-5 px-1.5 bg-red-500 text-white text-[10px] hover:bg-red-500">
+                        {count}
+                      </Badge>
                     )}
                   </TabsTrigger>
                 );
@@ -350,58 +445,111 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label={t("system.form.lblCui")} error={tr(errors.cui?.message)}>
-                      <Input placeholder="RO12345678" {...form.register("cui")} className="bg-slate-900 border-slate-700" />
+                      <Input
+                        placeholder="RO12345678"
+                        {...form.register("cui")}
+                        className="bg-slate-900 border-slate-700"
+                      />
                     </Field>
                     <Field label={t("system.form.lblLegalForm")}>
-                      <Controller name="legalForm" control={form.control} render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {(["SRL", "SA", "PFA", "SNC", "RA", "Other"] as const).map((v) => (
-                              <SelectItem key={v} value={v}>{v}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )} />
+                      <Controller
+                        name="legalForm"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="bg-slate-900 border-slate-700">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(["SRL", "SA", "PFA", "SNC", "RA", "Other"] as const).map((v) => (
+                                <SelectItem key={v} value={v}>
+                                  {v}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
                     </Field>
                   </div>
                   <Field label={t("system.form.lblRegNo")}>
-                    <Input placeholder="J40/123/2020" {...form.register("registrationNumber")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      placeholder="J40/123/2020"
+                      {...form.register("registrationNumber")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                 </Section>
 
                 <Section title={t("system.form.secContact")}>
                   <Field label={t("system.form.lblAddress")} error={tr(errors.address?.message)}>
-                    <Input {...form.register("address")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      {...form.register("address")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label={t("system.form.lblCity")} error={tr(errors.city?.message)}>
                       <Input {...form.register("city")} className="bg-slate-900 border-slate-700" />
                     </Field>
                     <Field label={t("system.form.lblCounty")} error={tr(errors.county?.message)}>
-                      <Controller name="county" control={form.control} render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
-                          <SelectContent className="max-h-72">
-                            {ROMANIAN_COUNTIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      )} />
+                      <Controller
+                        name="county"
+                        control={form.control}
+                        render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="bg-slate-900 border-slate-700">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-72">
+                              {ROMANIAN_COUNTIES.map((c) => (
+                                <SelectItem key={c} value={c}>
+                                  {c}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
                     </Field>
                   </div>
-                  <Field label={t("system.form.lblContactEmail")} error={tr(errors.contactEmail?.message)}>
-                    <Input type="email" {...form.register("contactEmail")} className="bg-slate-900 border-slate-700" />
+                  <Field
+                    label={t("system.form.lblContactEmail")}
+                    error={tr(errors.contactEmail?.message)}
+                  >
+                    <Input
+                      type="email"
+                      {...form.register("contactEmail")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
-                  <Field label={t("system.form.lblContactPhone")} error={tr(errors.contactPhone?.message)}>
-                    <Input placeholder="+40 722 111 222" {...form.register("contactPhone")} className="bg-slate-900 border-slate-700" />
+                  <Field
+                    label={t("system.form.lblContactPhone")}
+                    error={tr(errors.contactPhone?.message)}
+                  >
+                    <Input
+                      placeholder="+40 722 111 222"
+                      {...form.register("contactPhone")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                   <Field label={t("system.form.lblWebsite")} error={tr(errors.website?.message)}>
-                    <Input placeholder="https://" {...form.register("website")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      placeholder="https://"
+                      {...form.register("website")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                 </Section>
 
                 <Section title={t("system.form.secPlatform")}>
-                  <Field label={t("system.form.lblSubdomain")} error={tr(errors.subdomain?.message) || (subdomainTaken ? t("system.organizations.toastSubdomainTaken") : undefined)}>
+                  <Field
+                    label={t("system.form.lblSubdomain")}
+                    error={
+                      tr(errors.subdomain?.message) ||
+                      (subdomainTaken ? t("system.organizations.toastSubdomainTaken") : undefined)
+                    }
+                  >
                     <Input
                       {...form.register("subdomain")}
                       placeholder="my-org"
@@ -411,56 +559,77 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                     <p className="mt-1 text-xs text-slate-400">
                       {t("system.form.loginUrl")}{" "}
                       <span className="font-mono text-indigo-300">
-                        {(values.subdomain || "subdomain")}.app.ro
+                        {values.subdomain || "subdomain"}.app.ro
                       </span>
                     </p>
                   </Field>
 
                   <Field label={t("system.form.lblPlan")}>
-                    <Controller name="plan" control={form.control} render={({ field }) => (
-                      <div className="grid grid-cols-3 gap-2">
-                        {([
-                          { v: "Basic", r: t("system.form.planBasicRange") },
-                          { v: "Pro", r: t("system.form.planProRange") },
-                          { v: "Enterprise", r: t("system.form.planEntRange") },
-                        ] as const).map((p) => (
-                          <button
-                            type="button"
-                            key={p.v}
-                            onClick={() => field.onChange(p.v)}
-                            className={cn(
-                              "rounded-lg border-2 p-3 text-left transition-colors",
-                              field.value === p.v
-                                ? "border-indigo-500 bg-indigo-500/10"
-                                : "border-slate-700 bg-slate-900 hover:border-slate-600",
-                            )}
-                          >
-                            <div className="text-sm font-semibold text-slate-100">{p.v}</div>
-                            <div className="text-xs text-slate-400">{p.r}</div>
-                          </button>
-                        ))}
-                      </div>
-                    )} />
+                    <Controller
+                      name="plan"
+                      control={form.control}
+                      render={({ field }) => (
+                        <div className="grid grid-cols-3 gap-2">
+                          {(
+                            [
+                              { v: "Basic", r: t("system.form.planBasicRange") },
+                              { v: "Pro", r: t("system.form.planProRange") },
+                              { v: "Enterprise", r: t("system.form.planEntRange") },
+                            ] as const
+                          ).map((p) => (
+                            <button
+                              type="button"
+                              key={p.v}
+                              onClick={() => field.onChange(p.v)}
+                              className={cn(
+                                "rounded-lg border-2 p-3 text-left transition-colors",
+                                field.value === p.v
+                                  ? "border-indigo-500 bg-indigo-500/10"
+                                  : "border-slate-700 bg-slate-900 hover:border-slate-600",
+                              )}
+                            >
+                              <div className="text-sm font-semibold text-slate-100">{p.v}</div>
+                              <div className="text-xs text-slate-400">{p.r}</div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    />
                   </Field>
 
                   <Field label={t("system.form.lblMaxUsers")} error={tr(errors.maxUsers?.message)}>
-                    <Input type="number" min={1} {...form.register("maxUsers")} className="bg-slate-900 border-slate-700" />
-                    <p className="mt-1 text-xs text-slate-400">
-                      {t("system.form.maxUsersHelp")}
-                    </p>
+                    <Input
+                      type="number"
+                      min={1}
+                      {...form.register("maxUsers")}
+                      className="bg-slate-900 border-slate-700"
+                    />
+                    <p className="mt-1 text-xs text-slate-400">{t("system.form.maxUsersHelp")}</p>
                   </Field>
 
                   <Field label={t("system.form.lblStatus")}>
-                    <Controller name="status" control={form.control} render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="ACTIVE">{t("system.organizations.statusActive")}</SelectItem>
-                          <SelectItem value="SUSPENDED">{t("system.organizations.statusSuspended")}</SelectItem>
-                          <SelectItem value="PENDING">{t("system.organizations.statusPending")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )} />
+                    <Controller
+                      name="status"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger className="bg-slate-900 border-slate-700">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ACTIVE">
+                              {t("system.organizations.statusActive")}
+                            </SelectItem>
+                            <SelectItem value="SUSPENDED">
+                              {t("system.organizations.statusSuspended")}
+                            </SelectItem>
+                            <SelectItem value="PENDING">
+                              {t("system.organizations.statusPending")}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </Field>
                 </Section>
               </TabsContent>
@@ -468,10 +637,17 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
               {/* TAB 2: BRANDING */}
               <TabsContent value="branding" className="space-y-6 m-0">
                 <Section title={t("system.form.secLoginImage")}>
-                  <UploadStub helper={t("system.form.uploadHelpLogin")} dropLabel={t("system.form.uploadDropOrClick")} />
+                  <UploadStub
+                    helper={t("system.form.uploadHelpLogin")}
+                    dropLabel={t("system.form.uploadDropOrClick")}
+                  />
                   <div className="text-center text-xs text-slate-500">{t("system.form.or")}</div>
                   <Field label={t("system.form.lblImageUrl")}>
-                    <Input placeholder="https://..." {...form.register("loginImageUrl")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      placeholder="https://..."
+                      {...form.register("loginImageUrl")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                   {values.loginImageUrl && (
                     <div className="mt-2">
@@ -487,13 +663,22 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                 </Section>
 
                 <Section title={t("system.form.secLogo")}>
-                  <UploadStub helper={t("system.form.uploadHelpLogo")} dropLabel={t("system.form.uploadDropOrClick")} />
+                  <UploadStub
+                    helper={t("system.form.uploadHelpLogo")}
+                    dropLabel={t("system.form.uploadDropOrClick")}
+                  />
                   <div className="text-center text-xs text-slate-500">{t("system.form.or")}</div>
                   <Field label={t("system.form.lblLogoUrl")}>
-                    <Input placeholder="https://..." {...form.register("logoUrl")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      placeholder="https://..."
+                      {...form.register("logoUrl")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                   <div className="mt-2 rounded-md bg-slate-900 border border-slate-700 p-4">
-                    <div className="text-xs text-slate-400 mb-2">{t("system.form.livePreview")}</div>
+                    <div className="text-xs text-slate-400 mb-2">
+                      {t("system.form.livePreview")}
+                    </div>
                     <LogoBrand
                       size="md"
                       showName
@@ -525,12 +710,17 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                       {(values.tagline || "").length} / 80
                     </p>
                   </Field>
-                  <Field label={t("system.form.lblPrimaryColor")} error={tr(errors.primaryColor?.message)}>
+                  <Field
+                    label={t("system.form.lblPrimaryColor")}
+                    error={tr(errors.primaryColor?.message)}
+                  >
                     <div className="flex items-center gap-2">
                       <input
                         type="color"
                         value={values.primaryColor || "#4F46E5"}
-                        onChange={(e) => form.setValue("primaryColor", e.target.value.toUpperCase())}
+                        onChange={(e) =>
+                          form.setValue("primaryColor", e.target.value.toUpperCase())
+                        }
                         className="h-9 w-12 rounded border border-slate-700 bg-slate-900 cursor-pointer"
                       />
                       <Input
@@ -563,60 +753,95 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
 
               {/* TAB 3: SUPER USER */}
               <TabsContent value="superUser" className="space-y-6 m-0">
-                <Section title={isEdit && organization?.superUser ? t("system.form.secChangeSU") : t("system.form.secAssignSU")}>
-                  <Controller name="superUserMode" control={form.control} render={({ field }) => (
-                    <RadioGroup
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      className="grid grid-cols-2 gap-2"
-                    >
-                      {([
-                        { v: "assign", l: t("system.form.modeAssign") },
-                        { v: "create", l: t("system.form.modeCreate") },
-                      ] as const).map((o) => (
-                        <label
-                          key={o.v}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors",
-                            field.value === o.v
-                              ? "border-indigo-500 bg-indigo-500/10"
-                              : "border-slate-700 bg-slate-900 hover:border-slate-600",
-                          )}
-                        >
-                          <RadioGroupItem value={o.v} className="border-slate-500" />
-                          <span className="text-sm text-slate-200">{o.l}</span>
-                        </label>
-                      ))}
-                    </RadioGroup>
-                  )} />
+                <Section
+                  title={
+                    isEdit && organization?.superUser
+                      ? t("system.form.secChangeSU")
+                      : t("system.form.secAssignSU")
+                  }
+                >
+                  <Controller
+                    name="superUserMode"
+                    control={form.control}
+                    render={({ field }) => (
+                      <RadioGroup
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        className="grid grid-cols-2 gap-2"
+                      >
+                        {(
+                          [
+                            { v: "assign", l: t("system.form.modeAssign") },
+                            { v: "create", l: t("system.form.modeCreate") },
+                          ] as const
+                        ).map((o) => (
+                          <label
+                            key={o.v}
+                            className={cn(
+                              "flex cursor-pointer items-center gap-2 rounded-md border p-3 transition-colors",
+                              field.value === o.v
+                                ? "border-indigo-500 bg-indigo-500/10"
+                                : "border-slate-700 bg-slate-900 hover:border-slate-600",
+                            )}
+                          >
+                            <RadioGroupItem value={o.v} className="border-slate-500" />
+                            <span className="text-sm text-slate-200">{o.l}</span>
+                          </label>
+                        ))}
+                      </RadioGroup>
+                    )}
+                  />
 
                   {values.superUserMode === "assign" && (
-                    <Field label={t("system.form.lblSearchUser")} error={tr(errors.superUserExistingEmail?.message)}>
+                    <Field
+                      label={t("system.form.lblSearchUser")}
+                      error={tr(errors.superUserExistingEmail?.message)}
+                    >
                       <Input
                         placeholder="user@example.com"
                         {...form.register("superUserExistingEmail")}
                         className="bg-slate-900 border-slate-700"
                       />
-                      <p className="mt-1 text-xs text-slate-500">
-                        {t("system.form.assignHint")}
-                      </p>
+                      <p className="mt-1 text-xs text-slate-500">{t("system.form.assignHint")}</p>
                     </Field>
                   )}
 
                   {values.superUserMode === "create" && (
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
-                        <Field label={t("system.form.lblFirstName")} error={tr(errors.superUserFirstName?.message)}>
-                          <Input {...form.register("superUserFirstName")} className="bg-slate-900 border-slate-700" />
+                        <Field
+                          label={t("system.form.lblFirstName")}
+                          error={tr(errors.superUserFirstName?.message)}
+                        >
+                          <Input
+                            {...form.register("superUserFirstName")}
+                            className="bg-slate-900 border-slate-700"
+                          />
                         </Field>
-                        <Field label={t("system.form.lblLastName")} error={tr(errors.superUserLastName?.message)}>
-                          <Input {...form.register("superUserLastName")} className="bg-slate-900 border-slate-700" />
+                        <Field
+                          label={t("system.form.lblLastName")}
+                          error={tr(errors.superUserLastName?.message)}
+                        >
+                          <Input
+                            {...form.register("superUserLastName")}
+                            className="bg-slate-900 border-slate-700"
+                          />
                         </Field>
                       </div>
-                      <Field label={t("system.form.lblSuEmail")} error={tr(errors.superUserEmail?.message)}>
-                        <Input type="email" {...form.register("superUserEmail")} className="bg-slate-900 border-slate-700" />
+                      <Field
+                        label={t("system.form.lblSuEmail")}
+                        error={tr(errors.superUserEmail?.message)}
+                      >
+                        <Input
+                          type="email"
+                          {...form.register("superUserEmail")}
+                          className="bg-slate-900 border-slate-700"
+                        />
                       </Field>
-                      <Field label={t("system.form.lblTempPwd")} error={tr(errors.superUserTempPassword?.message)}>
+                      <Field
+                        label={t("system.form.lblTempPwd")}
+                        error={tr(errors.superUserTempPassword?.message)}
+                      >
                         <div className="relative">
                           <Input
                             type={showPwd ? "text" : "password"}
@@ -627,7 +852,9 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                             type="button"
                             onClick={() => setShowPwd((s) => !s)}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
-                            aria-label={showPwd ? t("common.hidePassword") : t("common.showPassword")}
+                            aria-label={
+                              showPwd ? t("common.hidePassword") : t("common.showPassword")
+                            }
                           >
                             {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
@@ -636,7 +863,10 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           {t("system.form.tempPwdHint")}
                         </p>
                       </Field>
-                      <Field label={t("system.form.lblConfirmPwd")} error={tr(errors.superUserTempPasswordConfirm?.message)}>
+                      <Field
+                        label={t("system.form.lblConfirmPwd")}
+                        error={tr(errors.superUserTempPasswordConfirm?.message)}
+                      >
                         <Input
                           type={showPwd ? "text" : "password"}
                           {...form.register("superUserTempPasswordConfirm")}
@@ -664,9 +894,13 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           <div className="text-sm font-medium text-slate-100">
                             {organization.superUser.firstName} {organization.superUser.lastName}
                           </div>
-                          <div className="text-xs text-slate-400">{organization.superUser.email}</div>
+                          <div className="text-xs text-slate-400">
+                            {organization.superUser.email}
+                          </div>
                           <div className="text-[11px] text-slate-500 mt-1">
-                            {t("system.form.assignedSince", { date: organization.superUser.assignedSince })}
+                            {t("system.form.assignedSince", {
+                              date: organization.superUser.assignedSince,
+                            })}
                           </div>
                         </div>
                       </div>
@@ -676,7 +910,13 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                           size="sm"
                           variant="outline"
                           className="border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
-                          onClick={() => toast.success(t("system.form.resetSentToast", { email: organization.superUser!.email }))}
+                          onClick={() =>
+                            toast.success(
+                              t("system.form.resetSentToast", {
+                                email: organization.superUser!.email,
+                              }),
+                            )
+                          }
                         >
                           {t("system.form.resetPwd")}
                         </Button>
@@ -702,72 +942,127 @@ export function OrganizationFormDrawer({ open, onOpenChange, organization, allSu
                     <div>
                       <div className="mb-1.5 flex justify-between text-xs text-slate-400">
                         <span>{t("system.form.currentUsers")}</span>
-                        <span>{organization.totalUsers} / {Number(values.maxUsers) || organization.maxUsers}</span>
+                        <span>
+                          {organization.totalUsers} /{" "}
+                          {Number(values.maxUsers) || organization.maxUsers}
+                        </span>
                       </div>
                       <Progress
-                        value={Math.min(100, (organization.totalUsers / (Number(values.maxUsers) || organization.maxUsers)) * 100)}
+                        value={Math.min(
+                          100,
+                          (organization.totalUsers /
+                            (Number(values.maxUsers) || organization.maxUsers)) *
+                            100,
+                        )}
                         className="h-2 bg-slate-800"
                       />
                     </div>
                   )}
                   <Field label={t("system.form.lblMaxUsers")} error={tr(errors.maxUsers?.message)}>
-                    <Input type="number" min={1} {...form.register("maxUsers")} className="bg-slate-900 border-slate-700" />
-                    <p className="mt-1 text-xs text-slate-500">{t("system.form.maxUsersHelpAdmin")}</p>
+                    <Input
+                      type="number"
+                      min={1}
+                      {...form.register("maxUsers")}
+                      className="bg-slate-900 border-slate-700"
+                    />
+                    <p className="mt-1 text-xs text-slate-500">
+                      {t("system.form.maxUsersHelpAdmin")}
+                    </p>
                   </Field>
                   <Field label={t("system.form.lblMaxProps")}>
-                    <Input type="number" {...form.register("maxProperties")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      type="number"
+                      {...form.register("maxProperties")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                     <p className="mt-1 text-xs text-slate-500">{t("system.form.unlimitedHelp")}</p>
                   </Field>
                   <Field label={t("system.form.lblMaxListings")}>
-                    <Input type="number" min={1} {...form.register("maxListingsPerProperty")} className="bg-slate-900 border-slate-700" />
+                    <Input
+                      type="number"
+                      min={1}
+                      {...form.register("maxListingsPerProperty")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
                 </Section>
 
                 <Section title={t("system.form.secBilling")}>
-                  <Field label={t("system.form.lblBillingEmail")} error={tr(errors.billingEmail?.message)}>
-                    <Input type="email" {...form.register("billingEmail")} className="bg-slate-900 border-slate-700" />
+                  <Field
+                    label={t("system.form.lblBillingEmail")}
+                    error={tr(errors.billingEmail?.message)}
+                  >
+                    <Input
+                      type="email"
+                      {...form.register("billingEmail")}
+                      className="bg-slate-900 border-slate-700"
+                    />
                   </Field>
-                  <Field label={t("system.form.lblRenewal")} error={tr(errors.renewalDate?.message)}>
-                    <Controller name="renewalDate" control={form.control} render={({ field }) => (
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-start text-left font-normal bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-100",
-                              !field.value && "text-slate-500",
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value ? format(new Date(field.value), "PPP") : t("system.form.pickDate")}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={field.value ? new Date(field.value) : undefined}
-                            onSelect={(d) => d && field.onChange(format(d, "yyyy-MM-dd"))}
-                            initialFocus
-                            className={cn("p-3 pointer-events-auto")}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    )} />
+                  <Field
+                    label={t("system.form.lblRenewal")}
+                    error={tr(errors.renewalDate?.message)}
+                  >
+                    <Controller
+                      name="renewalDate"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className={cn(
+                                "w-full justify-start text-left font-normal bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-100",
+                                !field.value && "text-slate-500",
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {field.value
+                                ? format(new Date(field.value), "PPP")
+                                : t("system.form.pickDate")}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                              mode="single"
+                              selected={field.value ? new Date(field.value) : undefined}
+                              onSelect={(d) => d && field.onChange(format(d, "yyyy-MM-dd"))}
+                              initialFocus
+                              className={cn("p-3 pointer-events-auto")}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    />
                   </Field>
                   <Field label={t("system.form.lblBillingStatus")}>
-                    <Controller name="billingStatus" control={form.control} render={({ field }) => (
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger className="bg-slate-900 border-slate-700"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="UP_TO_DATE">{t("system.form.billingUpToDate")}</SelectItem>
-                          <SelectItem value="OVERDUE">{t("system.form.billingOverdue")}</SelectItem>
-                          <SelectItem value="SUSPENDED">{t("system.form.billingSuspended")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )} />
+                    <Controller
+                      name="billingStatus"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger className="bg-slate-900 border-slate-700">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="UP_TO_DATE">
+                              {t("system.form.billingUpToDate")}
+                            </SelectItem>
+                            <SelectItem value="OVERDUE">
+                              {t("system.form.billingOverdue")}
+                            </SelectItem>
+                            <SelectItem value="SUSPENDED">
+                              {t("system.form.billingSuspended")}
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </Field>
-                  <Field label={t("system.form.lblNotes")} error={tr(errors.internalNotes?.message)}>
+                  <Field
+                    label={t("system.form.lblNotes")}
+                    error={tr(errors.internalNotes?.message)}
+                  >
                     <Textarea
                       rows={4}
                       maxLength={500}
@@ -816,7 +1111,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <Label className="text-xs text-slate-300 mb-1.5 block">{label}</Label>

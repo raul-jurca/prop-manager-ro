@@ -33,7 +33,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return (localStorage.getItem(STORAGE_KEY) as Theme) || "system";
   });
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(() =>
-    applyTheme(typeof window === "undefined" ? "system" : ((localStorage.getItem(STORAGE_KEY) as Theme) || "system")),
+    applyTheme(
+      typeof window === "undefined"
+        ? "system"
+        : (localStorage.getItem(STORAGE_KEY) as Theme) || "system",
+    ),
   );
 
   useEffect(() => {

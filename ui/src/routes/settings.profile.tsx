@@ -96,12 +96,8 @@ function SettingsProfilePage() {
 function ProfileTab() {
   const { t } = useTranslation();
   const { currentUser } = useAuth();
-  const [firstName, setFirstName] = useState(
-    currentUser.name.split(" ")[0] ?? "",
-  );
-  const [lastName, setLastName] = useState(
-    currentUser.name.split(" ").slice(1).join(" "),
-  );
+  const [firstName, setFirstName] = useState(currentUser.name.split(" ")[0] ?? "");
+  const [lastName, setLastName] = useState(currentUser.name.split(" ").slice(1).join(" "));
   const [phone, setPhone] = useState("+40 720 123 456");
   const [lang, setLang] = useState("ro");
   const [tz, setTz] = useState("Europe/Bucharest");
@@ -138,9 +134,7 @@ function ProfileTab() {
           </div>
           <div>
             <div className="font-medium">{currentUser.name}</div>
-            <div className="text-sm text-muted-foreground">
-              {currentUser.email}
-            </div>
+            <div className="text-sm text-muted-foreground">{currentUser.email}</div>
           </div>
         </div>
 
@@ -157,11 +151,7 @@ function ProfileTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="lastName">{t("settings.lastName")}</Label>
-            <Input
-              id="lastName"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
+            <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} />
           </div>
           <div className="space-y-2 md:col-span-2">
             <div className="flex items-center justify-between">
@@ -178,11 +168,7 @@ function ProfileTab() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="phone">{t("settings.profileTab.phone")}</Label>
-            <Input
-              id="phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
+            <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label>{t("settings.profileTab.preferredLang")}</Label>
@@ -359,9 +345,7 @@ function SecurityTab() {
                       placeholder="123456"
                       maxLength={6}
                       value={code}
-                      onChange={(e) =>
-                        setCode(e.target.value.replace(/\D/g, ""))
-                      }
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                     />
                   </div>
                   <Button onClick={handle2faVerify} size="sm">
@@ -409,9 +393,7 @@ function SecurityTab() {
                     variant="outline"
                     size="sm"
                     onClick={() =>
-                      toast.success(
-                        t("settings.securityTab.disconnected", { device: s.device }),
-                      )
+                      toast.success(t("settings.securityTab.disconnected", { device: s.device }))
                     }
                   >
                     {t("settings.disconnect")}
@@ -445,9 +427,7 @@ function NotificationsTab() {
   const { t } = useTranslation();
   const [prefs, setPrefs] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    NOTIF_CATEGORIES.forEach((c) =>
-      c.items.forEach((id) => (init[id] = true)),
-    );
+    NOTIF_CATEGORIES.forEach((c) => c.items.forEach((id) => (init[id] = true)));
     return init;
   });
 
@@ -464,19 +444,14 @@ function NotificationsTab() {
             </h3>
             <div className="space-y-3">
               {cat.items.map((id) => (
-                <div
-                  key={id}
-                  className="flex items-center justify-between gap-4"
-                >
+                <div key={id} className="flex items-center justify-between gap-4">
                   <Label htmlFor={id} className="font-normal">
                     {t(`settings.notificationsTab.items.${id}`)}
                   </Label>
                   <Switch
                     id={id}
                     checked={prefs[id]}
-                    onCheckedChange={(v) =>
-                      setPrefs((p) => ({ ...p, [id]: v }))
-                    }
+                    onCheckedChange={(v) => setPrefs((p) => ({ ...p, [id]: v }))}
                   />
                 </div>
               ))}
@@ -506,8 +481,7 @@ function AppearanceTab() {
     body.classList.add(`text-size-${size}`);
   }, [size]);
 
-  const sliderToSize = (v: number): TextSize =>
-    v === 0 ? "sm" : v === 2 ? "lg" : "base";
+  const sliderToSize = (v: number): TextSize => (v === 0 ? "sm" : v === 2 ? "lg" : "base");
   const sizeToSlider = (s: TextSize) => (s === "sm" ? 0 : s === "lg" ? 2 : 1);
 
   const themeOptions = [
@@ -542,9 +516,7 @@ function AppearanceTab() {
               >
                 <RadioGroupItem value={o.v} id={`theme-${o.v}`} />
                 <span className="text-sm">{o.label}</span>
-                {theme === o.v && (
-                  <Check className="h-4 w-4 ml-auto text-primary" />
-                )}
+                {theme === o.v && <Check className="h-4 w-4 ml-auto text-primary" />}
               </Label>
             ))}
           </RadioGroup>
@@ -625,9 +597,7 @@ function LanguageSection() {
           >
             <RadioGroupItem value={l.code} id={`lang-${l.code}`} />
             <span className="text-sm">{l.label}</span>
-            {current === l.code && (
-              <Check className="h-4 w-4 ml-auto text-primary" />
-            )}
+            {current === l.code && <Check className="h-4 w-4 ml-auto text-primary" />}
           </Label>
         ))}
       </RadioGroup>

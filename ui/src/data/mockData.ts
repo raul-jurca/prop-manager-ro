@@ -43,7 +43,6 @@ export interface User {
   lastLoginAt?: string | null;
 }
 
-
 export interface Property {
   id: string;
   name: string;
@@ -73,8 +72,22 @@ export interface Listing {
 }
 
 export const organizations: Organization[] = [
-  { id: "org-1", name: "Vila Oana SRL", cui: "RO12345678", city: "Brașov", plan: "Pro", status: "ACTIVE" },
-  { id: "org-2", name: "Sunset Apartments SRL", cui: "RO87654321", city: "București", plan: "Enterprise", status: "ACTIVE" },
+  {
+    id: "org-1",
+    name: "Vila Oana SRL",
+    cui: "RO12345678",
+    city: "Brașov",
+    plan: "Pro",
+    status: "ACTIVE",
+  },
+  {
+    id: "org-2",
+    name: "Sunset Apartments SRL",
+    cui: "RO87654321",
+    city: "București",
+    plan: "Enterprise",
+    status: "ACTIVE",
+  },
 ];
 
 export const users: User[] = [
@@ -373,5 +386,3 @@ export function updateUserInMock(id: string, patch: Partial<User>): User | null 
   emitUsersChange();
   return users[idx];
 }
-
-

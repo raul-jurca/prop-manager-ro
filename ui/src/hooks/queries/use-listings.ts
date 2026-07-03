@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listingsService } from "@/services/listings.service";
-import type {
-  CreateListingDto,
-  ListingStatus,
-  UpdateListingDto,
-} from "@/types/listing.types";
+import type { CreateListingDto, ListingStatus, UpdateListingDto } from "@/types/listing.types";
 
 export const listingKeys = {
   all: (orgId?: string) => ["listings", { orgId: orgId ?? null }] as const,

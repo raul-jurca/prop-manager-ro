@@ -2,17 +2,19 @@ const BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000/api";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const token =
-    typeof window !== "undefined" ? window.localStorage.getItem("auth-token") : null;
+  const token = typeof window !== "undefined" ? window.localStorage.getItem("auth-token") : null;
   const orgId =
-    typeof window !== "undefined" ? window.localStorage.getItem("demo-org-id") ?? "" : "";
+    typeof window !== "undefined" ? (window.localStorage.getItem("demo-org-id") ?? "") : "";
 
   const response = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,

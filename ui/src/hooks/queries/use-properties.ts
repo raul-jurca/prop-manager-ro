@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { propertiesService } from "@/services/properties.service";
-import type {
-  CreatePropertyDto,
-  UpdatePropertyDto,
-} from "@/types/property.types";
+import type { CreatePropertyDto, UpdatePropertyDto } from "@/types/property.types";
 
 export const propertyKeys = {
   all: (orgId?: string) => ["properties", { orgId: orgId ?? null }] as const,

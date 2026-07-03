@@ -37,12 +37,7 @@ export const LoadingButton = React.forwardRef<HTMLButtonElement, LoadingButtonPr
     };
 
     return (
-      <Button
-        ref={ref}
-        onClick={handleClick}
-        disabled={disabled || loading}
-        {...props}
-      >
+      <Button ref={ref} onClick={handleClick} disabled={disabled || loading} {...props}>
         {loading && <Loader2 className={cn("animate-spin")} />}
         {loading && loadingText ? loadingText : children}
       </Button>

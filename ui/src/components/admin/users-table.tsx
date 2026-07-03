@@ -18,11 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  useUsers,
-  useUpdateUserRole,
-  useDeactivateUser,
-} from "@/hooks/queries/use-users";
+import { useUsers, useUpdateUserRole, useDeactivateUser } from "@/hooks/queries/use-users";
 import { useOrganizations } from "@/hooks/queries/use-organizations";
 import { ROLE_ORDER, type Role } from "@/lib/roles";
 
@@ -47,8 +43,7 @@ export function UsersTable() {
     );
   };
 
-  const orgName = (id: string) =>
-    orgs.find((o) => o.id === id)?.name ?? "—";
+  const orgName = (id: string) => orgs.find((o) => o.id === id)?.name ?? "—";
 
   return (
     <div className="space-y-6">
@@ -56,9 +51,7 @@ export function UsersTable() {
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("adminUsers.title")}
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("adminUsers.subtitle")}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t("adminUsers.subtitle")}</p>
       </div>
 
       <Card>
@@ -84,15 +77,10 @@ export function UsersTable() {
                 <TableRow key={u.id}>
                   <TableCell>
                     <div className="font-medium text-foreground">{u.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {u.email}
-                    </div>
+                    <div className="text-xs text-muted-foreground">{u.email}</div>
                   </TableCell>
                   <TableCell>
-                    <Select
-                      value={u.role}
-                      onValueChange={(v) => handleRoleChange(u.id, v as Role)}
-                    >
+                    <Select value={u.role} onValueChange={(v) => handleRoleChange(u.id, v as Role)}>
                       <SelectTrigger className="h-8 w-[180px]">
                         <SelectValue />
                       </SelectTrigger>
@@ -105,9 +93,7 @@ export function UsersTable() {
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell className="text-sm">
-                    {orgName(u.organization_id)}
-                  </TableCell>
+                  <TableCell className="text-sm">{orgName(u.organization_id)}</TableCell>
                   <TableCell>
                     {u.status === "INACTIVE" ? (
                       <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200">

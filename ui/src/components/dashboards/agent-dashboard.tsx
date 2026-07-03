@@ -1,11 +1,6 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -24,15 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ListChecks,
-  Send,
-  AlertTriangle,
-  Eye,
-  Pencil,
-  ArrowUpRight,
-  Filter,
-} from "lucide-react";
+import { ListChecks, Send, AlertTriangle, Eye, Pencil, ArrowUpRight, Filter } from "lucide-react";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { properties, listings } from "@/data/mockData";
 import type { Listing, ListingStatus } from "@/data/mockData";
@@ -109,10 +96,7 @@ export function AgentDashboard() {
   }, [currentUser.id, localListings]);
 
   const rows = useMemo(
-    () =>
-      allRows.filter((row) =>
-        statusFilter === "ALL" ? true : row.status === statusFilter,
-      ),
+    () => allRows.filter((row) => (statusFilter === "ALL" ? true : row.status === statusFilter)),
     [allRows, statusFilter],
   );
 
@@ -123,14 +107,14 @@ export function AgentDashboard() {
   function handleSendForApproval(listingId: string) {
     setLocalListings((prev) =>
       prev.map((l) =>
-        l.id === listingId ? { ...l, status: "PENDING_APPROVAL" as ListingStatus } : l
-      )
+        l.id === listingId ? { ...l, status: "PENDING_APPROVAL" as ListingStatus } : l,
+      ),
     );
   }
 
   function getActions(row: AgentListingRow) {
     switch (row.status) {
-      case "IN_PROGRESS":
+      case "IN_PROGRESS": {
         const canSubmit = row.checklistProgress >= 100;
         return (
           <div className="flex items-center gap-2">
@@ -149,6 +133,7 @@ export function AgentDashboard() {
             </Button>
           </div>
         );
+      }
       case "RETURNED_TO_AGENT":
         return (
           <div className="flex items-center gap-2">
@@ -190,9 +175,7 @@ export function AgentDashboard() {
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("agent.dashboard.welcome", { name: currentUser.name.split(" ")[0] })}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("agent.dashboard.subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("agent.dashboard.subtitle")}</p>
         </div>
         <Badge variant="outline">{t("common.demo")}</Badge>
       </div>
@@ -311,7 +294,7 @@ export function AgentDashboard() {
                   <TableRow
                     key={row.id}
                     className={cn(
-                      row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10"
+                      row.status === "RETURNED_TO_AGENT" && "bg-red-50/40 dark:bg-red-950/10",
                     )}
                   >
                     <TableCell>
@@ -329,7 +312,7 @@ export function AgentDashboard() {
                             "text-sm tabular-nums",
                             row.checklistProgress < 100
                               ? "text-muted-foreground"
-                              : "text-emerald-600 dark:text-emerald-300 font-medium"
+                              : "text-emerald-600 dark:text-emerald-300 font-medium",
                           )}
                         >
                           {row.checklistProgress}%
@@ -339,9 +322,7 @@ export function AgentDashboard() {
                     <TableCell className="tabular-nums text-muted-foreground">
                       {formatDateRo(row.updatedAt)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      {getActions(row)}
-                    </TableCell>
+                    <TableCell className="text-right">{getActions(row)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

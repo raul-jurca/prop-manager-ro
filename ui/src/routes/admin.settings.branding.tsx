@@ -6,11 +6,7 @@ import { Plus, Upload, Trash2, Link as LinkIcon } from "lucide-react";
 
 import { useAuth } from "@/lib/auth-context";
 import { organizations } from "@/data/mockData";
-import {
-  MOCK_BRANDING,
-  DEFAULT_BRANDING,
-  saveBranding,
-} from "@/data/mock-branding";
+import { MOCK_BRANDING, DEFAULT_BRANDING, saveBranding } from "@/data/mock-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import { LogoBrand } from "@/components/shared/logo-brand";
 
@@ -56,13 +52,9 @@ function BrandingPage() {
       MOCK_BRANDING[activeOrgId] ?? {
         ...DEFAULT_BRANDING,
         organizationId: activeOrgId,
-        slug: slugify(
-          orgs.find((o) => o.id === activeOrgId)?.name ?? activeOrgId,
-        ),
-        organizationName:
-          orgs.find((o) => o.id === activeOrgId)?.name ?? "Organization",
-        logoAltText:
-          orgs.find((o) => o.id === activeOrgId)?.name ?? "Organization",
+        slug: slugify(orgs.find((o) => o.id === activeOrgId)?.name ?? activeOrgId),
+        organizationName: orgs.find((o) => o.id === activeOrgId)?.name ?? "Organization",
+        logoAltText: orgs.find((o) => o.id === activeOrgId)?.name ?? "Organization",
       }
     );
   }, [activeOrgId, orgs]);
@@ -117,12 +109,8 @@ function BrandingPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t("admin.brandingTitle")}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("admin.brandingSubtitle")}
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("admin.brandingTitle")}</h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("admin.brandingSubtitle")}</p>
       </header>
 
       {/* Org tabs */}
@@ -159,9 +147,7 @@ function BrandingPage() {
           {/* Identity */}
           <Card>
             <CardContent className="pt-6 space-y-3">
-              <h3 className="font-semibold text-sm">
-                {t("admin.organizationIdentity")}
-              </h3>
+              <h3 className="font-semibold text-sm">{t("admin.organizationIdentity")}</h3>
               <div className="space-y-2">
                 <Label>{t("admin.organizationName")}</Label>
                 <Input
@@ -169,9 +155,7 @@ function BrandingPage() {
                   readOnly
                   className="bg-muted cursor-not-allowed"
                 />
-                <p className="text-xs text-muted-foreground">
-                  {t("admin.orgNameLockHint")}
-                </p>
+                <p className="text-xs text-muted-foreground">{t("admin.orgNameLockHint")}</p>
               </div>
             </CardContent>
           </Card>
@@ -207,9 +191,7 @@ function BrandingPage() {
                       variant="ghost"
                       size="sm"
                       className="text-red-600 hover:text-red-700"
-                      onClick={() =>
-                        setDraft((d) => ({ ...d, logoUrl: null }))
-                      }
+                      onClick={() => setDraft((d) => ({ ...d, logoUrl: null }))}
                     >
                       <Trash2 className="h-4 w-4" />
                       {t("admin.removeLogo")}
@@ -217,18 +199,14 @@ function BrandingPage() {
                   )}
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("admin.logoHelper")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("admin.logoHelper")}</p>
             </CardContent>
           </Card>
 
           {/* Login image */}
           <Card>
             <CardContent className="pt-6 space-y-3">
-              <h3 className="font-semibold text-sm">
-                {t("admin.loginImage")}
-              </h3>
+              <h3 className="font-semibold text-sm">{t("admin.loginImage")}</h3>
               <Label>{t("admin.loginImageLabel")}</Label>
               <div className="flex items-start gap-4">
                 <img
@@ -276,9 +254,7 @@ function BrandingPage() {
                   }}
                 />
               )}
-              <p className="text-xs text-muted-foreground">
-                {t("admin.imageHelper")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("admin.imageHelper")}</p>
             </CardContent>
           </Card>
 
@@ -290,13 +266,9 @@ function BrandingPage() {
                 maxLength={80}
                 placeholder="Your properties, managed with excellence."
                 value={draft.tagline}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, tagline: e.target.value }))
-                }
+                onChange={(e) => setDraft((d) => ({ ...d, tagline: e.target.value }))}
               />
-              <p className="text-xs text-muted-foreground text-right">
-                {draft.tagline.length}/80
-              </p>
+              <p className="text-xs text-muted-foreground text-right">{draft.tagline.length}/80</p>
             </CardContent>
           </Card>
 
@@ -308,16 +280,12 @@ function BrandingPage() {
                 <input
                   type="color"
                   value={draft.primaryColor}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, primaryColor: e.target.value }))
-                  }
+                  onChange={(e) => setDraft((d) => ({ ...d, primaryColor: e.target.value }))}
                   className="h-10 w-14 rounded border border-input bg-background cursor-pointer"
                 />
                 <Input
                   value={draft.primaryColor}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, primaryColor: e.target.value }))
-                  }
+                  onChange={(e) => setDraft((d) => ({ ...d, primaryColor: e.target.value }))}
                   className="font-mono max-w-[140px]"
                 />
               </div>
@@ -327,9 +295,7 @@ function BrandingPage() {
                     key={c.hex}
                     type="button"
                     title={c.name}
-                    onClick={() =>
-                      setDraft((d) => ({ ...d, primaryColor: c.hex }))
-                    }
+                    onClick={() => setDraft((d) => ({ ...d, primaryColor: c.hex }))}
                     style={{ backgroundColor: c.hex }}
                     className={cn(
                       "h-8 w-8 rounded-full border-2 transition-transform hover:scale-110",
@@ -359,9 +325,7 @@ function BrandingPage() {
             {t("admin.livePreview")}
           </p>
           <LivePreview branding={draft} />
-          <p className="text-xs text-muted-foreground text-center">
-            {t("admin.previewUpdates")}
-          </p>
+          <p className="text-xs text-muted-foreground text-center">{t("admin.previewUpdates")}</p>
         </div>
       </div>
     </div>

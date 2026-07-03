@@ -27,26 +27,21 @@ function OrgPropertiesPage() {
   const { data: allUsers = [], isLoading: usersLoading } = useUsers();
   const isLoading = propsLoading || usersLoading;
 
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return orgProperties;
     return orgProperties.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.address.toLowerCase().includes(q),
+      (p) => p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q),
     );
   }, [orgProperties, search]);
 
-  const ownerName = (id: string) =>
-    allUsers.find((u) => u.id === id)?.name ?? "—";
+  const ownerName = (id: string) => allUsers.find((u) => u.id === id)?.name ?? "—";
 
   if (isLoading) return <OrgPropertiesSkeleton />;
 
   return (
     <div className="space-y-6">
       <div>
-
         <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.properties.title")}</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {t("orgAdmin.properties.subtitle", { count: orgProperties.length })}
@@ -85,9 +80,7 @@ function OrgPropertiesPage() {
               />
               <CardContent className="flex flex-1 flex-col gap-3 p-4">
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-foreground leading-tight">
-                    {p.name}
-                  </h3>
+                  <h3 className="text-base font-bold text-foreground leading-tight">{p.name}</h3>
                   <p className="text-sm text-muted-foreground">{p.address}</p>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
@@ -156,4 +149,3 @@ function OrgPropertiesSkeleton() {
     </div>
   );
 }
-

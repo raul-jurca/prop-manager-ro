@@ -41,36 +41,165 @@ const TYPE_META: Record<
   NotifType,
   { typeKey: string; icon: typeof CheckCircle2; iconBg: string; iconColor: string }
 > = {
-  approval: { typeKey: "notifications.types.approval", icon: CheckCircle2, iconBg: "bg-green-100", iconColor: "text-green-600" },
-  return: { typeKey: "notifications.types.ota", icon: Undo2, iconBg: "bg-orange-100", iconColor: "text-orange-600" },
-  listing: { typeKey: "notifications.types.listing", icon: Home, iconBg: "bg-blue-100", iconColor: "text-blue-600" },
-  system: { typeKey: "notifications.types.system", icon: AlertTriangle, iconBg: "bg-red-100", iconColor: "text-red-600" },
-  booking: { typeKey: "notifications.types.booking", icon: CalendarDays, iconBg: "bg-teal-100", iconColor: "text-teal-600" },
-  message: { typeKey: "notifications.types.message", icon: MessageSquare, iconBg: "bg-purple-100", iconColor: "text-purple-600" },
+  approval: {
+    typeKey: "notifications.types.approval",
+    icon: CheckCircle2,
+    iconBg: "bg-green-100",
+    iconColor: "text-green-600",
+  },
+  return: {
+    typeKey: "notifications.types.ota",
+    icon: Undo2,
+    iconBg: "bg-orange-100",
+    iconColor: "text-orange-600",
+  },
+  listing: {
+    typeKey: "notifications.types.listing",
+    icon: Home,
+    iconBg: "bg-blue-100",
+    iconColor: "text-blue-600",
+  },
+  system: {
+    typeKey: "notifications.types.system",
+    icon: AlertTriangle,
+    iconBg: "bg-red-100",
+    iconColor: "text-red-600",
+  },
+  booking: {
+    typeKey: "notifications.types.booking",
+    icon: CalendarDays,
+    iconBg: "bg-teal-100",
+    iconColor: "text-teal-600",
+  },
+  message: {
+    typeKey: "notifications.types.message",
+    icon: MessageSquare,
+    iconBg: "bg-purple-100",
+    iconColor: "text-purple-600",
+  },
 };
 
 const INITIAL: Notif[] = [
-  { id: "1", type: "approval", itemKey: "n1", timeKey: "notifications.time.min5", read: false, href: "/owner/listings/list-1/preview" },
-  { id: "2", type: "return", itemKey: "n2", timeKey: "notifications.time.min30", read: false, href: "/listings/list-4/edit" },
-  { id: "3", type: "listing", itemKey: "n3", timeKey: "notifications.time.hour1", read: false, href: "/manager/ota" },
-  { id: "4", type: "system", itemKey: "n4", timeKey: "notifications.time.hour2", read: false, href: "/manager/ota" },
-  { id: "5", type: "booking", itemKey: "n5", timeKey: "notifications.time.hour3", read: false, href: "/owner/calendar" },
-  { id: "6", type: "message", itemKey: "n6", timeKey: "notifications.time.hour4", read: false, href: "/owner/messages" },
-  { id: "7", type: "listing", itemKey: "n7", timeKey: "notifications.time.yesterday", read: true, href: "/manager/ota" },
-  { id: "8", type: "approval", itemKey: "n8", timeKey: "notifications.time.yesterday", read: true, href: "/checklist" },
-  { id: "9", type: "message", itemKey: "n9", timeKey: "notifications.time.day2", read: true, href: "/owner/messages" },
+  {
+    id: "1",
+    type: "approval",
+    itemKey: "n1",
+    timeKey: "notifications.time.min5",
+    read: false,
+    href: "/owner/listings/list-1/preview",
+  },
+  {
+    id: "2",
+    type: "return",
+    itemKey: "n2",
+    timeKey: "notifications.time.min30",
+    read: false,
+    href: "/listings/list-4/edit",
+  },
+  {
+    id: "3",
+    type: "listing",
+    itemKey: "n3",
+    timeKey: "notifications.time.hour1",
+    read: false,
+    href: "/manager/ota",
+  },
+  {
+    id: "4",
+    type: "system",
+    itemKey: "n4",
+    timeKey: "notifications.time.hour2",
+    read: false,
+    href: "/manager/ota",
+  },
+  {
+    id: "5",
+    type: "booking",
+    itemKey: "n5",
+    timeKey: "notifications.time.hour3",
+    read: false,
+    href: "/owner/calendar",
+  },
+  {
+    id: "6",
+    type: "message",
+    itemKey: "n6",
+    timeKey: "notifications.time.hour4",
+    read: false,
+    href: "/owner/messages",
+  },
+  {
+    id: "7",
+    type: "listing",
+    itemKey: "n7",
+    timeKey: "notifications.time.yesterday",
+    read: true,
+    href: "/manager/ota",
+  },
+  {
+    id: "8",
+    type: "approval",
+    itemKey: "n8",
+    timeKey: "notifications.time.yesterday",
+    read: true,
+    href: "/checklist",
+  },
+  {
+    id: "9",
+    type: "message",
+    itemKey: "n9",
+    timeKey: "notifications.time.day2",
+    read: true,
+    href: "/owner/messages",
+  },
   { id: "10", type: "system", itemKey: "n10", timeKey: "notifications.time.day3", read: true },
 ];
 
 const MORE_POOL: Omit<Notif, "id">[] = [
-  { type: "booking", itemKey: "m1", timeKey: "notifications.time.day4", read: true, href: "/owner/calendar" },
-  { type: "listing", itemKey: "m2", timeKey: "notificationsPage.time.day5", read: true, href: "/manager/ota" },
-  { type: "approval", itemKey: "m3", timeKey: "notificationsPage.time.day6", read: true, href: "/aprobari" },
+  {
+    type: "booking",
+    itemKey: "m1",
+    timeKey: "notifications.time.day4",
+    read: true,
+    href: "/owner/calendar",
+  },
+  {
+    type: "listing",
+    itemKey: "m2",
+    timeKey: "notificationsPage.time.day5",
+    read: true,
+    href: "/manager/ota",
+  },
+  {
+    type: "approval",
+    itemKey: "m3",
+    timeKey: "notificationsPage.time.day6",
+    read: true,
+    href: "/aprobari",
+  },
   { type: "return", itemKey: "m4", timeKey: "notificationsPage.time.week1", read: true },
-  { type: "message", itemKey: "m5", timeKey: "notificationsPage.time.week1", read: true, href: "/owner/messages" },
+  {
+    type: "message",
+    itemKey: "m5",
+    timeKey: "notificationsPage.time.week1",
+    read: true,
+    href: "/owner/messages",
+  },
   { type: "system", itemKey: "m6", timeKey: "notificationsPage.time.week1", read: true },
-  { type: "booking", itemKey: "m7", timeKey: "notificationsPage.time.week2", read: true, href: "/owner/calendar" },
-  { type: "listing", itemKey: "m8", timeKey: "notificationsPage.time.week2", read: true, href: "/agent/properties" },
+  {
+    type: "booking",
+    itemKey: "m7",
+    timeKey: "notificationsPage.time.week2",
+    read: true,
+    href: "/owner/calendar",
+  },
+  {
+    type: "listing",
+    itemKey: "m8",
+    timeKey: "notificationsPage.time.week2",
+    read: true,
+    href: "/agent/properties",
+  },
   { type: "approval", itemKey: "m9", timeKey: "notificationsPage.time.week3", read: true },
   { type: "system", itemKey: "m10", timeKey: "notificationsPage.time.month1", read: true },
 ];
@@ -94,8 +223,7 @@ function NotificationsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = useState<Notif[]>(INITIAL);
-  const [readFilter, setReadFilter] =
-    useState<(typeof READ_FILTERS)[number]["id"]>("all");
+  const [readFilter, setReadFilter] = useState<(typeof READ_FILTERS)[number]["id"]>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | NotifType>("all");
   const [nextMoreId, setNextMoreId] = useState(0);
 
@@ -121,9 +249,7 @@ function NotificationsPage() {
   };
 
   const markOne = (id: string) => {
-    setItems((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-    );
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   const deleteOne = (id: string) => {
@@ -160,9 +286,7 @@ function NotificationsPage() {
             <Bell className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              {t("notificationsPage.heading")}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground">{t("notificationsPage.heading")}</h1>
             <p className="text-sm text-muted-foreground">
               {unreadCount > 0
                 ? t("notificationsPage.unreadOfTotal", {
@@ -174,12 +298,7 @@ function NotificationsPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={markAllRead}
-            disabled={unreadCount === 0}
-          >
+          <Button variant="outline" size="sm" onClick={markAllRead} disabled={unreadCount === 0}>
             {t("notificationsPage.markAllRead")}
           </Button>
           <Button
@@ -232,9 +351,7 @@ function NotificationsPage() {
         {filtered.length === 0 ? (
           <Card className="p-12 text-center">
             <Bell className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-sm text-muted-foreground">
-              {t("notificationsPage.emptyFiltered")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("notificationsPage.emptyFiltered")}</p>
           </Card>
         ) : (
           filtered.map((n) => {
@@ -276,15 +393,11 @@ function NotificationsPage() {
                     <p className="text-sm text-muted-foreground mt-0.5 leading-snug">
                       {t(`notificationsPage.items.${n.itemKey}.description`)}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1.5">
-                      {t(n.timeKey)}
-                    </p>
+                    <p className="text-xs text-muted-foreground mt-1.5">{t(n.timeKey)}</p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {!n.read && (
-                      <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                    )}
+                    {!n.read && <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />}
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <Button variant="ghost" size="icon" className="h-8 w-8">

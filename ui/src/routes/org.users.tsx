@@ -6,10 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { ROLES, type Role } from "@/lib/roles";
-import {
-  useUsers,
-  useDeactivateUser,
-} from "@/hooks/queries/use-users";
+import { useUsers, useDeactivateUser } from "@/hooks/queries/use-users";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
   removeUserFromMock,
@@ -17,10 +14,7 @@ import {
   USERS_UPDATE_EVENT,
   type User,
 } from "@/data/mockData";
-import {
-  decrementOrgUserCount,
-  incrementOrgUserCount,
-} from "@/data/mock-system-organizations";
+import { decrementOrgUserCount, incrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,12 +28,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -100,7 +89,6 @@ function OrgUsersPage() {
         : t("orgAdmin.users.toastActivated"),
     );
   };
-
 
   const handleUserAdded = (id: string) => {
     setHighlightedId(id);
@@ -164,7 +152,10 @@ function OrgUsersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("orgAdmin.users.title")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t("orgAdmin.users.subtitleCount", { count: limits.currentUserCount, org: organization?.name ?? "" })}
+            {t("orgAdmin.users.subtitleCount", {
+              count: limits.currentUserCount,
+              org: organization?.name ?? "",
+            })}
           </p>
         </div>
         {limits.isAtLimit ? (
@@ -243,11 +234,9 @@ function OrgUsersPage() {
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {isInvited ? (
-                        <span className="italic">
-                          {t("orgAdmin.addUser.pendingInvitation")}
-                        </span>
+                        <span className="italic">{t("orgAdmin.addUser.pendingInvitation")}</span>
                       ) : (
-                        u.last_active ?? "—"
+                        (u.last_active ?? "—")
                       )}
                     </TableCell>
                     <TableCell>
@@ -324,8 +313,6 @@ function OrgUsersPage() {
                         )}
                       </div>
                     </TableCell>
-
-
                   </TableRow>
                 );
               })}
@@ -341,11 +328,7 @@ function OrgUsersPage() {
         </CardContent>
       </Card>
 
-      <AddUserModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onUserAdded={handleUserAdded}
-      />
+      <AddUserModal open={modalOpen} onOpenChange={setModalOpen} onUserAdded={handleUserAdded} />
 
       <AddUserModal
         open={!!editingUser}
@@ -358,17 +341,12 @@ function OrgUsersPage() {
         }}
       />
 
-
-      <AlertDialog
-        open={!!revokeTarget}
-        onOpenChange={(o) => !o && setRevokeTarget(null)}
-      >
+      <AlertDialog open={!!revokeTarget} onOpenChange={(o) => !o && setRevokeTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("orgAdmin.addUser.revokeInvitation")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {revokeTarget &&
-                t("orgAdmin.addUser.revokeConfirm", { email: revokeTarget.email })}
+              {revokeTarget && t("orgAdmin.addUser.revokeConfirm", { email: revokeTarget.email })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -401,11 +379,21 @@ function OrgUsersSkeleton() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead><Skeleton className="h-4 w-24" /></TableHead>
-                <TableHead><Skeleton className="h-4 w-16" /></TableHead>
-                <TableHead><Skeleton className="h-4 w-16" /></TableHead>
-                <TableHead><Skeleton className="h-4 w-32" /></TableHead>
-                <TableHead className="text-right"><Skeleton className="h-4 w-16 ml-auto" /></TableHead>
+                <TableHead>
+                  <Skeleton className="h-4 w-24" />
+                </TableHead>
+                <TableHead>
+                  <Skeleton className="h-4 w-16" />
+                </TableHead>
+                <TableHead>
+                  <Skeleton className="h-4 w-16" />
+                </TableHead>
+                <TableHead>
+                  <Skeleton className="h-4 w-32" />
+                </TableHead>
+                <TableHead className="text-right">
+                  <Skeleton className="h-4 w-16 ml-auto" />
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -415,9 +403,15 @@ function OrgUsersSkeleton() {
                     <Skeleton className="h-4 w-32 mb-1.5" />
                     <Skeleton className="h-3 w-48" />
                   </TableCell>
-                  <TableCell><Skeleton className="h-8 w-[200px]" /></TableCell>
-                  <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell>
+                    <Skeleton className="h-8 w-[200px]" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-6 w-16 rounded-full" />
+                  </TableCell>
+                  <TableCell>
+                    <Skeleton className="h-4 w-24" />
+                  </TableCell>
                   <TableCell>
                     <div className="flex justify-end">
                       <Skeleton className="h-8 w-28" />

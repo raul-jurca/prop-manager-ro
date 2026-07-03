@@ -1,0 +1,39 @@
+name: Auto-merge
+
+# Enables GitHub's native auto-merge for any PR carrying the `automerge` label.
+# GitHub then merges the PR automatically ONCE the branch-protection conditions
+# are met (required status checks pass, required reviews approved). Removing the
+# label (or a failing check) keeps it unmerged.
+#
+# ── ONE-TIME REPO SETUP (required for this to gate on CI) ────────────────────
+# 1. Settings → General → Pull Requests → enable "Allow auto-merge".
+# 2. Settings → Branches → add a protection rule for `main`:
+#      - Require status checks to pass before merging
+#      - Select the checks from the "Pull Request" workflow:
+#          "Guard (no PRs from main)", "UI (lint + build)", "API (lint + test)"
+#      - (optional) Require a pull request review before merging
+#    Without required status checks, auto-merge will merge as soon as it is
+#    enabled — it has nothing to wait for.
+# 3. Create the label once:  gh label create automerge -c "#0e8a16" -d "Auto-merge when CI passes"
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  pull_request:
+    types: [labeled, opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'automerge') &&
+      github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable auto-merge (squash)
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

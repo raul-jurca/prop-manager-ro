@@ -34,7 +34,6 @@ const makeSchema = (t: (k: string) => string) =>
   });
 type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
-
 const DEMO_ROLES: { role: Role }[] = [
   { role: "SYSTEM_ADMINISTRATOR" },
   { role: "OWNER" },
@@ -53,8 +52,7 @@ function LoginPage() {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [activeSession, setActiveSession] =
-    useState<ActiveSessionInfo | null>(null);
+  const [activeSession, setActiveSession] = useState<ActiveSessionInfo | null>(null);
   const [confirmToken, setConfirmToken] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
@@ -67,7 +65,6 @@ function LoginPage() {
     resolver: zodResolver(makeSchema(t)),
     defaultValues: { email: "", password: "" },
   });
-
 
   useEffect(() => {
     setFocus("email");
@@ -148,26 +145,15 @@ function LoginPage() {
 
   return (
     <AuthLayout>
-      <div
-        className={
-          dialogOpen ? "blur-sm pointer-events-none select-none" : undefined
-        }
-      >
+      <div className={dialogOpen ? "blur-sm pointer-events-none select-none" : undefined}>
         <AuthLogo />
 
         <div>
-          <h1 className="text-xl font-semibold text-foreground">
-            {t("auth.login")}
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("auth.welcomeBack")}
-          </p>
+          <h1 className="text-xl font-semibold text-foreground">{t("auth.login")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t("auth.welcomeBack")}</p>
         </div>
 
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="mt-6 flex flex-col gap-y-5"
-        >
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-y-5">
           {submitError && (
             <Alert variant="destructive">
               <AlertDescription>{submitError}</AlertDescription>
@@ -183,9 +169,7 @@ function LoginPage() {
               autoComplete="email"
               {...register("email")}
             />
-            {errors.email && (
-              <p className="text-xs text-red-600">{errors.email.message}</p>
-            )}
+            {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
           </div>
 
           <div className="space-y-1.5">
@@ -204,21 +188,12 @@ function LoginPage() {
                 className="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-gray-600"
                 aria-label={showPassword ? t("common.hidePassword") : t("common.showPassword")}
               >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            {errors.password && (
-              <p className="text-xs text-red-600">{errors.password.message}</p>
-            )}
+            {errors.password && <p className="text-xs text-red-600">{errors.password.message}</p>}
             <div className="flex justify-end pt-1">
-              <Link
-                to="/reset-password"
-                className="text-sm text-indigo-600 hover:text-indigo-500"
-              >
+              <Link to="/reset-password" className="text-sm text-indigo-600 hover:text-indigo-500">
                 {t("auth.forgotPassword")}
               </Link>
             </div>
@@ -239,11 +214,7 @@ function LoginPage() {
             )}
           </Button>
 
-          {infoMessage && (
-            <p className="text-sm text-blue-600 text-center mt-2">
-              {infoMessage}
-            </p>
-          )}
+          {infoMessage && <p className="text-sm text-blue-600 text-center mt-2">{infoMessage}</p>}
         </form>
 
         {isDev && (

@@ -53,18 +53,9 @@ export function AnimatedProgress({
   return (
     <div
       ref={ref}
-      className={cn(
-        "progress-smooth rounded-full",
-        flash && "progress-flash",
-        className,
-      )}
+      className={cn("progress-smooth rounded-full", flash && "progress-flash", className)}
     >
-      <Progress
-        value={value}
-        className={cn(
-          value >= 100 && "[&>div]:!bg-green-500",
-        )}
-      />
+      <Progress value={value} className={cn(value >= 100 && "[&>div]:!bg-green-500")} />
     </div>
   );
 }

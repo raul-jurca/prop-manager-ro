@@ -84,7 +84,8 @@ interface AdminUser {
 const STATUS_BADGE: Record<UserStatus, string> = {
   ACTIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100",
   INACTIVE: "bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200",
-  INVITED: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100",
+  INVITED:
+    "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100",
 };
 
 const INVITE_ROLES: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER"];
@@ -105,7 +106,10 @@ const seedToAdmin = (): AdminUser[] =>
   }));
 
 function initialsOf(input: string) {
-  const parts = input.trim().split(/[\s@.]+/).filter(Boolean);
+  const parts = input
+    .trim()
+    .split(/[\s@.]+/)
+    .filter(Boolean);
   return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
@@ -129,6 +133,20 @@ function AdminUsersPage() {
         ? t("adminUsers.statusInactive")
         : t("adminUsers.statusInvited");
 
+  // Hooks must run unconditionally, before any early return below.
+  const filtered = useMemo(() => {
+    return list.filter((u) => {
+      if (orgFilter !== "ALL" && u.organization_id !== orgFilter) return false;
+      if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
+      if (statusFilter !== "ALL" && u.status !== statusFilter) return false;
+      if (search) {
+        const s = search.toLowerCase();
+        if (!u.name.toLowerCase().includes(s) && !u.email.toLowerCase().includes(s)) return false;
+      }
+      return true;
+    });
+  }, [list, search, orgFilter, roleFilter, statusFilter]);
+
   if (role !== "SYSTEM_ADMINISTRATOR") {
     return (
       <Card>
@@ -144,38 +162,16 @@ function AdminUsersPage() {
     );
   }
 
-  const orgName = (id: string) =>
-    organizations.find((o) => o.id === id)?.name ?? "—";
-
-  const filtered = useMemo(() => {
-    return list.filter((u) => {
-      if (orgFilter !== "ALL" && u.organization_id !== orgFilter) return false;
-      if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
-      if (statusFilter !== "ALL" && u.status !== statusFilter) return false;
-      if (search) {
-        const s = search.toLowerCase();
-        if (
-          !u.name.toLowerCase().includes(s) &&
-          !u.email.toLowerCase().includes(s)
-        )
-          return false;
-      }
-      return true;
-    });
-  }, [list, search, orgFilter, roleFilter, statusFilter]);
+  const orgName = (id: string) => organizations.find((o) => o.id === id)?.name ?? "—";
 
   const toggleStatus = (u: AdminUser) => {
     setList((prev) =>
       prev.map((x) =>
-        x.id === u.id
-          ? { ...x, status: x.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" }
-          : x,
+        x.id === u.id ? { ...x, status: x.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } : x,
       ),
     );
     toast.success(
-      u.status === "ACTIVE"
-        ? t("adminUsers.toastDeactivated")
-        : t("adminUsers.toastActivated"),
+      u.status === "ACTIVE" ? t("adminUsers.toastDeactivated") : t("adminUsers.toastActivated"),
     );
   };
 
@@ -227,9 +223,7 @@ function AdminUsersPage() {
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("adminUsers.title")}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("adminUsers.subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("adminUsers.subtitle")}</p>
         </div>
         <Button onClick={() => setInviteOpen(true)}>
           <Plus className="h-4 w-4" />
@@ -338,9 +332,7 @@ function AdminUsersPage() {
                   <TableCell>
                     <div className="flex items-center gap-2.5">
                       <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">
-                          {u.avatar_initials}
-                        </AvatarFallback>
+                        <AvatarFallback className="text-xs">{u.avatar_initials}</AvatarFallback>
                       </Avatar>
                       <div>
                         <div className="font-medium text-foreground">{u.name}</div>
@@ -439,10 +431,7 @@ function AdminUsersPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
-              onClick={deleteUser}
-            >
+            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={deleteUser}>
               {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -455,12 +444,7 @@ function AdminUsersPage() {
 interface InviteDialogProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onInvite: (data: {
-    email: string;
-    role: Role;
-    organization_id: string;
-    message: string;
-  }) => void;
+  onInvite: (data: { email: string; role: Role; organization_id: string; message: string }) => void;
 }
 
 function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
@@ -488,9 +472,7 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("adminUsers.invite")}</DialogTitle>
-          <DialogDescription>
-            {t("adminUsers.inviteDescription")}
-          </DialogDescription>
+          <DialogDescription>{t("adminUsers.inviteDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -550,9 +532,7 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
-          <Button
-            onClick={() => onInvite({ email, role, organization_id: orgId, message })}
-          >
+          <Button onClick={() => onInvite({ email, role, organization_id: orgId, message })}>
             {t("adminUsers.inviteSend")}
           </Button>
         </DialogFooter>
@@ -572,8 +552,7 @@ interface EditDialogProps {
 function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogProps) {
   const { t } = useTranslation();
   const [originalOrg] = useState(value.organization_id);
-  const set = <K extends keyof AdminUser>(k: K, v: AdminUser[K]) =>
-    onChange({ ...value, [k]: v });
+  const set = <K extends keyof AdminUser>(k: K, v: AdminUser[K]) => onChange({ ...value, [k]: v });
   const orgChanged = value.organization_id !== originalOrg;
 
   const statusText =
@@ -588,9 +567,7 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("adminUsers.editTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("adminUsers.editDescription")}
-          </DialogDescription>
+          <DialogDescription>{t("adminUsers.editDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
@@ -646,9 +623,7 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>
               <Label className="text-sm">{t("adminUsers.accountStatus")}</Label>
-              <p className="text-xs text-muted-foreground">
-                {t("adminUsers.accountStatusHint")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("adminUsers.accountStatusHint")}</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">{statusText}</span>

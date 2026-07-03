@@ -173,9 +173,7 @@ function SystemTopbar() {
   const { currentUser } = useAuth();
 
   const allItems = SECTIONS.flatMap((s) => s.items);
-  const current = allItems.find(
-    (i) => pathname === i.to || pathname.startsWith(i.to + "/"),
-  );
+  const current = allItems.find((i) => pathname === i.to || pathname.startsWith(i.to + "/"));
 
   return (
     <header className="h-16 shrink-0 flex items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-4 md:px-6">
@@ -186,7 +184,9 @@ function SystemTopbar() {
         </span>
         <div className="text-sm text-slate-300 truncate">
           <span className="text-slate-500">/ </span>
-          <span className="font-medium">{current ? t(current.labelKey) : t("system.dashboard")}</span>
+          <span className="font-medium">
+            {current ? t(current.labelKey) : t("system.dashboard")}
+          </span>
         </div>
       </div>
 

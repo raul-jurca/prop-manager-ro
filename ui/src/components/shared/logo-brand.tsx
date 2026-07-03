@@ -17,12 +17,7 @@ interface Props {
   className?: string;
 }
 
-export function LogoBrand({
-  branding,
-  size = "md",
-  showName = true,
-  className,
-}: Props) {
+export function LogoBrand({ branding, size = "md", showName = true, className }: Props) {
   const px = SIZE_PX[size];
 
   return (
@@ -51,9 +46,7 @@ export function LogoBrand({
         </div>
       )}
       {showName && (
-        <div className="mt-1 text-center text-sm text-gray-500">
-          {branding.organizationName}
-        </div>
+        <div className="mt-1 text-center text-sm text-gray-500">{branding.organizationName}</div>
       )}
     </div>
   );

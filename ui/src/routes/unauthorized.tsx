@@ -19,12 +19,8 @@ function UnauthorizedPage() {
         <div className="mx-auto h-14 w-14 rounded-full bg-red-500/10 border border-red-500/40 flex items-center justify-center">
           <ShieldAlert className="h-7 w-7 text-red-500" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t("errors.403")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("system.systemRestricted")}
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("errors.403")}</h1>
+        <p className="text-sm text-muted-foreground">{t("system.systemRestricted")}</p>
         <p className="text-xs text-muted-foreground">
           {t("auth.currentRole")}: <span className="font-medium">{t(`roles.${role}`)}</span>
         </p>

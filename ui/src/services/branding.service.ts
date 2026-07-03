@@ -1,11 +1,7 @@
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
-import {
-  DEFAULT_BRANDING,
-  MOCK_BRANDING,
-  saveBranding,
-} from "@/data/mock-branding";
+import { DEFAULT_BRANDING, MOCK_BRANDING, saveBranding } from "@/data/mock-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
 export const brandingService = {

@@ -5,10 +5,7 @@ import ro from "@/locales/ro.json";
 
 const STORAGE_KEY = "app-language";
 
-const initialLng =
-  typeof window !== "undefined"
-    ? localStorage.getItem(STORAGE_KEY) || "en"
-    : "en";
+const initialLng = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) || "en" : "en";
 
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({

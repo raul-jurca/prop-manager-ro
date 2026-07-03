@@ -1,0 +1,87 @@
+name: Pull Request
+
+# Runs on every PR into main: blocks PRs opened from main, then lints/tests both apps.
+on:
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on the same PR to save minutes.
+concurrency:
+  group: pull-request-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # A PR must never originate from `main`. Fail fast so the heavy jobs don't run.
+  guard:
+    name: Guard (no PRs from main)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block PRs opened from main
+        if: github.head_ref == 'main'
+        run: |
+          echo "::error::Pull requests must not be opened from the 'main' branch. Branch off main into a feature branch and open the PR from there."
+          exit 1
+
+  ui:
+    name: UI (lint + build)
+    needs: guard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('ui/bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      # The frontend has no test suite; `build` type-checks and bundles,
+      # which is the meaningful CI gate here.
+      - name: Build
+        run: bun run build
+
+  api:
+    name: API (lint + test)
+    needs: guard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # lint:ci runs eslint WITHOUT --fix so CI fails on issues instead of
+      # silently fixing (and discarding) them.
+      - name: Lint
+        run: npm run lint:ci
+
+      - name: Test
+        run: npm test

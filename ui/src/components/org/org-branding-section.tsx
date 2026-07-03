@@ -91,12 +91,8 @@ export function OrgBrandingSection() {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">
-          {t("admin.brandingTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("admin.brandingSubtitle")}
-        </p>
+        <h2 className="text-lg font-semibold tracking-tight">{t("admin.brandingTitle")}</h2>
+        <p className="text-sm text-muted-foreground mt-1">{t("admin.brandingSubtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -139,9 +135,7 @@ export function OrgBrandingSection() {
                   )}
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {t("admin.logoHelper")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("admin.logoHelper")}</p>
             </CardContent>
           </Card>
 
@@ -195,9 +189,7 @@ export function OrgBrandingSection() {
                   }}
                 />
               )}
-              <p className="text-xs text-muted-foreground">
-                {t("admin.imageHelper")}
-              </p>
+              <p className="text-xs text-muted-foreground">{t("admin.imageHelper")}</p>
             </CardContent>
           </Card>
 
@@ -210,9 +202,7 @@ export function OrgBrandingSection() {
                 value={draft.tagline}
                 onChange={(e) => setDraft((d) => ({ ...d, tagline: e.target.value }))}
               />
-              <p className="text-xs text-muted-foreground text-right">
-                {draft.tagline.length}/80
-              </p>
+              <p className="text-xs text-muted-foreground text-right">{draft.tagline.length}/80</p>
             </CardContent>
           </Card>
 
@@ -267,9 +257,7 @@ export function OrgBrandingSection() {
             {t("admin.livePreview")}
           </p>
           <LivePreview branding={draft} />
-          <p className="text-xs text-muted-foreground text-center">
-            {t("admin.previewUpdates")}
-          </p>
+          <p className="text-xs text-muted-foreground text-center">{t("admin.previewUpdates")}</p>
         </div>
       </div>
     </section>

@@ -2,22 +2,14 @@ import { useEffect, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  getDemoOrgId,
-  setDemoOrgId,
-} from "@/hooks/use-tenant-branding";
+import { getDemoOrgId, setDemoOrgId } from "@/hooks/use-tenant-branding";
 import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
 import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
 import { useLanguage } from "@/hooks/use-language";
-
 
 const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: string }[] = [
   { id: null, labelKey: "demo.defaultOption", color: DEFAULT_BRANDING.primaryColor },
@@ -33,11 +25,9 @@ const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: st
   },
 ];
 
-
 export function DemoConfigPanel() {
   const { t } = useTranslation();
-  const { currentLanguage, supportedLanguages, changeLanguage: setLang } =
-    useLanguage();
+  const { currentLanguage, supportedLanguages, changeLanguage: setLang } = useLanguage();
   const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,15 +55,9 @@ export function DemoConfigPanel() {
             <Settings2 className="h-5 w-5" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          side="top"
-          className="w-72 p-4"
-        >
+        <PopoverContent align="end" side="top" className="w-72 p-4">
           <div className="mb-4 pb-3 border-b">
-            <div className="text-xs font-semibold text-foreground mb-2">
-              {t("demo.language")}
-            </div>
+            <div className="text-xs font-semibold text-foreground mb-2">{t("demo.language")}</div>
             <div className="flex gap-2">
               {supportedLanguages.map((l) => {
                 const active = currentLanguage === l.code;
@@ -96,12 +80,8 @@ export function DemoConfigPanel() {
               })}
             </div>
           </div>
-          <div className="text-sm font-semibold text-foreground">
-            {t("demo.brandingTitle")}
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {t("demo.brandingSubtitle")}
-          </p>
+          <div className="text-sm font-semibold text-foreground">{t("demo.brandingTitle")}</div>
+          <p className="mt-1 text-xs text-muted-foreground">{t("demo.brandingSubtitle")}</p>
           <div className="mt-3 space-y-2">
             {OPTIONS.map((opt) => {
               const selected = current === opt.id;
@@ -118,10 +98,7 @@ export function DemoConfigPanel() {
                       : "border-gray-200 dark:border-gray-700 hover:bg-muted",
                   )}
                 >
-                  <span
-                    className="h-6 w-6 rounded"
-                    style={{ backgroundColor: opt.color }}
-                  />
+                  <span className="h-6 w-6 rounded" style={{ backgroundColor: opt.color }} />
                   <span className="text-sm text-foreground">{label}</span>
                   {selected && (
                     <span className="ml-auto text-xs font-medium text-indigo-600">
@@ -133,12 +110,8 @@ export function DemoConfigPanel() {
             })}
           </div>
           <div className="mt-4 border-t pt-3 space-y-2">
-            <div className="text-xs font-semibold text-foreground">
-              {t("demo.limitsTitle")}
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {t("demo.limitsSubtitle")}
-            </p>
+            <div className="text-xs font-semibold text-foreground">{t("demo.limitsTitle")}</div>
+            <p className="text-[11px] text-muted-foreground">{t("demo.limitsSubtitle")}</p>
             <Button
               type="button"
               variant="outline"

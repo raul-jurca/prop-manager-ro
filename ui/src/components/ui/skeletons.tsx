@@ -4,16 +4,10 @@ import { cn } from "@/lib/utils";
  * Base skeleton block — animated gray bar that adapts to dark mode.
  * All other skeletons in this file compose this primitive.
  */
-export function SkeletonBlock({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+export function SkeletonBlock({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn(
-        "animate-pulse rounded-md bg-gray-200 dark:bg-gray-700",
-        className,
-      )}
+      className={cn("animate-pulse rounded-md bg-gray-200 dark:bg-gray-700", className)}
       {...props}
     />
   );
@@ -22,13 +16,7 @@ export function SkeletonBlock({
 /* -------------------------------------------------------------------------- */
 /* TableSkeleton — 5 gray animated rows                                       */
 /* -------------------------------------------------------------------------- */
-export function TableSkeleton({
-  rows = 5,
-  columns = 5,
-}: {
-  rows?: number;
-  columns?: number;
-}) {
+export function TableSkeleton({ rows = 5, columns = 5 }: { rows?: number; columns?: number }) {
   return (
     <div className="rounded-xl border bg-card overflow-hidden">
       {/* header */}
@@ -49,10 +37,7 @@ export function TableSkeleton({
             style={{ gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))` }}
           >
             {Array.from({ length: columns }).map((_, c) => (
-              <SkeletonBlock
-                key={c}
-                className={cn("h-4", c === 0 ? "w-3/4" : "w-1/2")}
-              />
+              <SkeletonBlock key={c} className={cn("h-4", c === 0 ? "w-3/4" : "w-1/2")} />
             ))}
           </div>
         ))}
@@ -189,26 +174,10 @@ export function ChatSkeleton() {
       {/* messages */}
       <div className="flex-1 overflow-hidden p-4 space-y-4">
         {rows.map((side, i) => (
-          <div
-            key={i}
-            className={cn(
-              "flex",
-              side === "in" ? "justify-start" : "justify-end",
-            )}
-          >
+          <div key={i} className={cn("flex", side === "in" ? "justify-start" : "justify-end")}>
             <div className="max-w-[70%] space-y-2">
-              <SkeletonBlock
-                className={cn(
-                  "h-4",
-                  side === "in" ? "w-48" : "w-56",
-                )}
-              />
-              <SkeletonBlock
-                className={cn(
-                  "h-4",
-                  side === "in" ? "w-32" : "w-40",
-                )}
-              />
+              <SkeletonBlock className={cn("h-4", side === "in" ? "w-48" : "w-56")} />
+              <SkeletonBlock className={cn("h-4", side === "in" ? "w-32" : "w-40")} />
             </div>
           </div>
         ))}

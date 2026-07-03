@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { organizationsService } from "@/services/organizations.service";
-import type {
-  CreateOrganizationDto,
-  SystemOrganization,
-} from "@/types/organization.types";
+import type { CreateOrganizationDto, SystemOrganization } from "@/types/organization.types";
 
 export const orgKeys = {
   all: ["organizations"] as const,
@@ -42,13 +39,8 @@ export function useCreateOrganization() {
 export function useUpdateOrganization() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: Partial<CreateOrganizationDto>;
-    }) => organizationsService.update(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Partial<CreateOrganizationDto> }) =>
+      organizationsService.update(id, data),
     onSuccess: (_data, { id }) => {
       qc.invalidateQueries({ queryKey: orgKeys.all });
       qc.invalidateQueries({ queryKey: orgKeys.detail(id) });

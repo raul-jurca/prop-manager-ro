@@ -102,9 +102,7 @@ export function NotificationsBell() {
   };
 
   const markOne = (id: string) => {
-    setItems((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n)),
-    );
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
   return (
@@ -127,9 +125,7 @@ export function NotificationsBell() {
       <DropdownMenuContent align="end" className="w-[360px] p-0">
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div>
-            <div className="font-semibold text-sm text-foreground">
-              {t("notifications.title")}
-            </div>
+            <div className="font-semibold text-sm text-foreground">{t("notifications.title")}</div>
             <div className="text-xs text-muted-foreground">
               {unreadCount > 0
                 ? t("notifications.unreadCount", { count: unreadCount })
@@ -157,30 +153,19 @@ export function NotificationsBell() {
                 !n.read && "bg-blue-50/40",
               )}
             >
-              <span
-                className={cn(
-                  "mt-1.5 h-2 w-2 rounded-full shrink-0",
-                  DOT[n.type],
-                )}
-              />
+              <span className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", DOT[n.type])} />
               <div className="flex-1 min-w-0">
                 <div
                   className={cn(
                     "text-sm leading-snug",
-                    n.read
-                      ? "text-muted-foreground"
-                      : "text-foreground font-medium",
+                    n.read ? "text-muted-foreground" : "text-foreground font-medium",
                   )}
                 >
                   {n.message}
                 </div>
-                <div className="text-xs text-muted-foreground mt-1">
-                  {n.timeAgo}
-                </div>
+                <div className="text-xs text-muted-foreground mt-1">{n.timeAgo}</div>
               </div>
-              {!n.read && (
-                <span className="mt-1.5 h-2 w-2 rounded-full bg-blue-600 shrink-0" />
-              )}
+              {!n.read && <span className="mt-1.5 h-2 w-2 rounded-full bg-blue-600 shrink-0" />}
             </button>
           ))}
         </div>

@@ -54,9 +54,7 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
         <DropdownMenuContent side="top" align="start" className="w-60">
           <DropdownMenuLabel className="font-normal">
             <div className="font-medium text-sm">{currentUser.name}</div>
-            <div className="text-xs text-muted-foreground truncate">
-              {currentUser.email}
-            </div>
+            <div className="text-xs text-muted-foreground truncate">{currentUser.email}</div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
@@ -91,14 +89,10 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
                   </DropdownMenuItem>
                 );
               })}
-
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={handleLogout}
-            className="text-destructive cursor-pointer"
-          >
+          <DropdownMenuItem onSelect={handleLogout} className="text-destructive cursor-pointer">
             <LogOut className="h-4 w-4 mr-2" />
             {t("auth.logout")}
           </DropdownMenuItem>

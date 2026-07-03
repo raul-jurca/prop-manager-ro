@@ -6,8 +6,7 @@ export const DEFAULT_BRANDING: TenantBranding = {
   organizationName: "PMS Platform",
   logoUrl: null,
   logoAltText: "PMS Platform",
-  loginImageUrl:
-    "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80",
+  loginImageUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80",
   loginImageAlt: "Property management",
   tagline: "Your properties, managed with excellence.",
   primaryColor: "#4F46E5",
@@ -20,8 +19,7 @@ const vilaOana: TenantBranding = {
   organizationName: "Vila Oana SRL",
   logoUrl: null,
   logoAltText: "Vila Oana SRL",
-  loginImageUrl:
-    "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800&q=80",
+  loginImageUrl: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800&q=80",
   loginImageAlt: "Luxury villa exterior",
   tagline: "Premium villa experiences in Romania.",
   primaryColor: "#4F46E5",
@@ -34,8 +32,7 @@ const sunset: TenantBranding = {
   organizationName: "Sunset Apartments SRL",
   logoUrl: null,
   logoAltText: "Sunset Apartments",
-  loginImageUrl:
-    "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80",
+  loginImageUrl: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=80",
   loginImageAlt: "Modern apartment building",
   tagline: "City living, redefined.",
   primaryColor: "#0EA5E9",
@@ -94,4 +91,3 @@ export function saveBranding(orgId: string, branding: TenantBranding) {
 
 // Auto-hydrate on module load (no-op during SSR).
 hydrateBrandingFromStorage();
-

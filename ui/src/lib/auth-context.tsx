@@ -1,11 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Role } from "@/lib/roles";
 import {
-  getOrganization,
-  getUserByRole,
-  type Organization,
-  type User,
-} from "@/data/mockData";
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { Role } from "@/lib/roles";
+import { getOrganization, getUserByRole, type Organization, type User } from "@/data/mockData";
 
 interface AuthContextValue {
   currentUser: User;
@@ -22,7 +25,14 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const ROLE_STORAGE_KEY = "demo-role";
-const VALID_ROLES: Role[] = ["SYSTEM_ADMINISTRATOR", "OWNER", "AGENT", "PUBLISHING_MANAGER", "ORG_ADMIN", "DEVELOPER"];
+const VALID_ROLES: Role[] = [
+  "SYSTEM_ADMINISTRATOR",
+  "OWNER",
+  "AGENT",
+  "PUBLISHING_MANAGER",
+  "ORG_ADMIN",
+  "DEVELOPER",
+];
 
 function readStoredRole(): Role {
   if (typeof window === "undefined") return "OWNER";
@@ -34,7 +44,9 @@ function readStoredRole(): Role {
       return "ORG_ADMIN";
     }
     if (v && (VALID_ROLES as string[]).includes(v)) return v as Role;
-  } catch {}
+  } catch {
+    // ignore storage read errors (e.g. storage disabled/unavailable)
+  }
   return "OWNER";
 }
 
@@ -56,15 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRoleState(r);
     try {
       window.localStorage.setItem(ROLE_STORAGE_KEY, r);
-    } catch {}
+    } catch {
+      // ignore storage write errors
+    }
     setIsLoading(true);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setIsLoading(false), 800);
   };
 
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
   const value = useMemo<AuthContextValue>(() => {
     const currentUser = getUserByRole(role);
@@ -80,7 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: () => {
         setRoleState("OWNER");
         setImpersonatedOrg(null);
-        try { window.localStorage.removeItem(ROLE_STORAGE_KEY); } catch {}
+        try {
+          window.localStorage.removeItem(ROLE_STORAGE_KEY);
+        } catch {
+          // ignore storage removal errors
+        }
       },
     };
   }, [role, isLoading, impersonatedOrg]);

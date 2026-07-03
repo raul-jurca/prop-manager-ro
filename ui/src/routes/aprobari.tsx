@@ -37,9 +37,7 @@ function AprobariPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("aprobari.title")}
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("aprobari.description")}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t("aprobari.description")}</p>
       </div>
 
       <Card>
@@ -79,10 +77,7 @@ function AprobariPage() {
                       {l.updated_at}
                     </Badge>
                     <Button asChild size="sm">
-                      <Link
-                        to="/manager/listings/$id/review"
-                        params={{ id: l.id }}
-                      >
+                      <Link to="/manager/listings/$id/review" params={{ id: l.id }}>
                         {t("aprobari.review")}
                         <ChevronRight className="h-3.5 w-3.5" />
                       </Link>

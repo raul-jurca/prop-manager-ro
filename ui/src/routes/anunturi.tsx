@@ -26,9 +26,7 @@ function AnunturiPage() {
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("anunturi.title")}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("anunturi.description")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("anunturi.description")}</p>
         </div>
         <Badge variant="outline">{t("placeholder.mockup")}</Badge>
       </div>
@@ -53,9 +51,7 @@ function AnunturiPage() {
                 return (
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">{l.title}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {property?.name ?? "—"}
-                    </TableCell>
+                    <TableCell className="text-muted-foreground">{property?.name ?? "—"}</TableCell>
                     <TableCell>
                       <ListingStatusBadge status={l.status} />
                     </TableCell>

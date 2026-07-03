@@ -46,18 +46,10 @@ export function SessionTerminatedOverlay() {
             {t("auth.sessionTerminatedTitle")}
           </h2>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {t("auth.sessionTerminatedBody")}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {t("auth.sessionTerminatedWarning")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("auth.sessionTerminatedBody")}</p>
+        <p className="text-sm text-muted-foreground">{t("auth.sessionTerminatedWarning")}</p>
         <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={goReset}
-          >
+          <Button variant="outline" className="w-full" onClick={goReset}>
             {t("auth.resetPassword")}
           </Button>
           <Button

@@ -24,19 +24,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
-import {
-  listings,
-  properties,
-  users,
-  type Listing,
-  type ListingStatus,
-} from "@/data/mockData";
+import { listings, properties, users, type Listing, type ListingStatus } from "@/data/mockData";
 import {
   AlertCircle,
   CheckCircle2,
@@ -86,7 +76,10 @@ export function PublishingManagerDashboard() {
   const [archivedOpen, setArchivedOpen] = useState(true);
 
   // Mock OTA sync status keyed by listing id
-  const otaStatus: Record<string, { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }> = {
+  const otaStatus: Record<
+    string,
+    { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }
+  > = {
     "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "12 min ago" },
   };
 
@@ -103,16 +96,82 @@ export function PublishingManagerDashboard() {
     when: string;
     listingId?: string;
   }> = [
-    { id: "a1", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
-    { id: "a2", type: "published", text: t("manager.dashboard.activity.published", { title: "Vila Oana" }), when: t("manager.dashboard.when.twoHoursAgo"), listingId: "list-1" },
-    { id: "a3", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }), when: t("manager.dashboard.when.fiveHoursAgo"), listingId: "list-4" },
-    { id: "a4", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1642"), listingId: "list-6" },
-    { id: "a5", type: "suspended", text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }), when: t("manager.dashboard.when.yesterday1710"), listingId: "list-6" },
-    { id: "a6", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }), when: t("manager.dashboard.when.yesterday1108"), listingId: "list-3" },
-    { id: "a7", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Apartament boutique", platform: "Booking" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-2" },
-    { id: "a8", type: "returned", text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.twoDaysAgo"), listingId: "list-5" },
-    { id: "a9", type: "approved", text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-5" },
-    { id: "a10", type: "published", text: t("manager.dashboard.activity.publishedOn", { title: "Studio modern", platform: "Airbnb" }), when: t("manager.dashboard.when.threeDaysAgo"), listingId: "list-3" },
+    {
+      id: "a1",
+      type: "approved",
+      text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }),
+      when: t("manager.dashboard.when.twoHoursAgo"),
+      listingId: "list-1",
+    },
+    {
+      id: "a2",
+      type: "published",
+      text: t("manager.dashboard.activity.published", { title: "Vila Oana" }),
+      when: t("manager.dashboard.when.twoHoursAgo"),
+      listingId: "list-1",
+    },
+    {
+      id: "a3",
+      type: "returned",
+      text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }),
+      when: t("manager.dashboard.when.fiveHoursAgo"),
+      listingId: "list-4",
+    },
+    {
+      id: "a4",
+      type: "approved",
+      text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }),
+      when: t("manager.dashboard.when.yesterday1642"),
+      listingId: "list-6",
+    },
+    {
+      id: "a5",
+      type: "suspended",
+      text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }),
+      when: t("manager.dashboard.when.yesterday1710"),
+      listingId: "list-6",
+    },
+    {
+      id: "a6",
+      type: "approved",
+      text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }),
+      when: t("manager.dashboard.when.yesterday1108"),
+      listingId: "list-3",
+    },
+    {
+      id: "a7",
+      type: "published",
+      text: t("manager.dashboard.activity.publishedOn", {
+        title: "Apartament boutique",
+        platform: "Booking",
+      }),
+      when: t("manager.dashboard.when.twoDaysAgo"),
+      listingId: "list-2",
+    },
+    {
+      id: "a8",
+      type: "returned",
+      text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }),
+      when: t("manager.dashboard.when.twoDaysAgo"),
+      listingId: "list-5",
+    },
+    {
+      id: "a9",
+      type: "approved",
+      text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }),
+      when: t("manager.dashboard.when.threeDaysAgo"),
+      listingId: "list-5",
+    },
+    {
+      id: "a10",
+      type: "published",
+      text: t("manager.dashboard.activity.publishedOn", {
+        title: "Studio modern",
+        platform: "Airbnb",
+      }),
+      when: t("manager.dashboard.when.threeDaysAgo"),
+      listingId: "list-3",
+    },
   ];
 
   // Mock weekly stats
@@ -133,9 +192,7 @@ export function PublishingManagerDashboard() {
 
   const queue = useMemo(
     () =>
-      listings.filter(
-        (l) => l.status === "PENDING_APPROVAL" || l.status === "READY_FOR_APPROVAL",
-      ),
+      listings.filter((l) => l.status === "PENDING_APPROVAL" || l.status === "READY_FOR_APPROVAL"),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [listings.length, returnTarget, previewTarget, approvedToday],
   );
@@ -211,19 +268,22 @@ export function PublishingManagerDashboard() {
 
   const handleConfirmOverridePrice = () => {
     if (!priceTarget || !overridePrice) return;
-    toast.success(t("manager.dashboard.overrideAppliedToast", { title: priceTarget.title, price: overridePrice }));
+    toast.success(
+      t("manager.dashboard.overrideAppliedToast", {
+        title: priceTarget.title,
+        price: overridePrice,
+      }),
+    );
     setPriceTarget(null);
     setOverridePrice("");
   };
 
-  const activityIconClass: Record<typeof recentActivity[number]["type"], string> = {
+  const activityIconClass: Record<(typeof recentActivity)[number]["type"], string> = {
     approved: "bg-green-500",
     returned: "bg-orange-500",
     published: "bg-blue-500",
     suspended: "bg-red-500",
   };
-
-
 
   return (
     <div className="space-y-6">
@@ -232,9 +292,7 @@ export function PublishingManagerDashboard() {
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("manager.dashboard.title")}
           </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("manager.dashboard.subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("manager.dashboard.subtitle")}</p>
         </div>
         <Badge variant="outline">{t("manager.dashboard.mockup")}</Badge>
       </div>
@@ -252,9 +310,7 @@ export function PublishingManagerDashboard() {
               <AlertCircle className="h-4 w-4 text-orange-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-orange-900">
-                {pendingCount}
-              </div>
+              <div className="text-2xl font-semibold text-orange-900">{pendingCount}</div>
               <p className="text-xs text-orange-700/80 mt-1">
                 {t("manager.dashboard.kpiToApproveHint")}
               </p>
@@ -269,9 +325,7 @@ export function PublishingManagerDashboard() {
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">
-                {approvedToday}
-              </div>
+              <div className="text-2xl font-semibold text-foreground">{approvedToday}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("manager.dashboard.kpiApprovedTodayHint")}
               </p>
@@ -286,9 +340,7 @@ export function PublishingManagerDashboard() {
               <Globe2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">
-                {publishedCount}
-              </div>
+              <div className="text-2xl font-semibold text-foreground">{publishedCount}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("manager.dashboard.kpiPublishedOtaHint")}
               </p>
@@ -371,18 +423,12 @@ export function PublishingManagerDashboard() {
                         <div className="mt-1 flex items-center gap-2">
                           <ListingStatusBadge status={l.status} />
                           {prop && (
-                            <span className="text-xs text-muted-foreground">
-                              {prop.city}
-                            </span>
+                            <span className="text-xs text-muted-foreground">{prop.city}</span>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">
-                        {agent?.name ?? "—"}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {owner?.name ?? "—"}
-                      </TableCell>
+                      <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {l.updated_at}
                       </TableCell>
@@ -406,11 +452,7 @@ export function PublishingManagerDashboard() {
                           >
                             {t("manager.dashboard.return")}
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setPreviewTarget(l)}
-                          >
+                          <Button size="sm" variant="ghost" onClick={() => setPreviewTarget(l)}>
                             <Eye className="h-4 w-4 mr-1" />
                             {t("manager.dashboard.viewDetails")}
                           </Button>
@@ -428,9 +470,7 @@ export function PublishingManagerDashboard() {
       {/* Approved – ready to publish */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">
-            {t("manager.dashboard.readyTitle")}
-          </CardTitle>
+          <CardTitle className="text-base">{t("manager.dashboard.readyTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -542,7 +582,9 @@ export function PublishingManagerDashboard() {
                       <TableCell className="text-center">{renderCheck(ota.airbnb)}</TableCell>
                       <TableCell className="text-center">{renderCheck(ota.booking)}</TableCell>
                       <TableCell className="text-center">{renderCheck(ota.vrbo)}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{ota.lastSync}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {ota.lastSync}
+                      </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
                           <Button
@@ -682,7 +724,8 @@ export function PublishingManagerDashboard() {
                             <ListingStatusBadge status={l.status} />
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {info?.date ?? l.updated_at} · {info?.reason ?? t("manager.dashboard.noReason")}
+                            {info?.date ?? l.updated_at} ·{" "}
+                            {info?.reason ?? t("manager.dashboard.noReason")}
                           </div>
                         </div>
                         <Button
@@ -718,9 +761,7 @@ export function PublishingManagerDashboard() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("manager.dashboard.returnTitle")}</DialogTitle>
-            <DialogDescription>
-              {returnTarget?.title}
-            </DialogDescription>
+            <DialogDescription>{returnTarget?.title}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="return-reason">
@@ -737,13 +778,7 @@ export function PublishingManagerDashboard() {
               <span className="text-muted-foreground">
                 {t("manager.dashboard.minChars", { count: 20 })}
               </span>
-              <span
-                className={
-                  returnReason.trim().length < 20
-                    ? "text-red-600"
-                    : "text-green-600"
-                }
-              >
+              <span className={returnReason.trim().length < 20 ? "text-red-600" : "text-green-600"}>
                 {returnReason.trim().length} / 20
               </span>
             </div>
@@ -773,60 +808,61 @@ export function PublishingManagerDashboard() {
             <DialogTitle>{t("manager.dashboard.previewTitle")}</DialogTitle>
             <DialogDescription>{t("manager.dashboard.previewSubtitle")}</DialogDescription>
           </DialogHeader>
-          {previewTarget && (() => {
-            const prop = getProperty(previewTarget.property_id);
-            const agent = getUser(previewTarget.assigned_agent_id);
-            const owner = prop ? getUser(prop.owner_id) : undefined;
-            return (
-              <div className="space-y-4">
-                {prop && (
-                  <img
-                    src={prop.thumbnail_url}
-                    alt={prop.name}
-                    className="w-full h-48 object-cover rounded-md"
-                  />
-                )}
-                <div>
-                  <h3 className="font-semibold text-foreground">
-                    {previewTarget.title}
-                  </h3>
-                  <div className="mt-2">
-                    <ListingStatusBadge status={previewTarget.status} />
+          {previewTarget &&
+            (() => {
+              const prop = getProperty(previewTarget.property_id);
+              const agent = getUser(previewTarget.assigned_agent_id);
+              const owner = prop ? getUser(prop.owner_id) : undefined;
+              return (
+                <div className="space-y-4">
+                  {prop && (
+                    <img
+                      src={prop.thumbnail_url}
+                      alt={prop.name}
+                      className="w-full h-48 object-cover rounded-md"
+                    />
+                  )}
+                  <div>
+                    <h3 className="font-semibold text-foreground">{previewTarget.title}</h3>
+                    <div className="mt-2">
+                      <ListingStatusBadge status={previewTarget.status} />
+                    </div>
                   </div>
+                  <dl className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.property")}</dt>
+                      <dd className="text-foreground">{prop?.name ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.address")}</dt>
+                      <dd className="text-foreground">
+                        {prop ? `${prop.address}, ${prop.city}` : "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.type")}</dt>
+                      <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.capacity")}</dt>
+                      <dd className="text-foreground">
+                        {prop?.max_guests
+                          ? t("manager.dashboard.guestsCount", { count: prop.max_guests })
+                          : "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.colAgent")}</dt>
+                      <dd className="text-foreground">{agent?.name ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">{t("manager.dashboard.colOwner")}</dt>
+                      <dd className="text-foreground">{owner?.name ?? "—"}</dd>
+                    </div>
+                  </dl>
                 </div>
-                <dl className="grid grid-cols-2 gap-3 text-sm">
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.property")}</dt>
-                    <dd className="text-foreground">{prop?.name ?? "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.address")}</dt>
-                    <dd className="text-foreground">
-                      {prop ? `${prop.address}, ${prop.city}` : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.type")}</dt>
-                    <dd className="text-foreground">{prop?.property_type ?? "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.capacity")}</dt>
-                    <dd className="text-foreground">
-                      {prop?.max_guests ? t("manager.dashboard.guestsCount", { count: prop.max_guests }) : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.colAgent")}</dt>
-                    <dd className="text-foreground">{agent?.name ?? "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground">{t("manager.dashboard.colOwner")}</dt>
-                    <dd className="text-foreground">{owner?.name ?? "—"}</dd>
-                  </div>
-                </dl>
-              </div>
-            );
-          })()}
+              );
+            })()}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreviewTarget(null)}>
               {t("common.close")}
@@ -862,11 +898,11 @@ export function PublishingManagerDashboard() {
               rows={4}
             />
             <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">{t("manager.dashboard.minChars", { count: 10 })}</span>
+              <span className="text-muted-foreground">
+                {t("manager.dashboard.minChars", { count: 10 })}
+              </span>
               <span
-                className={
-                  suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"
-                }
+                className={suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"}
               >
                 {suspendReason.trim().length} / 10
               </span>
@@ -912,9 +948,7 @@ export function PublishingManagerDashboard() {
               value={overridePrice}
               onChange={(e) => setOverridePrice(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">
-              {t("manager.dashboard.overrideHint")}
-            </p>
+            <p className="text-xs text-muted-foreground">{t("manager.dashboard.overrideHint")}</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPriceTarget(null)}>
@@ -930,6 +964,5 @@ export function PublishingManagerDashboard() {
         </DialogContent>
       </Dialog>
     </div>
-
   );
 }

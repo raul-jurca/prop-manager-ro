@@ -119,4 +119,3 @@ function RootComponent() {
     </QueryClientProvider>
   );
 }
-

@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
-import {
-  getSystemOrganizations,
-  ORG_LIMITS_UPDATE_EVENT,
-} from "@/data/mock-system-organizations";
+import { getSystemOrganizations, ORG_LIMITS_UPDATE_EVENT } from "@/data/mock-system-organizations";
 
 export interface OrganizationLimits {
   organizationId: string | null;
@@ -34,8 +31,7 @@ export function useOrganizationLimits(): OrganizationLimits {
 
   return useMemo(() => {
     const orgs = getSystemOrganizations();
-    const sysOrg =
-      orgs.find((o) => organization && o.name === organization.name) ?? null;
+    const sysOrg = orgs.find((o) => organization && o.name === organization.name) ?? null;
 
     if (!sysOrg) {
       return {
@@ -54,9 +50,7 @@ export function useOrganizationLimits(): OrganizationLimits {
 
     const remainingSlots = Math.max(0, sysOrg.maxUsers - sysOrg.currentUserCount);
     const usagePercent =
-      sysOrg.maxUsers > 0
-        ? Math.round((sysOrg.currentUserCount / sysOrg.maxUsers) * 100)
-        : 0;
+      sysOrg.maxUsers > 0 ? Math.round((sysOrg.currentUserCount / sysOrg.maxUsers) * 100) : 0;
     const isAtLimit = sysOrg.currentUserCount >= sysOrg.maxUsers;
     const isNearLimit = usagePercent >= 90 && !isAtLimit;
     const canAddUser = !isAtLimit;

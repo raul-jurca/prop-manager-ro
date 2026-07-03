@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -79,10 +74,7 @@ export function AddPropertyDialog({
     { num: 3 as const, label: t("property.wizard.step3") },
   ];
 
-  const updateField = <K extends keyof FormData>(
-    field: K,
-    value: FormData[K]
-  ) => {
+  const updateField = <K extends keyof FormData>(field: K, value: FormData[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -108,11 +100,11 @@ export function AddPropertyDialog({
   };
 
   const handleNext = () => {
-    if (step < 3) setStep((s) => ((s + 1) as Step));
+    if (step < 3) setStep((s) => (s + 1) as Step);
   };
 
   const handleBack = () => {
-    if (step > 1) setStep((s) => ((s - 1) as Step));
+    if (step > 1) setStep((s) => (s - 1) as Step);
   };
 
   const handleSave = () => {
@@ -175,9 +167,7 @@ export function AddPropertyDialog({
               </div>
               <span
                 className={`hidden text-sm font-medium sm:inline ${
-                  step === s.num
-                    ? "text-foreground"
-                    : "text-muted-foreground"
+                  step === s.num ? "text-foreground" : "text-muted-foreground"
                 }`}
               >
                 {s.label}
@@ -238,9 +228,7 @@ export function AddPropertyDialog({
                 <Label htmlFor="prop-type">{t("property.wizard.typeLabel")}</Label>
                 <Select
                   value={form.property_type}
-                  onValueChange={(v) =>
-                    updateField("property_type", v as PropertyType)
-                  }
+                  onValueChange={(v) => updateField("property_type", v as PropertyType)}
                 >
                   <SelectTrigger id="prop-type">
                     <SelectValue placeholder={t("property.wizard.typePlaceholder")} />
@@ -279,9 +267,7 @@ export function AddPropertyDialog({
                     min={1}
                     placeholder="2"
                     value={form.bathrooms}
-                    onChange={(e) =>
-                      updateField("bathrooms", e.target.value)
-                    }
+                    onChange={(e) => updateField("bathrooms", e.target.value)}
                   />
                 </div>
               </div>
@@ -294,9 +280,7 @@ export function AddPropertyDialog({
                     min={1}
                     placeholder="6"
                     value={form.max_guests}
-                    onChange={(e) =>
-                      updateField("max_guests", e.target.value)
-                    }
+                    onChange={(e) => updateField("max_guests", e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
@@ -307,9 +291,7 @@ export function AddPropertyDialog({
                     min={1}
                     placeholder="85"
                     value={form.floor_area}
-                    onChange={(e) =>
-                      updateField("floor_area", e.target.value)
-                    }
+                    onChange={(e) => updateField("floor_area", e.target.value)}
                   />
                 </div>
               </div>
@@ -344,11 +326,7 @@ export function AddPropertyDialog({
 
         {/* Footer buttons */}
         <div className="flex items-center justify-between pt-2">
-          <Button
-            variant="outline"
-            onClick={handleBack}
-            disabled={step === 1}
-          >
+          <Button variant="outline" onClick={handleBack} disabled={step === 1}>
             {t("common.back")}
           </Button>
 
@@ -358,11 +336,7 @@ export function AddPropertyDialog({
               <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
-            <Button
-              onClick={handleSave}
-              disabled={saved}
-              className="gap-2"
-            >
+            <Button onClick={handleSave} disabled={saved} className="gap-2">
               {saved ? (
                 <>
                   <Check className="h-4 w-4" />

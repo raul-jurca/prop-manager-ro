@@ -2,17 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation, Trans } from "react-i18next";
 import { toast } from "sonner";
-import {
-  Bed,
-  LayoutGrid,
-  MapPin,
-  Maximize,
-  Plus,
-  Rows3,
-  Search,
-  Send,
-  Users,
-} from "lucide-react";
+import { Bed, LayoutGrid, MapPin, Maximize, Plus, Rows3, Search, Send, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,12 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
@@ -78,13 +63,7 @@ const STATUS_FILTER_VALUES = [
   { value: "INACTIVE", labelKey: "property.filters.suspended" },
 ] as const;
 
-const CITY_FILTERS = [
-  "Toate",
-  "Cluj-Napoca",
-  "București",
-  "Brașov",
-  "Timișoara",
-];
+const CITY_FILTERS = ["Toate", "Cluj-Napoca", "București", "Brașov", "Timișoara"];
 
 // Deterministic mock metrics per property
 const OCCUPANCY: Record<string, number> = {
@@ -175,9 +154,7 @@ function OwnerPropertiesPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {t("property.myProperties")}
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("property.subtitleOwner")}
-          </p>
+          <p className="text-sm text-muted-foreground mt-1">{t("property.subtitleOwner")}</p>
         </div>
         <Button onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
@@ -190,7 +167,6 @@ function OwnerPropertiesPage() {
           <FilterBarSkeleton />
           {view === "card" ? <PropertyCardSkeletonGrid /> : <PropertyTableSkeleton />}
         </>
-
       ) : (
         <>
           <Card>
@@ -282,7 +258,6 @@ function OwnerPropertiesPage() {
         </>
       )}
 
-
       <AddPropertyDialog
         open={addOpen}
         onOpenChange={setAddOpen}
@@ -326,9 +301,7 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
       />
       <CardContent className="flex flex-1 flex-col gap-3 p-4">
         <div className="space-y-1">
-          <h3 className="text-base font-bold text-foreground leading-tight">
-            {property.name}
-          </h3>
+          <h3 className="text-base font-bold text-foreground leading-tight">{property.name}</h3>
           <p className="text-sm text-muted-foreground">{property.address}</p>
         </div>
 
@@ -474,7 +447,6 @@ function FilterBarSkeleton() {
 }
 
 function PropertyCardSkeletonGrid() {
-
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
@@ -541,18 +513,30 @@ function PropertyTableSkeleton() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell><Skeleton className="h-3 w-20" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-6" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-6" /></TableCell>
-                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-10" /></TableCell>
-                <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+                <TableCell>
+                  <Skeleton className="h-3 w-20" />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="ml-auto h-3 w-6" />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="ml-auto h-3 w-6" />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="ml-auto h-3 w-10" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-16 rounded-full" />
+                </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Skeleton className="h-1.5 flex-1" />
                     <Skeleton className="h-3 w-8" />
                   </div>
                 </TableCell>
-                <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-20" /></TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="ml-auto h-3 w-20" />
+                </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Skeleton className="h-8 w-16" />
@@ -687,20 +671,29 @@ function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialog
                 label={t("property.detailsDialog.type")}
                 value={t(`property.propertyType.${property.property_type}`, property.property_type)}
               />
-              <DetailRow label={t("property.detailsDialog.rooms")} value={String(property.rooms ?? 0)} />
-              <DetailRow label={t("property.detailsDialog.bathrooms")} value={String(property.bathrooms ?? 0)} />
-              <DetailRow label={t("property.detailsDialog.maxGuests")} value={String(property.max_guests ?? 0)} />
+              <DetailRow
+                label={t("property.detailsDialog.rooms")}
+                value={String(property.rooms ?? 0)}
+              />
+              <DetailRow
+                label={t("property.detailsDialog.bathrooms")}
+                value={String(property.bathrooms ?? 0)}
+              />
+              <DetailRow
+                label={t("property.detailsDialog.maxGuests")}
+                value={String(property.max_guests ?? 0)}
+              />
               <DetailRow
                 label={t("property.detailsDialog.floorArea")}
                 value={t("property.card.sqm", { value: property.floor_area ?? 0 })}
               />
             </DetailSection>
 
-            <DetailSection title={t("property.detailsDialog.performance")} className="sm:col-span-2">
-              <DetailRow
-                label={t("property.detailsDialog.occupancy")}
-                value={`${occupancy}%`}
-              />
+            <DetailSection
+              title={t("property.detailsDialog.performance")}
+              className="sm:col-span-2"
+            >
+              <DetailRow label={t("property.detailsDialog.occupancy")} value={`${occupancy}%`} />
               <DetailRow
                 label={t("property.detailsDialog.revenue")}
                 value={`${ronFormatter.format(revenue)} RON`}

@@ -16,11 +16,7 @@ function OrgLayout() {
   }
 
   if (!organization) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">
-        {t("orgAdmin.noOrganization")}
-      </div>
-    );
+    return <div className="p-6 text-sm text-muted-foreground">{t("orgAdmin.noOrganization")}</div>;
   }
 
   return <Outlet />;

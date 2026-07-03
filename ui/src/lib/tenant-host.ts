@@ -9,22 +9,9 @@
  *   localhost / 127.0.0.1 / IP     -> null
  *   id-preview--xxx.lovable.app    -> null   (Lovable preview host)
  */
-const RESERVED = new Set([
-  "www",
-  "app",
-  "api",
-  "admin",
-  "preview",
-  "id-preview",
-  "staging",
-  "dev",
-]);
+const RESERVED = new Set(["www", "app", "api", "admin", "preview", "id-preview", "staging", "dev"]);
 
-const KNOWN_ROOT_SUFFIXES = [
-  ".localhost",
-  ".lovable.app",
-  ".lovable.dev",
-];
+const KNOWN_ROOT_SUFFIXES = [".localhost", ".lovable.app", ".lovable.dev"];
 
 export function getTenantSlugFromHost(host?: string): string | null {
   if (typeof window === "undefined" && !host) return null;

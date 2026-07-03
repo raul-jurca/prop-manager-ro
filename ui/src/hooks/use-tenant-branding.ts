@@ -33,12 +33,8 @@ export function getDemoOrgId(): string | null {
  */
 export function useTenantBranding(): TenantBranding {
   const { currentUser } = useAuth();
-  const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() =>
-    getDemoOrgId(),
-  );
-  const [hostSlug, setHostSlug] = useState<string | null>(() =>
-    getTenantSlugFromHost(),
-  );
+  const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() => getDemoOrgId());
+  const [hostSlug, setHostSlug] = useState<string | null>(() => getTenantSlugFromHost());
 
   const [, forceRerender] = useState(0);
 

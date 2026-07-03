@@ -18,8 +18,9 @@ export const SUPPORTED_LANGUAGES = [
   },
 ] as const;
 
-export const APP_LANGUAGES: { code: AppLanguage; label: string }[] =
-  SUPPORTED_LANGUAGES.map((l) => ({ code: l.code, label: l.nativeLabel }));
+export const APP_LANGUAGES: { code: AppLanguage; label: string }[] = SUPPORTED_LANGUAGES.map(
+  (l) => ({ code: l.code, label: l.nativeLabel }),
+);
 
 export function changeLanguage(lang: AppLanguage) {
   i18n.changeLanguage(lang);

@@ -16,11 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -139,7 +135,11 @@ const ENTRIES: AuditEntry[] = [
     action: "OTA_SYNC_ERROR",
     resource: "Booking.com",
     description: "Eroare de sincronizare cu Booking.com pentru Listing #L-187",
-    details: { cod: "BKG-503", mesaj: "Service temporarily unavailable", retry: "automat în 10 min" },
+    details: {
+      cod: "BKG-503",
+      mesaj: "Service temporarily unavailable",
+      retry: "automat în 10 min",
+    },
   },
   {
     id: "log-8",
@@ -317,10 +317,7 @@ function AuditLogPage() {
   };
 
   const filtersActive =
-    roleFilter !== "ALL" ||
-    actionFilter !== "ALL" ||
-    from !== undefined ||
-    to !== undefined;
+    roleFilter !== "ALL" || actionFilter !== "ALL" || from !== undefined || to !== undefined;
 
   return (
     <div className="space-y-6">
@@ -328,9 +325,7 @@ function AuditLogPage() {
         <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("audit.title")}
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("audit.subtitle")}
-        </p>
+        <p className="text-sm text-muted-foreground mt-1">{t("audit.subtitle")}</p>
       </div>
 
       <Card>
@@ -349,7 +344,9 @@ function AuditLogPage() {
                   <SelectItem value="ALL">{t("audit.allRoles")}</SelectItem>
                   <SelectItem value="OWNER">{t("roles.OWNER")}</SelectItem>
                   <SelectItem value="AGENT">{t("roles.AGENT")}</SelectItem>
-                  <SelectItem value="PUBLISHING_MANAGER">{t("roles.PUBLISHING_MANAGER")}</SelectItem>
+                  <SelectItem value="PUBLISHING_MANAGER">
+                    {t("roles.PUBLISHING_MANAGER")}
+                  </SelectItem>
                   <SelectItem value="ORG_ADMIN">{t("roles.ORG_ADMIN")}</SelectItem>
                   <SelectItem value="DEVELOPER">{t("roles.DEVELOPER")}</SelectItem>
                   <SelectItem value="SYSTEM">{t("audit.system")}</SelectItem>
@@ -427,12 +424,7 @@ function AuditLogPage() {
             </div>
 
             {filtersActive && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={resetFilters}
-                className="h-9"
-              >
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-9">
                 <X className="h-4 w-4 mr-1" />
                 {t("audit.reset")}
               </Button>
@@ -465,10 +457,7 @@ function AuditLogPage() {
             <TableBody>
               {filtered.length === 0 && (
                 <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="text-center text-sm text-muted-foreground py-8"
-                  >
+                  <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">
                     {t("audit.noEntries")}
                   </TableCell>
                 </TableRow>
@@ -507,14 +496,10 @@ function AuditLogPage() {
                             {actionLabel(e.action)}
                           </Badge>
                         ) : (
-                          <Badge variant="outline">
-                            {actionLabel(e.action)}
-                          </Badge>
+                          <Badge variant="outline">{actionLabel(e.action)}</Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {e.resource}
-                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{e.resource}</TableCell>
                       <TableCell className="text-sm max-w-[280px] truncate">
                         {e.description}
                       </TableCell>
@@ -528,9 +513,7 @@ function AuditLogPage() {
                               <div className="text-xs uppercase tracking-wide text-muted-foreground">
                                 {t("audit.fullDescription")}
                               </div>
-                              <div className="mt-1 text-sm text-foreground">
-                                {e.description}
-                              </div>
+                              <div className="mt-1 text-sm text-foreground">{e.description}</div>
                             </div>
                             <div>
                               <div className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -546,12 +529,8 @@ function AuditLogPage() {
                                   </div>
                                 ))}
                                 <div className="flex gap-2">
-                                  <dt className="text-muted-foreground min-w-[110px]">
-                                    ID:
-                                  </dt>
-                                  <dd className="text-foreground font-mono text-xs">
-                                    {e.id}
-                                  </dd>
+                                  <dt className="text-muted-foreground min-w-[110px]">ID:</dt>
+                                  <dd className="text-foreground font-mono text-xs">{e.id}</dd>
                                 </div>
                               </dl>
                             </div>

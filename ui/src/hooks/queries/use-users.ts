@@ -37,8 +37,7 @@ export function useInviteUser() {
 export function useUpdateUserRole() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, role }: { id: string; role: Role }) =>
-      usersService.updateRole(id, role),
+    mutationFn: ({ id, role }: { id: string; role: Role }) => usersService.updateRole(id, role),
     onSuccess: (_d, { id }) => {
       qc.invalidateQueries({ queryKey: ["users"] });
       qc.invalidateQueries({ queryKey: userKeys.detail(id) });

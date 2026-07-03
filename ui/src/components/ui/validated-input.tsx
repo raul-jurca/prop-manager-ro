@@ -22,10 +22,7 @@ interface ValidatedInputProps extends Omit<React.ComponentProps<typeof Input>, "
  * Validation does NOT trigger on keystroke — only on blur (and after first blur, on change).
  */
 export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputProps>(
-  (
-    { label, validate, onValidated, hint, className, id, value, onChange, ...props },
-    ref,
-  ) => {
+  ({ label, validate, onValidated, hint, className, id, value, onChange, ...props }, ref) => {
     const internalId = React.useId();
     const inputId = id ?? internalId;
     const [touched, setTouched] = React.useState(false);
@@ -65,10 +62,8 @@ export const ValidatedInput = React.forwardRef<HTMLInputElement, ValidatedInputP
             aria-invalid={isInvalid || undefined}
             className={cn(
               "pr-9 transition-colors",
-              isValid &&
-                "border-green-500 focus-visible:ring-green-500 dark:border-green-500",
-              isInvalid &&
-                "border-destructive focus-visible:ring-destructive",
+              isValid && "border-green-500 focus-visible:ring-green-500 dark:border-green-500",
+              isInvalid && "border-destructive focus-visible:ring-destructive",
               className,
             )}
             {...props}

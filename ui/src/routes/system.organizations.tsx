@@ -102,12 +102,16 @@ function OrganizationsPage() {
     const sorted = [...list];
     sorted.sort((a, b) => {
       switch (sort) {
-        case "NAME_ASC": return a.name.localeCompare(b.name);
-        case "NAME_DESC": return b.name.localeCompare(a.name);
-        case "NEWEST": return b.createdAt.localeCompare(a.createdAt);
-        case "MOST_USERS": return b.totalUsers - a.totalUsers;
+        case "NAME_ASC":
+          return a.name.localeCompare(b.name);
+        case "NAME_DESC":
+          return b.name.localeCompare(a.name);
+        case "NEWEST":
+          return b.createdAt.localeCompare(a.createdAt);
+        case "MOST_USERS":
+          return b.totalUsers - a.totalUsers;
         case "USAGE":
-          return (b.totalUsers / b.maxUsers) - (a.totalUsers / a.maxUsers);
+          return b.totalUsers / b.maxUsers - a.totalUsers / a.maxUsers;
       }
     });
     return sorted;
@@ -124,11 +128,7 @@ function OrganizationsPage() {
     setDrawerOpen(true);
   };
 
-  const handleSave = async (
-    org: SystemOrganization,
-    isNew: boolean,
-    invitedEmail?: string,
-  ) => {
+  const handleSave = async (org: SystemOrganization, isNew: boolean, invitedEmail?: string) => {
     const prev = orgs.find((o) => o.id === org.id);
     const maxUsersChanged = !isNew && prev && prev.maxUsers !== org.maxUsers;
     await upsertOrg.mutateAsync(org);
@@ -173,7 +173,9 @@ function OrganizationsPage() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-100">{t("system.organizations.listTitle")}</h1>
+          <h1 className="text-2xl font-semibold text-slate-100">
+            {t("system.organizations.listTitle")}
+          </h1>
           <p className="mt-1 text-sm text-slate-400">
             {t("system.organizations.registeredOnPlatform", { count: orgs.length })}
           </p>
@@ -196,7 +198,9 @@ function OrganizationsPage() {
           />
         </div>
         <Select value={planFilter} onValueChange={(v) => setPlanFilter(v as PlanFilter)}>
-          <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t("system.organizations.allPlans")}</SelectItem>
             <SelectItem value="Basic">Basic</SelectItem>
@@ -205,7 +209,9 @@ function OrganizationsPage() {
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-          <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="lg:w-40 bg-slate-900 border-slate-700 text-slate-100">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">{t("system.organizations.allStatuses")}</SelectItem>
             <SelectItem value="ACTIVE">{t("system.organizations.statusActive")}</SelectItem>
@@ -214,7 +220,9 @@ function OrganizationsPage() {
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-          <SelectTrigger className="lg:w-48 bg-slate-900 border-slate-700 text-slate-100"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="lg:w-48 bg-slate-900 border-slate-700 text-slate-100">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="NAME_ASC">{t("system.organizations.sortNameAsc")}</SelectItem>
             <SelectItem value="NAME_DESC">{t("system.organizations.sortNameDesc")}</SelectItem>
@@ -230,15 +238,29 @@ function OrganizationsPage() {
         <Table>
           <TableHeader>
             <TableRow className="border-slate-800 hover:bg-transparent">
-              <TableHead className="text-slate-400">{t("system.organizations.colOrganization")}</TableHead>
+              <TableHead className="text-slate-400">
+                {t("system.organizations.colOrganization")}
+              </TableHead>
               <TableHead className="text-slate-400">{t("system.organizations.colPlan")}</TableHead>
-              <TableHead className="text-slate-400">{t("system.organizations.colSuperUser")}</TableHead>
-              <TableHead className="text-slate-400 text-right">{t("system.organizations.colOwners")}</TableHead>
-              <TableHead className="text-slate-400 text-right">{t("system.organizations.colUsers")}</TableHead>
-              <TableHead className="text-slate-400 text-right">{t("system.organizations.colMax")}</TableHead>
-              <TableHead className="text-slate-400 w-44">{t("system.organizations.colUsage")}</TableHead>
+              <TableHead className="text-slate-400">
+                {t("system.organizations.colSuperUser")}
+              </TableHead>
+              <TableHead className="text-slate-400 text-right">
+                {t("system.organizations.colOwners")}
+              </TableHead>
+              <TableHead className="text-slate-400 text-right">
+                {t("system.organizations.colUsers")}
+              </TableHead>
+              <TableHead className="text-slate-400 text-right">
+                {t("system.organizations.colMax")}
+              </TableHead>
+              <TableHead className="text-slate-400 w-44">
+                {t("system.organizations.colUsage")}
+              </TableHead>
               <TableHead className="text-slate-400">{t("common.status")}</TableHead>
-              <TableHead className="text-slate-400">{t("system.organizations.colCreated")}</TableHead>
+              <TableHead className="text-slate-400">
+                {t("system.organizations.colCreated")}
+              </TableHead>
               <TableHead className="text-slate-400 text-right">{t("common.actions")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -267,8 +289,12 @@ function OrganizationsPage() {
                     <div className="flex items-center gap-3">
                       <LogoBrand branding={org.branding} size="sm" showName={false} />
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-100 truncate">{org.name}</div>
-                        <div className="text-[11px] font-mono text-slate-500">{org.subdomain}.app.ro</div>
+                        <div className="text-sm font-semibold text-slate-100 truncate">
+                          {org.name}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {org.subdomain}.app.ro
+                        </div>
                       </div>
                     </div>
                   </TableCell>
@@ -290,9 +316,15 @@ function OrganizationsPage() {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-right text-sm text-slate-200">{org.totalOwners}</TableCell>
-                  <TableCell className="text-right text-sm text-slate-200">{org.totalUsers}</TableCell>
-                  <TableCell className="text-right text-sm text-slate-400">{org.maxUsers}</TableCell>
+                  <TableCell className="text-right text-sm text-slate-200">
+                    {org.totalOwners}
+                  </TableCell>
+                  <TableCell className="text-right text-sm text-slate-200">
+                    {org.totalUsers}
+                  </TableCell>
+                  <TableCell className="text-right text-sm text-slate-400">
+                    {org.maxUsers}
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 flex-1 rounded-full bg-slate-800 overflow-hidden">
@@ -304,19 +336,35 @@ function OrganizationsPage() {
                       <span className="text-xs text-slate-400 w-8 text-right">{pct}%</span>
                     </div>
                   </TableCell>
-                  <TableCell><StatusBadge status={org.status} /></TableCell>
+                  <TableCell>
+                    <StatusBadge status={org.status} />
+                  </TableCell>
                   <TableCell className="text-xs text-slate-400">{org.createdAt}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                      <Button size="sm" variant="ghost" className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100" onClick={() => openEdit(org)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                        onClick={() => openEdit(org)}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100" onClick={() => navigate({ to: "/system/organizations" })}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                        onClick={() => navigate({ to: "/system/organizations" })}
+                      >
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button size="sm" variant="ghost" className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                          >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -325,15 +373,20 @@ function OrganizationsPage() {
                             <ShieldOff className="h-4 w-4" /> {t("system.organizations.suspendOrg")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => handleResetSU(org)}>
-                            <KeyRound className="h-4 w-4" /> {t("system.organizations.resetSuperUserPwd")}
+                            <KeyRound className="h-4 w-4" />{" "}
+                            {t("system.organizations.resetSuperUserPwd")}
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate({ to: "/system/audit" })}>
-                            <ScrollText className="h-4 w-4" /> {t("system.organizations.viewAuditLog")}
+                            <ScrollText className="h-4 w-4" />{" "}
+                            {t("system.organizations.viewAuditLog")}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-red-600 focus:text-red-600"
-                            onClick={() => { setDeleteTarget(org); setDeleteConfirm(""); }}
+                            onClick={() => {
+                              setDeleteTarget(org);
+                              setDeleteConfirm("");
+                            }}
                           >
                             <Trash2 className="h-4 w-4" /> {t("system.organizations.deleteOrg")}
                           </DropdownMenuItem>
@@ -372,7 +425,9 @@ function OrganizationsPage() {
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteTarget(null)}>{t("common.cancel")}</Button>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              {t("common.cancel")}
+            </Button>
             <Button
               variant="destructive"
               disabled={!deleteTarget || deleteConfirm !== deleteTarget.name}
@@ -393,16 +448,33 @@ function PlanBadge({ plan }: { plan: SystemOrganization["plan"] }) {
     Pro: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
     Enterprise: "bg-purple-500/15 text-purple-300 border-purple-500/30",
   };
-  return <Badge variant="outline" className={cn("border", styles[plan])}>{plan}</Badge>;
+  return (
+    <Badge variant="outline" className={cn("border", styles[plan])}>
+      {plan}
+    </Badge>
+  );
 }
 
 function StatusBadge({ status }: { status: SystemOrganization["status"] }) {
   const { t } = useAppTranslation();
   const map: Record<SystemOrganization["status"], { key: string; cls: string }> = {
-    ACTIVE: { key: "system.organizations.statusActive", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-    SUSPENDED: { key: "system.organizations.statusSuspended", cls: "bg-red-500/15 text-red-300 border-red-500/30" },
-    PENDING: { key: "system.organizations.statusPending", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
+    ACTIVE: {
+      key: "system.organizations.statusActive",
+      cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    },
+    SUSPENDED: {
+      key: "system.organizations.statusSuspended",
+      cls: "bg-red-500/15 text-red-300 border-red-500/30",
+    },
+    PENDING: {
+      key: "system.organizations.statusPending",
+      cls: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    },
   };
   const { key, cls } = map[status];
-  return <Badge variant="outline" className={cn("border", cls)}>{t(key)}</Badge>;
+  return (
+    <Badge variant="outline" className={cn("border", cls)}>
+      {t(key)}
+    </Badge>
+  );
 }

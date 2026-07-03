@@ -21,9 +21,7 @@ export function TableSkeleton({ columns, rows = 5, headers }: TableSkeletonProps
       <TableHeader>
         <TableRow>
           {Array.from({ length: columns }).map((_, i) => (
-            <TableHead key={i}>
-              {headers?.[i] ?? <Skeleton className="h-4 w-24" />}
-            </TableHead>
+            <TableHead key={i}>{headers?.[i] ?? <Skeleton className="h-4 w-24" />}</TableHead>
           ))}
         </TableRow>
       </TableHeader>
