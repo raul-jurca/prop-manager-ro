@@ -1,6 +1,8 @@
 name: Pull Request
 
-# Runs on every PR into main: blocks PRs opened from main, then lints/tests both apps.
+# Runs on every PR into main. Each job first rejects PRs opened from `main`,
+# then lints/tests its app. Make BOTH jobs required status checks on `main`
+# (see below) so a PR cannot merge until both succeed.
 on:
   pull_request:
     branches: [main]
@@ -14,26 +16,22 @@ permissions:
   contents: read
 
 jobs:
-  # A PR must never originate from `main`. Fail fast so the heavy jobs don't run.
-  guard:
-    name: Guard (no PRs from main)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Block PRs opened from main
-        if: github.head_ref == 'main'
-        run: |
-          echo "::error::Pull requests must not be opened from the 'main' branch. Branch off main into a feature branch and open the PR from there."
-          exit 1
-
   ui:
     name: UI (lint + build)
-    needs: guard
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ui
     steps:
       - uses: actions/checkout@v4
+
+      # A PR must never originate from `main`. Fail the job so this required
+      # check blocks the merge.
+      - name: Reject PRs opened from main
+        if: github.head_ref == 'main'
+        run: |
+          echo "::error::Pull requests must not be opened from the 'main' branch. Branch off main into a feature branch and open the PR from there."
+          exit 1
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -60,13 +58,18 @@ jobs:
 
   api:
     name: API (lint + test)
-    needs: guard
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: api
     steps:
       - uses: actions/checkout@v4
+
+      - name: Reject PRs opened from main
+        if: github.head_ref == 'main'
+        run: |
+          echo "::error::Pull requests must not be opened from the 'main' branch. Branch off main into a feature branch and open the PR from there."
+          exit 1
 
       - name: Setup Node
         uses: actions/setup-node@v4

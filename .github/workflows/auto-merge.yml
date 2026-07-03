@@ -9,8 +9,8 @@ name: Auto-merge
 # 1. Settings → General → Pull Requests → enable "Allow auto-merge".
 # 2. Settings → Branches → add a protection rule for `main`:
 #      - Require status checks to pass before merging
-#      - Select the checks from the "Pull Request" workflow:
-#          "Guard (no PRs from main)", "UI (lint + build)", "API (lint + test)"
+#      - Select BOTH checks from the "Pull Request" workflow:
+#          "UI (lint + build)"  and  "API (lint + test)"
 #      - (optional) Require a pull request review before merging
 #    Without required status checks, auto-merge will merge as soon as it is
 #    enabled — it has nothing to wait for.
