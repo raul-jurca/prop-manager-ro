@@ -103,6 +103,7 @@ export function OwnerDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">3</div>
+              <div>TEST</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("dashboard.owner.totalPropertiesHint")}
               </p>
