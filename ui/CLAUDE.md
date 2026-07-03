@@ -1,0 +1,871 @@
+# CLAUDE.md
+
+Reference document for Claude Code (and any AI agent) working in this repository. Read this **before** opening source files; everything below reflects the codebase as it exists today.
+
+> **Monorepo note.** This is the **frontend** reference. It lives at `ui/CLAUDE.md` and Claude Code loads it automatically when you work on files in `ui/`. **All `src/...` paths below are relative to this folder (`ui/`)** — e.g. `src/lib/roles.ts` → `ui/src/lib/roles.ts`; the `@/` alias maps to `ui/src`. Run frontend commands from `ui/` (`cd ui && bun dev`). For the NestJS backend see [`../api/CLAUDE.md`](../api/CLAUDE.md); the repo map is in [`../README.md`](../README.md).
+
+---
+
+## 1. Project Overview
+
+### What it is
+A **Property Management System (PMS) for short-term rentals** (the Romanian short-let market). The product orchestrates four user types working on the same listings:
+
+- **Owners** list their properties.
+- **Agents** prepare listings (photos, copy, pricing, documents).
+- **Publishing Managers** approve and push approved listings to OTA channels (Booking, Airbnb, etc.).
+- **Org Admins / System Admins** manage tenants, users, branding, and billing.
+
+The platform is **multi-tenant**: each customer organization gets its own subdomain, branding, user limit, and isolated data scope.
+
+### Current phase
+**Phase 1 — React + Vite + mock data.** There is *no* real backend yet. The UI is feature-complete and reads/writes through a thin service layer that returns hard-coded mock data after an artificial delay. A `USE_MOCKS` flag and `apiClient` are pre-wired so Phase 2 can swap to a NestJS API without touching components.
+
+### Tech stack (exact versions, from `package.json`)
+
+**Runtime / framework**
+- `react` `^19.2.0`, `react-dom` `^19.2.0`
+- `@tanstack/react-router` `^1.168.25`
+- `@tanstack/react-start` `^1.167.50`
+- `@tanstack/router-plugin` `^1.167.28`
+- `@tanstack/react-query` `^5.83.0`
+- `vite` `^7.3.1`
+- `@cloudflare/vite-plugin` `^1.25.5` (deploy target: Cloudflare Workers, `nodejs_compat`)
+- `typescript` `^5.8.3` (`strict: true`)
+
+**UI**
+- `tailwindcss` `^4.2.1` + `@tailwindcss/vite` `^4.2.1` + `tw-animate-css` `^1.3.4`
+- All `@radix-ui/react-*` primitives (shadcn/ui)
+- `lucide-react` `^0.575.0`
+- `sonner` `^2.0.7` (toasts)
+- `class-variance-authority` `^0.7.1`, `clsx` `^2.1.1`, `tailwind-merge` `^3.5.0`
+- `recharts` `^2.15.4`, `cmdk` `^1.1.1`, `vaul` `^1.1.2`, `embla-carousel-react`, `react-day-picker`, `react-resizable-panels`, `canvas-confetti`, `input-otp`
+
+**Forms / validation**
+- `react-hook-form` `^7.71.2`
+- `@hookform/resolvers` `^5.2.2`
+- `zod` `^3.24.2`
+
+**i18n / dates**
+- `i18next` `^26.3.0` + `react-i18next` `^17.0.8`
+- `date-fns` `^4.1.0`
+
+**Build infra**
+- `@lovable.dev/vite-tanstack-config` `2.6.4` (wraps all the TanStack/Vite/Cloudflare plugin wiring — never re-add those plugins manually)
+- `vite-tsconfig-paths` `^6.0.2` (present as a standalone dependency; the `@/` alias is otherwise handled by the lovable config)
+- `nitro` `3.0.260603-beta`
+
+### Top-level folder structure
+
+```
+prop-manager/               # repo root
+├── ui/                     # FRONTEND — React + TanStack Start + Vite (bun)
+│   ├── CLAUDE.md          # this file (frontend reference; auto-loads when working in ui/)
+│   ├── src/
+│   │   ├── components/    # UI components (see Section 7)
+│   │   ├── data/          # Mock data + mutation helpers
+│   │   ├── hooks/         # Custom React hooks (+ hooks/queries/ for TanStack Query)
+│   │   ├── lib/           # Cross-cutting utilities (auth, i18n, theme, permissions, …)
+│   │   ├── locales/       # en.json, ro.json
+│   │   ├── routes/        # File-based TanStack Router routes
+│   │   ├── services/      # Mock-or-real service layer (one file per domain)
+│   │   ├── types/         # Domain interfaces
+│   │   ├── routeTree.gen.ts   # AUTO-GENERATED — do not edit
+│   │   ├── router.tsx     # createRouter() + QueryClient
+│   │   ├── server.ts      # Cloudflare Worker fetch handler (SSR error wrapping)
+│   │   ├── start.ts       # createStart() + request middleware
+│   │   └── styles.css     # Tailwind v4 entry
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts     # Delegates to @lovable.dev/vite-tanstack-config
+│   └── wrangler.jsonc     # nodejs_compat, main: src/server.ts
+├── api/                    # BACKEND — NestJS (npm)
+│   └── CLAUDE.md          # backend reference (auto-loads when working in api/)
+├── CLAUDE.md               # slim repo map (always loaded at session start)
+└── README.md
+```
+
+---
+
+## 2. User Roles
+
+The `Role` type lives in **`src/lib/roles.ts`**. Six string-literal values — there is no `enum`.
+
+```ts
+type Role =
+  | "SYSTEM_ADMINISTRATOR"
+  | "OWNER"
+  | "AGENT"
+  | "PUBLISHING_MANAGER"
+  | "ORG_ADMIN"
+  | "DEVELOPER";
+```
+
+Hierarchy weights live in **`src/lib/permissions.ts`** (`ROLE_HIERARCHY`):
+`SYSTEM_ADMINISTRATOR=100`, `ORG_ADMIN=80`, `PUBLISHING_MANAGER=40`, `AGENT=20`, `OWNER=15`, `DEVELOPER=10`.
+
+Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(role)` for the system-admin gate.
+
+---
+
+### `SYSTEM_ADMINISTRATOR`
+- **Can:** manage every tenant (create/edit/delete organizations), set per-org user/property limits, manage all users platform-wide, view audit logs and sessions, change platform-wide settings and security policies, impersonate any organization via `startImpersonation()`.
+- **Cannot:** be scoped to a single tenant — they are *outside* the org context.
+- **Routes:** `/system`, `/system/dashboard`, `/system/organizations`, `/system/users`, `/system/sessions`, `/system/audit`, `/system/logs`, `/system/settings`, `/system/security`, `/system/access-control`, `/system/activity`, plus `/admin/*`.
+- **Lands after login:** `/` → falls through to generic stat-card dashboard (system admins are expected to navigate to `/system`).
+- **Shell:** `SystemAdminShell` (`src/components/layouts/system-admin-shell.tsx`). The main `AppShell` recognises any `/system/*` URL via `BARE_PREFIXES` in `ShellSwitch` and renders the bare layout so `SystemAdminShell` can provide its own nav.
+
+### `ORG_ADMIN`
+- **Can:** manage their *own* organization — invite/remove users (up to `maxUsers`), edit org details, configure branding (`/org/settings/branding`), view all properties and listings in the org.
+- **Cannot:** see other tenants, exceed `maxUsers`, change platform-wide settings.
+- **Routes:** `/`, `/org/details`, `/org/users`, `/org/properties`, `/org/listings`, `/org/settings/branding`, plus `/admin/users`, `/admin/organizations`, `/admin/audit-log`, `/admin/settings/*`.
+- **Lands after login:** `/` → `SuperUserDashboard` (file name predates the rename; this is the org-admin dashboard).
+- **Shell:** standard `AppShell` sidebar (`Sidebar` reads `ROLE_NAV.ORG_ADMIN`).
+
+### `PUBLISHING_MANAGER`
+- **Can:** review listings in `READY_FOR_APPROVAL`/`PENDING_APPROVAL`, transition them to `APPROVED`, `RETURNED_TO_AGENT`, or `SUSPENDED`, manage OTA channel connections.
+- **Cannot:** edit listing content (that is the agent's job), manage users, change org settings.
+- **Routes:** `/`, `/aprobari` (approval queue), `/publicate` (placeholder), `/manager/ota`, `/manager/listings/$id/review`.
+- **Lands after login:** `/` → `PublishingManagerDashboard`.
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.PUBLISHING_MANAGER`).
+- **Hard gate:** `/manager/listings/$id/review` and `/manager/ota` show an `EmptyState` if `role !== "PUBLISHING_MANAGER"`.
+
+### `AGENT`
+- **Can:** edit listing content end-to-end (photos, amenities, pricing, house rules, calendar, documents), submit listings for approval once the 7-section checklist is complete.
+- **Cannot:** approve their own listings, publish to OTAs, manage users.
+- **Routes:** `/`, `/agent/properties`, `/anunturi` (listings), `/fotografii` (photos placeholder), `/checklist` (placeholder), `/trimitere` (submit placeholder), `/listings/$id/edit`.
+- **Lands after login:** `/` → `AgentDashboard`.
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.AGENT`).
+- **Hard gate:** `/listings/$id/edit` renders an access-restricted message if `role !== "AGENT"`.
+
+### `OWNER`
+- **Can:** view their properties, calendar, revenue/occupancy reports, messages from guests, preview listings.
+- **Cannot:** edit listings (read-only previews via `/owner/listings/$id/preview`), manage users, approve.
+- **Routes:** `/`, `/owner/properties`, `/owner/calendar`, `/owner/reports`, `/owner/messages`, `/owner/listings/$id/preview`.
+- **Lands after login:** `/` → `OwnerDashboard`.
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.OWNER`).
+
+### `DEVELOPER`
+- **Can:** view system logs and diagnostics.
+- **Cannot:** anything operational (no listing/user/org CRUD).
+- **Routes:** `/`, `/loguri` (placeholder).
+- **Lands after login:** `/` → generic stat-card dashboard.
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.DEVELOPER`).
+
+> **Demo / role-switching:** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` in `src/lib/auth-context.tsx`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
+
+---
+
+## 3. Complete Route Map
+
+All routes are file-based under `src/routes/`. Filenames use dot-separated segments (`owner.calendar.tsx` → `/owner/calendar`). The path inside `createFileRoute("...")` must match exactly. **Never hand-edit `src/routeTree.gen.ts`** — the Vite plugin regenerates it.
+
+### Public / shell routes
+| Path | File | Component | Roles | Purpose |
+|---|---|---|---|---|
+| `/` | `index.tsx` | role-switched | all | Per-role dashboard (Owner/Agent/Manager/OrgAdmin variants + generic) |
+| `/login` | `login.tsx` | `LoginPage` | all | Auth (bare layout via `AUTH_ROUTES`) |
+| `/reset-password` | `reset-password.tsx` | `ResetPasswordPage` | all | Password reset (bare) |
+| `/unauthorized` | `unauthorized.tsx` | `UnauthorizedPage` | all | Access-denied fallback (bare) |
+| `/notifications` | `notifications.tsx` | `NotificationsPage` | all | Notification inbox |
+| `/settings/profile` | `settings.profile.tsx` | `SettingsProfilePage` | all | User profile/account settings |
+
+### Owner routes
+| Path | File | Roles |
+|---|---|---|
+| `/owner/properties` | `owner.properties.tsx` | OWNER |
+| `/owner/calendar` | `owner.calendar.tsx` | OWNER |
+| `/owner/reports` | `owner.reports.tsx` | OWNER |
+| `/owner/messages` | `owner.messages.tsx` | OWNER |
+| `/owner/listings/$id/preview` | `owner.listings.$id.preview.tsx` | OWNER |
+
+### Agent routes
+| Path | File | Roles |
+|---|---|---|
+| `/agent/properties` | `agent.properties.tsx` | AGENT |
+| `/listings/$id/edit` | `listings.$id.edit.tsx` | **gated: AGENT only** (others see restricted-access message) |
+
+### Publishing-Manager routes
+| Path | File | Roles |
+|---|---|---|
+| `/manager/listings/$id/review` | `manager.listings.$id.review.tsx` | **gated: PUBLISHING_MANAGER only** |
+| `/manager/ota` | `manager.ota.tsx` | **gated: PUBLISHING_MANAGER only** |
+
+### Org-Admin routes (`/org`)
+| Path | File | Roles |
+|---|---|---|
+| `/org` | `org.tsx` | layout — renders `<Outlet />`, but also redirects any role other than `ORG_ADMIN` / `SYSTEM_ADMINISTRATOR` to `/unauthorized` and shows a "no organization" message when `organization` is absent |
+| `/org/details` | `org.details.tsx` | ORG_ADMIN |
+| `/org/users` | `org.users.tsx` | ORG_ADMIN |
+| `/org/properties` | `org.properties.tsx` | ORG_ADMIN |
+| `/org/listings` | `org.listings.tsx` | ORG_ADMIN |
+| `/org/settings/branding` | `org.settings.branding.tsx` | ORG_ADMIN |
+
+### System-Admin routes (`/system`) — gated by `isSystemAdmin(role)` in `system.tsx`
+| Path | File |
+|---|---|
+| `/system` | `system.tsx` (layout; redirects non-sysadmins to `/unauthorized`) |
+| `/system/` | `system.index.tsx` |
+| `/system/dashboard` | `system.dashboard.tsx` |
+| `/system/organizations` | `system.organizations.tsx` |
+| `/system/users` | `system.users.tsx` |
+| `/system/sessions` | `system.sessions.tsx` |
+| `/system/audit` | `system.audit.tsx` |
+| `/system/logs` | `system.logs.tsx` |
+| `/system/settings` | `system.settings.tsx` |
+| `/system/security` | `system.security.tsx` |
+| `/system/access-control` | `system.access-control.tsx` |
+| `/system/activity` | `system.activity.tsx` |
+
+### Admin routes (`/admin`) — shared by ORG_ADMIN and SYSTEM_ADMINISTRATOR
+| Path | File |
+|---|---|
+| `/admin/users` | `admin.users.tsx` |
+| `/admin/organizations` | `admin.organizations.tsx` |
+| `/admin/audit-log` | `admin.audit-log.tsx` |
+| `/admin/settings` | `admin.settings.tsx` (layout) |
+| `/admin/settings/` | `admin.settings.index.tsx` |
+| `/admin/settings/branding` | `admin.settings.branding.tsx` |
+| `/admin/settings/commissions` | `admin.settings.commissions.tsx` |
+
+### Legacy Romanian-named routes
+These exist because the original prototype used Romanian URLs. Some are now functional (they share content with the role-prefixed routes), others are placeholders kept so the sidebar's `to:` entries do not 404. **Do not delete them without first updating `ROLE_NAV` in `src/lib/roles.ts`.**
+
+| Path | File | Content |
+|---|---|---|
+| `/anunturi` | `anunturi.tsx` | Functional listings table |
+| `/aprobari` | `aprobari.tsx` | Functional approval queue (role-gates PUBLISHING_MANAGER) |
+| `/utilizatori` | `utilizatori.tsx` | Functional `<UsersTable>` |
+| `/proprietati` | `proprietati.tsx` | `<PagePlaceholder>` |
+| `/organizatii` | `organizatii.tsx` | `<PagePlaceholder>` |
+| `/setari` | `setari.tsx` | `<PagePlaceholder>` |
+| `/loguri` | `loguri.tsx` | `<PagePlaceholder>` |
+| `/platforme` | `platforme.tsx` | `<PagePlaceholder>` |
+| `/publicate` | `publicate.tsx` | `<PagePlaceholder>` |
+| `/trimitere` | `trimitere.tsx` | `<PagePlaceholder>` |
+| `/venituri` | `venituri.tsx` | `<PagePlaceholder>` |
+| `/fotografii` | `fotografii.tsx` | `<PagePlaceholder>` |
+| `/checklist` | `checklist.tsx` | `<PagePlaceholder>` |
+| `/calendar` | `calendar.tsx` | `<PagePlaceholder>` |
+
+---
+
+## 4. Listing Workflow — State Machine
+
+### Status values (`ListingStatus` in `src/data/mockData.ts`)
+```ts
+type ListingStatus =
+  | "DRAFT"
+  | "IN_PROGRESS"
+  | "READY_FOR_APPROVAL"
+  | "PENDING_APPROVAL"
+  | "APPROVED"
+  | "LIVE"
+  | "RETURNED_TO_AGENT"
+  | "SUSPENDED"
+  | "ARCHIVED";
+```
+
+### Transitions
+
+| From | To | Triggered by | Where |
+|---|---|---|---|
+| `DRAFT` / `IN_PROGRESS` / `RETURNED_TO_AGENT` | `PENDING_APPROVAL` on submit | **AGENT** | Submit dialog in `src/routes/listings.$id.edit.tsx` — only enabled when `overallProgress === 100` (all 7 sections done). The `onConfirm` handler sets `PENDING_APPROVAL` directly (`~:1008`); `READY_FOR_APPROVAL` is a seed-only status and is never set by any transition. |
+| `PENDING_APPROVAL` | `APPROVED` | **PUBLISHING_MANAGER** | `handleApprove()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:188`) |
+| `PENDING_APPROVAL` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** | `handleReturn()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:200`) — requires return reason ≥ 20 chars |
+| `APPROVED` / `LIVE` | `SUSPENDED` | **PUBLISHING_MANAGER** | `handleSuspend()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:211`) — requires suspend reason ≥ 10 chars |
+| `APPROVED` | `LIVE` | system / OTA push | (Phase 2 — not yet implemented; mock data seeds `LIVE` directly) |
+| any | any (generic) | service layer | `listingsService.transitionStatus(id, status)` in `src/services/listings.service.ts:69`. Mock path: `update(id, { status })`. Real path: `POST /listings/${id}/transition`. |
+
+> **Phase 1 caveat:** the agent submit dialog and the manager `handleApprove/handleReturn/handleSuspend` handlers currently mutate `listing.status` **directly** (via a local `updateListingStatus` helper in the review route), not through `listingsService.transitionStatus`. Routing all transitions through the service is the Phase 2 target described in Section 11.
+
+### READY_FOR_APPROVAL blocking checklist
+Defined as the `sections` array inside `src/routes/listings.$id.edit.tsx`. A listing can be submitted only when **every** section is `"done"` (`overallProgress === 100`):
+
+| Section | "Done" condition |
+|---|---|
+| `general` | `title` non-empty AND `description.trim().length >= 200` |
+| `photos` | `photoCount >= 10` (constant `REQUIRED_PHOTOS = 10`) |
+| `amenities` | At least 3 amenities checked |
+| `pricing` | `minPrice > 0`, `defaultPrice > 0`, `cleaningFee` set, `cityTax` set |
+| `rules` | `houseRules.trim().length > 20` |
+| `calendar` | `defaultAvailability` set AND at least one check-in day AND `checkinInfo.trim().length >= 20` |
+| `documents` | All 5 required docs uploaded (see below) |
+
+`REQUIRED_DOCS` (`src/routes/listings.$id.edit.tsx:153-161`). Each entry also carries a `desc` string (omitted below for brevity):
+
+```ts
+export const REQUIRED_DOCS = [
+  { key: "contract",   name: "Property contract",            desc: "…", required: true  },
+  { key: "autorizatie",name: "Hotel authorization",          desc: "…", required: true  },
+  { key: "energetic",  name: "Energy certificate",           desc: "…", required: true  },
+  { key: "buletin",    name: "Owner ID card",                desc: "…", required: true  },
+  { key: "iban",       name: "Owner IBAN",                   desc: "…", required: true  },
+  { key: "asigurare",  name: "Property insurance",           desc: "…", required: false },
+  { key: "poze-pro",   name: "Professional interior photos", desc: "…", required: false },
+] as const;
+```
+
+Manager-side checklist (display only — uses the same 7 keys) lives in `CHECKLIST_ITEMS` at `src/routes/manager.listings.$id.review.tsx:71-79`, with i18n keys `manager.review.checklist.{general|photos|amenities|pricing|rules|calendar|documents}`.
+
+### Where the state machine lives
+- **Type definitions:** `src/data/mockData.ts` and `src/types/listing.types.ts`
+- **Transition implementation:** `src/services/listings.service.ts` (`transitionStatus`)
+- **Agent-side submission gate:** `src/routes/listings.$id.edit.tsx` (`canSubmit`, `overallProgress`, `sections[]`)
+- **Manager-side approve/return/suspend:** `src/routes/manager.listings.$id.review.tsx`
+- **Status badge / labels:** `src/components/listings/listing-status-badge.tsx` (`getListingStatusLabel(status)` reads `listing.status.${status}` from i18n; `STATUS_CLASS` maps each of the 9 statuses to Tailwind classes)
+
+---
+
+## 5. Multi-Tenant Architecture
+
+### Tenant context resolution
+The active tenant (branding + scope) is resolved by `useTenantBranding()` in **`src/hooks/use-tenant-branding.ts`** with this priority:
+
+1. **Hostname subdomain** — e.g. `vila-oana.localhost` → looked up in `BRANDING_BY_SLUG` (`src/data/mock-branding.ts`). Resolver: `getTenantSlugFromHost(host)` in `src/lib/tenant-host.ts`.
+2. **Logged-in user's `organization_id`** — read as `useAuth().currentUser?.organization_id` (the raw field on the user, not the resolved `organization` object).
+3. **`localStorage["demo-org-id"]`** (key constant `DEMO_KEY` in `use-tenant-branding.ts`). Set via `setDemoOrgId(orgId | null)`; fires browser event `"demo-org-id-change"`.
+4. **`DEFAULT_BRANDING`** — fallback with `organizationId: "default"` and `primaryColor: "#4F46E5"`.
+
+### Auth-context state (`src/lib/auth-context.tsx`)
+```ts
+interface AuthContextValue {
+  currentUser: User;
+  organization: Organization | undefined;
+  role: Role;
+  setRole: (r: Role) => void;
+  isLoading: boolean;
+  impersonatedOrg: { id: string; name: string } | null;
+  startImpersonation: (org: { id: string; name: string }) => void;
+  stopImpersonation: () => void;
+  logout: () => void;
+}
+```
+- Storage key: `"demo-role"` (`ROLE_STORAGE_KEY`). Default `"OWNER"`. Legacy `"SUPER_USER"` migrates to `"ORG_ADMIN"` on read.
+- `setRole` writes to localStorage and triggers an 800 ms `isLoading` window.
+- `logout()` resets to `"OWNER"`, clears impersonation, removes `ROLE_STORAGE_KEY`.
+- Exports: `AuthProvider`, `useAuth()`, `useRole()` (returns `{ role, setRole, isLoading }`).
+
+### Organization data model
+
+**Lightweight `Organization`** — `src/data/mockData.ts:17-24` (used everywhere the app needs an org reference):
+```ts
+interface Organization {
+  id: string;
+  name: string;
+  cui: string;
+  city: string;
+  plan?: "Starter" | "Pro" | "Enterprise";
+  status?: "ACTIVE" | "SUSPENDED";
+}
+```
+
+**Full `SystemOrganization`** — `src/data/mock-system-organizations.ts:17-46` (used by System Admin screens):
+```ts
+interface SystemOrganization {
+  id: string; name: string; cui: string; legalForm: LegalForm;
+  registrationNumber: string; address: string; city: string; county: string;
+  contactEmail: string; contactPhone: string; website: string; subdomain: string;
+  plan: SystemOrgPlan;          // "Basic" | "Pro" | "Enterprise"
+  maxUsers: number;             // user-limit budget
+  currentUserCount: number;     // consumed seats
+  maxProperties: number;        // -1 = unlimited
+  maxListingsPerProperty: number;
+  status: SystemOrgStatus;      // "ACTIVE" | "SUSPENDED" | "PENDING"
+  createdAt: string;
+  totalUsers: number; totalOwners: number;
+  superUser: SuperUserRef | null;
+  billingEmail: string; renewalDate: string; billingStatus: BillingStatus;
+  internalNotes: string;
+  branding: TenantBranding;
+}
+```
+
+Seeded orgs: `sysorg-1` Vila Oana SRL (Pro, 287/300) … `sysorg-6` Transylvania Hosts SRL (Pro, 201/300). Plan defaults: `Basic=100`, `Pro=300`, `Enterprise=1000` (`PLAN_DEFAULT_USERS`).
+
+### User-limit system
+
+The path from **System Admin → Org Admin → UI** is event-driven, no Context needed:
+
+1. **System Admin** changes a limit via `system.organizations.tsx` → calls `setOrgMaxUsers(id, n)` (or `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`).
+2. These mutators update the in-memory array in `src/data/mock-system-organizations.ts` and dispatch `ORG_LIMITS_UPDATE_EVENT = "org-limits-change"`.
+3. **`useOrganizationLimits()`** (`src/hooks/use-organization-limits.ts`) listens for the event, matches the current org by name from `useAuth().organization`, and returns:
+   ```ts
+   {
+     organizationId, organizationName, // first two fields (org matched by name)
+     maxUsers, currentUserCount,
+     remainingSlots, usagePercent,
+     isAtLimit, isNearLimit,           // isNearLimit = usagePercent >= 90 && !isAtLimit
+     canAddUser,                       // = !isAtLimit
+     limitStatus: "healthy" | "near" | "full",
+   }
+   ```
+4. **`<UserLimitBar />`** (`src/components/shared/user-limit-bar.tsx`) renders the progress bar (takes `maxUsers` / `currentUserCount` as props).
+5. **`<AddUserModal />`** (`src/components/org/add-user-modal.tsx`) calls `useOrganizationLimits()` and uses `remainingSlots` to show a remaining-seats subtitle (turns amber when low). On success it calls `incrementOrgUserCount(orgId)`. **Note:** it does **not** currently disable the invite button on `canAddUser` — the submit button is disabled only while submitting. Gating on `canAddUser` (per Section 11) is not yet wired.
+
+### Branding system
+
+- **Type:** `TenantBranding` in `src/types/tenant-branding.types.ts`:
+  ```ts
+  interface TenantBranding {
+    organizationId: string;
+    slug: string;
+    organizationName: string;
+    logoUrl: string | null;
+    logoAltText: string;
+    loginImageUrl: string;
+    loginImageAlt: string;
+    tagline: string;
+    primaryColor: string;
+    faviconUrl: string | null;
+  }
+  ```
+- **Mock store:** `MOCK_BRANDING` (keyed by org id) + `BRANDING_BY_SLUG` in `src/data/mock-branding.ts`. Per-org overrides persist to `localStorage["branding-{orgId}"]` (module-private constant `LS_PREFIX = "branding-"`, not exported) via `saveBranding(orgId, data)`, which fires `BRANDING_UPDATE_EVENT = "branding-update"`.
+- **Service:** `brandingService.getByOrgId(orgId)` / `update(orgId, data)` in `src/services/branding.service.ts`.
+- **Query hooks:** `useBranding(orgId)` and `useUpdateBranding()` in `src/hooks/queries/use-branding.ts` (staleTime 5 min, key `["branding", orgId]`).
+- **Live UI:** `useTenantBranding()` is the canonical read in components; `<LogoBrand />` renders the logo with text fallback; `OrgBrandingSection` edits it.
+
+### LocalStorage keys reference
+
+| Key | Owner | Purpose |
+|---|---|---|
+| `demo-role` | `src/lib/auth-context.tsx` | Active role |
+| `demo-org-id` | `src/hooks/use-tenant-branding.ts` | Demo org override |
+| `app-language` | `src/lib/i18n.ts` (`LANGUAGE_STORAGE_KEY`) | i18n language |
+| `app-theme` | `src/lib/theme-context.tsx` | Theme |
+| `auth-token` | `src/lib/api-client.ts` | Bearer token (Phase 2) |
+| `branding-{orgId}` | `src/data/mock-branding.ts` | Per-org branding overrides |
+
+### Browser events
+- `"demo-org-id-change"` — `setDemoOrgId()`
+- `"branding-update"` — `saveBranding()`
+- `"org-limits-change"` — org user-count mutations (`ORG_LIMITS_UPDATE_EVENT`)
+- `"users-list-change"` — user CRUD (`USERS_UPDATE_EVENT` in `src/data/mockData.ts`)
+
+---
+
+## 6. Data Layer — Mock Services
+
+### Mock data files (`src/data/`)
+| File | Exports |
+|---|---|
+| `mockData.ts` | Core types (`ListingStatus`, `PropertyStatus`, `PropertyType`, `Organization`, `User`, `Property`, `Listing`, `PropertyMessage`); seeded arrays (`organizations`, `users`, `properties`, `listings`, `propertyMessages`); mutators (`addProperty`, `addPropertyMessage`, `addUserToMock`, `removeUserFromMock`, `updateUserInMock`); `USERS_UPDATE_EVENT` |
+| `mock-system-organizations.ts` | `SystemOrganization` + status/plan enums, `ROMANIAN_COUNTIES`, `PLAN_DEFAULT_USERS`, `BRAND_COLOR_PRESETS`; CRUD (`getSystemOrganizations`, `upsertSystemOrganization`, `deleteSystemOrganization`); limit mutators (`setOrgMaxUsers`, `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`); `ORG_LIMITS_UPDATE_EVENT` |
+| `mock-branding.ts` | `DEFAULT_BRANDING`, `MOCK_BRANDING`, `BRANDING_BY_SLUG`, `hydrateBrandingFromStorage()`, `saveBranding()`; `BRANDING_UPDATE_EVENT` |
+| `mock-sessions.ts` | `buildMockSessions()` → seeded `UserSession[]` |
+
+### Service files (`src/services/`)
+One file per domain. Every method follows the same shape:
+```ts
+async getAll(orgId?: string) {
+  if (USE_MOCKS) {
+    await delay(300);
+    return mockArrayFilteredByOrg;
+  }
+  return apiClient.get(`/things?org=${orgId}`);
+}
+```
+
+| File | Methods |
+|---|---|
+| `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult` types and the `isActiveSessionConflict()` type-guard |
+| `branding.service.ts` | `getByOrgId`, `update` |
+| `listings.service.ts` | `getAll`, `getById`, `create`, `update`, `transitionStatus`, `getChecklist`, `_propertyOrg` |
+| `organizations.service.ts` | `getAll`, `getById`, `create`, `update`, `upsert`, `delete` |
+| `properties.service.ts` | `getAll`, `getById`, `create`, `update` |
+| `reports.service.ts` | `getRevenue(orgId, range)`, `getOccupancy(orgId, range)` |
+| `sessions.service.ts` | `getAll`, `getConcurrent`, `terminate`, `terminateAll`, `notifyUser` |
+| `users.service.ts` | `getAll`, `getById`, `invite`, `updateRole`, `deactivate` (toggles `ACTIVE`/`INACTIVE`) |
+
+### `USE_MOCKS` flag
+
+**`src/lib/use-mocks.ts`**:
+```ts
+export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
+```
+
+- Default (env var absent or `"true"`): **mocks on**.
+- Set `VITE_USE_MOCKS=false` to hit the real API.
+
+### Switching from mock to real API (Phase 2 pattern)
+
+`src/lib/api-client.ts` is already wired:
+- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"`
+- Attaches `Authorization: Bearer <localStorage["auth-token"]>` if present
+- Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
+- Throws `ApiError` on non-2xx
+- Exposes `apiClient.{get,post,put,patch,delete}`
+
+To switch a single service to real API: nothing to change — the `if (USE_MOCKS)` branch already exists in every service method. Just set `VITE_USE_MOCKS=false` and provide `VITE_API_URL`. To switch *one* method early, remove its `if (USE_MOCKS)` guard.
+
+---
+
+## 7. Key Components
+
+> `src/components/ui/*` are shadcn primitives. The full list is at the end of this section. Below are project-specific components.
+
+### Layout shells (`src/components/layout/`)
+
+| File | Component | Purpose | Used by |
+|---|---|---|---|
+| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel`, `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`) and `BARE_PREFIXES` (`/system`); otherwise renders `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. | `__root.tsx` |
+| `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). | `AppShell` |
+| `topbar.tsx` | `Topbar` | Breadcrumb, theme toggle, language switcher, `NotificationsBell`. | `AppShell` |
+| `notifications-bell.tsx` | `NotificationsBell` | Notification dropdown. | `Topbar` |
+| `page-placeholder.tsx` | `PagePlaceholder` | Reusable "coming soon" page; props: `title`, `description`, `children?`. | Romanian legacy routes |
+| `sidebar-user-menu.tsx` | `SidebarUserMenu` | Avatar + role switcher + Account Settings + Switch Role + Logout. | `Sidebar` |
+
+### Alternate shells (`src/components/layouts/`)
+| File | Component | Purpose | Used by |
+|---|---|---|---|
+| `system-admin-shell.tsx` | `SystemAdminShell` | Dedicated chrome for `/system/*` (own nav: dashboard, organizations, users, sessions, audit, logs, security, access-control, settings, activity). | `system.tsx` layout route |
+| `system-placeholder.tsx` | `SystemPlaceholder` | Placeholder body for unbuilt system pages. | system route stubs |
+
+### Dashboards (`src/components/dashboards/`)
+| File | Component | Renders for role |
+|---|---|---|
+| `owner-dashboard.tsx` | `OwnerDashboard` | OWNER |
+| `agent-dashboard.tsx` | `AgentDashboard` | AGENT |
+| `publishing-manager-dashboard.tsx` | `PublishingManagerDashboard` | PUBLISHING_MANAGER |
+| `super-user-dashboard.tsx` | `SuperUserDashboard` | ORG_ADMIN (filename predates the rename) |
+
+### Auth (`src/components/auth/`)
+| File | Component | Purpose |
+|---|---|---|
+| `auth-layout.tsx` | `AuthLayout` | Two-column login/reset layout with tenant branding image |
+| `active-session-dialog.tsx` | `ActiveSessionDialog` | Shown when login detects an existing session conflict |
+| `session-terminated-overlay.tsx` | `SessionTerminatedOverlay` | Full-screen blocker when the session is killed remotely (listens to `session-events`) |
+
+### Org (`src/components/org/`)
+| File | Component | Purpose |
+|---|---|---|
+| `add-user-modal.tsx` | `AddUserModal` | Invite user — RHF + Zod, respects `useOrganizationLimits().canAddUser` |
+| `org-branding-section.tsx` | `OrgBrandingSection` | Branding editor (logo, primary color, tagline) — calls `useUpdateBranding` |
+
+### System (`src/components/system/`)
+| File | Component | Purpose |
+|---|---|---|
+| `organization-form-drawer.tsx` | `OrganizationFormDrawer` | Create/edit `SystemOrganization` (RHF + Zod). Props: `open`, `onOpenChange`, `organization` (`SystemOrganization \| null` — `null` = create mode; edit is derived via `isEdit = !!organization`), `allSubdomains`, `onSave`. There is no `mode` prop. |
+
+### Admin / Properties / Listings / Shared
+| File | Component | Purpose |
+|---|---|---|
+| `admin/users-table.tsx` | `UsersTable` | Paginated users table used by `/admin/users`, `/org/users`, `/utilizatori` |
+| `properties/add-property-dialog.tsx` | `AddPropertyDialog` | Add property dialog |
+| `listings/listing-status-badge.tsx` | `ListingStatusBadge`, `getListingStatusLabel(status)` | Badge for all 9 `ListingStatus` values; styles via `STATUS_CLASS`; labels via i18n `listing.status.${status}` |
+| `shared/demo-config-panel.tsx` | `DemoConfigPanel` | Floating panel: switch role, org, branding live |
+| `shared/logo-brand.tsx` | `LogoBrand` | Tenant logo (or text fallback). Props: `branding` (required `TenantBranding`), `size?`, `showName?`, `className?` |
+| `shared/user-limit-bar.tsx` | `UserLimitBar` | Progress bar driven by `useOrganizationLimits()` |
+
+### `src/components/ui/` (shadcn primitives — filenames only)
+```
+accordion, alert-dialog, alert, animated-progress, aspect-ratio, avatar, badge, breadcrumb,
+button, calendar, card, carousel, chart, checkbox, collapsible, command, context-menu,
+dialog, drawer, dropdown-menu, empty-state, form, hover-card, input-otp, input, label,
+loading-button, loading-skeletons, menubar, navigation-menu, pagination, popover, progress,
+radio-group, resizable, scroll-area, select, separator, sheet, sidebar, skeleton,
+skeletons, slider, sonner, switch, table, tabs, textarea, toggle-group, toggle, tooltip,
+validated-input
+```
+
+---
+
+## 8. Hooks and Utilities
+
+### Custom hooks (`src/hooks/`)
+
+| File | Returns | Use when |
+|---|---|---|
+| `use-app-translation.ts` | re-exports `useTranslation` as `useAppTranslation` | Anywhere you need `t()` (alias kept for backwards compatibility) |
+| `use-language.ts` | `{ currentLanguage, supportedLanguages, changeLanguage, isEnglish, isRomanian }` | Language switchers, conditional copy |
+| `use-mobile.tsx` | `boolean` (true when viewport < 768 px) | Responsive branches |
+| `use-organization-limits.ts` | `{ organizationId, organizationName, maxUsers, currentUserCount, remainingSlots, usagePercent, isAtLimit, isNearLimit, canAddUser, limitStatus }` | User-limit UI, gate invite buttons |
+| `use-tenant-branding.ts` | `TenantBranding` (+ named exports `setDemoOrgId`, `getDemoOrgId`) | Anywhere branding is rendered |
+
+### Query hooks (`src/hooks/queries/`)
+Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mutations invalidate the relevant keys on success.
+
+| File | Queries | Mutations | Key namespace |
+|---|---|---|---|
+| `use-auth.ts` | — | `useLogin`, `useLogout`, `useResetPassword` | — |
+| `use-branding.ts` | `useBranding(orgId)` (staleTime 5 min) | `useUpdateBranding` | `["branding", orgId]` |
+| `use-listings.ts` | `useListings(orgId?)`, `useListing(id)`, `useListingChecklist(id)` | `useCreateListing`, `useUpdateListing`, `useTransitionListingStatus` | `listingKeys` |
+| `use-organizations.ts` | `useOrganizations`, `useOrganization(id)` | `useCreateOrganization`, `useUpdateOrganization`, `useUpsertOrganization`, `useDeleteOrganization` | `orgKeys` |
+| `use-properties.ts` | `useProperties(orgId?)`, `useProperty(id)` | `useCreateProperty`, `useUpdateProperty` | `propertyKeys` |
+| `use-reports.ts` | `useRevenueReport(orgId, range)`, `useOccupancyReport(orgId, range)` | — | `reportKeys` |
+| `use-sessions.ts` | `useSessions`, `useConcurrentSessions` | `useTerminateSession`, `useTerminateAllSessions`, `useNotifyUser` | `sessionKeys` |
+| `use-users.ts` | `useUsers(orgId?)`, `useUser(id)` | `useInviteUser`, `useUpdateUserRole`, `useDeactivateUser` | `userKeys` |
+
+### Utilities (`src/lib/`)
+
+| File | Exports |
+|---|---|
+| `api-client.ts` | `ApiError`, `apiClient.{get,post,put,patch,delete}` |
+| `auth-context.tsx` | `AuthProvider`, `useAuth()`, `useRole()` |
+| `change-language.ts` | `AppLanguage`, `SupportedLanguage`, `SUPPORTED_LANGUAGES`, `APP_LANGUAGES`, `changeLanguage(lang)`, `getCurrentLanguage()`, `isValidLanguage(lang)` |
+| `delay.ts` | `delay(ms: number): Promise<void>` |
+| `error-capture.ts` | `consumeLastCapturedError()` |
+| `error-page.ts` | `renderErrorPage(): string` (SSR error HTML) |
+| `i18n.ts` | default `i18n` (initialized), `LANGUAGE_STORAGE_KEY` |
+| `loading-context.tsx` | `LoadingProvider`, `useLoading()` → `{ isPageLoading, pathname, simulateLoading(ms?) }` |
+| `permissions.ts` | `ROLE_HIERARCHY`, `hasMinimumRole`, `isSystemAdmin` |
+| `roles.ts` | `Role`, `RoleMeta`, `NavItem`, `ROLES`, `ROLE_NAV`, `ROLE_ORDER` |
+| `session-events.ts` | `onSessionTerminated(cb)`, `emitSessionTerminated()` |
+| `tenant-host.ts` | `getTenantSlugFromHost(host?)` |
+| `theme-context.tsx` | `Theme` (`"light"|"dark"|"system"`), `ThemeProvider`, `useTheme()` → `{ theme, resolvedTheme, setTheme }` |
+| `time-ago.ts` | `formatTimeAgo(iso, t)` |
+| `use-mocks.ts` | `USE_MOCKS: boolean` |
+| `utils.ts` | `cn(...inputs)` (clsx + tailwind-merge) |
+
+---
+
+## 9. i18n System
+
+### Supported languages
+Defined in `src/lib/change-language.ts`:
+```ts
+export const SUPPORTED_LANGUAGES = [
+  { code: "en", label: "English",  nativeLabel: "English", flag: "🇬🇧" },
+  { code: "ro", label: "Romanian", nativeLabel: "Română",  flag: "🇷🇴" },
+] as const;
+export type AppLanguage = "en" | "ro";
+```
+Default language: **English (`en`)**. Fallback: **English**.
+
+### Translation files
+- `src/locales/en.json`
+- `src/locales/ro.json`
+
+Both files share the **same key tree** under a single i18next namespace called `translation`. Top-level namespaces (37):
+`common, nav, navCaption, auth, roles, roleDescriptions, system, listing, property, dashboard, approvals, reports, calendar, ota, inbox, notifications, admin, settings, developer, errors, onboarding, orgAdmin, messages, listingPreview, app, agent, manager, adminUsers, superDashboard, placeholder, anunturi, aprobari, notificationsPage, demo, indexDashboard, audit, adminOrgs`.
+
+### Bootstrap — `src/lib/i18n.ts`
+```ts
+const STORAGE_KEY = "app-language";
+const initialLng = typeof window !== "undefined"
+  ? localStorage.getItem(STORAGE_KEY) || "en"
+  : "en";
+
+i18n.use(initReactI18next).init({
+  resources: { en: { translation: en }, ro: { translation: ro } },
+  lng: initialLng,
+  fallbackLng: "en",
+});
+export { STORAGE_KEY as LANGUAGE_STORAGE_KEY };
+```
+
+### `changeLanguage()` — `src/lib/change-language.ts`
+```ts
+export function changeLanguage(lang: AppLanguage) {
+  i18n.changeLanguage(lang);
+  if (typeof window !== "undefined") {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    document.documentElement.lang = lang;
+  }
+}
+```
+
+### How to add a new translation key
+1. **Choose the right namespace** in `en.json` (or create one only if no existing namespace fits — prefer existing).
+2. **Add the key to BOTH `en.json` AND `ro.json`** at the same path. Romanian copy is mandatory; falling back to English breaks the Romanian UX.
+3. **Use it in a component:**
+   ```tsx
+   import { useTranslation } from "react-i18next";
+   const { t } = useTranslation();
+   return <h1>{t("namespace.subkey")}</h1>;
+   ```
+4. **Interpolation:** `t("greeting", { name: "Andrei" })` against `"greeting": "Bună, {{name}}"`.
+5. **Pluralization:** use i18next standard `_one`/`_other` suffixes; pass `{ count: n }`.
+6. **Never** call `t("...", "Romanian fallback string")` — the fallback masks missing keys. Add the key to both JSON files instead.
+
+---
+
+## 10. Coding Conventions
+
+### Definition of done — every change must satisfy these
+- **Translations are mandatory.** Any change that adds or alters user-visible text must ship full i18n support: every new string goes through `t("…")` and every new key is added to **both** `src/locales/en.json` **and** `src/locales/ro.json` at the same path. Never hard-code UI copy, and never use the `t("key", "Fallback")` overload. See §9 (how to add a key) and §11 (i18n rules).
+- **Keep the docs in sync.** Any infrastructure or architectural change — new/removed dependency, build/deploy config, route structure, service/data layer, state-management approach, multi-tenant/branding wiring, environment variables, or the mock→real API switch — must be reflected in **`README.md`** (and in this `CLAUDE.md` where the relevant section describes it). Treat the docs as part of the change, not a follow-up.
+
+### File naming
+- Routes: **dot-separated kebab-case**, matching the URL. `owner.calendar.tsx` → `/owner/calendar`. `listings.$id.edit.tsx` → `/listings/$id/edit`.
+- Components: **kebab-case filenames**, **PascalCase exports**. `add-user-modal.tsx` exports `AddUserModal`.
+- Hooks: `use-*.ts(x)`, exported as `useThing`.
+- Services: `*.service.ts` exporting a single `thingsService` object (or named functions).
+- Types: `*.types.ts` exporting interfaces/types only.
+- Path alias: **`@/` always points to `src/`** (`tsconfig.json` → `paths`).
+
+### Component structure pattern
+```tsx
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth-context";
+
+interface ThingProps { /* ... */ }
+
+export function Thing({ ... }: ThingProps) {
+  const { t } = useTranslation();
+  const { role } = useAuth();
+  // 1. hooks
+  // 2. derived state (useMemo)
+  // 3. handlers
+  // 4. early returns (loading, access)
+  // 5. JSX
+}
+```
+- Use **named exports** for shared components.
+- Routes export a `Route` const via `createFileRoute("...")({ component: RouteComponent })`, then a colocated `RouteComponent` function below.
+
+### Forms — React Hook Form + Zod
+Use this pattern everywhere there is an input form. Existing examples: `src/routes/login.tsx`, `src/routes/reset-password.tsx`, `src/components/org/add-user-modal.tsx`, `src/components/system/organization-form-drawer.tsx`.
+
+```tsx
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+
+const schema = z.object({
+  email: z.string().email({ message: t("errors.invalidEmail") }),
+});
+type FormValues = z.infer<typeof schema>;
+
+const form = useForm<FormValues>({
+  resolver: zodResolver(schema),
+  defaultValues: { email: "" },
+});
+
+const onSubmit = form.handleSubmit(async (values) => {
+  try {
+    await mutation.mutateAsync(values);
+    toast.success(t("..."));
+  } catch (e) {
+    toast.error(t("errors.generic"));
+  }
+});
+```
+Render fields with `<Form>` / `<FormField>` from `src/components/ui/form.tsx`.
+
+### State management rules
+
+| Use | When |
+|---|---|
+| `useState` | Local UI state contained in one component (open/closed, current tab, controlled input mirror) |
+| **React Context** (`AuthProvider`, `ThemeProvider`, `LoadingProvider`) | Cross-cutting app-wide state. **Add new Context sparingly.** |
+| **TanStack Query** (`useQuery`, `useMutation`) | Anything that originates from a service (`src/services/*`). Always go through the matching `src/hooks/queries/*` hook — do not call services directly from components. |
+| Browser events (`window.addEventListener`) | The mock data layer fires events (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) when in-memory data mutates; hooks listen and refresh. Phase 2 will replace these with query invalidation. |
+| **Zustand** | **Not used.** Do not introduce it without a strong reason. |
+
+### Toasts (sonner)
+```tsx
+import { toast } from "sonner";
+toast.success(t("orgUsers.invited"), { description: t("orgUsers.invitedDesc") });
+toast.error(t("errors.generic"));
+```
+The `<Toaster />` is mounted once inside `AppShell`.
+
+### Error handling
+- Services throw `ApiError` (from `src/lib/api-client.ts`) for non-2xx; mock paths throw plain `Error`.
+- Mutations: catch in the handler, `toast.error(t("..."))`.
+- Queries: surface via `query.error` and render an inline error state — do not toast on query errors (too noisy on refetch).
+- SSR-level errors are caught by the request middleware in `src/start.ts` and rendered via `renderErrorPage()` from `src/lib/error-page.ts`. The Cloudflare Worker (`src/server.ts`) also unwraps swallowed h3 errors.
+
+### TypeScript rules
+- `strict: true` (`tsconfig.json`). **Never** disable it.
+- **No `any`.** Use `unknown` + narrowing, or define a proper interface in `src/types/`.
+- All exported functions/components have explicit prop / parameter types.
+- Use string-literal unions over string `enum`s (matches the `Role` and `ListingStatus` pattern).
+- Path alias only: `import { x } from "@/lib/..."`, never relative `../../`.
+
+---
+
+## 11. What Never To Do
+
+### Breaks multi-tenancy
+- **Do not read `localStorage` directly** for org/role/branding inside components. Always go through `useAuth()`, `useTenantBranding()`, or `useOrganizationLimits()`.
+- **Do not hard-code an `organizationId`** in queries or service calls. Always pass `useAuth().organization?.id`.
+- **Do not bypass the tenant-resolution priority** (host → user.org → demo-org-id → default) by reading hostnames directly in components.
+- **Do not store org-scoped data globally** (module-level singletons). Always scope by `orgId`.
+
+### Breaks the listing state machine
+- **Do not mutate `listing.status` directly.** Always go through `listingsService.transitionStatus(id, status)` (or the `useTransitionListingStatus` mutation).
+- **Do not let agents transition past `READY_FOR_APPROVAL`/`PENDING_APPROVAL`.** Only `PUBLISHING_MANAGER` flows to `APPROVED`/`RETURNED_TO_AGENT`/`SUSPENDED`.
+- **Do not weaken the submission gate.** All 7 sections in `listings.$id.edit.tsx` must equal `"done"`; do not change `canSubmit` to anything other than `overallProgress === 100`.
+- **Do not add a new `ListingStatus` value** without updating: `src/data/mockData.ts`, `src/types/listing.types.ts`, `STATUS_CLASS` in `listing-status-badge.tsx`, and the `listing.status.*` i18n keys in **both** `en.json` and `ro.json`.
+
+### Breaks i18n
+- **Never hard-code user-visible strings.** Every string in JSX must come from `t("...")`.
+- **Never add a key to only `en.json`.** Always add to both `en.json` and `ro.json`.
+- **Never use the fallback-string overload** `t("key", "Fallback text")` — it silently masks missing translations.
+- **Do not format dates/numbers manually** in a way that ignores locale — use `date-fns` with the language from `useLanguage()` or i18next's interpolation.
+- **Do not change `LANGUAGE_STORAGE_KEY`** (`"app-language"`) or the default language without a coordinated migration.
+
+### Breaks the user-limit system
+- **Do not add a user without calling `incrementOrgUserCount(orgId)`** (mock path) — the limit bar will desync.
+- **Do not gate the invite button on a stale local count.** Always read `useOrganizationLimits().canAddUser`.
+- **Do not exceed `maxUsers`** even in mock flows; surface the error and disable the action.
+- **Do not set `maxUsers` from the org admin UI** — only `SYSTEM_ADMINISTRATOR` may change it (`/system/organizations`).
+- **Do not stop listening for `org-limits-change`** in `useOrganizationLimits` — it is the cross-tab sync mechanism.
+
+### TypeScript rules that must never be violated
+- **No `any`** anywhere in `src/`. (`unknown` + narrowing is fine.)
+- **No `// @ts-ignore` / `// @ts-expect-error`** without a comment explaining why and a TODO.
+- **No relative imports** that traverse upward (`../../...`). Use `@/`.
+- **No editing `src/routeTree.gen.ts`** — it is regenerated by `@tanstack/router-plugin`.
+- **No re-adding `tanstackStart`, `viteReact`, `tailwindcss`, `tsConfigPaths`, `cloudflare`, or `componentTagger`** to `vite.config.ts` — they are owned by `@lovable.dev/vite-tanstack-config`.
+- **No Node-only npm packages** in code that runs on the Worker (server functions, SSR). The runtime is Cloudflare Workers with `nodejs_compat` — `child_process`, `sharp`, `puppeteer`, native addons are unavailable.
+- **No Zustand, Redux, MobX, jotai, recoil** — current convention is Context + TanStack Query.
+- **No `react-router-dom`** — this app uses `@tanstack/react-router` exclusively.
+
+---
+
+## 12. Current Phase and What Comes Next
+
+### Phase 1 — current (mock data, no backend)
+- All data lives in `src/data/*.ts` as in-memory arrays.
+- Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
+- Cross-screen updates use **browser events** (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) because there is no server source-of-truth to invalidate against.
+- Auth is **fake**: `localStorage["demo-role"]` is the only check. `/login` is a UI shell; submitting just redirects.
+- The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
+
+### Phase 2 — next (real NestJS backend)
+- Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
+- Wire **real auth**: `authService.login()` returns a JWT, store it in `localStorage["auth-token"]` (already attached as `Authorization: Bearer …` by `apiClient`), replace `useAuth()` with a real user/org fetch.
+- Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.
+- Move `incrementOrgUserCount` and similar mock helpers into the backend — the UI keeps calling the same mutation hooks.
+- The mock data files (`src/data/*`) can be deleted once every service is real; types can move into `src/types/`.
+
+### Phase 3 — OTA integrations
+- Implement `LIVE` status transitions in `listingsService.transitionStatus`.
+- Build the `/manager/ota` channel-connection flow (Booking, Airbnb).
+- Add webhook receivers under `app/routes/api/public/*` (see Public API Endpoints conventions).
+- The agent-side checklist, manager-side review screen, and `ListingStatus` enum **do not change**.
+
+### What stays the same across all phases
+- All component code, route structure, role definitions, permissions, multi-tenant resolution, branding, i18n, state-management patterns, and form conventions.
+- The `useXxx` hooks in `src/hooks/queries/` — components keep calling them; only their internals change.
+- The `Role`, `ListingStatus`, `TenantBranding`, `Organization`, and `SystemOrganization` types.
+- The `USE_MOCKS` flag is the **only** switch needed to move between Phase 1 and Phase 2.
+
+---
+
+## VERIFIED BY CLAUDE CODE — 2026-07-03
+
+Every section of this document was checked against the actual source on the `main` branch. File paths, component/export names, enum/union values, route paths (`createFileRoute` strings), hook return shapes, and service method lists were all confirmed against the code. The corrections listed below were applied during this pass.
+
+### Confirmed accurate (no change needed)
+- **§2 Roles** — `Role` union (6 values, no `enum`), `ROLE_HIERARCHY` weights, `hasMinimumRole`/`isSystemAdmin`, demo-role storage (`"demo-role"`, default `"OWNER"`, `SUPER_USER`→`ORG_ADMIN` migration), and all per-role Shell/landing/gate claims.
+- **§3 Routes** — all 55 documented route rows resolve to real files; every `createFileRoute("…")` path matches; hard gates verified (`/listings/$id/edit` AGENT, `/manager/*` PUBLISHING_MANAGER, `/system` sysadmin redirect, `/aprobari` PM gate); all 14 legacy Romanian routes and their content types confirmed. No route file is undocumented (only `__root.tsx`, the root layout, is intentionally unlisted).
+- **§4 State machine** — 9-value `ListingStatus` (mockData.ts + listing.types.ts agree); approve/return/suspend handlers, char thresholds (≥20 / ≥10), and `transitionStatus` service behavior; all 7 checklist "done" conditions; `REQUIRED_DOCS` (line range, keys, required flags); `CHECKLIST_ITEMS`; `canSubmit = overallProgress === 100`; `STATUS_CLASS`/`getListingStatusLabel`.
+- **§5 Multi-tenant** — resolution priority order, `AuthContextValue` (all fields), lightweight `Organization` (lines 17-24) and `SystemOrganization` (lines 17-46), seeded orgs (sysorg-1…sysorg-6), `PLAN_DEFAULT_USERS` (100/300/1000), limit mutators + `ORG_LIMITS_UPDATE_EVENT`, `TenantBranding` (10 fields), branding store/service/query hooks, all 6 localStorage keys, all 4 browser events.
+- **§6 Data layer** — all mock-data-file exports, the `USE_MOCKS` flag, and the full `api-client.ts` description.
+- **§7 Components** — every layout/dashboard/auth/org/admin/properties/listings/shared component file and export; the `src/components/ui/` list is an exact 52-file match; no undocumented component files.
+- **§8 Hooks/utilities** — all custom + query hooks, and all 16 `src/lib/` files with their documented exports (incl. the `NavItem` type name).
+- **§9–§11 i18n & config** — `SUPPORTED_LANGUAGES`/`AppLanguage`, `i18n.ts` bootstrap, `changeLanguage()`, en/ro top-level-key parity (perfectly in sync); `tsconfig.json` (`strict`, `@/*` alias), `vite.config.ts` (delegates to the lovable config), `wrangler.jsonc` (`nodejs_compat`, `main: src/server.ts`), and the `nitro` version.
+
+### Corrections applied
+- **§1** — `@lovable.dev/vite-tanstack-config` version `2.6.2` → **`2.6.4`**; removed the non-existent `public/` directory from the folder tree; noted the standalone `vite-tsconfig-paths ^6.0.2` dependency.
+- **§3** — `/settings/profile` component `ProfileSettingsPage` → **`SettingsProfilePage`**; noted that `/org` also role-gates (redirects non-`ORG_ADMIN`/`SYSTEM_ADMINISTRATOR`).
+- **§4** — submit transitions straight to **`PENDING_APPROVAL`** (`READY_FOR_APPROVAL` is seed-only, never set by a transition); `REQUIRED_DOCS` entries also carry a `desc` field; added a caveat that Phase-1 handlers mutate `listing.status` directly (via a local `updateListingStatus`) rather than through `transitionStatus`.
+- **§5** — priority #2 reads `useAuth().currentUser?.organization_id` (not `useAuth().organization`); `useOrganizationLimits` also returns `organizationId`/`organizationName` (and `isNearLimit = usagePercent >= 90 && !isAtLimit`); `AddUserModal` uses `remainingSlots` for its subtitle and calls `incrementOrgUserCount` on success but does **not** currently gate the invite button on `canAddUser`; `LS_PREFIX` is module-private (not exported).
+- **§6/§8** — `users.service` method is **`deactivate`** (not `remove`) → hook **`useDeactivateUser`** (not `useRemoveUser`); added `auth.service` `confirmSessionOverride`/`refreshToken`, `organizations.service` `upsert` → hook `useUpsertOrganization`, and `sessions.service` `notifyUser` → hook `useNotifyUser`.
+- **§7** — `PagePlaceholder` prop `icon?` → **`children?`**; `OrganizationFormDrawer` has no `mode` prop (props are `open`, `onOpenChange`, `organization: SystemOrganization | null`, `allSubdomains`, `onSave`); `LogoBrand` prop `showText?` → **`showName?`**, plus required `branding` and `className?`.
+- **§9** — top-level namespace count `38` → **`37`** (the listed names and en/ro parity were already correct).

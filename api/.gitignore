@@ -1,0 +1,35 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# Tests
+/coverage
+/.nyc_output
+
+# Env (never commit real secrets — see .env.example)
+.env
+.env.local
+.env.*.local
+
+# Prisma (added in a later phase)
+# prisma/migrations is committed; the local db is not
+*.db
+
+# Temp
+.eslintcache
+*.tsbuildinfo

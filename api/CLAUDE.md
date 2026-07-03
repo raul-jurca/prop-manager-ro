@@ -1,8 +1,10 @@
-# BACKEND_CLAUDE.md
+# CLAUDE.md — NestJS Backend (`api/`)
 
 Reference document for Claude Code (and any AI agent) building the **NestJS backend** that serves the PMS frontend in this repository.
 
 Read this **before** writing backend code. Every contract here is derived from `src/services/*`, `src/types/*`, `src/data/*`, `src/lib/api-client.ts`, `src/lib/auth-context.tsx`, `src/lib/permissions.ts`, and `src/lib/roles.ts` as they exist in this frontend.
+
+> **Monorepo note.** This is the **backend** reference. It lives at `api/CLAUDE.md` and Claude Code loads it automatically when you work on files in `api/`. Backend code lives under `api/src/...`; run backend commands from `api/` (`cd api && npm run start:dev`). Every `src/...` path in this document that refers to the *frontend* means **`../ui/src/...`** (e.g. `src/services/auth.service.ts` → `../ui/src/services/auth.service.ts`). See [`../README.md`](../README.md) for the repo map, [`./README.md`](./README.md) to run the current scaffold, and [`../ui/CLAUDE.md`](../ui/CLAUDE.md) for the frontend reference.
 
 ---
 
@@ -1107,7 +1109,7 @@ Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`,
 ## SECTION 10 — BACKEND MODULE STRUCTURE
 
 ```
-backend/
+api/                                     # backend package (repo root: /api)
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
@@ -1329,4 +1331,4 @@ VITE_API_URL=https://api.staymanager.app/api
 
 ---
 
-**End of BACKEND_CLAUDE.md.** Any change to a frontend type in `src/types/*`, the state machine in the listing editor, or the role hierarchy in `src/lib/permissions.ts` MUST be reflected here and in the corresponding Prisma model / service before backend code is written.
+**End of `api/CLAUDE.md` (backend reference).** Any change to a frontend type in `../ui/src/types/*`, the state machine in the listing editor, or the role hierarchy in `../ui/src/lib/permissions.ts` MUST be reflected here and in the corresponding Prisma model / service before backend code is written.
