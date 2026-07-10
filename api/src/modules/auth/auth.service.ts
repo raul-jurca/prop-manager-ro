@@ -1,0 +1,232 @@
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Prisma, Role } from "@prisma/client";
+import { randomUUID } from "crypto";
+import { Request, Response } from "express";
+import { CryptoService } from "../../common/services/crypto.service";
+import { PrismaService } from "../../prisma/prisma.service";
+import { AuthSession } from "./auth.types";
+import { ConfirmOverrideDto } from "./dto/confirm-override.dto";
+import { LoginDto } from "./dto/login.dto";
+import { SessionService } from "./session.service";
+import { TokenService } from "./token.service";
+
+const REFRESH_COOKIE = "refresh_token";
+const REFRESH_PATH = "/api/auth";
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly crypto: CryptoService,
+    private readonly tokens: TokenService,
+    private readonly sessions: SessionService,
+    private readonly config: ConfigService,
+  ) {}
+
+  async login(dto: LoginDto, req: Request, res: Response): Promise<AuthSession> {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: { organization: { select: { status: true } } },
+    });
+    if (!user) {
+      throw new UnauthorizedException("Invalid credentials");
+    }
+    if (
+      user.status === "INACTIVE" ||
+      user.status === "REMOVED" ||
+      user.organization?.status === "SUSPENDED"
+    ) {
+      throw new HttpException(
+        { statusCode: 423, code: "LOCKED", message: "Account is locked or suspended." },
+        HttpStatus.LOCKED,
+      );
+    }
+    if (!(await this.crypto.comparePassword(dto.password, user.passwordHash))) {
+      throw new UnauthorizedException("Invalid credentials");
+    }
+
+    const existing = await this.sessions.findActiveByUser(user.id);
+    if (existing) {
+      const confirmToken = await this.tokens.signConfirm(user.id);
+      throw new ConflictException({
+        code: "ACTIVE_SESSION_EXISTS",
+        confirmToken,
+        existingSession: {
+          device: this.sessions.formatDevice(existing),
+          location: existing.location,
+          lastActivity: existing.lastActivityAt.toISOString(),
+          loginAt: existing.loginAt.toISOString(),
+        },
+      });
+    }
+
+    return this.issueSession(user.id, user.email, user.role, user.organization_id, req, res, true);
+  }
+
+  async confirmOverride(dto: ConfirmOverrideDto, req: Request, res: Response): Promise<AuthSession> {
+    let sub: string;
+    try {
+      ({ sub } = await this.tokens.verifyConfirm(dto.confirmToken));
+    } catch {
+      throw new UnauthorizedException("Invalid or expired confirm token");
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: sub } });
+    if (!user) {
+      throw new UnauthorizedException("Invalid or expired confirm token");
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await this.sessions.deactivateAllForUser(tx, user.id);
+      await tx.refreshToken.updateMany({
+        where: { user_id: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return this.issueSession(
+        user.id,
+        user.email,
+        user.role,
+        user.organization_id,
+        req,
+        res,
+        false,
+        tx,
+      );
+    });
+  }
+
+  async refresh(req: Request, res: Response): Promise<AuthSession> {
+    const raw = this.readRefreshCookie(req);
+    if (!raw) {
+      throw new UnauthorizedException("Missing refresh token");
+    }
+    let payload: Awaited<ReturnType<TokenService["verifyRefresh"]>>;
+    try {
+      payload = await this.tokens.verifyRefresh(raw);
+    } catch {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+    const row = await this.prisma.refreshToken.findUnique({ where: { id: payload.jti } });
+    if (!row || !(await this.crypto.compareToken(raw, row.tokenHash))) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+    // Reuse of an already-revoked token ⇒ theft: revoke the whole chain.
+    if (row.revokedAt) {
+      await this.prisma.$transaction([
+        this.prisma.refreshToken.updateMany({
+          where: { user_id: row.user_id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        this.prisma.userSession.updateMany({
+          where: { user_id: row.user_id, isActive: true },
+          data: { isActive: false, terminatedAt: new Date() },
+        }),
+      ]);
+      throw new UnauthorizedException("Refresh token reuse detected");
+    }
+    if (row.expiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException("Expired refresh token");
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user) {
+      throw new UnauthorizedException("Invalid refresh token");
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const jti = randomUUID();
+      const refresh = await this.tokens.signRefresh({ sub: user.id, sid: payload.sid, jti });
+      const tokenHash = await this.crypto.hashToken(refresh.token);
+      await tx.refreshToken.create({
+        data: { id: jti, user_id: user.id, tokenHash, expiresAt: refresh.expiresAt },
+      });
+      await tx.refreshToken.update({
+        where: { id: row.id },
+        data: { revokedAt: new Date(), replacedById: jti },
+      });
+      this.setRefreshCookie(res, refresh.token, refresh.expiresAt);
+      return this.tokens.signAccess({
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        organization_id: user.organization_id,
+        sid: payload.sid,
+      });
+    });
+  }
+
+  async logout(user: { sub: string; sid: string }, res: Response): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.userSession.updateMany({
+        where: { id: user.sid, isActive: true },
+        data: { isActive: false, terminatedAt: new Date() },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { user_id: user.sub, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    this.clearRefreshCookie(res);
+  }
+
+  private async issueSession(
+    userId: string,
+    email: string,
+    role: Role,
+    organizationId: string | null,
+    req: Request,
+    res: Response,
+    withOwnTx: boolean,
+    existingTx?: Prisma.TransactionClient,
+  ): Promise<AuthSession> {
+    const run = async (tx: Prisma.TransactionClient): Promise<AuthSession> => {
+      const session = await this.sessions.create(tx, { userId, organizationId, req });
+      const jti = randomUUID();
+      const refresh = await this.tokens.signRefresh({ sub: userId, sid: session.id, jti });
+      const tokenHash = await this.crypto.hashToken(refresh.token);
+      await tx.refreshToken.create({
+        data: { id: jti, user_id: userId, tokenHash, expiresAt: refresh.expiresAt },
+      });
+      await tx.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+      this.setRefreshCookie(res, refresh.token, refresh.expiresAt);
+      return this.tokens.signAccess({
+        sub: userId,
+        email,
+        role,
+        organization_id: organizationId,
+        sid: session.id,
+      });
+    };
+    if (existingTx) {
+      return run(existingTx);
+    }
+    if (withOwnTx) {
+      return this.prisma.$transaction(run);
+    }
+    return run(this.prisma);
+  }
+
+  private readRefreshCookie(req: Request): string | undefined {
+    const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+    return cookies?.[REFRESH_COOKIE];
+  }
+
+  private setRefreshCookie(res: Response, token: string, expiresAt: Date): void {
+    res.cookie(REFRESH_COOKIE, token, {
+      httpOnly: true,
+      secure: this.config.getOrThrow<string>("NODE_ENV") === "production",
+      sameSite: "lax",
+      path: REFRESH_PATH,
+      expires: expiresAt,
+    });
+  }
+
+  private clearRefreshCookie(res: Response): void {
+    res.clearCookie(REFRESH_COOKIE, { path: REFRESH_PATH });
+  }
+}

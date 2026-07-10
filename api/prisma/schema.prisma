@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SYSTEM_ADMINISTRATOR
+  ORG_ADMIN
+  PUBLISHING_MANAGER
+  AGENT
+  OWNER
+  DEVELOPER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  INVITED
+  REMOVED
+}
+
+enum MfaMethod {
+  email
+  phone
+}
+
+enum OrgStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum OrgPlan {
+  Basic
+  Pro
+  Enterprise
+}
+
+enum LegalForm {
+  SRL
+  SA
+  PFA
+  SNC
+  RA
+  Other
+}
+
+enum BillingStatus {
+  UP_TO_DATE
+  OVERDUE
+  SUSPENDED
+}
+
+enum DeviceType {
+  desktop
+  tablet
+  mobile
+}
+
+model Organization {
+  id                     String        @id @default(cuid())
+  name                   String
+  cui                    String        @unique
+  legalForm              LegalForm
+  registrationNumber     String
+  address                String
+  city                   String
+  county                 String
+  contactEmail           String
+  contactPhone           String
+  website                String
+  subdomain              String        @unique
+  plan                   OrgPlan       @default(Basic)
+  maxUsers               Int           @default(100)
+  currentUserCount       Int           @default(0)
+  maxProperties          Int           @default(-1)
+  maxListingsPerProperty Int           @default(50)
+  status                 OrgStatus     @default(PENDING)
+  billingEmail           String
+  renewalDate            DateTime
+  billingStatus          BillingStatus @default(UP_TO_DATE)
+  internalNotes          String        @default("")
+  created_at             DateTime      @default(now())
+  updated_at             DateTime      @updatedAt
+
+  users User[]
+
+  @@index([subdomain])
+  @@index([status])
+}
+
+model User {
+  id             String     @id @default(cuid())
+  email          String     @unique
+  passwordHash   String
+  firstName      String
+  lastName       String
+  phone          String?
+  avatarUrl      String?
+  avatarInitials String
+  role           Role
+  status         UserStatus @default(INVITED)
+  mfaMethod      MfaMethod  @default(email)
+  lastLoginAt    DateTime?
+  lastActivityAt DateTime?
+
+  organization_id String?
+  organization    Organization? @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sessions      UserSession[]
+  refreshTokens RefreshToken[]
+
+  @@index([organization_id])
+  @@index([role])
+  @@index([status])
+}
+
+model UserSession {
+  id               String     @id @default(cuid())
+  user_id          String
+  user             User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  organization_id  String?
+  deviceType       DeviceType
+  browser          String
+  os               String
+  ipAddress        String
+  location         String
+  isSuspicious     Boolean    @default(false)
+  suspiciousReason String?
+  isActive         Boolean    @default(true)
+  loginAt          DateTime   @default(now())
+  lastActivityAt   DateTime   @default(now())
+  terminatedAt     DateTime?
+
+  @@index([user_id])
+  @@index([organization_id])
+  @@index([isActive])
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  user_id      String
+  user         User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  ipAddress    String?
+  userAgent    String?
+  created_at   DateTime  @default(now())
+
+  @@index([user_id])
+  @@index([tokenHash])
+}

@@ -1,11 +1,15 @@
 import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
+import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
+
+  // Parse cookies (refresh token travels as an httpOnly cookie).
+  app.use(cookieParser());
 
   // Every endpoint is served under /api (see BACKEND_CLAUDE.md §1).
   app.setGlobalPrefix("api");
