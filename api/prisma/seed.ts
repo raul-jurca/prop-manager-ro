@@ -67,6 +67,58 @@ async function main(): Promise<void> {
     data: { currentUserCount: activeInOrg },
   });
 
+  const owner = await prisma.user.findUniqueOrThrow({ where: { email: "owner@demo.ro" } });
+  const agent = await prisma.user.findUniqueOrThrow({ where: { email: "agent@demo.ro" } });
+
+  await prisma.tenantBranding.upsert({
+    where: { organization_id: org.id },
+    update: {},
+    create: {
+      organization_id: org.id,
+      slug: "demo",
+      organizationName: org.name,
+      logoAltText: "Demo Rentals logo",
+      loginImageUrl: "https://cdn.staymanager.app/demo/branding/login.jpg",
+      loginImageAlt: "Demo Rentals login",
+      tagline: "Manage your rentals with ease",
+      primaryColor: "#4F46E5",
+    },
+  });
+
+  const property = await prisma.property.upsert({
+    where: { id: "seed-property-1" },
+    update: {},
+    create: {
+      id: "seed-property-1",
+      organization_id: org.id,
+      owner_id: owner.id,
+      name: "Apartament Central 2 camere",
+      address: "Str. Lipscani 10",
+      city: "Bucharest",
+      county: "Bucharest",
+      status: "ACTIVE",
+      thumbnailUrl: "https://cdn.staymanager.app/demo/properties/seed-1.jpg",
+      propertyType: "Apartament",
+      rooms: 2,
+      bathrooms: 1,
+      maxGuests: 4,
+      floorArea: 55,
+    },
+  });
+
+  await prisma.listing.upsert({
+    where: { id: "seed-listing-1" },
+    update: {},
+    create: {
+      id: "seed-listing-1",
+      organization_id: org.id,
+      property_id: property.id,
+      assigned_agent_id: agent.id,
+      title: "Cozy 2BR in Old Town",
+      status: "DRAFT",
+    },
+  });
+
   console.log(`Seeded org ${org.id} and ${users.length} users. Dev password: ${DEV_PASSWORD}`);
 }
 
