@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────
+
 enum Role {
   SYSTEM_ADMINISTRATOR
   ORG_ADMIN
@@ -55,11 +59,74 @@ enum BillingStatus {
   SUSPENDED
 }
 
+enum PropertyStatus {
+  ACTIVE
+  INACTIVE
+  ONBOARDING
+}
+
+enum PropertyType {
+  Apartament
+  Vila
+  Camera
+}
+
+enum ListingStatus {
+  DRAFT
+  IN_PROGRESS
+  READY_FOR_APPROVAL
+  PENDING_APPROVAL
+  APPROVED
+  LIVE
+  RETURNED_TO_AGENT
+  SUSPENDED
+  ARCHIVED
+}
+
+enum OtaPlatform {
+  Booking
+  Airbnb
+  VRBO
+  Expedia
+}
+
+enum OtaSyncState {
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+}
+
 enum DeviceType {
   desktop
   tablet
   mobile
 }
+
+enum DocumentKind {
+  contract
+  autorizatie
+  energetic
+  buletin
+  iban
+  asigurare
+  poze_pro
+}
+
+enum NotificationType {
+  LISTING_RETURNED
+  LISTING_APPROVED
+  LISTING_PUBLISHED
+  USER_INVITED
+  USER_REMOVED
+  SESSION_TERMINATED
+  ORG_LIMIT_REACHED
+  GENERIC
+}
+
+// ─────────────────────────────────────────────────────────────
+// PLATFORM-LEVEL (no organization_id)
+// ─────────────────────────────────────────────────────────────
 
 model Organization {
   id                     String        @id @default(cuid())
@@ -87,11 +154,39 @@ model Organization {
   created_at             DateTime      @default(now())
   updated_at             DateTime      @updatedAt
 
-  users User[]
+  branding       TenantBranding?
+  users          User[]
+  properties     Property[]
+  listings       Listing[]
+  bookings       Booking[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  messageThreads MessageThread[]
 
   @@index([subdomain])
   @@index([status])
 }
+
+model TenantBranding {
+  organization_id  String   @id
+  slug             String   @unique
+  organizationName String
+  logoUrl          String?
+  logoAltText      String
+  loginImageUrl    String
+  loginImageAlt    String
+  tagline          String
+  primaryColor     String
+  faviconUrl       String?
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────────────────────
+// USERS / AUTH
+// ─────────────────────────────────────────────────────────────
 
 model User {
   id             String     @id @default(cuid())
@@ -114,8 +209,15 @@ model User {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  sessions      UserSession[]
-  refreshTokens RefreshToken[]
+  sessions            UserSession[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  assignedListings    Listing[]                  @relation("AgentListings")
+  ownedProperties     Property[]                 @relation("OwnerProperties")
+  auditLogs           AuditLog[]
+  notifications       Notification[]
+  messagesSent        Message[]                  @relation("MessagesFrom")
+  messageParticipants MessageThreadParticipant[]
 
   @@index([organization_id])
   @@index([role])
@@ -158,4 +260,310 @@ model RefreshToken {
 
   @@index([user_id])
   @@index([tokenHash])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  user_id    String
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  created_at DateTime  @default(now())
+
+  @@index([user_id])
+}
+
+// ─────────────────────────────────────────────────────────────
+// PROPERTIES / LISTINGS
+// ─────────────────────────────────────────────────────────────
+
+model Property {
+  id              String         @id @default(cuid())
+  organization_id String
+  organization    Organization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  owner_id        String
+  owner           User           @relation("OwnerProperties", fields: [owner_id], references: [id])
+
+  name         String
+  address      String
+  city         String
+  county       String
+  status       PropertyStatus @default(ONBOARDING)
+  thumbnailUrl String
+  propertyType PropertyType
+  rooms        Int?
+  bathrooms    Int?
+  maxGuests    Int?
+  floorArea    Int?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  listings       Listing[]
+  bookings       Booking[]
+  messageThreads MessageThread[]
+
+  @@index([organization_id])
+  @@index([owner_id])
+}
+
+model Listing {
+  id                String        @id @default(cuid())
+  organization_id   String
+  organization      Organization  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  property_id       String
+  property          Property      @relation(fields: [property_id], references: [id], onDelete: Cascade)
+  assigned_agent_id String
+  assignedAgent     User          @relation("AgentListings", fields: [assigned_agent_id], references: [id])
+
+  title         String
+  description   String        @default("")
+  status        ListingStatus @default(DRAFT)
+  otaPlatforms  OtaPlatform[]
+  returnReason  String?
+  suspendReason String?
+
+  houseRules          String   @default("")
+  defaultAvailability String?
+  checkinInfo         String   @default("")
+  checkinDays         String[] @default([])
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  photos            ListingPhoto[]
+  documents         ListingDocument[]
+  amenities         ListingAmenity[]
+  pricing           ListingPricing?
+  calendarBlocks    ListingCalendarBlock[]
+  bookings          Booking[]
+  otaSyncs          OtaSync[]
+  statusTransitions ListingStatusTransition[]
+
+  @@index([organization_id])
+  @@index([property_id])
+  @@index([assigned_agent_id])
+  @@index([status])
+}
+
+model ListingPhoto {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  r2Key           String
+  url             String
+  caption         String?
+  width           Int?
+  height          Int?
+  position        Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([organization_id])
+  @@index([listing_id])
+}
+
+model ListingDocument {
+  id              String       @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing      @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  kind            DocumentKind
+  r2Key           String
+  fileName        String
+  mimeType        String
+  sizeBytes       Int
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  @@unique([listing_id, kind])
+  @@index([organization_id])
+}
+
+model ListingAmenity {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  key             String
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@unique([listing_id, key])
+  @@index([organization_id])
+}
+
+model ListingPricing {
+  listing_id      String   @id
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  organization_id String
+  currency        String   @default("RON")
+  minPrice        Int
+  defaultPrice    Int
+  cleaningFee     Int
+  cityTax         Int
+  weekendUplift   Int      @default(0)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([organization_id])
+}
+
+model ListingCalendarBlock {
+  id              String   @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing  @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  startDate       DateTime
+  endDate         DateTime
+  reason          String?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  @@index([organization_id])
+  @@index([listing_id, startDate])
+}
+
+model ListingStatusTransition {
+  id              String        @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing       @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  fromStatus      ListingStatus
+  toStatus        ListingStatus
+  actor_id        String
+  reason          String?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  @@index([organization_id])
+  @@index([listing_id])
+}
+
+model Booking {
+  id              String       @id @default(cuid())
+  organization_id String
+  organization    Organization @relation(fields: [organization_id], references: [id])
+  property_id     String
+  property        Property     @relation(fields: [property_id], references: [id])
+  listing_id      String?
+  listing         Listing?     @relation(fields: [listing_id], references: [id])
+  guestName       String
+  guestEmail      String?
+  checkIn         DateTime
+  checkOut        DateTime
+  totalAmount     Int
+  currency        String       @default("RON")
+  source          OtaPlatform?
+  externalRef     String?
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  @@index([organization_id])
+  @@index([property_id, checkIn])
+}
+
+model OtaSync {
+  id              String       @id @default(cuid())
+  organization_id String
+  listing_id      String
+  listing         Listing      @relation(fields: [listing_id], references: [id], onDelete: Cascade)
+  platform        OtaPlatform
+  externalId      String?
+  state           OtaSyncState @default(PENDING)
+  lastSyncAt      DateTime?
+  lastError       String?
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  @@unique([listing_id, platform])
+  @@index([organization_id])
+}
+
+// ─────────────────────────────────────────────────────────────
+// MESSAGING / NOTIFICATIONS / AUDIT
+// ─────────────────────────────────────────────────────────────
+
+model MessageThread {
+  id              String       @id @default(cuid())
+  organization_id String
+  organization    Organization @relation(fields: [organization_id], references: [id])
+  property_id     String?
+  property        Property?    @relation(fields: [property_id], references: [id])
+  subject         String
+  lastMessageAt   DateTime     @default(now())
+  created_at      DateTime     @default(now())
+  updated_at      DateTime     @updatedAt
+
+  messages     Message[]
+  participants MessageThreadParticipant[]
+
+  @@index([organization_id])
+  @@index([property_id])
+}
+
+model MessageThreadParticipant {
+  id         String        @id @default(cuid())
+  thread_id  String
+  thread     MessageThread @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+  user_id    String
+  user       User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lastReadAt DateTime?
+
+  @@unique([thread_id, user_id])
+}
+
+model Message {
+  id              String        @id @default(cuid())
+  organization_id String
+  thread_id       String
+  thread          MessageThread @relation(fields: [thread_id], references: [id], onDelete: Cascade)
+  from_user_id    String
+  fromUser        User          @relation("MessagesFrom", fields: [from_user_id], references: [id])
+  body            String
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  @@index([organization_id])
+  @@index([thread_id, created_at])
+}
+
+model Notification {
+  id              String           @id @default(cuid())
+  organization_id String?
+  organization    Organization?    @relation(fields: [organization_id], references: [id])
+  user_id         String
+  user            User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  type            NotificationType
+  title           String
+  body            String
+  payload         Json?
+  readAt          DateTime?
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+
+  @@index([user_id, readAt])
+  @@index([organization_id])
+}
+
+model AuditLog {
+  id              String        @id @default(cuid())
+  organization_id String?
+  organization    Organization? @relation(fields: [organization_id], references: [id])
+  actor_id        String?
+  actor           User?         @relation(fields: [actor_id], references: [id])
+  action          String
+  entity          String
+  entityId        String?
+  before          Json?
+  after           Json?
+  ipAddress       String?
+  userAgent       String?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
+
+  @@index([organization_id, created_at])
+  @@index([entity, entityId])
 }
