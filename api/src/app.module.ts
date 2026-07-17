@@ -1,25 +1,38 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
+import { CaslAbilityFactory } from "./common/casl/casl-ability.factory";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
+import { AbilityGuard } from "./common/guards/ability.guard";
+import { RolesGuard } from "./common/guards/roles.guard";
+import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
+import { EnvelopeInterceptor } from "./common/interceptors/envelope.interceptor";
+import { TenantInterceptor } from "./common/interceptors/tenant.interceptor";
+import { validateEnv } from "./config/env.validation";
 import { AuthModule } from "./modules/auth/auth.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
 import { PrismaModule } from "./prisma/prisma.module";
 
 @Module({
   imports: [
-    // Loads .env and exposes ConfigService app-wide. Feature modules
-    // (auth, listings, …) get added here in later phases.
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     PrismaModule,
     AuthModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    CaslAbilityFactory,
+    // Guard order (registration order): authenticate → role → ability.
     { provide: APP_GUARD, useClass: JwtAccessGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: AbilityGuard },
+    // Interceptor order: tenant context first, then audit, then envelope.
+    { provide: APP_INTERCEPTOR, useClass: TenantInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: EnvelopeInterceptor },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
   ],
 })
