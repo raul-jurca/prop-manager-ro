@@ -13,6 +13,7 @@ import { TenantInterceptor } from "./common/interceptors/tenant.interceptor";
 import { validateEnv } from "./config/env.validation";
 import { AuthModule } from "./modules/auth/auth.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
+import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
 @Module({
@@ -20,6 +21,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     PrismaModule,
     AuthModule,
+    RealtimeModule,
   ],
   controllers: [AppController],
   providers: [
