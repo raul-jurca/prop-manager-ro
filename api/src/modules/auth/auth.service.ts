@@ -10,10 +10,14 @@ import { Prisma, Role } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { CryptoService } from "../../common/services/crypto.service";
+import { PasswordPolicyService } from "../../common/services/password-policy.service";
+import { MailService } from "../../mail/mail.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuthSession } from "./auth.types";
 import { ConfirmOverrideDto } from "./dto/confirm-override.dto";
+import { ConfirmResetDto } from "./dto/confirm-reset.dto";
 import { LoginDto } from "./dto/login.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { SessionService } from "./session.service";
 import { TokenService } from "./token.service";
 
@@ -28,6 +32,8 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly sessions: SessionService,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
+    private readonly passwordPolicy: PasswordPolicyService,
   ) {}
 
   async login(dto: LoginDto, req: Request, res: Response): Promise<AuthSession> {
@@ -172,6 +178,54 @@ export class AuthService {
       }),
     ]);
     this.clearRefreshCookie(res);
+  }
+
+  /**
+   * Always resolves — never reveals whether `dto.email` belongs to an account.
+   */
+  async requestPasswordReset(dto: ResetPasswordDto): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user) {
+      return;
+    }
+    const jti = randomUUID();
+    const reset = await this.tokens.signPasswordReset({ sub: user.id, jti });
+    const tokenHash = await this.crypto.hashToken(reset.token);
+    await this.prisma.passwordResetToken.create({
+      data: { id: jti, user_id: user.id, tokenHash, expiresAt: reset.expiresAt },
+    });
+    const resetUrl = `${this.config.getOrThrow<string>("FRONTEND_URL")}/reset-password?token=${reset.token}`;
+    await this.mail.sendPasswordReset(user.email, { resetUrl });
+  }
+
+  async confirmPasswordReset(dto: ConfirmResetDto): Promise<void> {
+    let payload: Awaited<ReturnType<TokenService["verifyPasswordReset"]>>;
+    try {
+      payload = await this.tokens.verifyPasswordReset(dto.token);
+    } catch {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+    const row = await this.prisma.passwordResetToken.findUnique({ where: { id: payload.jti } });
+    if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+    if (!(await this.crypto.compareToken(dto.token, row.tokenHash))) {
+      throw new UnauthorizedException("Invalid or expired reset token");
+    }
+
+    // Throws BadRequestException({ code: "VALIDATION_ERROR", ... }) for a weak password.
+    this.passwordPolicy.assert(dto.newPassword, "newPassword");
+
+    const passwordHash = await this.crypto.hashPassword(dto.newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
+      await tx.user.update({ where: { id: row.user_id }, data: { passwordHash } });
+      await this.sessions.deactivateAllForUser(tx, row.user_id);
+      await tx.refreshToken.updateMany({
+        where: { user_id: row.user_id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
   }
 
   private async issueSession(
