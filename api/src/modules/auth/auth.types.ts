@@ -27,6 +27,14 @@ export interface ConfirmTokenPayload {
   exp: number;
 }
 
+export interface PasswordResetTokenPayload {
+  sub: string;
+  jti: string;
+  type: "password-reset";
+  iat: number;
+  exp: number;
+}
+
 export interface AuthSession {
   token: string;
   expiresAt: string;

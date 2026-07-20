@@ -6,6 +6,7 @@ import {
   AccessTokenPayload,
   AuthSession,
   ConfirmTokenPayload,
+  PasswordResetTokenPayload,
   RefreshTokenPayload,
 } from "./auth.types";
 
@@ -71,5 +72,27 @@ export class TokenService {
       throw new Error("Invalid confirm token type");
     }
     return { sub: payload.sub };
+  }
+
+  async signPasswordReset(input: { sub: string; jti: string }): Promise<{
+    token: string;
+    expiresAt: Date;
+  }> {
+    const token = await this.jwt.signAsync(
+      { ...input, type: "password-reset" },
+      { secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"), expiresIn: "1h" },
+    );
+    const decoded = this.jwt.decode(token) as PasswordResetTokenPayload;
+    return { token, expiresAt: new Date(decoded.exp * 1000) };
+  }
+
+  async verifyPasswordReset(token: string): Promise<PasswordResetTokenPayload> {
+    const payload = await this.jwt.verifyAsync<PasswordResetTokenPayload>(token, {
+      secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"),
+    });
+    if (payload.type !== "password-reset") {
+      throw new Error("Invalid password reset token type");
+    }
+    return payload;
   }
 }
