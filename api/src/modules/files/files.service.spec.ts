@@ -1,7 +1,8 @@
-import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { StorageService } from "../../common/services/storage.service";
 import { FilesRepository } from "./files.repository";
+import { CommitDto } from "./dto/commit.dto";
 import { PresignUploadDto } from "./dto/presign-upload.dto";
 import { FilesService } from "./files.service";
 
@@ -159,6 +160,128 @@ describe("FilesService", () => {
         key: "org1/listings/l/documents/contract/x.pdf",
       });
       expect(res.url).toBe("https://signed/get");
+    });
+  });
+
+  describe("commit", () => {
+    it("listing-photo: writes a ListingPhoto row and returns the public url", async () => {
+      repo.findListing.mockResolvedValue({ id: "lst1" });
+      repo.countListingPhotos.mockResolvedValue(3);
+      const dto: CommitDto = {
+        key: "org1/listings/lst1/photos/uuid.jpg",
+        entity: "listing-photo",
+        entityId: "lst1",
+        meta: { position: 2, caption: "Living room" },
+      };
+      const res = await service.commit(makeUser(), "org1", dto);
+      expect(repo.createListingPhoto).toHaveBeenCalledWith(
+        expect.objectContaining({ listing_id: "lst1", position: 2, caption: "Living room" }),
+      );
+      expect(res).toEqual({ key: dto.key, url: "https://cdn/org1/listings/lst1/photos/uuid.jpg" });
+    });
+
+    it("listing-photo: 404 when the listing is not in the tenant", async () => {
+      repo.findListing.mockResolvedValue(null);
+      await expect(
+        service.commit(makeUser(), "org1", {
+          key: "k",
+          entity: "listing-photo",
+          entityId: "lstX",
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("listing-photo: rejects when the listing already has 50 photos", async () => {
+      repo.findListing.mockResolvedValue({ id: "lst1" });
+      repo.countListingPhotos.mockResolvedValue(50);
+      await expect(
+        service.commit(makeUser(), "org1", {
+          key: "k",
+          entity: "listing-photo",
+          entityId: "lst1",
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("listing-document: upserts from meta and returns a presigned download url", async () => {
+      repo.findListing.mockResolvedValue({ id: "lst1" });
+      const res = await service.commit(makeUser(), "org1", {
+        key: "org1/listings/lst1/documents/contract/x.pdf",
+        entity: "listing-document",
+        entityId: "lst1",
+        meta: { kind: "contract", fileName: "c.pdf", mimeType: "application/pdf", sizeBytes: 1000 },
+      });
+      expect(repo.upsertListingDocument).toHaveBeenCalledWith(
+        expect.objectContaining({ listing_id: "lst1", kind: "contract", sizeBytes: 1000 }),
+      );
+      expect(res.url).toBe("https://signed/get");
+    });
+
+    it("listing-document: rejects an invalid document kind in meta (400)", async () => {
+      repo.findListing.mockResolvedValue({ id: "lst1" });
+      await expect(
+        service.commit(makeUser(), "org1", {
+          key: "k",
+          entity: "listing-document",
+          entityId: "lst1",
+          meta: { kind: "bogus", fileName: "c.pdf", mimeType: "application/pdf", sizeBytes: 10 },
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("branding-logo: updates the branding row and returns { key, url }", async () => {
+      repo.updateBrandingLogo.mockResolvedValue({ count: 1 });
+      const res = await service.commit(makeUser({ role: "ORG_ADMIN" }), "org1", {
+        key: "org1/branding/logo.png",
+        entity: "branding-logo",
+        entityId: "org1",
+      });
+      expect(repo.updateBrandingLogo).toHaveBeenCalledWith("org1", expect.any(String));
+      expect(res.key).toBe("org1/branding/logo.png");
+    });
+
+    it("branding-logo: 404 when the branding row does not exist", async () => {
+      repo.updateBrandingLogo.mockResolvedValue({ count: 0 });
+      await expect(
+        service.commit(makeUser({ role: "ORG_ADMIN" }), "org1", {
+          key: "org1/branding/logo.png",
+          entity: "branding-logo",
+          entityId: "org1",
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it("avatar: a user may set their own avatar", async () => {
+      repo.findUser.mockResolvedValue({ id: "usr1", organization_id: "org1" });
+      const res = await service.commit(makeUser(), "org1", {
+        key: "org1/avatars/usr1.png",
+        entity: "avatar",
+        entityId: "usr1",
+      });
+      expect(repo.updateUserAvatar).toHaveBeenCalledWith("usr1", expect.any(String));
+      expect(res.key).toBe("org1/avatars/usr1.png");
+    });
+
+    it("avatar: forbids setting another user's avatar without privilege (403)", async () => {
+      repo.findUser.mockResolvedValue({ id: "usr2", organization_id: "org1" });
+      await expect(
+        service.commit(makeUser(), "org1", {
+          key: "org1/avatars/usr2.png",
+          entity: "avatar",
+          entityId: "usr2",
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it("avatar: an ORG_ADMIN may set another same-org user's avatar", async () => {
+      repo.findUser.mockResolvedValue({ id: "usr2", organization_id: "org1" });
+      const res = await service.commit(makeUser({ role: "ORG_ADMIN" }), "org1", {
+        key: "org1/avatars/usr2.png",
+        entity: "avatar",
+        entityId: "usr2",
+      });
+      expect(repo.updateUserAvatar).toHaveBeenCalledWith("usr2", expect.any(String));
+      expect(res.key).toBe("org1/avatars/usr2.png");
     });
   });
 });

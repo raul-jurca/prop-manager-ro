@@ -1,7 +1,14 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { DocumentKind } from "@prisma/client";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { StorageService } from "../../common/services/storage.service";
 import { FilesRepository } from "./files.repository";
+import { CommitDto } from "./dto/commit.dto";
 import { PresignDownloadDto } from "./dto/presign-download.dto";
 import { PresignUploadDto, UploadKind } from "./dto/presign-upload.dto";
 
@@ -41,6 +48,14 @@ const MIME_EXT: Record<string, string> = {
   "image/svg+xml": "svg",
   "application/pdf": "pdf",
 };
+
+const MAX_PHOTOS_PER_LISTING = 50;
+const DOCUMENT_KINDS = new Set<string>(Object.values(DocumentKind));
+
+export interface CommitResponse {
+  key: string;
+  url: string;
+}
 
 interface FieldError {
   field: string;
@@ -159,5 +174,120 @@ export class FilesService {
       });
     }
     return this.storage.presignDownload(dto.key);
+  }
+
+  async commit(
+    user: AccessTokenPayload,
+    organizationId: string,
+    dto: CommitDto,
+  ): Promise<CommitResponse> {
+    switch (dto.entity) {
+      case "listing-photo":
+        return this.commitListingPhoto(dto);
+      case "listing-document":
+        return this.commitListingDocument(dto);
+      case "branding-logo":
+        return this.commitBrandingLogo(organizationId, dto);
+      case "avatar":
+        return this.commitAvatar(user, dto);
+    }
+  }
+
+  private async commitListingPhoto(dto: CommitDto): Promise<CommitResponse> {
+    const listing = await this.repo.findListing(dto.entityId);
+    if (!listing) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "Listing not found." });
+    }
+    const count = await this.repo.countListingPhotos(dto.entityId);
+    if (count >= MAX_PHOTOS_PER_LISTING) {
+      throw new BadRequestException({
+        code: "VALIDATION_ERROR",
+        message: `A listing can have at most ${MAX_PHOTOS_PER_LISTING} photos.`,
+        errors: [{ field: "entityId", message: "Photo limit reached for this listing." }],
+      });
+    }
+    const meta = dto.meta ?? {};
+    const url = this.storage.publicUrl(dto.key);
+    await this.repo.createListingPhoto({
+      listing_id: dto.entityId,
+      r2Key: dto.key,
+      url,
+      caption: typeof meta.caption === "string" ? meta.caption : null,
+      position: typeof meta.position === "number" ? meta.position : 0,
+      width: typeof meta.width === "number" ? meta.width : null,
+      height: typeof meta.height === "number" ? meta.height : null,
+    });
+    return { key: dto.key, url };
+  }
+
+  private async commitListingDocument(dto: CommitDto): Promise<CommitResponse> {
+    const listing = await this.repo.findListing(dto.entityId);
+    if (!listing) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "Listing not found." });
+    }
+    const meta = dto.meta ?? {};
+    const kind = meta.kind;
+    const fileName = meta.fileName;
+    const mimeType = meta.mimeType;
+    const sizeBytes = meta.sizeBytes;
+    if (
+      typeof kind !== "string" ||
+      !DOCUMENT_KINDS.has(kind) ||
+      typeof fileName !== "string" ||
+      typeof mimeType !== "string" ||
+      typeof sizeBytes !== "number"
+    ) {
+      throw new BadRequestException({
+        code: "VALIDATION_ERROR",
+        message:
+          "listing-document commit requires meta.kind (DocumentKind), fileName, mimeType, sizeBytes.",
+        errors: [{ field: "meta", message: "Invalid or missing document metadata." }],
+      });
+    }
+    await this.repo.upsertListingDocument({
+      listing_id: dto.entityId,
+      kind: kind as DocumentKind,
+      r2Key: dto.key,
+      fileName,
+      mimeType,
+      sizeBytes,
+    });
+    const download = await this.storage.presignDownload(dto.key);
+    return { key: dto.key, url: download.url };
+  }
+
+  private async commitBrandingLogo(
+    organizationId: string,
+    dto: CommitDto,
+  ): Promise<CommitResponse> {
+    const url = this.storage.publicUrl(dto.key);
+    const result = await this.repo.updateBrandingLogo(organizationId, url);
+    if (result.count === 0) {
+      throw new NotFoundException({
+        code: "NOT_FOUND",
+        message: "Branding is not configured for this organization.",
+      });
+    }
+    return { key: dto.key, url };
+  }
+
+  private async commitAvatar(user: AccessTokenPayload, dto: CommitDto): Promise<CommitResponse> {
+    const target = await this.repo.findUser(dto.entityId);
+    if (!target) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
+    }
+    const isSelf = target.id === user.sub;
+    const isPrivileged =
+      user.role === "SYSTEM_ADMINISTRATOR" ||
+      (user.role === "ORG_ADMIN" && target.organization_id === user.organization_id);
+    if (!isSelf && !isPrivileged) {
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Cannot update another user's avatar.",
+      });
+    }
+    const url = this.storage.publicUrl(dto.key);
+    await this.repo.updateUserAvatar(dto.entityId, url);
+    return { key: dto.key, url };
   }
 }
