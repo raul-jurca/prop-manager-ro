@@ -2,10 +2,13 @@ import { Body, Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
 import { Request, Response } from "express";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
+import { Audit } from "../../common/interceptors/audit.interceptor";
 import { AccessTokenPayload, AuthSession } from "./auth.types";
 import { AuthService } from "./auth.service";
 import { ConfirmOverrideDto } from "./dto/confirm-override.dto";
+import { ConfirmResetDto } from "./dto/confirm-reset.dto";
 import { LoginDto } from "./dto/login.dto";
+import { ResetPasswordDto } from "./dto/reset-password.dto";
 
 @Controller("auth")
 export class AuthController {
@@ -47,5 +50,21 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     await this.auth.logout(user, res);
+  }
+
+  @Public()
+  @Post("reset-password")
+  @HttpCode(204)
+  @Audit({ action: "auth.password_reset_requested", entity: "User" })
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    await this.auth.requestPasswordReset(dto);
+  }
+
+  @Public()
+  @Post("reset-password/confirm")
+  @HttpCode(204)
+  @Audit({ action: "auth.password_reset_confirmed", entity: "User" })
+  async confirmResetPassword(@Body() dto: ConfirmResetDto): Promise<void> {
+    await this.auth.confirmPasswordReset(dto);
   }
 }
