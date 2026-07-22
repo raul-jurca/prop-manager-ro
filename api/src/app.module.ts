@@ -12,6 +12,7 @@ import { EnvelopeInterceptor } from "./common/interceptors/envelope.interceptor"
 import { TenantInterceptor } from "./common/interceptors/tenant.interceptor";
 import { validateEnv } from "./config/env.validation";
 import { AuthModule } from "./modules/auth/auth.module";
+import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -22,6 +23,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     PrismaModule,
     AuthModule,
     RealtimeModule,
+    FilesModule,
   ],
   controllers: [AppController],
   providers: [
