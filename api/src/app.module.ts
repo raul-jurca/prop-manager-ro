@@ -14,6 +14,7 @@ import { validateEnv } from "./config/env.validation";
 import { AuthModule } from "./modules/auth/auth.module";
 import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
+import { OrganizationsModule } from "./modules/organizations/organizations.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { PrismaModule } from "./prisma/prisma.module";
 
@@ -24,6 +25,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     AuthModule,
     RealtimeModule,
     FilesModule,
+    OrganizationsModule,
   ],
   controllers: [AppController],
   providers: [
