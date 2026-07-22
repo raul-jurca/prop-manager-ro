@@ -53,7 +53,7 @@ describe("UsersRepository (reads)", () => {
 function makeTxMock() {
   return {
     organization: { findUnique: jest.fn(), update: jest.fn() },
-    user: { create: jest.fn() },
+    user: { create: jest.fn(), update: jest.fn() },
     passwordResetToken: { create: jest.fn() },
   };
 }
@@ -158,5 +158,130 @@ describe("UsersRepository.createWithLimitCheck", () => {
     });
     expect(result.user).toEqual({ id: "user_new", email: baseInput.email });
     expect(result.organization).toEqual({ name: "Acme SRL", maxUsers: 5, currentUserCount: 3 });
+  });
+});
+
+describe("UsersRepository.toggleStatus", () => {
+  it("deactivating (ACTIVE -> INACTIVE) decrements without checking the limit", async () => {
+    const tx = makeTxMock();
+    tx.user.update = jest.fn().mockResolvedValue({ id: "u1", status: "INACTIVE" });
+    tx.organization.update.mockResolvedValue({ maxUsers: 5, currentUserCount: 2 });
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.toggleStatus("u1", "org_1", false);
+
+    expect(tx.organization.findUnique).not.toHaveBeenCalled();
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      data: { status: "INACTIVE" },
+    });
+    expect(tx.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { currentUserCount: { decrement: 1 } },
+      select: { maxUsers: true, currentUserCount: true },
+    });
+    expect(result.organization).toEqual({ maxUsers: 5, currentUserCount: 2 });
+  });
+
+  it("reactivating (INACTIVE -> ACTIVE) under the limit re-checks and increments", async () => {
+    const tx = makeTxMock();
+    tx.organization.findUnique.mockResolvedValue({ maxUsers: 5, currentUserCount: 3 });
+    tx.user.update = jest.fn().mockResolvedValue({ id: "u1", status: "ACTIVE" });
+    tx.organization.update.mockResolvedValue({ maxUsers: 5, currentUserCount: 4 });
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.toggleStatus("u1", "org_1", true);
+
+    expect(tx.organization.findUnique).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      select: { maxUsers: true, currentUserCount: true },
+    });
+    expect(tx.user.update).toHaveBeenCalledWith({ where: { id: "u1" }, data: { status: "ACTIVE" } });
+    expect(tx.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { currentUserCount: { increment: 1 } },
+      select: { maxUsers: true, currentUserCount: true },
+    });
+    expect(result.organization).toEqual({ maxUsers: 5, currentUserCount: 4 });
+  });
+
+  it("reactivating at the limit throws 403 USER_LIMIT_REACHED and never touches the user row", async () => {
+    const tx = makeTxMock();
+    tx.organization.findUnique.mockResolvedValue({ maxUsers: 5, currentUserCount: 5 });
+    tx.user.update = jest.fn();
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    await expect(repo.toggleStatus("u1", "org_1", true)).rejects.toMatchObject({
+      response: { code: "USER_LIMIT_REACHED", maxUsers: 5, currentCount: 5 },
+    });
+    expect(tx.user.update).not.toHaveBeenCalled();
+  });
+
+  it("skips the organization update entirely for a platform-level user (organizationId null)", async () => {
+    const tx = makeTxMock();
+    tx.user.update = jest.fn().mockResolvedValue({ id: "sysadmin1", status: "INACTIVE" });
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.toggleStatus("sysadmin1", null, false);
+
+    expect(tx.organization.update).not.toHaveBeenCalled();
+    expect(result.organization).toBeNull();
+  });
+});
+
+describe("UsersRepository.remove", () => {
+  it("sets status REMOVED and decrements currentUserCount", async () => {
+    const tx = makeTxMock();
+    tx.user.update = jest.fn().mockResolvedValue({ id: "u1", status: "REMOVED" });
+    tx.organization.update.mockResolvedValue({ maxUsers: 5, currentUserCount: 1 });
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.remove("u1", "org_1");
+
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      data: { status: "REMOVED" },
+    });
+    expect(tx.organization.update).toHaveBeenCalledWith({
+      where: { id: "org_1" },
+      data: { currentUserCount: { decrement: 1 } },
+      select: { maxUsers: true, currentUserCount: true },
+    });
+    expect(result.organization).toEqual({ maxUsers: 5, currentUserCount: 1 });
+  });
+
+  it("skips the organization update for a platform-level user (organizationId null)", async () => {
+    const tx = makeTxMock();
+    tx.user.update = jest.fn().mockResolvedValue({ id: "sysadmin1", status: "REMOVED" });
+    const prisma = makePrismaMockWithTransaction(tx);
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.remove("sysadmin1", null);
+
+    expect(tx.organization.update).not.toHaveBeenCalled();
+    expect(result.organization).toBeNull();
+  });
+});
+
+describe("UsersRepository.updateRole", () => {
+  it("delegates to prisma.user.update with the new role", async () => {
+    const prisma = makePrismaMockWithTransaction(makeTxMock());
+    (prisma.user as unknown as { update: jest.Mock }).update = jest
+      .fn()
+      .mockResolvedValue({ id: "u1", role: "PUBLISHING_MANAGER" });
+    const repo = new UsersRepository(prisma);
+
+    const result = await repo.updateRole("u1", "PUBLISHING_MANAGER" as never);
+
+    expect((prisma.user as unknown as { update: jest.Mock }).update).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      data: { role: "PUBLISHING_MANAGER" },
+    });
+    expect(result).toEqual({ id: "u1", role: "PUBLISHING_MANAGER" });
   });
 });

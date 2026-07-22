@@ -91,4 +91,77 @@ export class UsersRepository {
       return { user, organization };
     });
   }
+
+  /**
+   * ACTIVE <-> INACTIVE only. Re-checks the limit (403 USER_LIMIT_REACHED) before
+   * writing anything when reactivating; decrements unconditionally when deactivating.
+   * Skips the organization update when the target user has no organization (organizationId null).
+   */
+  toggleStatus(
+    userId: string,
+    organizationId: string | null,
+    goingActive: boolean,
+  ): Promise<{ user: User; organization: OrganizationCounts | null }> {
+    return this.prisma.$transaction(async (tx) => {
+      if (goingActive && organizationId) {
+        const org = await tx.organization.findUnique({
+          where: { id: organizationId },
+          select: { maxUsers: true, currentUserCount: true },
+        });
+        if (!org) {
+          throw new NotFoundException({ code: "NOT_FOUND", message: "Organization not found." });
+        }
+        if (org.currentUserCount >= org.maxUsers) {
+          throw new ForbiddenException({
+            statusCode: 403,
+            code: "USER_LIMIT_REACHED",
+            message: "Organization has reached its user limit.",
+            maxUsers: org.maxUsers,
+            currentCount: org.currentUserCount,
+          });
+        }
+      }
+
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { status: goingActive ? "ACTIVE" : "INACTIVE" },
+      });
+
+      let organization: OrganizationCounts | null = null;
+      if (organizationId) {
+        organization = await tx.organization.update({
+          where: { id: organizationId },
+          data: { currentUserCount: goingActive ? { increment: 1 } : { decrement: 1 } },
+          select: { maxUsers: true, currentUserCount: true },
+        });
+      }
+
+      return { user, organization };
+    });
+  }
+
+  /** Soft delete: status -> REMOVED, decrement currentUserCount (skipped when organizationId is null). */
+  remove(
+    userId: string,
+    organizationId: string | null,
+  ): Promise<{ user: User; organization: OrganizationCounts | null }> {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({ where: { id: userId }, data: { status: "REMOVED" } });
+
+      let organization: OrganizationCounts | null = null;
+      if (organizationId) {
+        organization = await tx.organization.update({
+          where: { id: organizationId },
+          data: { currentUserCount: { decrement: 1 } },
+          select: { maxUsers: true, currentUserCount: true },
+        });
+      }
+
+      return { user, organization };
+    });
+  }
+
+  updateRole(id: string, role: Role): Promise<User> {
+    return this.prisma.user.update({ where: { id }, data: { role } });
+  }
 }
