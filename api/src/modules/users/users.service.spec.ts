@@ -350,3 +350,160 @@ describe("UsersService.updateRole", () => {
     expect(result.role).toBe("PUBLISHING_MANAGER");
   });
 });
+
+function makeUserRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "u1",
+    organization_id: "org_1",
+    firstName: "A",
+    lastName: "B",
+    email: "a@b.ro",
+    role: "AGENT",
+    avatarInitials: "AB",
+    status: "ACTIVE",
+    mfaMethod: "email",
+    phone: null,
+    avatarUrl: null,
+    lastLoginAt: null,
+    lastActivityAt: null,
+    created_at: new Date(),
+    updated_at: new Date(),
+    ...overrides,
+  };
+}
+
+describe("UsersService.toggleStatus", () => {
+  it("throws 404 for a missing or cross-tenant target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ organization_id: "org_2" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.toggleStatus(orgAdmin("org_1"), "u1")).rejects.toThrow(NotFoundException);
+  });
+
+  it("throws 409 CONFLICT for an INVITED target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "INVITED" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.toggleStatus(orgAdmin("org_1"), "u1")).rejects.toThrow(ConflictException);
+    expect(repo.toggleStatus).not.toHaveBeenCalled();
+  });
+
+  it("throws 409 CONFLICT for a REMOVED target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "REMOVED" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.toggleStatus(orgAdmin("org_1"), "u1")).rejects.toThrow(ConflictException);
+  });
+
+  it("deactivates an ACTIVE target and emits org:user-count-changed", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "ACTIVE" }) as never);
+    repo.toggleStatus.mockResolvedValue({
+      user: makeUserRow({ status: "INACTIVE" }) as never,
+      organization: { maxUsers: 5, currentUserCount: 2 },
+    });
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock() as never,
+      makeMailMock() as never,
+      realtime as never,
+      makeConfigMock() as never,
+    );
+
+    const result = await service.toggleStatus(orgAdmin("org_1"), "u1");
+
+    expect(repo.toggleStatus).toHaveBeenCalledWith("u1", "org_1", false);
+    expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
+      organizationId: "org_1",
+      currentUserCount: 2,
+      maxUsers: 5,
+    });
+    expect(result.status).toBe("INACTIVE");
+  });
+
+  it("reactivates an INACTIVE target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "INACTIVE" }) as never);
+    repo.toggleStatus.mockResolvedValue({
+      user: makeUserRow({ status: "ACTIVE" }) as never,
+      organization: { maxUsers: 5, currentUserCount: 3 },
+    });
+    const service = makeService(repo);
+
+    const result = await service.toggleStatus(orgAdmin("org_1"), "u1");
+
+    expect(repo.toggleStatus).toHaveBeenCalledWith("u1", "org_1", true);
+    expect(result.status).toBe("ACTIVE");
+  });
+
+  it("does not emit when the target has no organization (platform-level user)", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ organization_id: null, status: "ACTIVE" }) as never);
+    repo.toggleStatus.mockResolvedValue({
+      user: makeUserRow({ organization_id: null, status: "INACTIVE" }) as never,
+      organization: null,
+    });
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock() as never,
+      makeMailMock() as never,
+      realtime as never,
+      makeConfigMock() as never,
+    );
+
+    await service.toggleStatus(sysadmin(), "u1");
+
+    expect(realtime.emitUserCountChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe("UsersService.remove", () => {
+  it("throws 404 for a missing or cross-tenant target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ organization_id: "org_2" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.remove(orgAdmin("org_1"), "u1")).rejects.toThrow(NotFoundException);
+  });
+
+  it("throws 409 CONFLICT when the target is already REMOVED", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "REMOVED" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.remove(orgAdmin("org_1"), "u1")).rejects.toThrow(ConflictException);
+    expect(repo.remove).not.toHaveBeenCalled();
+  });
+
+  it("removes the user and emits org:user-count-changed", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "ACTIVE" }) as never);
+    repo.remove.mockResolvedValue({
+      user: makeUserRow({ status: "REMOVED" }) as never,
+      organization: { maxUsers: 5, currentUserCount: 1 },
+    });
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock() as never,
+      makeMailMock() as never,
+      realtime as never,
+      makeConfigMock() as never,
+    );
+
+    const result = await service.remove(orgAdmin("org_1"), "u1");
+
+    expect(repo.remove).toHaveBeenCalledWith("u1", "org_1");
+    expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
+      organizationId: "org_1",
+      currentUserCount: 1,
+      maxUsers: 5,
+    });
+    expect(result.status).toBe("REMOVED");
+  });
+});

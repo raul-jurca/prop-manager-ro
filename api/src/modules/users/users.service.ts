@@ -132,4 +132,62 @@ export class UsersService {
     const updated = await this.repo.updateRole(id, dto.role);
     return UsersMapper.toResponse(updated);
   }
+
+  async toggleStatus(caller: AccessTokenPayload, id: string): Promise<UserResponseDto> {
+    const target = await this.repo.findById(id);
+    if (
+      !target ||
+      (caller.role !== "SYSTEM_ADMINISTRATOR" && target.organization_id !== caller.organization_id)
+    ) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
+    }
+    if (target.status !== "ACTIVE" && target.status !== "INACTIVE") {
+      throw new ConflictException({
+        code: "CONFLICT",
+        message: "Only active or inactive users can have their status toggled.",
+      });
+    }
+
+    const goingActive = target.status === "INACTIVE";
+    const { user, organization } = await this.repo.toggleStatus(
+      target.id,
+      target.organization_id,
+      goingActive,
+    );
+
+    if (organization && target.organization_id) {
+      this.realtime.emitUserCountChanged(target.organization_id, {
+        organizationId: target.organization_id,
+        currentUserCount: organization.currentUserCount,
+        maxUsers: organization.maxUsers,
+      });
+    }
+
+    return UsersMapper.toResponse(user);
+  }
+
+  async remove(caller: AccessTokenPayload, id: string): Promise<UserResponseDto> {
+    const target = await this.repo.findById(id);
+    if (
+      !target ||
+      (caller.role !== "SYSTEM_ADMINISTRATOR" && target.organization_id !== caller.organization_id)
+    ) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
+    }
+    if (target.status === "REMOVED") {
+      throw new ConflictException({ code: "CONFLICT", message: "User is already removed." });
+    }
+
+    const { user, organization } = await this.repo.remove(target.id, target.organization_id);
+
+    if (organization && target.organization_id) {
+      this.realtime.emitUserCountChanged(target.organization_id, {
+        organizationId: target.organization_id,
+        currentUserCount: organization.currentUserCount,
+        maxUsers: organization.maxUsers,
+      });
+    }
+
+    return UsersMapper.toResponse(user);
+  }
 }
