@@ -1,5 +1,6 @@
-import { NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
+import { InviteUserDto } from "./dto/invite-user.dto";
 import { UsersRepository } from "./users.repository";
 import { UsersService } from "./users.service";
 
@@ -136,5 +137,133 @@ describe("UsersService.getById", () => {
     const result = await service.getById(sysadmin(), "u1");
 
     expect(result.id).toBe("u1");
+  });
+});
+
+describe("UsersService.invite", () => {
+  const dto: InviteUserDto = {
+    name: "New Agent",
+    email: "new@agent.ro",
+    role: "AGENT" as never,
+    organization_id: "org_1",
+  };
+
+  it("rejects an ORG_ADMIN inviting into another organization", async () => {
+    const repo = makeRepoMock();
+    const service = makeService(repo);
+
+    await expect(service.invite(orgAdmin("org_2"), dto)).rejects.toThrow(ForbiddenException);
+    expect(repo.createWithLimitCheck).not.toHaveBeenCalled();
+  });
+
+  it("rejects an ORG_ADMIN inviting a SYSTEM_ADMINISTRATOR", async () => {
+    const repo = makeRepoMock();
+    const service = makeService(repo);
+
+    await expect(
+      service.invite(orgAdmin("org_1"), { ...dto, role: "SYSTEM_ADMINISTRATOR" as never }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(repo.createWithLimitCheck).not.toHaveBeenCalled();
+  });
+
+  it("rejects a duplicate email with 409 CONFLICT", async () => {
+    const repo = makeRepoMock();
+    repo.findByEmail.mockResolvedValue({ id: "existing" } as never);
+    const service = makeService(repo);
+
+    await expect(service.invite(orgAdmin("org_1"), dto)).rejects.toThrow(ConflictException);
+    expect(repo.createWithLimitCheck).not.toHaveBeenCalled();
+  });
+
+  it("creates the user, emits org:user-count-changed, and sends the invite email", async () => {
+    const repo = makeRepoMock();
+    repo.findByEmail.mockResolvedValue(null);
+    repo.createWithLimitCheck.mockResolvedValue({
+      user: {
+        id: "user_new",
+        email: dto.email,
+        firstName: "New",
+        lastName: "Agent",
+        avatarInitials: "NA",
+        role: "AGENT",
+        status: "INVITED",
+        organization_id: "org_1",
+        phone: null,
+        avatarUrl: null,
+        mfaMethod: "email",
+        lastLoginAt: null,
+        lastActivityAt: null,
+        created_at: new Date(),
+        updated_at: new Date(),
+      } as never,
+      organization: { name: "Acme SRL", maxUsers: 5, currentUserCount: 3 },
+    });
+    const crypto = makeCryptoMock();
+    crypto.hashPassword.mockResolvedValue("hashed-password");
+    crypto.hashToken.mockResolvedValue("hashed-token");
+    const mail = makeMailMock();
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      crypto as never,
+      mail as never,
+      realtime as never,
+      makeConfigMock("http://localhost:8080") as never,
+    );
+
+    const result = await service.invite(orgAdmin("org_1"), dto);
+
+    expect(repo.createWithLimitCheck).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: "org_1",
+        email: dto.email,
+        firstName: "New",
+        lastName: "Agent",
+        avatarInitials: "NA",
+        role: "AGENT",
+        passwordHash: "hashed-password",
+        resetTokenHash: "hashed-token",
+      }),
+    );
+    expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
+      organizationId: "org_1",
+      currentUserCount: 3,
+      maxUsers: 5,
+    });
+    expect(mail.sendInvite).toHaveBeenCalledWith(
+      dto.email,
+      expect.objectContaining({ organizationName: "Acme SRL" }),
+    );
+    expect((mail.sendInvite.mock.calls[0][1] as { inviteUrl: string }).inviteUrl).toContain(
+      "http://localhost:8080/reset-password?token=",
+    );
+    expect(result.id).toBe("user_new");
+  });
+
+  it("propagates USER_LIMIT_REACHED from the repository without sending mail or emitting", async () => {
+    const repo = makeRepoMock();
+    repo.findByEmail.mockResolvedValue(null);
+    repo.createWithLimitCheck.mockRejectedValue(
+      new ForbiddenException({
+        statusCode: 403,
+        code: "USER_LIMIT_REACHED",
+        message: "Organization has reached its user limit.",
+        maxUsers: 5,
+        currentCount: 5,
+      }),
+    );
+    const mail = makeMailMock();
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock() as never,
+      mail as never,
+      realtime as never,
+      makeConfigMock() as never,
+    );
+
+    await expect(service.invite(orgAdmin("org_1"), dto)).rejects.toThrow(ForbiddenException);
+    expect(mail.sendInvite).not.toHaveBeenCalled();
+    expect(realtime.emitUserCountChanged).not.toHaveBeenCalled();
   });
 });

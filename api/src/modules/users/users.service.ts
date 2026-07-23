@@ -1,12 +1,21 @@
+import { randomBytes } from "crypto";
 import { ConfigService } from "@nestjs/config";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { CryptoService } from "../../common/services/crypto.service";
 import { MailService } from "../../mail/mail.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { AccessTokenPayload } from "../auth/auth.types";
-import { UserResponseDto, UsersMapper } from "./users.mapper";
+import { InviteUserDto } from "./dto/invite-user.dto";
+import { buildInitials, splitName, UserResponseDto, UsersMapper } from "./users.mapper";
 import { UsersRepository } from "./users.repository";
+
+const RESET_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 @Injectable()
 export class UsersService {
@@ -37,6 +46,65 @@ export class UsersService {
     ) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
     }
+    return UsersMapper.toResponse(user);
+  }
+
+  async invite(caller: AccessTokenPayload, dto: InviteUserDto): Promise<UserResponseDto> {
+    if (caller.role !== "SYSTEM_ADMINISTRATOR" && dto.organization_id !== caller.organization_id) {
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Cannot invite users into another organization.",
+      });
+    }
+    if (dto.role === "SYSTEM_ADMINISTRATOR" && caller.role !== "SYSTEM_ADMINISTRATOR") {
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Only a System Administrator can create another System Administrator.",
+      });
+    }
+
+    const existing = await this.repo.findByEmail(dto.email);
+    if (existing) {
+      throw new ConflictException({
+        code: "CONFLICT",
+        message: "A user with this email already exists.",
+      });
+    }
+
+    const { firstName, lastName } = splitName(dto.name);
+    const avatarInitials = buildInitials(dto.name);
+
+    // Never returned or logged: a random, immediately-hashed placeholder. The
+    // invited user sets their real (strength-validated) password via the
+    // reset-password/confirm flow using the token created below.
+    const tempPassword = randomBytes(24).toString("hex");
+    const passwordHash = await this.crypto.hashPassword(tempPassword);
+    const rawResetToken = randomBytes(32).toString("hex");
+    const resetTokenHash = await this.crypto.hashToken(rawResetToken);
+    const resetExpiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+    const { user, organization } = await this.repo.createWithLimitCheck({
+      organizationId: dto.organization_id,
+      email: dto.email,
+      firstName,
+      lastName,
+      avatarInitials,
+      role: dto.role,
+      passwordHash,
+      resetTokenHash,
+      resetExpiresAt,
+    });
+
+    this.realtime.emitUserCountChanged(dto.organization_id, {
+      organizationId: dto.organization_id,
+      currentUserCount: organization.currentUserCount,
+      maxUsers: organization.maxUsers,
+    });
+
+    const frontendUrl = this.config.getOrThrow<string>("FRONTEND_URL");
+    const inviteUrl = `${frontendUrl}/reset-password?token=${rawResetToken}`;
+    await this.mail.sendInvite(dto.email, { inviteUrl, organizationName: organization.name });
+
     return UsersMapper.toResponse(user);
   }
 }
