@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { InviteUserDto } from "./dto/invite-user.dto";
+import { UpdateRoleDto } from "./dto/update-role.dto";
 import { UsersRepository } from "./users.repository";
 import { UsersService } from "./users.service";
 
@@ -265,5 +266,87 @@ describe("UsersService.invite", () => {
     await expect(service.invite(orgAdmin("org_1"), dto)).rejects.toThrow(ForbiddenException);
     expect(mail.sendInvite).not.toHaveBeenCalled();
     expect(realtime.emitUserCountChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe("UsersService.updateRole", () => {
+  it("throws 404 when the target user does not exist", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(null);
+    const service = makeService(repo);
+
+    await expect(
+      service.updateRole(orgAdmin("org_1"), "missing", { role: "AGENT" } as UpdateRoleDto),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it("throws 404 (not 403) when an ORG_ADMIN targets a user in another org", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue({ id: "u1", organization_id: "org_2" } as never);
+    const service = makeService(repo);
+
+    await expect(
+      service.updateRole(orgAdmin("org_1"), "u1", { role: "AGENT" } as UpdateRoleDto),
+    ).rejects.toThrow(NotFoundException);
+    expect(repo.updateRole).not.toHaveBeenCalled();
+  });
+
+  it("rejects an ORG_ADMIN granting SYSTEM_ADMINISTRATOR", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue({ id: "u1", organization_id: "org_1" } as never);
+    const service = makeService(repo);
+
+    await expect(
+      service.updateRole(orgAdmin("org_1"), "u1", {
+        role: "SYSTEM_ADMINISTRATOR",
+      } as UpdateRoleDto),
+    ).rejects.toThrow(ForbiddenException);
+    expect(repo.updateRole).not.toHaveBeenCalled();
+  });
+
+  it("updates the role for a same-org target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue({
+      id: "u1",
+      organization_id: "org_1",
+      firstName: "A",
+      lastName: "B",
+      email: "a@b.ro",
+      role: "AGENT",
+      avatarInitials: "AB",
+      status: "ACTIVE",
+      mfaMethod: "email",
+      phone: null,
+      avatarUrl: null,
+      lastLoginAt: null,
+      lastActivityAt: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    } as never);
+    repo.updateRole.mockResolvedValue({
+      id: "u1",
+      organization_id: "org_1",
+      firstName: "A",
+      lastName: "B",
+      email: "a@b.ro",
+      role: "PUBLISHING_MANAGER",
+      avatarInitials: "AB",
+      status: "ACTIVE",
+      mfaMethod: "email",
+      phone: null,
+      avatarUrl: null,
+      lastLoginAt: null,
+      lastActivityAt: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    } as never);
+    const service = makeService(repo);
+
+    const result = await service.updateRole(orgAdmin("org_1"), "u1", {
+      role: "PUBLISHING_MANAGER",
+    } as UpdateRoleDto);
+
+    expect(repo.updateRole).toHaveBeenCalledWith("u1", "PUBLISHING_MANAGER");
+    expect(result.role).toBe("PUBLISHING_MANAGER");
   });
 });

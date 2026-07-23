@@ -12,6 +12,7 @@ import { MailService } from "../../mail/mail.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { InviteUserDto } from "./dto/invite-user.dto";
+import { UpdateRoleDto } from "./dto/update-role.dto";
 import { buildInitials, splitName, UserResponseDto, UsersMapper } from "./users.mapper";
 import { UsersRepository } from "./users.repository";
 
@@ -106,5 +107,29 @@ export class UsersService {
     await this.mail.sendInvite(dto.email, { inviteUrl, organizationName: organization.name });
 
     return UsersMapper.toResponse(user);
+  }
+
+  async updateRole(
+    caller: AccessTokenPayload,
+    id: string,
+    dto: UpdateRoleDto,
+  ): Promise<UserResponseDto> {
+    const target = await this.repo.findById(id);
+    if (!target) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
+    }
+    if (caller.role !== "SYSTEM_ADMINISTRATOR") {
+      if (target.organization_id !== caller.organization_id) {
+        throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
+      }
+      if (dto.role === "SYSTEM_ADMINISTRATOR") {
+        throw new ForbiddenException({
+          code: "FORBIDDEN",
+          message: "Org Admin cannot grant the System Administrator role.",
+        });
+      }
+    }
+    const updated = await this.repo.updateRole(id, dto.role);
+    return UsersMapper.toResponse(updated);
   }
 }
