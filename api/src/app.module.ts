@@ -15,6 +15,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
 import { OrganizationsModule } from "./modules/organizations/organizations.module";
+import { PropertiesModule } from "./modules/properties/properties.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { UsersModule } from "./modules/users/users.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -28,6 +29,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     FilesModule,
     OrganizationsModule,
     UsersModule,
+    PropertiesModule,
   ],
   controllers: [AppController],
   providers: [
