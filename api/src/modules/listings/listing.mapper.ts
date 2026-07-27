@@ -1,0 +1,108 @@
+import { ListingStatus, OtaPlatform } from "@prisma/client";
+
+export interface ListingResponse {
+  id: string;
+  property_id: string;
+  title: string;
+  status: ListingStatus;
+  assigned_agent_id: string;
+  updated_at: string;
+  ota_platforms: OtaPlatform[];
+  return_reason?: string;
+}
+
+interface ListingFlatRow {
+  id: string;
+  property_id: string;
+  title: string;
+  status: ListingStatus;
+  assigned_agent_id: string;
+  updated_at: Date;
+  otaPlatforms: readonly OtaPlatform[];
+  returnReason: string | null;
+}
+
+export function toListingResponse(row: ListingFlatRow): ListingResponse {
+  const response: ListingResponse = {
+    id: row.id,
+    property_id: row.property_id,
+    title: row.title,
+    status: row.status,
+    assigned_agent_id: row.assigned_agent_id,
+    updated_at: row.updated_at.toISOString(),
+    ota_platforms: [...row.otaPlatforms],
+  };
+  if (row.returnReason) {
+    response.return_reason = row.returnReason;
+  }
+  return response;
+}
+
+export interface ListingPhotoResponse {
+  id: string;
+  url: string;
+  caption: string | null;
+  position: number;
+}
+
+export interface ListingDocumentResponse {
+  id: string;
+  kind: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+export interface ListingPricingResponse {
+  minPrice: number;
+  defaultPrice: number;
+  cleaningFee: number;
+  cityTax: number;
+  weekendUplift: number;
+  currency: string;
+}
+
+export interface ListingCalendarBlockResponse {
+  id: string;
+  startDate: string;
+  endDate: string;
+  reason: string | null;
+}
+
+export interface ListingDetailResponse extends ListingResponse {
+  photos: ListingPhotoResponse[];
+  documents: ListingDocumentResponse[];
+  amenities: string[];
+  pricing: ListingPricingResponse | null;
+  calendarBlocks: ListingCalendarBlockResponse[];
+}
+
+interface ListingDetailRow extends ListingFlatRow {
+  photos: ListingPhotoResponse[];
+  documents: ListingDocumentResponse[];
+  amenities: { key: string }[];
+  pricing: ListingPricingResponse | null;
+  calendarBlocks: { id: string; startDate: Date; endDate: Date; reason: string | null }[];
+}
+
+export function toListingDetailResponse(row: ListingDetailRow): ListingDetailResponse {
+  return {
+    ...toListingResponse(row),
+    photos: row.photos.map((p) => ({ id: p.id, url: p.url, caption: p.caption, position: p.position })),
+    documents: row.documents.map((d) => ({
+      id: d.id,
+      kind: d.kind,
+      fileName: d.fileName,
+      mimeType: d.mimeType,
+      sizeBytes: d.sizeBytes,
+    })),
+    amenities: row.amenities.map((a) => a.key),
+    pricing: row.pricing,
+    calendarBlocks: row.calendarBlocks.map((c) => ({
+      id: c.id,
+      startDate: c.startDate.toISOString(),
+      endDate: c.endDate.toISOString(),
+      reason: c.reason,
+    })),
+  };
+}
