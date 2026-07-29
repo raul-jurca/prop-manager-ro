@@ -31,6 +31,10 @@ export class EnvVars {
 
   @IsString()
   FRONTEND_URL!: string;
+
+  @IsString()
+  @MinLength(1)
+  REDIS_URL!: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvVars {
