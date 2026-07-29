@@ -11,6 +11,7 @@ import { AuditInterceptor } from "./common/interceptors/audit.interceptor";
 import { EnvelopeInterceptor } from "./common/interceptors/envelope.interceptor";
 import { TenantInterceptor } from "./common/interceptors/tenant.interceptor";
 import { validateEnv } from "./config/env.validation";
+import { ApprovalsModule } from "./modules/approvals/approvals.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
@@ -34,6 +35,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     PropertiesModule,
     NotificationsModule,
     ListingsModule,
+    ApprovalsModule,
   ],
   controllers: [AppController],
   providers: [
