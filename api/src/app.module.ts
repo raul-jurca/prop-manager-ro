@@ -18,6 +18,7 @@ import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
 import { ListingsModule } from "./modules/listings/listings.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OrganizationsModule } from "./modules/organizations/organizations.module";
+import { OtaModule } from "./modules/ota/ota.module";
 import { PropertiesModule } from "./modules/properties/properties.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { UsersModule } from "./modules/users/users.module";
@@ -36,6 +37,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     NotificationsModule,
     ListingsModule,
     ApprovalsModule,
+    OtaModule,
   ],
   controllers: [AppController],
   providers: [
