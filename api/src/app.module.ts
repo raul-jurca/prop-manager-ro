@@ -22,6 +22,7 @@ import { OrganizationsModule } from "./modules/organizations/organizations.modul
 import { OtaModule } from "./modules/ota/ota.module";
 import { PropertiesModule } from "./modules/properties/properties.module";
 import { RealtimeModule } from "./modules/realtime/realtime.module";
+import { ReportsModule } from "./modules/reports/reports.module";
 import { SessionsModule } from "./modules/sessions/sessions.module";
 import { UsersModule } from "./modules/users/users.module";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -42,6 +43,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     OtaModule,
     BrandingModule,
     SessionsModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
