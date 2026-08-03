@@ -12,6 +12,7 @@ import { EnvelopeInterceptor } from "./common/interceptors/envelope.interceptor"
 import { TenantInterceptor } from "./common/interceptors/tenant.interceptor";
 import { validateEnv } from "./config/env.validation";
 import { ApprovalsModule } from "./modules/approvals/approvals.module";
+import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { BrandingModule } from "./modules/branding/branding.module";
 import { FilesModule } from "./modules/files/files.module";
@@ -44,6 +45,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     BrandingModule,
     SessionsModule,
     ReportsModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [
