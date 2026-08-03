@@ -43,7 +43,9 @@ export function resolveDateRange(
   now: Date = new Date(),
 ): { from: Date; to: Date } {
   const toDate = to ? parseDateOnly(to) : parseDateOnly(now.toISOString());
-  const fromDate = from ? parseDateOnly(from) : new Date(toDate.getTime() - (DEFAULT_WINDOW_DAYS - 1) * DAY_MS);
+  const fromDate = from
+    ? parseDateOnly(from)
+    : new Date(toDate.getTime() - (DEFAULT_WINDOW_DAYS - 1) * DAY_MS);
 
   if (fromDate.getTime() > toDate.getTime()) {
     throw new BadRequestException({

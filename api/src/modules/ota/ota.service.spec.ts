@@ -120,7 +120,12 @@ describe("OtaService", () => {
   describe("getChannels", () => {
     it("groups OtaSync rows by listing and strips the joined listing", async () => {
       repo.listForOrg.mockResolvedValue([
-        { ...CHANNEL, id: "o1", platform: "Booking", listing: { id: "list-1", title: "Vila Oana" } },
+        {
+          ...CHANNEL,
+          id: "o1",
+          platform: "Booking",
+          listing: { id: "list-1", title: "Vila Oana" },
+        },
         { ...CHANNEL, id: "o2", platform: "Airbnb", listing: { id: "list-1", title: "Vila Oana" } },
       ]);
       const groups = await service.getChannels();

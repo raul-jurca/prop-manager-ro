@@ -31,7 +31,9 @@ export class BrandingInputDto {
   tagline?: string;
 
   @IsOptional()
-  @Matches(/^#[0-9A-Fa-f]{6}$/, { message: "primaryColor must be a 6-digit hex color, e.g. #4F46E5" })
+  @Matches(/^#[0-9A-Fa-f]{6}$/, {
+    message: "primaryColor must be a 6-digit hex color, e.g. #4F46E5",
+  })
   primaryColor?: string;
 
   @IsOptional()

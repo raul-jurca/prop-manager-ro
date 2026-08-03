@@ -34,9 +34,7 @@ export class AuditInterceptor implements NestInterceptor {
     if (!meta) {
       return next.handle();
     }
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: AccessTokenPayload }>();
+    const request = context.switchToHttp().getRequest<Request & { user?: AccessTokenPayload }>();
     const user = request.user;
 
     return next.handle().pipe(

@@ -126,7 +126,11 @@ describe("UsersRepository.createWithLimitCheck", () => {
       currentUserCount: 2,
     });
     tx.user.create.mockResolvedValue({ id: "user_new", email: baseInput.email });
-    tx.organization.update.mockResolvedValue({ name: "Acme SRL", maxUsers: 5, currentUserCount: 3 });
+    tx.organization.update.mockResolvedValue({
+      name: "Acme SRL",
+      maxUsers: 5,
+      currentUserCount: 3,
+    });
     const prisma = makePrismaMockWithTransaction(tx);
     const repo = new UsersRepository(prisma);
 
@@ -198,7 +202,10 @@ describe("UsersRepository.toggleStatus", () => {
       where: { id: "org_1" },
       select: { maxUsers: true, currentUserCount: true },
     });
-    expect(tx.user.update).toHaveBeenCalledWith({ where: { id: "u1" }, data: { status: "ACTIVE" } });
+    expect(tx.user.update).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      data: { status: "ACTIVE" },
+    });
     expect(tx.organization.update).toHaveBeenCalledWith({
       where: { id: "org_1" },
       data: { currentUserCount: { increment: 1 } },

@@ -111,7 +111,11 @@ describe("organizations mapper", () => {
   });
 
   it("maps a null superUser through", () => {
-    const view = toSystemOrganization(org(), { ownerCount: 0, superUser: null, branding: branding() });
+    const view = toSystemOrganization(org(), {
+      ownerCount: 0,
+      superUser: null,
+      branding: branding(),
+    });
     expect(view.superUser).toBeNull();
   });
 });

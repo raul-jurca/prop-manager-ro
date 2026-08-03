@@ -14,7 +14,8 @@ import {
 } from "./organizations.repository";
 import { PLAN_DEFAULT_MAX_USERS, SystemOrganization } from "./organizations.types";
 
-const DEFAULT_LOGIN_IMAGE_URL = "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80";
+const DEFAULT_LOGIN_IMAGE_URL =
+  "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80";
 const DEFAULT_LOGIN_IMAGE_ALT = "Property management";
 const DEFAULT_TAGLINE = "Your properties, managed with excellence.";
 const DEFAULT_PRIMARY_COLOR = "#4F46E5";
@@ -98,7 +99,11 @@ export class OrganizationsService {
     return view;
   }
 
-  async update(id: string, dto: UpdateOrganizationDto, caller: AccessTokenPayload): Promise<SystemOrganization> {
+  async update(
+    id: string,
+    dto: UpdateOrganizationDto,
+    caller: AccessTokenPayload,
+  ): Promise<SystemOrganization> {
     this.assertOwnOrgOrSysAdmin(id, caller);
     this.assertNoLockedFieldViolations(caller.role, dto as unknown as Record<string, unknown>);
     const existing = await this.repo.findActiveById(id);
@@ -148,7 +153,10 @@ export class OrganizationsService {
 
   private assertOwnOrgOrSysAdmin(id: string, caller: AccessTokenPayload): void {
     if (caller.role !== "SYSTEM_ADMINISTRATOR" && caller.organization_id !== id) {
-      throw new ForbiddenException({ code: "FORBIDDEN", message: "Cannot access another organization." });
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Cannot access another organization.",
+      });
     }
   }
 
@@ -165,7 +173,8 @@ export class OrganizationsService {
     if (dto.plan !== undefined) input.plan = dto.plan;
     if (dto.maxUsers !== undefined) input.maxUsers = dto.maxUsers;
     if (dto.maxProperties !== undefined) input.maxProperties = dto.maxProperties;
-    if (dto.maxListingsPerProperty !== undefined) input.maxListingsPerProperty = dto.maxListingsPerProperty;
+    if (dto.maxListingsPerProperty !== undefined)
+      input.maxListingsPerProperty = dto.maxListingsPerProperty;
     if (dto.status !== undefined) input.status = dto.status;
     if (dto.billingStatus !== undefined) input.billingStatus = dto.billingStatus;
     if (dto.billingEmail !== undefined) input.billingEmail = dto.billingEmail;

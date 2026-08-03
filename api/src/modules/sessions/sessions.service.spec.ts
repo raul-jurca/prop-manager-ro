@@ -71,13 +71,19 @@ describe("SessionsService.list", () => {
         user: { email: "a@b.ro", firstName: "Ion", lastName: "Popescu", role: "AGENT" },
       },
     ]);
-    (repo.findOrganizationNames as jest.Mock).mockResolvedValue(new Map([["org1", "Vila Oana SRL"]]));
+    (repo.findOrganizationNames as jest.Mock).mockResolvedValue(
+      new Map([["org1", "Vila Oana SRL"]]),
+    );
 
     const result = await service.list("s1");
 
     expect(repo.findOrganizationNames).toHaveBeenCalledWith(["org1"]);
     expect(result).toEqual([
-      expect.objectContaining({ sessionId: "s1", organizationName: "Vila Oana SRL", isCurrentSession: true }),
+      expect.objectContaining({
+        sessionId: "s1",
+        organizationName: "Vila Oana SRL",
+        isCurrentSession: true,
+      }),
     ]);
   });
 });
@@ -90,12 +96,19 @@ describe("SessionsService.terminate", () => {
     await service.terminate("s1", AGENT_CALLER);
 
     expect(authSessions.deactivateOne).toHaveBeenCalledWith(expect.anything(), "s1");
-    expect(realtime.emitSessionTerminated).toHaveBeenCalledWith("u1", { sessionId: "s1", reason: "ADMIN" });
+    expect(realtime.emitSessionTerminated).toHaveBeenCalledWith("u1", {
+      sessionId: "s1",
+      reason: "ADMIN",
+    });
   });
 
   it("lets a SYSTEM_ADMINISTRATOR terminate anyone's session", async () => {
     const { service, repo, authSessions } = build();
-    (repo.findById as jest.Mock).mockResolvedValue({ id: "s2", user_id: "someone-else", isActive: true });
+    (repo.findById as jest.Mock).mockResolvedValue({
+      id: "s2",
+      user_id: "someone-else",
+      isActive: true,
+    });
 
     await service.terminate("s2", ADMIN_CALLER);
 
@@ -104,7 +117,11 @@ describe("SessionsService.terminate", () => {
 
   it("rejects a non-admin terminating someone else's session with 403", async () => {
     const { service, repo, authSessions } = build();
-    (repo.findById as jest.Mock).mockResolvedValue({ id: "s3", user_id: "someone-else", isActive: true });
+    (repo.findById as jest.Mock).mockResolvedValue({
+      id: "s3",
+      user_id: "someone-else",
+      isActive: true,
+    });
 
     await expect(service.terminate("s3", AGENT_CALLER)).rejects.toBeInstanceOf(ForbiddenException);
     expect(authSessions.deactivateOne).not.toHaveBeenCalled();
@@ -114,7 +131,9 @@ describe("SessionsService.terminate", () => {
     const { service, repo } = build();
     (repo.findById as jest.Mock).mockResolvedValue(null);
 
-    await expect(service.terminate("missing", AGENT_CALLER)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.terminate("missing", AGENT_CALLER)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });
 

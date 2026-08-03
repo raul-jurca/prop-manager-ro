@@ -39,7 +39,10 @@ export function buildAuditWhere(filter: AuditLogFilter): Prisma.AuditLogWhereInp
 export class AuditRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findMany(filter: AuditLogFilter, pagination: { skip: number; take: number }): Promise<AuditLog[]> {
+  findMany(
+    filter: AuditLogFilter,
+    pagination: { skip: number; take: number },
+  ): Promise<AuditLog[]> {
     return this.prisma.auditLog.findMany({
       where: buildAuditWhere(filter),
       orderBy: { created_at: "desc" },

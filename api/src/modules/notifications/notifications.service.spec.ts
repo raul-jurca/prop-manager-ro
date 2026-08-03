@@ -69,7 +69,11 @@ describe("NotificationsService", () => {
     const query = plainToInstance(NotificationsQueryDto, { unread: "1", page: "2", limit: "10" });
     const page = await service.listForUser("u1", query);
 
-    expect(repo.findManyForUser).toHaveBeenCalledWith("u1", { unreadOnly: true, skip: 10, take: 10 });
+    expect(repo.findManyForUser).toHaveBeenCalledWith("u1", {
+      unreadOnly: true,
+      skip: 10,
+      take: 10,
+    });
     expect(repo.countForUser).toHaveBeenCalledWith("u1", { unreadOnly: true });
     expect(page).toEqual({ data: [{ id: "n1" }], meta: { total: 1, page: 2, limit: 10 } });
   });
@@ -83,7 +87,11 @@ describe("NotificationsService", () => {
     const query = plainToInstance(NotificationsQueryDto, {});
     await service.listForUser("u1", query);
 
-    expect(repo.findManyForUser).toHaveBeenCalledWith("u1", { unreadOnly: false, skip: 0, take: 20 });
+    expect(repo.findManyForUser).toHaveBeenCalledWith("u1", {
+      unreadOnly: false,
+      skip: 0,
+      take: 20,
+    });
     expect(repo.countForUser).toHaveBeenCalledWith("u1", { unreadOnly: false });
   });
 

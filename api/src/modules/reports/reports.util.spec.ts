@@ -40,10 +40,7 @@ describe("resolveDateRange", () => {
   });
 
   it("accepts full ISO timestamps by taking the date part", () => {
-    const { from, to } = resolveDateRange(
-      "2026-07-01T08:30:00.000Z",
-      "2026-07-05T23:59:59.000Z",
-    );
+    const { from, to } = resolveDateRange("2026-07-01T08:30:00.000Z", "2026-07-05T23:59:59.000Z");
     expect(from.toISOString().slice(0, 10)).toBe("2026-07-01");
     expect(to.toISOString().slice(0, 10)).toBe("2026-07-05");
   });
@@ -87,9 +84,7 @@ describe("computeRevenueSeries", () => {
   });
 
   it("returns all zeros for an empty booking list", () => {
-    expect(computeRevenueSeries([], days)).toEqual(
-      days.map((date) => ({ date, value: 0 })),
-    );
+    expect(computeRevenueSeries([], days)).toEqual(days.map((date) => ({ date, value: 0 })));
   });
 });
 
@@ -138,8 +133,6 @@ describe("computeOccupancySeries", () => {
   });
 
   it("returns all zeros when there are no properties in scope", () => {
-    expect(computeOccupancySeries([], days, 0)).toEqual(
-      days.map((date) => ({ date, value: 0 })),
-    );
+    expect(computeOccupancySeries([], days, 0)).toEqual(days.map((date) => ({ date, value: 0 })));
   });
 });

@@ -28,7 +28,10 @@ export class UsersController {
   @Get(":id")
   @Roles(Role.ORG_ADMIN)
   @CheckAbilities({ action: "read", subject: "User" })
-  getById(@CurrentUser() user: AccessTokenPayload, @Param("id") id: string): Promise<UserResponseDto> {
+  getById(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id") id: string,
+  ): Promise<UserResponseDto> {
     return this.usersService.getById(user, id);
   }
 
@@ -72,7 +75,10 @@ export class UsersController {
   @Roles(Role.ORG_ADMIN)
   @CheckAbilities({ action: "delete", subject: "User" })
   @Audit({ action: "user.remove", entity: "User" })
-  remove(@CurrentUser() user: AccessTokenPayload, @Param("id") id: string): Promise<UserResponseDto> {
+  remove(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id") id: string,
+  ): Promise<UserResponseDto> {
     return this.usersService.remove(user, id);
   }
 }

@@ -85,9 +85,9 @@ describe("BrandingService", () => {
     });
 
     it("throws 403 for a non-sysadmin updating another org", async () => {
-      await expect(
-        service.updateByOrgId("org2", { tagline: "x" }, user()),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.updateByOrgId("org2", { tagline: "x" }, user())).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
       expect(repository.updateByOrgId).not.toHaveBeenCalled();
     });
 
@@ -109,9 +109,9 @@ describe("BrandingService", () => {
 
     it("throws 404 when the org has no branding row to update", async () => {
       repository.updateByOrgId.mockResolvedValue(null);
-      await expect(
-        service.updateByOrgId("org1", { tagline: "x" }, user()),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.updateByOrgId("org1", { tagline: "x" }, user())).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

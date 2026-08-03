@@ -201,7 +201,12 @@ describe("Users (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post("/api/users/invite")
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
-      .send({ name: "Cross Org", email: `cross-${Date.now()}@e2e.ro`, role: "AGENT", organization_id: orgB.id });
+      .send({
+        name: "Cross Org",
+        email: `cross-${Date.now()}@e2e.ro`,
+        role: "AGENT",
+        organization_id: orgB.id,
+      });
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("FORBIDDEN");
   });
@@ -225,7 +230,12 @@ describe("Users (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post("/api/users/invite")
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
-      .send({ name: "One Too Many", email: `overflow-${Date.now()}@e2e.ro`, role: "AGENT", organization_id: orgA.id });
+      .send({
+        name: "One Too Many",
+        email: `overflow-${Date.now()}@e2e.ro`,
+        role: "AGENT",
+        organization_id: orgA.id,
+      });
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("USER_LIMIT_REACHED");
     expect(res.body.maxUsers).toBe(2);
@@ -262,18 +272,18 @@ describe("Users (e2e)", () => {
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
     expect(off.status).toBe(200);
     expect(off.body.status).toBe("INACTIVE");
-    expect((await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount).toBe(
-      1,
-    );
+    expect(
+      (await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount,
+    ).toBe(1);
 
     const on = await request(app.getHttpServer())
       .post(`/api/users/${agentInOrgAId}/toggle-status`)
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
     expect(on.status).toBe(200);
     expect(on.body.status).toBe("ACTIVE");
-    expect((await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount).toBe(
-      2,
-    );
+    expect(
+      (await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount,
+    ).toBe(2);
   });
 
   it("removes a user (soft delete) and decrements currentUserCount", async () => {
@@ -282,9 +292,9 @@ describe("Users (e2e)", () => {
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("REMOVED");
-    expect((await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount).toBe(
-      1,
-    );
+    expect(
+      (await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount,
+    ).toBe(1);
 
     const again = await request(app.getHttpServer())
       .delete(`/api/users/${agentInOrgAId}`)

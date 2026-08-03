@@ -45,7 +45,10 @@ export class ListingStateMachineService {
 
     // Step 3 — organization isolation (defence in depth; tenant client already scoped the read).
     if (ctx.role !== Role.SYSTEM_ADMINISTRATOR && listing.organization_id !== ctx.organizationId) {
-      throw new ForbiddenException({ code: "FORBIDDEN", message: "Cross-tenant listing access denied." });
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Cross-tenant listing access denied.",
+      });
     }
 
     const from = listing.status;
@@ -174,11 +177,7 @@ export class ListingStateMachineService {
     };
   }
 
-  private async notify(
-    to: ListingStatus,
-    listing: ListingDetailRow,
-    title: string,
-  ): Promise<void> {
+  private async notify(to: ListingStatus, listing: ListingDetailRow, title: string): Promise<void> {
     const orgId = listing.organization_id;
     const agentId = listing.assigned_agent_id;
     const ownerId = listing.property?.owner_id;
@@ -189,7 +188,11 @@ export class ListingStateMachineService {
 
     switch (to) {
       case ListingStatus.RETURNED_TO_AGENT:
-        await push(agentId, NotificationType.LISTING_RETURNED, "Your listing was returned for changes.");
+        await push(
+          agentId,
+          NotificationType.LISTING_RETURNED,
+          "Your listing was returned for changes.",
+        );
         break;
       case ListingStatus.APPROVED:
         await push(agentId, NotificationType.LISTING_APPROVED, "Your listing was approved.");
@@ -197,7 +200,11 @@ export class ListingStateMachineService {
       case ListingStatus.LIVE:
         await push(agentId, NotificationType.LISTING_PUBLISHED, "Your listing is now live.");
         if (ownerId) {
-          await push(ownerId, NotificationType.LISTING_PUBLISHED, "Your property listing is now live.");
+          await push(
+            ownerId,
+            NotificationType.LISTING_PUBLISHED,
+            "Your property listing is now live.",
+          );
         }
         break;
       case ListingStatus.SUSPENDED:

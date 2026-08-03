@@ -16,6 +16,9 @@ describe("AuthController password reset endpoints", () => {
 
   it("delegates POST /auth/reset-password/confirm to AuthService.confirmPasswordReset", async () => {
     await controller.confirmResetPassword({ token: "t", newPassword: "Str0ng!Pass" });
-    expect(auth.confirmPasswordReset).toHaveBeenCalledWith({ token: "t", newPassword: "Str0ng!Pass" });
+    expect(auth.confirmPasswordReset).toHaveBeenCalledWith({
+      token: "t",
+      newPassword: "Str0ng!Pass",
+    });
   });
 });

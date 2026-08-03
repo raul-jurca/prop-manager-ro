@@ -11,7 +11,8 @@ export class PropertiesService {
   constructor(private readonly properties: PropertiesRepository) {}
 
   async findAll(user: AccessTokenPayload, organizationId: string): Promise<PropertyResponse[]> {
-    const ownerScope: Prisma.PropertyWhereInput = user.role === "OWNER" ? { owner_id: user.sub } : {};
+    const ownerScope: Prisma.PropertyWhereInput =
+      user.role === "OWNER" ? { owner_id: user.sub } : {};
     const rows = await this.properties.findAll({ organization_id: organizationId, ...ownerScope });
     return rows.map(toPropertyResponse);
   }
@@ -61,7 +62,8 @@ export class PropertiesService {
     id: string,
     dto: UpdatePropertyDto,
   ): Promise<PropertyResponse> {
-    const ownerScope: Prisma.PropertyWhereInput = user.role === "OWNER" ? { owner_id: user.sub } : {};
+    const ownerScope: Prisma.PropertyWhereInput =
+      user.role === "OWNER" ? { owner_id: user.sub } : {};
 
     if (dto.owner_id !== undefined) {
       await this.assertOwnerInOrganization(dto.owner_id, organizationId);

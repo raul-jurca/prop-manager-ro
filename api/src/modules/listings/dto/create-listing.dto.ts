@@ -1,5 +1,13 @@
 import { OtaPlatform } from "@prisma/client";
-import { ArrayUnique, IsArray, IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import {
+  ArrayUnique,
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from "class-validator";
 
 const OTA_PLATFORMS: OtaPlatform[] = ["Booking", "Airbnb", "VRBO", "Expedia"];
 

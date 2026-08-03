@@ -28,7 +28,9 @@ export class TokenService {
       { ...input, type: "access" },
       {
         secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"),
-        expiresIn: this.config.getOrThrow<string>("JWT_ACCESS_EXPIRES") as JwtSignOptions["expiresIn"],
+        expiresIn: this.config.getOrThrow<string>(
+          "JWT_ACCESS_EXPIRES",
+        ) as JwtSignOptions["expiresIn"],
       },
     );
     const decoded = this.jwt.decode(token) as AccessTokenPayload;
@@ -44,7 +46,9 @@ export class TokenService {
       { ...input, type: "refresh" },
       {
         secret: this.config.getOrThrow<string>("JWT_REFRESH_SECRET"),
-        expiresIn: this.config.getOrThrow<string>("JWT_REFRESH_EXPIRES") as JwtSignOptions["expiresIn"],
+        expiresIn: this.config.getOrThrow<string>(
+          "JWT_REFRESH_EXPIRES",
+        ) as JwtSignOptions["expiresIn"],
       },
     );
     const decoded = this.jwt.decode(token) as RefreshTokenPayload;

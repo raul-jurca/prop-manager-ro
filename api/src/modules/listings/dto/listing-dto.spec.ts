@@ -11,7 +11,9 @@ function collect(e: ValidationError): string[] {
 
 function errs<T extends object>(cls: new () => T, payload: unknown): string[] {
   const dto = plainToInstance(cls, payload);
-  return validateSync(dto as object, { whitelist: true, forbidNonWhitelisted: true }).flatMap(collect);
+  return validateSync(dto as object, { whitelist: true, forbidNonWhitelisted: true }).flatMap(
+    collect,
+  );
 }
 
 describe("CreateListingDto", () => {
@@ -27,11 +29,20 @@ describe("CreateListingDto", () => {
   });
 
   it("rejects a missing title", () => {
-    expect(errs(CreateListingDto, { property_id: "p", assigned_agent_id: "a" }).length).toBeGreaterThan(0);
+    expect(
+      errs(CreateListingDto, { property_id: "p", assigned_agent_id: "a" }).length,
+    ).toBeGreaterThan(0);
   });
 
   it("rejects an unknown ota platform", () => {
-    expect(errs(CreateListingDto, { title: "t", property_id: "p", assigned_agent_id: "a", ota_platforms: ["Nope"] }).length).toBeGreaterThan(0);
+    expect(
+      errs(CreateListingDto, {
+        title: "t",
+        property_id: "p",
+        assigned_agent_id: "a",
+        ota_platforms: ["Nope"],
+      }).length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -65,7 +76,9 @@ describe("UpdateListingDto", () => {
 describe("TransitionListingDto", () => {
   it("accepts a status + optional reason", () => {
     expect(errs(TransitionListingDto, { status: "READY_FOR_APPROVAL" })).toEqual([]);
-    expect(errs(TransitionListingDto, { status: "RETURNED_TO_AGENT", reason: "x".repeat(25) })).toEqual([]);
+    expect(
+      errs(TransitionListingDto, { status: "RETURNED_TO_AGENT", reason: "x".repeat(25) }),
+    ).toEqual([]);
   });
 
   it("rejects an invalid status", () => {

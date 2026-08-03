@@ -79,7 +79,13 @@ describe("Files (e2e)", () => {
   it("POST /files/presign-upload returns key, PUT url and publicUrl for a photo", async () => {
     const res = await request(app.getHttpServer())
       .post("/files/presign-upload")
-      .send({ kind: "photo", mimeType: "image/jpeg", sizeBytes: 1000, fileName: "a.jpg", listingId: "lst1" })
+      .send({
+        kind: "photo",
+        mimeType: "image/jpeg",
+        sizeBytes: 1000,
+        fileName: "a.jpg",
+        listingId: "lst1",
+      })
       .expect(200);
     expect(res.body.key).toBe("org1/listings/lst1/photos/uuid.jpg");
     expect(res.body.method).toBe("PUT");
@@ -89,7 +95,13 @@ describe("Files (e2e)", () => {
   it("POST /files/presign-upload rejects an unsupported MIME (400 VALIDATION_ERROR)", async () => {
     const res = await request(app.getHttpServer())
       .post("/files/presign-upload")
-      .send({ kind: "photo", mimeType: "image/gif", sizeBytes: 1000, fileName: "a.gif", listingId: "lst1" })
+      .send({
+        kind: "photo",
+        mimeType: "image/gif",
+        sizeBytes: 1000,
+        fileName: "a.gif",
+        listingId: "lst1",
+      })
       .expect(400);
     expect(res.body.code).toBe("VALIDATION_ERROR");
     expect(res.body.errors).toEqual(
@@ -100,7 +112,14 @@ describe("Files (e2e)", () => {
   it("POST /files/presign-upload rejects an unknown field (forbidNonWhitelisted)", async () => {
     await request(app.getHttpServer())
       .post("/files/presign-upload")
-      .send({ kind: "photo", mimeType: "image/jpeg", sizeBytes: 1000, fileName: "a.jpg", listingId: "lst1", hacker: true })
+      .send({
+        kind: "photo",
+        mimeType: "image/jpeg",
+        sizeBytes: 1000,
+        fileName: "a.jpg",
+        listingId: "lst1",
+        hacker: true,
+      })
       .expect(400);
   });
 
@@ -121,7 +140,12 @@ describe("Files (e2e)", () => {
   it("POST /files/commit writes a listing photo and returns { key, url } (201)", async () => {
     const res = await request(app.getHttpServer())
       .post("/files/commit")
-      .send({ key: "org1/listings/lst1/photos/uuid.jpg", entity: "listing-photo", entityId: "lst1", meta: { position: 1 } })
+      .send({
+        key: "org1/listings/lst1/photos/uuid.jpg",
+        entity: "listing-photo",
+        entityId: "lst1",
+        meta: { position: 1 },
+      })
       .expect(201);
     expect(res.body).toEqual({
       key: "org1/listings/lst1/photos/uuid.jpg",

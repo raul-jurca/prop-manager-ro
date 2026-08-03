@@ -27,7 +27,10 @@ describe("CreateOrganizationDto", () => {
   });
 
   it("rejects an invalid contactEmail", async () => {
-    const dto = plainToInstance(CreateOrganizationDto, { ...validPayload, contactEmail: "not-an-email" });
+    const dto = plainToInstance(CreateOrganizationDto, {
+      ...validPayload,
+      contactEmail: "not-an-email",
+    });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === "contactEmail")).toBe(true);
   });
@@ -39,7 +42,10 @@ describe("CreateOrganizationDto", () => {
   });
 
   it("rejects a malformed renewalDate", async () => {
-    const dto = plainToInstance(CreateOrganizationDto, { ...validPayload, renewalDate: "not-a-date" });
+    const dto = plainToInstance(CreateOrganizationDto, {
+      ...validPayload,
+      renewalDate: "not-a-date",
+    });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === "renewalDate")).toBe(true);
   });

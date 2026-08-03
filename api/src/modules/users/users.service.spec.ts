@@ -18,7 +18,12 @@ function makeRepoMock() {
 }
 
 function makeCryptoMock() {
-  return { hashPassword: jest.fn(), comparePassword: jest.fn(), hashToken: jest.fn(), compareToken: jest.fn() };
+  return {
+    hashPassword: jest.fn(),
+    comparePassword: jest.fn(),
+    hashToken: jest.fn(),
+    compareToken: jest.fn(),
+  };
 }
 function makeMailMock() {
   return { sendInvite: jest.fn(), sendPasswordReset: jest.fn(), sendListingReturned: jest.fn() };
@@ -442,7 +447,9 @@ describe("UsersService.toggleStatus", () => {
 
   it("does not emit when the target has no organization (platform-level user)", async () => {
     const repo = makeRepoMock();
-    repo.findById.mockResolvedValue(makeUserRow({ organization_id: null, status: "ACTIVE" }) as never);
+    repo.findById.mockResolvedValue(
+      makeUserRow({ organization_id: null, status: "ACTIVE" }) as never,
+    );
     repo.toggleStatus.mockResolvedValue({
       user: makeUserRow({ organization_id: null, status: "INACTIVE" }) as never,
       organization: null,

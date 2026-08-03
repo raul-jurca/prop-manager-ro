@@ -7,9 +7,7 @@ import { runWithTenant, TenantStore } from "../../prisma/tenant-context";
 @Injectable()
 export class TenantInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: AccessTokenPayload }>();
+    const request = context.switchToHttp().getRequest<Request & { user?: AccessTokenPayload }>();
     const user = request.user;
 
     let store: TenantStore;

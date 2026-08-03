@@ -34,8 +34,14 @@ describe("OtaSyncProcessor", () => {
       expect.objectContaining({ lastError: null }),
     );
     expect(realtime.emitOtaSyncState).toHaveBeenCalledTimes(2);
-    expect(realtime.emitOtaSyncState).toHaveBeenNthCalledWith(1, "org-1", { id: "ota-1", state: "SYNCING" });
-    expect(realtime.emitOtaSyncState).toHaveBeenNthCalledWith(2, "org-1", { id: "ota-1", state: "SYNCED" });
+    expect(realtime.emitOtaSyncState).toHaveBeenNthCalledWith(1, "org-1", {
+      id: "ota-1",
+      state: "SYNCING",
+    });
+    expect(realtime.emitOtaSyncState).toHaveBeenNthCalledWith(2, "org-1", {
+      id: "ota-1",
+      state: "SYNCED",
+    });
   });
 
   it("marks the channel FAILED and rethrows when the sync step throws", async () => {
@@ -49,6 +55,9 @@ describe("OtaSyncProcessor", () => {
     expect(repo.setState).toHaveBeenNthCalledWith(3, "ota-1", "org-1", "FAILED", {
       lastError: "channel down",
     });
-    expect(realtime.emitOtaSyncState).toHaveBeenLastCalledWith("org-1", { id: "ota-1", state: "FAILED" });
+    expect(realtime.emitOtaSyncState).toHaveBeenLastCalledWith("org-1", {
+      id: "ota-1",
+      state: "FAILED",
+    });
   });
 });

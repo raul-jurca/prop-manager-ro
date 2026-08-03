@@ -18,7 +18,10 @@ export class MailService {
     this.client = isProduction && apiKey ? new Resend(apiKey) : null;
   }
 
-  async sendInvite(to: string, data: { inviteUrl: string; organizationName: string }): Promise<void> {
+  async sendInvite(
+    to: string,
+    data: { inviteUrl: string; organizationName: string },
+  ): Promise<void> {
     const { subject, html } = renderInviteEmail(data);
     await this.dispatch(to, subject, html);
   }
@@ -28,7 +31,10 @@ export class MailService {
     await this.dispatch(to, subject, html);
   }
 
-  async sendListingReturned(to: string, data: { listingTitle: string; reason: string }): Promise<void> {
+  async sendListingReturned(
+    to: string,
+    data: { listingTitle: string; reason: string },
+  ): Promise<void> {
     const { subject, html } = renderListingReturnedEmail(data);
     await this.dispatch(to, subject, html);
   }

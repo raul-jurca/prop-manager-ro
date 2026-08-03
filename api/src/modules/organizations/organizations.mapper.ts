@@ -37,7 +37,10 @@ export interface DerivedOrgData {
   branding: TenantBranding;
 }
 
-export function toSystemOrganization(org: Organization, derived: DerivedOrgData): SystemOrganization {
+export function toSystemOrganization(
+  org: Organization,
+  derived: DerivedOrgData,
+): SystemOrganization {
   return {
     id: org.id,
     name: org.name,

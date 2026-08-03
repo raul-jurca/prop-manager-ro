@@ -76,7 +76,11 @@ export class AuthService {
     return this.issueSession(user.id, user.email, user.role, user.organization_id, req, res, true);
   }
 
-  async confirmOverride(dto: ConfirmOverrideDto, req: Request, res: Response): Promise<AuthSession> {
+  async confirmOverride(
+    dto: ConfirmOverrideDto,
+    req: Request,
+    res: Response,
+  ): Promise<AuthSession> {
     let sub: string;
     try {
       ({ sub } = await this.tokens.verifyConfirm(dto.confirmToken));

@@ -6,7 +6,11 @@ import { NotificationsService } from "../notifications/notifications.service";
 import { RealtimeService } from "../realtime/realtime.service";
 import { SessionsRepository } from "./sessions.repository";
 import { ConcurrentSessionGroupDto, UserSessionDto } from "./sessions.types";
-import { assertCanTerminateSession, groupConcurrentSessions, toUserSessionDto } from "./sessions.util";
+import {
+  assertCanTerminateSession,
+  groupConcurrentSessions,
+  toUserSessionDto,
+} from "./sessions.util";
 
 @Injectable()
 export class SessionsService {

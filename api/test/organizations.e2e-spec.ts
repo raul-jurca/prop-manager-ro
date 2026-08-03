@@ -34,37 +34,79 @@ describe("Organizations (e2e)", () => {
 
     orgA = await prisma.organization.create({
       data: {
-        name: "Org A", cui: "ROE2EA", legalForm: "SRL", registrationNumber: "J1/1/2020",
-        address: "Str A", city: "Cluj-Napoca", county: "Cluj", contactEmail: "a@e2e.ro",
-        contactPhone: "+40700000001", website: "", subdomain: "e2e-org-a", plan: "Basic",
-        maxUsers: 100, currentUserCount: 1, maxProperties: -1, maxListingsPerProperty: 50,
-        status: "ACTIVE", billingEmail: "billing-a@e2e.ro", renewalDate: new Date("2026-01-01"),
-        billingStatus: "UP_TO_DATE", internalNotes: "",
+        name: "Org A",
+        cui: "ROE2EA",
+        legalForm: "SRL",
+        registrationNumber: "J1/1/2020",
+        address: "Str A",
+        city: "Cluj-Napoca",
+        county: "Cluj",
+        contactEmail: "a@e2e.ro",
+        contactPhone: "+40700000001",
+        website: "",
+        subdomain: "e2e-org-a",
+        plan: "Basic",
+        maxUsers: 100,
+        currentUserCount: 1,
+        maxProperties: -1,
+        maxListingsPerProperty: 50,
+        status: "ACTIVE",
+        billingEmail: "billing-a@e2e.ro",
+        renewalDate: new Date("2026-01-01"),
+        billingStatus: "UP_TO_DATE",
+        internalNotes: "",
       },
     });
     orgB = await prisma.organization.create({
       data: {
-        name: "Org B", cui: "ROE2EB", legalForm: "SRL", registrationNumber: "J1/2/2020",
-        address: "Str B", city: "Cluj-Napoca", county: "Cluj", contactEmail: "b@e2e.ro",
-        contactPhone: "+40700000002", website: "", subdomain: "e2e-org-b", plan: "Pro",
-        maxUsers: 300, currentUserCount: 0, maxProperties: -1, maxListingsPerProperty: 50,
-        status: "ACTIVE", billingEmail: "billing-b@e2e.ro", renewalDate: new Date("2026-01-01"),
-        billingStatus: "UP_TO_DATE", internalNotes: "",
+        name: "Org B",
+        cui: "ROE2EB",
+        legalForm: "SRL",
+        registrationNumber: "J1/2/2020",
+        address: "Str B",
+        city: "Cluj-Napoca",
+        county: "Cluj",
+        contactEmail: "b@e2e.ro",
+        contactPhone: "+40700000002",
+        website: "",
+        subdomain: "e2e-org-b",
+        plan: "Pro",
+        maxUsers: 300,
+        currentUserCount: 0,
+        maxProperties: -1,
+        maxListingsPerProperty: 50,
+        status: "ACTIVE",
+        billingEmail: "billing-b@e2e.ro",
+        renewalDate: new Date("2026-01-01"),
+        billingStatus: "UP_TO_DATE",
+        internalNotes: "",
       },
     });
 
     const sysAdmin = await prisma.user.create({
       data: {
-        email: "sysadmin@e2e.ro", passwordHash, firstName: "Sys", lastName: "Admin",
-        avatarInitials: "SA", role: "SYSTEM_ADMINISTRATOR", status: "ACTIVE", organization_id: null,
+        email: "sysadmin@e2e.ro",
+        passwordHash,
+        firstName: "Sys",
+        lastName: "Admin",
+        avatarInitials: "SA",
+        role: "SYSTEM_ADMINISTRATOR",
+        status: "ACTIVE",
+        organization_id: null,
       },
     });
     sysAdminUserId = sysAdmin.id;
 
     const orgAdminA = await prisma.user.create({
       data: {
-        email: "orgadmin-a@e2e.ro", passwordHash, firstName: "Org", lastName: "AdminA",
-        avatarInitials: "OA", role: "ORG_ADMIN", status: "ACTIVE", organization_id: orgA.id,
+        email: "orgadmin-a@e2e.ro",
+        passwordHash,
+        firstName: "Org",
+        lastName: "AdminA",
+        avatarInitials: "OA",
+        role: "ORG_ADMIN",
+        status: "ACTIVE",
+        organization_id: orgA.id,
       },
     });
     orgAdminUserId = orgAdminA.id;
@@ -81,10 +123,16 @@ describe("Organizations (e2e)", () => {
   });
 
   afterAll(async () => {
-    await prisma.userSession.deleteMany({ where: { user_id: { in: [sysAdminUserId, orgAdminUserId] } } });
-    await prisma.refreshToken.deleteMany({ where: { user_id: { in: [sysAdminUserId, orgAdminUserId] } } });
+    await prisma.userSession.deleteMany({
+      where: { user_id: { in: [sysAdminUserId, orgAdminUserId] } },
+    });
+    await prisma.refreshToken.deleteMany({
+      where: { user_id: { in: [sysAdminUserId, orgAdminUserId] } },
+    });
     await prisma.user.deleteMany({ where: { id: { in: [sysAdminUserId, orgAdminUserId] } } });
-    await prisma.tenantBranding.deleteMany({ where: { organization_id: { in: [orgA.id, orgB.id] } } });
+    await prisma.tenantBranding.deleteMany({
+      where: { organization_id: { in: [orgA.id, orgB.id] } },
+    });
     await prisma.organization.deleteMany({ where: { id: { in: [orgA.id, orgB.id] } } });
     await app.close();
   });
@@ -156,10 +204,20 @@ describe("Organizations (e2e)", () => {
       .post("/api/organizations")
       .set("Authorization", `Bearer ${sysAdminToken}`)
       .send({
-        name: "Org C", cui: "ROE2EC", legalForm: "SRL", registrationNumber: "J1/3/2020",
-        address: "Str C", city: "Cluj-Napoca", county: "Cluj", contactEmail: "c@e2e.ro",
-        contactPhone: "+40700000003", website: "", subdomain: "e2e-org-c", plan: "Enterprise",
-        billingEmail: "billing-c@e2e.ro", renewalDate: "2026-01-01",
+        name: "Org C",
+        cui: "ROE2EC",
+        legalForm: "SRL",
+        registrationNumber: "J1/3/2020",
+        address: "Str C",
+        city: "Cluj-Napoca",
+        county: "Cluj",
+        contactEmail: "c@e2e.ro",
+        contactPhone: "+40700000003",
+        website: "",
+        subdomain: "e2e-org-c",
+        plan: "Enterprise",
+        billingEmail: "billing-c@e2e.ro",
+        renewalDate: "2026-01-01",
       });
     expect(create.status).toBe(201);
     expect(create.body.maxUsers).toBe(1000);

@@ -109,7 +109,13 @@ describe("Notifications (e2e)", () => {
       ],
     });
     await prisma.notification.create({
-      data: { user_id: otherUserId, organization_id: null, type: "GENERIC", title: "Not mine", body: "b4" },
+      data: {
+        user_id: otherUserId,
+        organization_id: null,
+        type: "GENERIC",
+        title: "Not mine",
+        body: "b4",
+      },
     });
   });
 
@@ -121,9 +127,7 @@ describe("Notifications (e2e)", () => {
     expect(res.status).toBe(200);
     expect(res.body.meta).toEqual({ total: 3, page: 1, limit: 20 });
     expect(res.body.data).toHaveLength(3);
-    expect(
-      res.body.data.every((n: { user_id: string }) => n.user_id === userId),
-    ).toBe(true);
+    expect(res.body.data.every((n: { user_id: string }) => n.user_id === userId)).toBe(true);
   });
 
   it("filters to unread only with ?unread=1", async () => {
@@ -134,9 +138,7 @@ describe("Notifications (e2e)", () => {
     expect(res.status).toBe(200);
     expect(res.body.meta.total).toBe(2);
     expect(res.body.data).toHaveLength(2);
-    expect(
-      res.body.data.every((n: { readAt: string | null }) => n.readAt === null),
-    ).toBe(true);
+    expect(res.body.data.every((n: { readAt: string | null }) => n.readAt === null)).toBe(true);
   });
 
   it("marks a single notification read and returns it raw (not enveloped)", async () => {
@@ -196,9 +198,7 @@ describe("Notifications (e2e)", () => {
       .get("/api/notifications")
       .set("Authorization", `Bearer ${accessToken}`);
     expect(after.body.meta.total).toBe(2);
-    expect(
-      after.body.data.find((n: { id: string }) => n.id === target),
-    ).toBeUndefined();
+    expect(after.body.data.find((n: { id: string }) => n.id === target)).toBeUndefined();
   });
 
   it("rejects an unauthenticated request", async () => {

@@ -32,7 +32,10 @@ export class SessionsController {
   @Delete(":sessionId")
   @HttpCode(204)
   @Audit({ action: "session.terminate", entity: "UserSession" })
-  terminate(@Param("sessionId") sessionId: string, @CurrentUser() user: AccessTokenPayload): Promise<void> {
+  terminate(
+    @Param("sessionId") sessionId: string,
+    @CurrentUser() user: AccessTokenPayload,
+  ): Promise<void> {
     return this.sessions.terminate(sessionId, user);
   }
 

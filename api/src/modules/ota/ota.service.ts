@@ -21,7 +21,11 @@ export class OtaService {
       const { listing, ...channel } = row;
       const group =
         groups.get(row.listing_id) ??
-        ({ listingId: row.listing_id, title: listing.title, channels: [] } satisfies OtaChannelGroup);
+        ({
+          listingId: row.listing_id,
+          title: listing.title,
+          channels: [],
+        } satisfies OtaChannelGroup);
       group.channels.push(channel);
       groups.set(row.listing_id, group);
     }

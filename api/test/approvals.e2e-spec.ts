@@ -14,7 +14,9 @@ const PASSWORD = "Password123!";
 // tests). Here we mock it so the e2e can exercise routing, the global guard pipeline (real
 // JwtAccessGuard/RolesGuard/AbilityGuard), and DTO validation without seeding listing state.
 const approvalsServiceMock = {
-  getQueue: jest.fn().mockResolvedValue([{ id: "listing_1", status: ListingStatus.PENDING_APPROVAL }]),
+  getQueue: jest
+    .fn()
+    .mockResolvedValue([{ id: "listing_1", status: ListingStatus.PENDING_APPROVAL }]),
   approve: jest.fn().mockResolvedValue({ id: "listing_1", status: ListingStatus.APPROVED }),
   returnToAgent: jest
     .fn()
@@ -37,7 +39,12 @@ describe("Approvals (e2e)", () => {
     const initials = email.slice(0, 2).toUpperCase();
     const user = await prisma.user.upsert({
       where: { email },
-      update: { passwordHash, status: "ACTIVE", role: role as never, organization_id: organizationId },
+      update: {
+        passwordHash,
+        status: "ACTIVE",
+        role: role as never,
+        organization_id: organizationId,
+      },
       create: {
         email,
         passwordHash,
@@ -82,9 +89,19 @@ describe("Approvals (e2e)", () => {
     const now = new Date();
     const orgAr = await prisma.organization.create({
       data: {
-        name: "E2E Approvals Org", cui: `E2E-APP-${Date.now()}`, legalForm: "SRL", registrationNumber: "J1",
-        address: "a", city: "Cluj", county: "Cluj", contactEmail: "a@e2e.ro", contactPhone: "1",
-        website: "https://a", subdomain: `e2e-app-${Date.now()}`, billingEmail: "a@e2e.ro", renewalDate: now,
+        name: "E2E Approvals Org",
+        cui: `E2E-APP-${Date.now()}`,
+        legalForm: "SRL",
+        registrationNumber: "J1",
+        address: "a",
+        city: "Cluj",
+        county: "Cluj",
+        contactEmail: "a@e2e.ro",
+        contactPhone: "1",
+        website: "https://a",
+        subdomain: `e2e-app-${Date.now()}`,
+        billingEmail: "a@e2e.ro",
+        renewalDate: now,
       },
     });
     orgA = orgAr.id;

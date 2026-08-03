@@ -21,9 +21,7 @@ export class AbilityGuard implements CanActivate {
     if (!rules || rules.length === 0) {
       return true;
     }
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: AccessTokenPayload }>();
+    const request = context.switchToHttp().getRequest<Request & { user?: AccessTokenPayload }>();
     if (!request.user) {
       throw new ForbiddenException({ code: "FORBIDDEN", message: "Not authorized." });
     }

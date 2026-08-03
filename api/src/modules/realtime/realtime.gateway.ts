@@ -22,9 +22,7 @@ import { AuthedSocketData, WsJwtGuard } from "./ws-jwt.guard";
  * The HTTP global prefix (/api) does not apply to WebSocket paths.
  */
 @WebSocketGateway({ path: "/ws", cors: { origin: true, credentials: true } })
-export class RealtimeGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(RealtimeGateway.name);
 
   @WebSocketServer()

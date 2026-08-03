@@ -22,7 +22,12 @@ describe("StorageService", () => {
 
   describe("buildKey", () => {
     it("builds a photo key with a uuid under the listing", () => {
-      const key = service.buildKey({ organizationId: "org1", kind: "photo", ext: "jpg", listingId: "lst1" });
+      const key = service.buildKey({
+        organizationId: "org1",
+        kind: "photo",
+        ext: "jpg",
+        listingId: "lst1",
+      });
       expect(key).toMatch(/^org1\/listings\/lst1\/photos\/[0-9a-f-]{36}\.jpg$/);
     });
 

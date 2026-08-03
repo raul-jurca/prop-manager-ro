@@ -7,7 +7,13 @@ export const MIN_HOUSE_RULES_CHARS = 20; // rule uses strict ">"
 export const MIN_CHECKIN_INFO_CHARS = 20; // rule uses ">="
 
 /** Required DocumentKind values (asigurare, poze_pro are optional). */
-export const REQUIRED_DOC_KINDS = ["contract", "autorizatie", "energetic", "buletin", "iban"] as const;
+export const REQUIRED_DOC_KINDS = [
+  "contract",
+  "autorizatie",
+  "energetic",
+  "buletin",
+  "iban",
+] as const;
 
 export interface ChecklistItem {
   id: string;
@@ -38,8 +44,7 @@ export interface ChecklistInput {
 export class ChecklistEvaluator {
   evaluate(listing: ChecklistInput): ChecklistItem[] {
     const generalDone =
-      listing.title.trim().length > 0 &&
-      listing.description.trim().length >= MIN_DESCRIPTION_CHARS;
+      listing.title.trim().length > 0 && listing.description.trim().length >= MIN_DESCRIPTION_CHARS;
 
     const photosDone = listing.photos.length >= REQUIRED_PHOTOS;
 

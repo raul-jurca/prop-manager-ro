@@ -22,7 +22,10 @@ describe("ListingsRepository", () => {
     const repo = new ListingsRepository(prisma as never);
 
     await repo.findAll();
-    expect(spies.listingFindMany).toHaveBeenCalledWith({ where: {}, orderBy: { updated_at: "desc" } });
+    expect(spies.listingFindMany).toHaveBeenCalledWith({
+      where: {},
+      orderBy: { updated_at: "desc" },
+    });
 
     await repo.findAll("owner_1");
     expect(spies.listingFindMany).toHaveBeenLastCalledWith({
@@ -34,9 +37,21 @@ describe("ListingsRepository", () => {
   it("create delegates to the tenant client (org injected by extension)", async () => {
     const { prisma, spies } = mockPrisma();
     const repo = new ListingsRepository(prisma as never);
-    await repo.create({ title: "t", property_id: "p", assigned_agent_id: "a", otaPlatforms: [], status: "DRAFT" });
+    await repo.create({
+      title: "t",
+      property_id: "p",
+      assigned_agent_id: "a",
+      otaPlatforms: [],
+      status: "DRAFT",
+    });
     expect(spies.tenantCreate).toHaveBeenCalledWith({
-      data: { title: "t", property_id: "p", assigned_agent_id: "a", otaPlatforms: [], status: "DRAFT" },
+      data: {
+        title: "t",
+        property_id: "p",
+        assigned_agent_id: "a",
+        otaPlatforms: [],
+        status: "DRAFT",
+      },
     });
   });
 
@@ -63,9 +78,20 @@ describe("ListingsRepository", () => {
         { key: "AC", organization_id: "org_1" },
       ],
     });
-    expect(arg.data.pricing.upsert.create).toMatchObject({ organization_id: "org_1", minPrice: 100, defaultPrice: 200, cleaningFee: 80, cityTax: 5, weekendUplift: 0, currency: "RON" });
+    expect(arg.data.pricing.upsert.create).toMatchObject({
+      organization_id: "org_1",
+      minPrice: 100,
+      defaultPrice: 200,
+      cleaningFee: 80,
+      cityTax: 5,
+      weekendUplift: 0,
+      currency: "RON",
+    });
     expect(arg.data.calendarBlocks.deleteMany).toEqual({});
-    expect(arg.data.calendarBlocks.create[0]).toMatchObject({ organization_id: "org_1", reason: "x" });
+    expect(arg.data.calendarBlocks.create[0]).toMatchObject({
+      organization_id: "org_1",
+      reason: "x",
+    });
   });
 
   it("applyTransition runs update + transition + audit in one $transaction", async () => {
@@ -94,7 +120,10 @@ describe("ListingsRepository", () => {
     });
 
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(txListingUpdate).toHaveBeenCalledWith({ where: { id: "list_1" }, data: { status: "APPROVED" } });
+    expect(txListingUpdate).toHaveBeenCalledWith({
+      where: { id: "list_1" },
+      data: { status: "APPROVED" },
+    });
     expect(txTransition).toHaveBeenCalledWith({
       data: {
         organization_id: "org_1",
@@ -107,7 +136,13 @@ describe("ListingsRepository", () => {
     });
     expect(txAudit).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: "listing.transition", entity: "Listing", entityId: "list_1", organization_id: "org_1", actor_id: "user_mgr" }),
+        data: expect.objectContaining({
+          action: "listing.transition",
+          entity: "Listing",
+          entityId: "list_1",
+          organization_id: "org_1",
+          actor_id: "user_mgr",
+        }),
       }),
     );
     expect(result.status).toBe("APPROVED");

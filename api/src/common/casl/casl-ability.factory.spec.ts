@@ -56,7 +56,13 @@ describe("CaslAbilityFactory", () => {
   });
 
   it("gives every authenticated role read TenantBranding (branding GET is any-role)", () => {
-    for (const role of ["ORG_ADMIN", "PUBLISHING_MANAGER", "AGENT", "OWNER", "DEVELOPER"] as const) {
+    for (const role of [
+      "ORG_ADMIN",
+      "PUBLISHING_MANAGER",
+      "AGENT",
+      "OWNER",
+      "DEVELOPER",
+    ] as const) {
       expect(factory.createForUser(user(role)).can("read", "TenantBranding")).toBe(true);
     }
   });

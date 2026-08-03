@@ -17,10 +17,7 @@ const payload: AccessTokenPayload = {
   exp: 0,
 };
 
-function makeClient(
-  auth: Record<string, unknown>,
-  headers: Record<string, unknown> = {},
-): Socket {
+function makeClient(auth: Record<string, unknown>, headers: Record<string, unknown> = {}): Socket {
   return { handshake: { auth, headers } } as unknown as Socket;
 }
 
@@ -69,9 +66,9 @@ describe("WsJwtGuard", () => {
 
   it("throws WsException when the token type is not 'access'", async () => {
     jwt.verifyAsync.mockResolvedValue({ ...payload, type: "refresh" });
-    await expect(
-      guard.authenticate(makeClient({ token: "refresh.token" })),
-    ).rejects.toBeInstanceOf(WsException);
+    await expect(guard.authenticate(makeClient({ token: "refresh.token" }))).rejects.toBeInstanceOf(
+      WsException,
+    );
   });
 
   it("canActivate attaches the user to client.data and returns true", async () => {

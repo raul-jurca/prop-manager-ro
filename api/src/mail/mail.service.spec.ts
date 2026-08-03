@@ -66,20 +66,31 @@ describe("MailService", () => {
 
   it("sends an invite email carrying the org name and invite URL", async () => {
     const service = new MailService(
-      makeConfig({ NODE_ENV: "production", RESEND_FROM_EMAIL: "from@x.ro", RESEND_API_KEY: "re_live" }),
+      makeConfig({
+        NODE_ENV: "production",
+        RESEND_FROM_EMAIL: "from@x.ro",
+        RESEND_API_KEY: "re_live",
+      }),
     );
     await service.sendInvite("agent@example.com", {
       inviteUrl: "https://app.example.com/invite/1",
       organizationName: "Demo Rentals",
     });
     expect(sendMock).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "agent@example.com", html: expect.stringContaining("Demo Rentals") }),
+      expect.objectContaining({
+        to: "agent@example.com",
+        html: expect.stringContaining("Demo Rentals"),
+      }),
     );
   });
 
   it("sends a listing-returned email carrying the reason", async () => {
     const service = new MailService(
-      makeConfig({ NODE_ENV: "production", RESEND_FROM_EMAIL: "from@x.ro", RESEND_API_KEY: "re_live" }),
+      makeConfig({
+        NODE_ENV: "production",
+        RESEND_FROM_EMAIL: "from@x.ro",
+        RESEND_API_KEY: "re_live",
+      }),
     );
     await service.sendListingReturned("agent@example.com", {
       listingTitle: "Sunny Loft",
@@ -92,9 +103,15 @@ describe("MailService", () => {
 
   it("does not call Resend when NODE_ENV=production but no API key is configured", async () => {
     const service = new MailService(
-      makeConfig({ NODE_ENV: "production", RESEND_FROM_EMAIL: "from@x.ro", RESEND_API_KEY: undefined }),
+      makeConfig({
+        NODE_ENV: "production",
+        RESEND_FROM_EMAIL: "from@x.ro",
+        RESEND_API_KEY: undefined,
+      }),
     );
-    await service.sendPasswordReset("user@example.com", { resetUrl: "https://app.example.com/reset" });
+    await service.sendPasswordReset("user@example.com", {
+      resetUrl: "https://app.example.com/reset",
+    });
     expect(sendMock).not.toHaveBeenCalled();
   });
 });

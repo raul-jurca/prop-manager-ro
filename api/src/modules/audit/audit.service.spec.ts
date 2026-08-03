@@ -60,10 +60,13 @@ describe("AuditService", () => {
       findMany.mockResolvedValue([]);
       count.mockResolvedValue(0);
       await service.findAll(sysAdmin(), query());
-      expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ organizationId: undefined }), {
-        skip: 0,
-        take: 20,
-      });
+      expect(findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ organizationId: undefined }),
+        {
+          skip: 0,
+          take: 20,
+        },
+      );
     });
 
     it("lets SYSTEM_ADMINISTRATOR narrow to one org via organizationId", async () => {
@@ -123,7 +126,9 @@ describe("AuditService", () => {
 
     it("throws 404 when the row does not exist", async () => {
       findById.mockResolvedValue(null);
-      await expect(service.findOne(sysAdmin(), "missing")).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findOne(sysAdmin(), "missing")).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 });

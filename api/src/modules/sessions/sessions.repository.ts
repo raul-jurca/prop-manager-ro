@@ -6,7 +6,9 @@ const activeSessionInclude = {
   user: { select: { email: true, firstName: true, lastName: true, role: true } },
 } satisfies Prisma.UserSessionInclude;
 
-export type ActiveSessionRow = Prisma.UserSessionGetPayload<{ include: typeof activeSessionInclude }>;
+export type ActiveSessionRow = Prisma.UserSessionGetPayload<{
+  include: typeof activeSessionInclude;
+}>;
 
 @Injectable()
 export class SessionsRepository {

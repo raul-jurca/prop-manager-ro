@@ -1,15 +1,27 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Role } from "@prisma/client";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { BrandingRepository } from "./branding.repository";
-import { DEFAULT_BRANDING, TenantBrandingResponse, toTenantBrandingResponse } from "./branding.types";
+import {
+  DEFAULT_BRANDING,
+  TenantBrandingResponse,
+  toTenantBrandingResponse,
+} from "./branding.types";
 import { UpdateBrandingDto } from "./dto/update-branding.dto";
 
 @Injectable()
 export class BrandingService {
   constructor(private readonly repository: BrandingRepository) {}
 
-  async getByOrgId(organizationId: string, caller: AccessTokenPayload): Promise<TenantBrandingResponse> {
+  async getByOrgId(
+    organizationId: string,
+    caller: AccessTokenPayload,
+  ): Promise<TenantBrandingResponse> {
     this.assertAccess(organizationId, caller);
     const row = await this.repository.findByOrgId(organizationId);
     if (!row) {

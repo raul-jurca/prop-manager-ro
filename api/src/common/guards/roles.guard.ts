@@ -17,9 +17,7 @@ export class RolesGuard implements CanActivate {
     if (!required || required.length === 0) {
       return true;
     }
-    const request = context
-      .switchToHttp()
-      .getRequest<Request & { user?: AccessTokenPayload }>();
+    const request = context.switchToHttp().getRequest<Request & { user?: AccessTokenPayload }>();
     const role = request.user?.role;
     if (role === "SYSTEM_ADMINISTRATOR") {
       return true;

@@ -88,7 +88,12 @@ interface ListingDetailRow extends ListingFlatRow {
 export function toListingDetailResponse(row: ListingDetailRow): ListingDetailResponse {
   return {
     ...toListingResponse(row),
-    photos: row.photos.map((p) => ({ id: p.id, url: p.url, caption: p.caption, position: p.position })),
+    photos: row.photos.map((p) => ({
+      id: p.id,
+      url: p.url,
+      caption: p.caption,
+      position: p.position,
+    })),
     documents: row.documents.map((d) => ({
       id: d.id,
       kind: d.kind,

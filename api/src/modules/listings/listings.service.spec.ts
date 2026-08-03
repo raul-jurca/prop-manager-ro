@@ -39,11 +39,21 @@ function make() {
       checkinInfo: "",
       checkinDays: [],
     }),
-    create: jest.fn().mockImplementation((d: Record<string, unknown>) => Promise.resolve(flat({ ...d, id: "list_new" }))),
+    create: jest
+      .fn()
+      .mockImplementation((d: Record<string, unknown>) =>
+        Promise.resolve(flat({ ...d, id: "list_new" })),
+      ),
     updateContent: jest.fn().mockResolvedValue(flat()),
   };
-  const stateMachine = { transition: jest.fn().mockResolvedValue({ id: "list_1", status: "IN_PROGRESS" }) };
-  const service = new ListingsService(repo as never, stateMachine as never, new ChecklistEvaluator());
+  const stateMachine = {
+    transition: jest.fn().mockResolvedValue({ id: "list_1", status: "IN_PROGRESS" }),
+  };
+  const service = new ListingsService(
+    repo as never,
+    stateMachine as never,
+    new ChecklistEvaluator(),
+  );
   return { service, repo, stateMachine };
 }
 
@@ -63,7 +73,12 @@ describe("ListingsService", () => {
   it("create always seeds DRAFT and ignores an incoming status", async () => {
     const { service, repo } = make();
     const res = await service.create(
-      { title: "New", property_id: "prop_1", assigned_agent_id: "agent_1", status: "LIVE" } as never,
+      {
+        title: "New",
+        property_id: "prop_1",
+        assigned_agent_id: "agent_1",
+        status: "LIVE",
+      } as never,
       "org_1",
     );
     expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ status: "DRAFT" }));
@@ -75,7 +90,11 @@ describe("ListingsService", () => {
     repo.findFlatById.mockResolvedValueOnce(flat({ status: "DRAFT" }));
     await service.update("list_1", { title: "Edited" } as never, agent as never, "org_1");
     expect(repo.updateContent).toHaveBeenCalledWith("list_1", "org_1", { title: "Edited" });
-    expect(stateMachine.transition).toHaveBeenCalledWith("list_1", "IN_PROGRESS", { actorId: "agent_1", role: "AGENT", organizationId: "org_1" });
+    expect(stateMachine.transition).toHaveBeenCalledWith("list_1", "IN_PROGRESS", {
+      actorId: "agent_1",
+      role: "AGENT",
+      organizationId: "org_1",
+    });
   });
 
   it("update does NOT re-transition a non-DRAFT listing", async () => {
@@ -87,19 +106,25 @@ describe("ListingsService", () => {
   it("update forbids a non-assigned agent", async () => {
     const { service, repo } = make();
     repo.findFlatById.mockResolvedValueOnce(flat({ assigned_agent_id: "someone_else" }));
-    await expect(service.update("list_1", { title: "x" } as never, agent as never, "org_1")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.update("list_1", { title: "x" } as never, agent as never, "org_1"),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("update forbids an agent editing a locked (APPROVED) listing", async () => {
     const { service, repo } = make();
     repo.findFlatById.mockResolvedValueOnce(flat({ status: "APPROVED" }));
-    await expect(service.update("list_1", { title: "x" } as never, agent as never, "org_1")).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.update("list_1", { title: "x" } as never, agent as never, "org_1"),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("update allows ORG_ADMIN to edit a locked listing", async () => {
     const { service, repo } = make();
     repo.findFlatById.mockResolvedValueOnce(flat({ status: "APPROVED" }));
-    await expect(service.update("list_1", { title: "x" } as never, admin as never, "org_1")).resolves.toBeDefined();
+    await expect(
+      service.update("list_1", { title: "x" } as never, admin as never, "org_1"),
+    ).resolves.toBeDefined();
   });
 
   it("getById 404 when missing", async () => {
@@ -110,8 +135,18 @@ describe("ListingsService", () => {
 
   it("getById 404 for an OWNER on someone else's listing", async () => {
     const { service, repo } = make();
-    repo.findDetailById.mockResolvedValueOnce({ ...flat(), organization_id: "org_1", property: { owner_id: "different_owner" }, photos: [], documents: [], amenities: [], pricing: null });
-    await expect(service.getById("list_1", owner as never)).rejects.toBeInstanceOf(NotFoundException);
+    repo.findDetailById.mockResolvedValueOnce({
+      ...flat(),
+      organization_id: "org_1",
+      property: { owner_id: "different_owner" },
+      photos: [],
+      documents: [],
+      amenities: [],
+      pricing: null,
+    });
+    await expect(service.getById("list_1", owner as never)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it("getChecklist 404 when missing, else returns 7 items", async () => {

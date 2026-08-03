@@ -104,7 +104,10 @@ export class FilesService {
       });
     }
     if ((dto.kind === "photo" || dto.kind === "document") && !dto.listingId) {
-      errors.push({ field: "listingId", message: `listingId is required for ${dto.kind} uploads.` });
+      errors.push({
+        field: "listingId",
+        message: `listingId is required for ${dto.kind} uploads.`,
+      });
     }
     if (dto.kind === "document" && !dto.documentKind) {
       errors.push({

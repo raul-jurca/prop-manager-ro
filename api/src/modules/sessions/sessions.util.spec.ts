@@ -2,7 +2,11 @@ import { ForbiddenException } from "@nestjs/common";
 import { Role } from "@prisma/client";
 import { ActiveSessionRow } from "./sessions.repository";
 import { UserSessionDto } from "./sessions.types";
-import { assertCanTerminateSession, groupConcurrentSessions, toUserSessionDto } from "./sessions.util";
+import {
+  assertCanTerminateSession,
+  groupConcurrentSessions,
+  toUserSessionDto,
+} from "./sessions.util";
 
 function row(overrides: Partial<ActiveSessionRow> = {}): ActiveSessionRow {
   return {
@@ -142,12 +146,14 @@ describe("assertCanTerminateSession", () => {
   });
 
   it("allows a user to terminate their own session", () => {
-    expect(() => assertCanTerminateSession({ sub: "u1", role: "AGENT" }, { user_id: "u1" })).not.toThrow();
+    expect(() =>
+      assertCanTerminateSession({ sub: "u1", role: "AGENT" }, { user_id: "u1" }),
+    ).not.toThrow();
   });
 
   it("rejects a non-admin terminating someone else's session with ForbiddenException", () => {
-    expect(() => assertCanTerminateSession({ sub: "u1", role: "AGENT" }, { user_id: "u2" })).toThrow(
-      ForbiddenException,
-    );
+    expect(() =>
+      assertCanTerminateSession({ sub: "u1", role: "AGENT" }, { user_id: "u2" }),
+    ).toThrow(ForbiddenException);
   });
 });

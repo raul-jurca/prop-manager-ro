@@ -26,17 +26,41 @@ describe("listing.mapper", () => {
 
   it("includes return_reason only when present", () => {
     expect(toListingResponse({ ...base }).return_reason).toBeUndefined();
-    expect(toListingResponse({ ...base, returnReason: "Fix the photos" }).return_reason).toBe("Fix the photos");
+    expect(toListingResponse({ ...base, returnReason: "Fix the photos" }).return_reason).toBe(
+      "Fix the photos",
+    );
   });
 
   it("detail response carries relations", () => {
     const detail = toListingDetailResponse({
       ...base,
       photos: [{ id: "ph1", url: "u", caption: null, position: 0 }],
-      documents: [{ id: "d1", kind: "contract", fileName: "c.pdf", mimeType: "application/pdf", sizeBytes: 10 }],
+      documents: [
+        {
+          id: "d1",
+          kind: "contract",
+          fileName: "c.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 10,
+        },
+      ],
       amenities: [{ key: "WiFi" }],
-      pricing: { minPrice: 100, defaultPrice: 200, cleaningFee: 80, cityTax: 5, weekendUplift: 0, currency: "RON" },
-      calendarBlocks: [{ id: "cb1", startDate: new Date("2026-07-15"), endDate: new Date("2026-07-20"), reason: null }],
+      pricing: {
+        minPrice: 100,
+        defaultPrice: 200,
+        cleaningFee: 80,
+        cityTax: 5,
+        weekendUplift: 0,
+        currency: "RON",
+      },
+      calendarBlocks: [
+        {
+          id: "cb1",
+          startDate: new Date("2026-07-15"),
+          endDate: new Date("2026-07-20"),
+          reason: null,
+        },
+      ],
     });
     expect(detail.amenities).toEqual(["WiFi"]);
     expect(detail.photos).toHaveLength(1);

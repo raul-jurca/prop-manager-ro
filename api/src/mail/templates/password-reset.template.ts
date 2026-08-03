@@ -1,4 +1,7 @@
-export function renderPasswordResetEmail(data: { resetUrl: string }): { subject: string; html: string } {
+export function renderPasswordResetEmail(data: { resetUrl: string }): {
+  subject: string;
+  html: string;
+} {
   return {
     subject: "Reset your StayManager password",
     html: `

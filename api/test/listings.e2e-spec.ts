@@ -27,12 +27,21 @@ describe("Listings (e2e)", () => {
   let manager: Actor;
   let agentB: Actor;
 
-  async function seedUser(email: string, role: string, organizationId: string | null): Promise<string> {
+  async function seedUser(
+    email: string,
+    role: string,
+    organizationId: string | null,
+  ): Promise<string> {
     const passwordHash = await crypto.hashPassword(PASSWORD);
     const initials = email.slice(0, 2).toUpperCase();
     const user = await prisma.user.upsert({
       where: { email },
-      update: { passwordHash, status: "ACTIVE", role: role as never, organization_id: organizationId },
+      update: {
+        passwordHash,
+        status: "ACTIVE",
+        role: role as never,
+        organization_id: organizationId,
+      },
       create: {
         email,
         passwordHash,
@@ -51,7 +60,9 @@ describe("Listings (e2e)", () => {
     // Ensure single-session policy never yields a 409 in the suite.
     const user = await prisma.user.findUnique({ where: { email } });
     if (user) await prisma.userSession.deleteMany({ where: { user_id: user.id } });
-    const res = await request(app.getHttpServer()).post("/api/auth/login").send({ email, password: PASSWORD });
+    const res = await request(app.getHttpServer())
+      .post("/api/auth/login")
+      .send({ email, password: PASSWORD });
     expect(res.status).toBe(200);
     return res.body.token as string;
   }
@@ -61,7 +72,9 @@ describe("Listings (e2e)", () => {
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix("api");
     app.use(cookieParser());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
     await app.init();
 
     prisma = app.get(PrismaService);
@@ -70,16 +83,36 @@ describe("Listings (e2e)", () => {
     const now = new Date();
     const orgAr = await prisma.organization.create({
       data: {
-        name: "E2E Org A", cui: `E2E-A-${Date.now()}`, legalForm: "SRL", registrationNumber: "J1",
-        address: "a", city: "Cluj", county: "Cluj", contactEmail: "a@e2e.ro", contactPhone: "1",
-        website: "https://a", subdomain: `e2e-a-${Date.now()}`, billingEmail: "a@e2e.ro", renewalDate: now,
+        name: "E2E Org A",
+        cui: `E2E-A-${Date.now()}`,
+        legalForm: "SRL",
+        registrationNumber: "J1",
+        address: "a",
+        city: "Cluj",
+        county: "Cluj",
+        contactEmail: "a@e2e.ro",
+        contactPhone: "1",
+        website: "https://a",
+        subdomain: `e2e-a-${Date.now()}`,
+        billingEmail: "a@e2e.ro",
+        renewalDate: now,
       },
     });
     const orgBr = await prisma.organization.create({
       data: {
-        name: "E2E Org B", cui: `E2E-B-${Date.now()}`, legalForm: "SRL", registrationNumber: "J2",
-        address: "b", city: "Iasi", county: "Iasi", contactEmail: "b@e2e.ro", contactPhone: "2",
-        website: "https://b", subdomain: `e2e-b-${Date.now()}`, billingEmail: "b@e2e.ro", renewalDate: now,
+        name: "E2E Org B",
+        cui: `E2E-B-${Date.now()}`,
+        legalForm: "SRL",
+        registrationNumber: "J2",
+        address: "b",
+        city: "Iasi",
+        county: "Iasi",
+        contactEmail: "b@e2e.ro",
+        contactPhone: "2",
+        website: "https://b",
+        subdomain: `e2e-b-${Date.now()}`,
+        billingEmail: "b@e2e.ro",
+        renewalDate: now,
       },
     });
     orgA = orgAr.id;
@@ -92,8 +125,14 @@ describe("Listings (e2e)", () => {
 
     const prop = await prisma.property.create({
       data: {
-        organization_id: orgA, owner_id: ownerId, name: "Prop A", address: "addr", city: "Cluj",
-        county: "Cluj", thumbnailUrl: "u", propertyType: "Apartament",
+        organization_id: orgA,
+        owner_id: ownerId,
+        name: "Prop A",
+        address: "addr",
+        city: "Cluj",
+        county: "Cluj",
+        thumbnailUrl: "u",
+        propertyType: "Apartament",
       },
     });
     propertyA = prop.id;
@@ -106,7 +145,9 @@ describe("Listings (e2e)", () => {
   afterAll(async () => {
     await prisma.listing.deleteMany({ where: { organization_id: { in: [orgA, orgB] } } });
     await prisma.property.deleteMany({ where: { organization_id: { in: [orgA, orgB] } } });
-    await prisma.userSession.deleteMany({ where: { user: { organization_id: { in: [orgA, orgB] } } } });
+    await prisma.userSession.deleteMany({
+      where: { user: { organization_id: { in: [orgA, orgB] } } },
+    });
     await prisma.user.deleteMany({ where: { organization_id: { in: [orgA, orgB] } } });
     await prisma.organization.deleteMany({ where: { id: { in: [orgA, orgB] } } });
     await app.close();
@@ -118,7 +159,12 @@ describe("Listings (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post("/api/listings")
       .set(auth(agent.token))
-      .send({ title: "Old town studio", property_id: propertyA, assigned_agent_id: agent.id, ota_platforms: [] });
+      .send({
+        title: "Old town studio",
+        property_id: propertyA,
+        assigned_agent_id: agent.id,
+        ota_platforms: [],
+      });
     expect(res.status).toBe(201);
     expect(res.body.status).toBe("DRAFT");
     listingId = res.body.id;
@@ -179,10 +225,24 @@ describe("Listings (e2e)", () => {
 
     // Photos + required documents are written directly (Files module territory).
     await prisma.listingPhoto.createMany({
-      data: Array.from({ length: 10 }, (_, i) => ({ organization_id: orgA, listing_id: listingId, r2Key: `k${i}`, url: `https://cdn/${i}.jpg`, position: i })),
+      data: Array.from({ length: 10 }, (_, i) => ({
+        organization_id: orgA,
+        listing_id: listingId,
+        r2Key: `k${i}`,
+        url: `https://cdn/${i}.jpg`,
+        position: i,
+      })),
     });
     await prisma.listingDocument.createMany({
-      data: ["contract", "autorizatie", "energetic", "buletin", "iban"].map((kind) => ({ organization_id: orgA, listing_id: listingId, kind: kind as never, r2Key: `d-${kind}`, fileName: `${kind}.pdf`, mimeType: "application/pdf", sizeBytes: 100 })),
+      data: ["contract", "autorizatie", "energetic", "buletin", "iban"].map((kind) => ({
+        organization_id: orgA,
+        listing_id: listingId,
+        kind: kind as never,
+        r2Key: `d-${kind}`,
+        fileName: `${kind}.pdf`,
+        mimeType: "application/pdf",
+        sizeBytes: 100,
+      })),
     });
 
     const ready = await request(app.getHttpServer())

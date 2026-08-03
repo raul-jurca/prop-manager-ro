@@ -248,7 +248,9 @@ describe("Sessions (e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`);
     expect(res.status).toBe(204);
 
-    const remaining = await prisma.userSession.count({ where: { user_id: multiId, isActive: true } });
+    const remaining = await prisma.userSession.count({
+      where: { user_id: multiId, isActive: true },
+    });
     expect(remaining).toBe(0);
   });
 

@@ -72,10 +72,16 @@ export class ListingsService {
 
     if (user.role === Role.AGENT) {
       if (existing.assigned_agent_id !== user.sub) {
-        throw new ForbiddenException({ code: "FORBIDDEN", message: "You are not assigned to this listing." });
+        throw new ForbiddenException({
+          code: "FORBIDDEN",
+          message: "You are not assigned to this listing.",
+        });
       }
       if (AGENT_LOCKED_STATUSES.includes(existing.status)) {
-        throw new ForbiddenException({ code: "FORBIDDEN", message: "This listing is locked for editing at its current stage." });
+        throw new ForbiddenException({
+          code: "FORBIDDEN",
+          message: "This listing is locked for editing at its current stage.",
+        });
       }
     }
 

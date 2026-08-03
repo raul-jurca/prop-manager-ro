@@ -22,7 +22,11 @@ export class ApprovalsService {
     return this.repository.findQueue();
   }
 
-  approve(listingId: string, organizationId: string, actor: ApprovalActor): Promise<ListingResponse> {
+  approve(
+    listingId: string,
+    organizationId: string,
+    actor: ApprovalActor,
+  ): Promise<ListingResponse> {
     return this.stateMachine.transition(listingId, ListingStatus.APPROVED, {
       actorId: actor.actorId,
       role: actor.role,
