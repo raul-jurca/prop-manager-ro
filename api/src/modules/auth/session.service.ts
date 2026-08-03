@@ -91,6 +91,13 @@ export class SessionService {
     });
   }
 
+  deactivateOne(tx: Prisma.TransactionClient, sessionId: string): Promise<Prisma.BatchPayload> {
+    return tx.userSession.updateMany({
+      where: { id: sessionId, isActive: true },
+      data: { isActive: false, terminatedAt: new Date() },
+    });
+  }
+
   isActive(sessionId: string): Promise<UserSession | null> {
     return this.prisma.userSession.findFirst({
       where: { id: sessionId, isActive: true, terminatedAt: null },
