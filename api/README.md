@@ -1,3 +1,24 @@
+<!-- TEMPORARY: delete this section before sharing / going to production. -->
+
+# ⚠️ TEMPORARY — Demo login credentials
+
+Seeded by `docker compose exec api npm run prisma:seed`. **Remove this section before production.**
+
+All demo users share the password **`Password123!`**:
+
+| Email | Role |
+| --- | --- |
+| `sysadmin@demo.ro` | `SYSTEM_ADMINISTRATOR` |
+| `admin@demo.ro` | `ORG_ADMIN` |
+| `manager@demo.ro` | `PUBLISHING_MANAGER` |
+| `agent@demo.ro` | `AGENT` |
+| `owner@demo.ro` | `OWNER` |
+
+> Single-session policy: logging the same user in again returns `409 ACTIVE_SESSION_EXISTS`
+> until the prior session is overridden or terminated.
+
+---
+
 # prop-manager-api
 
 NestJS backend for the Property Management System (PMS). This is the **Phase 2**
@@ -48,26 +69,29 @@ You can run the API directly on the host, or run the whole stack in Docker.
 npm run start:dev      # watch mode on http://localhost:7003
 ```
 
-### Option B — full local stack in Docker (Postgres + Redis + API)
+### Option B — full local stack in Docker (UI + API + Postgres + Redis)
 
-Brings up all three services grouped under the `prop-manager` Compose project.
-The API runs `nest start --watch` against a bind-mounted `./`, so editing source
-on the host hot-reloads inside the container — **no image rebuild per change**.
+The Compose file lives at the **repo root** and brings up all four services
+under the `prop-manager` project. Each app runs its dev server against
+bind-mounted source, so editing files on the host hot-reloads inside the
+containers — **no image rebuild per change**.
 
 ```bash
-cd api
-docker compose up -d                          # start db + redis + api (first run installs deps + migrates)
+cd ..                                         # run from the repo root
+docker compose up -d                          # start ui + api + db + redis (first run installs deps + migrates)
 docker compose exec api npm run prisma:seed   # seed demo data (run once)
-docker compose logs -f api                    # follow API logs / watch it reload
+docker compose logs -f api ui                 # follow app logs / watch them reload
 
 docker compose down                           # stop (keeps data); add -v to also drop volumes
 ```
 
-Services & ports (host side): **API** `localhost:7003`, **Postgres** `localhost:7001`,
-**Redis** `localhost:7002` — chosen to avoid a conflicting local Docker stack that
-already uses 3000/6379. Inside the Compose network the containers still talk over
-their standard ports; `.env.docker` holds those URLs (`db:5432` / `redis:6379`),
-everything else is read from `.env`.
+Services & ports (host side): **UI** `localhost:8080`, **API** `localhost:7003`,
+**Postgres** `localhost:7001`, **Redis** `localhost:7002` — chosen to avoid a
+conflicting local Docker stack that already uses 3000/6379. Inside the Compose
+network the containers still talk over their standard ports; `api/.env.docker`
+holds those URLs (`db:5432` / `redis:6379`), everything else is read from
+`api/.env`. The browser calls the API on the host port (`localhost:7003`) via
+`ui/.env` → `VITE_API_URL`.
 
 > First `up` is slow — it compiles native deps (`bcrypt`) and downloads Prisma
 > engines for linux into a container-local `node_modules` volume. After changing

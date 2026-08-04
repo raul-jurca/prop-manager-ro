@@ -1,0 +1,110 @@
+# One-command local stack for the whole Property Management System —
+# frontend (ui), backend (api), Postgres, and Redis — under the `prop-manager`
+# Compose project. Run from the repo root:
+#
+#   docker compose up -d                 # start everything
+#   docker compose logs -f api ui        # follow app logs
+#   docker compose exec api npm run prisma:seed   # seed demo data (run once)
+#   docker compose down                  # stop (keeps data; add -v to drop volumes)
+#
+# Both apps run their dev servers against bind-mounted source, so editing files
+# on the host hot-reloads inside the containers — no image rebuild per change.
+# No production Dockerfiles here by design (apps deploy from GitHub to servers).
+#
+# Host ports (chosen to avoid a conflicting local Docker stack on 3000/6379):
+#   UI  http://localhost:8080      API  http://localhost:7003
+#   Postgres  localhost:7001       Redis  localhost:7002
+name: prop-manager
+
+services:
+  db:
+    image: postgres:15.10
+    container_name: prop-manager-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pms
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: pms
+    ports:
+      - "7001:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pms -d pms"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: prop-manager-redis
+    restart: unless-stopped
+    # Host 7002 (6379 is taken by another local stack); container stays on 6379.
+    ports:
+      - "7002:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    # Full node image (not -slim): ships the build toolchain that native deps
+    # (bcrypt) and the Prisma engines need to install for linux.
+    image: node:22
+    container_name: prop-manager-api
+    restart: unless-stopped
+    working_dir: /app
+    # .env carries app config/secrets + host defaults; .env.docker overrides
+    # DATABASE_URL/REDIS_URL so the container reaches siblings by name. Last wins.
+    env_file:
+      - api/.env
+      - api/.env.docker
+    # install → generate Prisma client → apply migrations → watch-run on :7003.
+    # Drop `prisma migrate deploy` if you'd rather run migrations by hand.
+    command: >
+      sh -c "npm install &&
+             npx prisma generate &&
+             npx prisma migrate deploy &&
+             npm run start:dev"
+    # Host 7003 (3000 is taken by another local stack); app listens on PORT=7003.
+    ports:
+      - "7003:7003"
+    volumes:
+      # Bind-mount the API source for hot reload...
+      - ./api:/app
+      # ...but keep node_modules container-local (linux-built bcrypt/Prisma).
+      - api_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  ui:
+    # bun is the UI package manager (ui/bun.lock).
+    image: oven/bun:1
+    container_name: prop-manager-ui
+    restart: unless-stopped
+    working_dir: /app
+    # `bun run dev` = vite dev; --host makes it reachable from the host. The Vite
+    # preset pins the dev port to 8080. The browser (on the host) calls the API at
+    # http://localhost:7003 via ui/.env → VITE_API_URL — no in-network URL needed.
+    command: sh -c "bun install && bun run dev --host 0.0.0.0"
+    ports:
+      - "8080:8080"
+    volumes:
+      # Bind-mount the UI source for HMR...
+      - ./ui:/app
+      # ...but keep node_modules container-local (linux-built bun deps).
+      - ui_node_modules:/app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+    name: prop-manager-pgdata
+  api_node_modules:
+    name: prop-manager-api-node-modules
+  ui_node_modules:
+    name: prop-manager-ui-node-modules

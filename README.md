@@ -1,3 +1,24 @@
+<!-- TEMPORARY: delete this section before sharing / going to production. -->
+
+# ⚠️ TEMPORARY — Demo login credentials
+
+Seeded by `docker compose exec api npm run prisma:seed`. **Remove this section before production.**
+
+All demo users share the password **`Password123!`**:
+
+| Email | Role |
+| --- | --- |
+| `sysadmin@demo.ro` | `SYSTEM_ADMINISTRATOR` |
+| `admin@demo.ro` | `ORG_ADMIN` |
+| `manager@demo.ro` | `PUBLISHING_MANAGER` |
+| `agent@demo.ro` | `AGENT` |
+| `owner@demo.ro` | `OWNER` |
+
+> Single-session policy: logging the same user in again returns `409 ACTIVE_SESSION_EXISTS`
+> until the prior session is overridden or terminated.
+
+---
+
 # prop-manager
 
 A multi-tenant **Property Management System (PMS)** for the Romanian short-term
@@ -24,6 +45,19 @@ install nor build can conflict with the other. There is **no** root-level
 package manager or workspace; run each app from its own folder.
 
 ## Quick start
+
+**Everything in Docker (one command, from the repo root):**
+
+```bash
+docker compose up -d                          # ui + api + postgres + redis
+docker compose exec api npm run prisma:seed   # seed demo data (first run only)
+# UI → http://localhost:8080     API → http://localhost:7003/api
+```
+
+Both apps hot-reload from bind-mounted source — no image rebuild per change.
+See [`api/README.md`](./api/README.md#run) for details and the host-only path.
+
+**Or run each app directly on the host:**
 
 ```bash
 # Frontend
