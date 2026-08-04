@@ -65,8 +65,8 @@ the real API instead of the in-memory mock data.
 | Toasts           | Sonner                                                                    |
 | Dates            | date-fns                                                                  |
 | Build / Runtime  | Vite 7, Cloudflare Workers (`@cloudflare/vite-plugin`, `nodejs_compat`)   |
-| Vite preset      | `@lovable.dev/vite-tanstack-config` (owns plugin wiring)                  |
-| Tooling          | TypeScript strict, ESLint, Prettier, Bun                                  |
+| Vite config      | Hand-written `vite.config.ts` (TanStack Start + React + Tailwind + Nitro→Cloudflare) |
+| Tooling          | TypeScript strict, ESLint, Prettier, npm                                  |
 
 ---
 
@@ -74,14 +74,14 @@ the real API instead of the in-memory mock data.
 
 ### Prerequisites
 
-- Node.js **20+**
-- [Bun](https://bun.sh) (recommended) or npm
+- Node.js **20+** (developed on 22.x)
+- npm (ships with Node.js)
 
 ### Install & run
 
 ```bash
-bun install
-bun run dev          # starts the dev server (default http://localhost:5173)
+npm install
+npm run dev          # starts the dev server (http://localhost:8080)
 ```
 
 ### Environment variables
@@ -98,12 +98,12 @@ When `VITE_USE_MOCKS=true` (default), the app runs entirely against
 
 | Script              | Purpose                                       |
 | ------------------- | --------------------------------------------- |
-| `bun run dev`       | Vite dev server with HMR                      |
-| `bun run build`     | Production build (Cloudflare Worker bundle)   |
-| `bun run build:dev` | Build with development mode flags             |
-| `bun run preview`   | Preview the production build locally          |
-| `bun run lint`      | ESLint over the codebase                      |
-| `bun run format`    | Prettier write                                |
+| `npm run dev`       | Vite dev server with HMR                      |
+| `npm run build`     | Production build (Cloudflare Worker bundle)   |
+| `npm run build:dev` | Build with development mode flags             |
+| `npm run preview`   | Preview the production build locally          |
+| `npm run lint`      | ESLint over the codebase                      |
+| `npm run format`    | Prettier write                                |
 
 ### Demo login
 
@@ -592,8 +592,8 @@ without first updating `ROLE_NAV` in `src/lib/roles.ts`**.
 ## Build & Deploy
 
 ```bash
-bun run build      # bundles the app for Cloudflare Workers
-bun run preview    # serves the production build locally
+npm run build      # bundles the app for Cloudflare Workers
+npm run preview    # serves the production build locally
 ```
 
 The production target is a **Cloudflare Worker** (`wrangler.jsonc`,
@@ -633,8 +633,8 @@ deploy via Cloudflare's Git integration, set the project **root directory** to `
 - **Vite config:** never re-add `tanstackStart`, `viteReact`, `tailwindcss`,
   `tsConfigPaths`, `cloudflare`, or `componentTagger` to `vite.config.ts`
   — they are owned by `@lovable.dev/vite-tanstack-config`.
-- **Formatting:** `bun run format` (Prettier) before committing.
-- **Linting:** `bun run lint` must pass.
+- **Formatting:** `npm run format` (Prettier) before committing.
+- **Linting:** `npm run lint` must pass.
 
 ---
 

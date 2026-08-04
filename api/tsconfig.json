@@ -13,7 +13,6 @@
     "paths": {
       "@casl/ability": ["node_modules/@casl/ability/dist/types/index"]
     },
-    "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,

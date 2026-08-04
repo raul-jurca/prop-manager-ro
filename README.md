@@ -30,13 +30,13 @@ This is a **monorepo** with two independent, isolated apps:
 
 ```
 prop-manager/
-├── ui/     # Frontend — React 19 + TanStack Start + Vite   (bun)
+├── ui/     # Frontend — React 19 + TanStack Start + Vite   (npm)
 └── api/    # Backend  — NestJS Phase 2 API                 (npm)
 ```
 
 | App | Path | Stack | Package manager | Run from | Dev URL |
 | --- | --- | --- | --- | --- | --- |
-| **Frontend** | [`ui/`](./ui) | React 19 + TanStack Start + Vite | **bun** | `cd ui` | Vite dev server |
+| **Frontend** | [`ui/`](./ui) | React 19 + TanStack Start + Vite | **npm** | `cd ui` | Vite dev server |
 | **Backend** | [`api/`](./api) | NestJS (Phase 2 API) | **npm** | `cd api` | `http://localhost:7003/api` |
 
 The two packages are deliberately kept separate — each has its own
@@ -61,7 +61,7 @@ See [`api/README.md`](./api/README.md#run) for details and the host-only path.
 
 ```bash
 # Frontend
-cd ui && bun install && bun dev
+cd ui && npm install && npm run dev
 
 # Backend (separate terminal) — needs port 7003 free
 cd api && npm install && npm run start:dev

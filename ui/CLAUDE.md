@@ -2,7 +2,7 @@
 
 Reference document for Claude Code (and any AI agent) working in this repository. Read this **before** opening source files; everything below reflects the codebase as it exists today.
 
-> **Monorepo note.** This is the **frontend** reference. It lives at `ui/CLAUDE.md` and Claude Code loads it automatically when you work on files in `ui/`. **All `src/...` paths below are relative to this folder (`ui/`)** — e.g. `src/lib/roles.ts` → `ui/src/lib/roles.ts`; the `@/` alias maps to `ui/src`. Run frontend commands from `ui/` (`cd ui && bun dev`). For the NestJS backend see [`../api/CLAUDE.md`](../api/CLAUDE.md); the repo map is in [`../README.md`](../README.md).
+> **Monorepo note.** This is the **frontend** reference. It lives at `ui/CLAUDE.md` and Claude Code loads it automatically when you work on files in `ui/`. **All `src/...` paths below are relative to this folder (`ui/`)** — e.g. `src/lib/roles.ts` → `ui/src/lib/roles.ts`; the `@/` alias maps to `ui/src`. Run frontend commands from `ui/` (`cd ui && npm run dev`). For the NestJS backend see [`../api/CLAUDE.md`](../api/CLAUDE.md); the repo map is in [`../README.md`](../README.md).
 
 ---
 
@@ -59,7 +59,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 
 ```
 prop-manager/               # repo root
-├── ui/                     # FRONTEND — React + TanStack Start + Vite (bun)
+├── ui/                     # FRONTEND — React + TanStack Start + Vite (npm)
 │   ├── CLAUDE.md          # this file (frontend reference; auto-loads when working in ui/)
 │   ├── src/
 │   │   ├── components/    # UI components (see Section 7)

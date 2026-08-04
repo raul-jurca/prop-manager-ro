@@ -82,21 +82,21 @@ services:
         condition: service_healthy
 
   ui:
-    # bun is the UI package manager (ui/bun.lock).
-    image: oven/bun:1
+    # npm is the UI package manager (ui/package-lock.json).
+    image: node:22
     container_name: prop-manager-ui
     restart: unless-stopped
     working_dir: /app
-    # `bun run dev` = vite dev; --host makes it reachable from the host. The Vite
-    # preset pins the dev port to 8080. The browser (on the host) calls the API at
+    # `npm run dev` = vite dev; --host makes it reachable from the host. The Vite
+    # config pins the dev port to 8080. The browser (on the host) calls the API at
     # http://localhost:7003 via ui/.env → VITE_API_URL — no in-network URL needed.
-    command: sh -c "bun install && bun run dev --host 0.0.0.0"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     ports:
       - "8080:8080"
     volumes:
       # Bind-mount the UI source for HMR...
       - ./ui:/app
-      # ...but keep node_modules container-local (linux-built bun deps).
+      # ...but keep node_modules container-local (linux-built deps).
       - ui_node_modules:/app/node_modules
     depends_on:
       - api

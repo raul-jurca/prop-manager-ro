@@ -8,7 +8,7 @@ in **every** session. The detailed references live per-app and load on demand.
 
 | App | Path | Stack | Package manager | Run from | Detailed doc (auto-loads in that folder) |
 | --- | --- | --- | --- | --- | --- |
-| **Frontend** | `ui/` | React 19 + TanStack Start + Vite | **bun** | `cd ui` | [`ui/CLAUDE.md`](./ui/CLAUDE.md) |
+| **Frontend** | `ui/` | React 19 + TanStack Start + Vite | **npm** | `cd ui` | [`ui/CLAUDE.md`](./ui/CLAUDE.md) |
 | **Backend** | `api/` | NestJS (Phase 2 API) | **npm** | `cd api` | [`api/CLAUDE.md`](./api/CLAUDE.md) |
 
 - **Working in `ui/`?** Claude Code auto-loads `ui/CLAUDE.md` — the full frontend

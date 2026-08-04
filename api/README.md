@@ -37,7 +37,7 @@ This repo holds two independent apps side by side:
 
 ```
 prop-manager/
-├── ui/     # Frontend — React + TanStack Start + Vite (package manager: bun)
+├── ui/     # Frontend — React + TanStack Start + Vite (package manager: npm)
 └── api/    # Backend  — NestJS (package manager: npm)  ← you are here
 ```
 

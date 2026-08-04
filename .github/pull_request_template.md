@@ -10,7 +10,7 @@
 
 ## Checks (CI runs these automatically)
 
-- [ ] `ui`: `bun run lint` + `bun run build`
+- [ ] `ui`: `npm run lint` + `npm run build`
 - [ ] `api`: `npm run lint:ci` + `npm test`
 
 ## Notes
