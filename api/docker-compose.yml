@@ -1,7 +1,19 @@
+# Local dev stack for the PMS backend — Postgres, Redis, and the NestJS API,
+# all grouped under the `prop-manager` Compose project.
+#
+#   docker compose up -d          # start db + redis + api
+#   docker compose logs -f api    # follow API logs (hot-reloads on file changes)
+#   docker compose down           # stop (keeps data); add -v to also drop volumes
+#
+# The API runs `nest start --watch` against a bind-mounted ./ , so editing source
+# on the host recompiles + restarts inside the container — no image rebuild needed.
+# No production Dockerfile here by design (apps deploy from GitHub to the servers).
+name: prop-manager
+
 services:
   db:
     image: postgres:15.10
-    container_name: pms-db
+    container_name: prop-manager-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: pms
@@ -10,12 +22,63 @@ services:
     ports:
       - "7001:5432"
     volumes:
-      - pms-pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pms -d pms"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: prop-manager-redis
+    restart: unless-stopped
+    # Host 7002 (6379 is taken by another local stack); container stays on 6379.
+    ports:
+      - "7002:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    # Full node image (not -slim): ships the build toolchain that native deps
+    # (bcrypt) and the Prisma engines need to install for linux.
+    image: node:22
+    container_name: prop-manager-api
+    restart: unless-stopped
+    working_dir: /app
+    # .env carries the app config/secrets (JWT/R2/Resend/…) and host defaults;
+    # .env.docker layers on top and overrides DATABASE_URL/REDIS_URL so the
+    # container reaches sibling services by name. Order matters — last file wins.
+    env_file:
+      - .env
+      - .env.docker
+    # install → generate the Prisma client → apply migrations → watch-run.
+    # Drop `prisma migrate deploy` if you'd rather run migrations by hand.
+    command: >
+      sh -c "npm install &&
+             npx prisma generate &&
+             npx prisma migrate deploy &&
+             npm run start:dev"
+    # Host 7003 (3000 is taken by another local stack); app listens on PORT=7003.
+    ports:
+      - "7003:7003"
+    volumes:
+      # Bind-mount the API source for hot reload...
+      - ./:/app
+      # ...but keep node_modules container-local (linux-built bcrypt/Prisma),
+      # shadowing the host's macOS-built modules.
+      - api_node_modules:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
 volumes:
-  pms-pgdata:
+  pgdata:
+    name: prop-manager-pgdata
+  api_node_modules:
+    name: prop-manager-api-node-modules

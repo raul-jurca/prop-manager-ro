@@ -33,30 +33,59 @@ run each app from its own folder.
 ## Setup
 
 ```bash
-cd backend
+cd api
 npm install
 cp .env.example .env   # then fill in values (see ./CLAUDE.md §11)
 ```
 
 ## Run
 
+You can run the API directly on the host, or run the whole stack in Docker.
+
+### Option A — host (needs Postgres + Redis reachable per your `.env`)
+
 ```bash
-npm run start:dev      # watch mode on http://localhost:3000
+npm run start:dev      # watch mode on http://localhost:7003
 ```
+
+### Option B — full local stack in Docker (Postgres + Redis + API)
+
+Brings up all three services grouped under the `prop-manager` Compose project.
+The API runs `nest start --watch` against a bind-mounted `./`, so editing source
+on the host hot-reloads inside the container — **no image rebuild per change**.
+
+```bash
+cd api
+docker compose up -d                          # start db + redis + api (first run installs deps + migrates)
+docker compose exec api npm run prisma:seed   # seed demo data (run once)
+docker compose logs -f api                    # follow API logs / watch it reload
+
+docker compose down                           # stop (keeps data); add -v to also drop volumes
+```
+
+Services & ports (host side): **API** `localhost:7003`, **Postgres** `localhost:7001`,
+**Redis** `localhost:7002` — chosen to avoid a conflicting local Docker stack that
+already uses 3000/6379. Inside the Compose network the containers still talk over
+their standard ports; `.env.docker` holds those URLs (`db:5432` / `redis:6379`),
+everything else is read from `.env`.
+
+> First `up` is slow — it compiles native deps (`bcrypt`) and downloads Prisma
+> engines for linux into a container-local `node_modules` volume. After changing
+> dependencies, re-run `docker compose exec api npm install`.
 
 The frontend's `.env` already points at this server:
 
 ```
-VITE_API_URL=http://localhost:3000/api
+VITE_API_URL=http://localhost:7003/api
 ```
 
-Keep `PORT=3000` so that contract holds. To point the frontend at the real API
+Keep `PORT=7003` so that contract holds. To point the frontend at the real API
 instead of mocks, set `VITE_USE_MOCKS=false` in the **frontend** `.env`.
 
 ### Verify
 
 ```bash
-curl http://localhost:3000/api/health
+curl http://localhost:7003/api/health
 # {"status":"ok","service":"prop-manager-api"}
 ```
 

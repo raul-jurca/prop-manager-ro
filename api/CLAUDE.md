@@ -1243,7 +1243,7 @@ api/                                     # backend package (repo root: /api)
 | `REDIS_URL` | yes | Redis for BullMQ. | `redis://default:pass@redis.internal:6379` |
 | `RESEND_API_KEY` | yes | Resend API key. | `re_xxx...` |
 | `RESEND_FROM_EMAIL` | yes | Verified sender. | `StayManager <no-reply@staymanager.app>` |
-| `PORT` | yes | HTTP port. | `3000` |
+| `PORT` | yes | HTTP port (3000 is taken by another local Docker stack). | `7003` |
 | `NODE_ENV` | yes | `development` \| `production` \| `test`. | `production` |
 | `FRONTEND_URL` | yes | Used in email links and password-reset CTA. | `https://app.staymanager.app` |
 | `CORS_ORIGINS` | yes | Comma-separated allowlist. | `https://app.staymanager.app,https://*.staymanager.app` |

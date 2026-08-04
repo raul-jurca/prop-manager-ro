@@ -20,8 +20,8 @@ in **every** session. The detailed references live per-app and load on demand.
 
 ## Cross-app contract
 
-- Frontend `ui/.env` targets the backend at `VITE_API_URL=http://localhost:3000/api`
-  → **keep the API on port 3000**.
+- Frontend `ui/.env` targets the backend at `VITE_API_URL=http://localhost:7003/api`
+  → **keep the API on port 7003** (3000 is used by another local Docker stack).
 - Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of mock data.
 - The two packages are fully isolated (separate `node_modules`, lockfiles,
   tsconfig, ESLint, Prettier). There is **no** root-level package manager or

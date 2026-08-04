@@ -24,7 +24,7 @@ map is in the root [`../README.md`](../README.md).
 
 The two apps are fully isolated (separate `node_modules`, lockfile, `tsconfig`,
 ESLint, Prettier). This app targets the backend via `.env`
-(`VITE_API_URL=http://localhost:3000/api`); flip `VITE_USE_MOCKS=false` to use
+(`VITE_API_URL=http://localhost:7003/api`); flip `VITE_USE_MOCKS=false` to use
 the real API instead of the in-memory mock data.
 
 ---
@@ -88,7 +88,7 @@ bun run dev          # starts the dev server (default http://localhost:5173)
 
 ```bash
 VITE_USE_MOCKS=true                       # use the in-memory mock data layer
-VITE_API_URL=http://localhost:3000/api    # ignored while VITE_USE_MOCKS=true
+VITE_API_URL=http://localhost:7003/api    # ignored while VITE_USE_MOCKS=true
 ```
 
 When `VITE_USE_MOCKS=true` (default), the app runs entirely against

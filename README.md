@@ -16,7 +16,7 @@ prop-manager/
 | App | Path | Stack | Package manager | Run from | Dev URL |
 | --- | --- | --- | --- | --- | --- |
 | **Frontend** | [`ui/`](./ui) | React 19 + TanStack Start + Vite | **bun** | `cd ui` | Vite dev server |
-| **Backend** | [`api/`](./api) | NestJS (Phase 2 API) | **npm** | `cd api` | `http://localhost:3000/api` |
+| **Backend** | [`api/`](./api) | NestJS (Phase 2 API) | **npm** | `cd api` | `http://localhost:7003/api` |
 
 The two packages are deliberately kept separate — each has its own
 `node_modules`, lockfile, `tsconfig`, ESLint, and Prettier config — so neither
@@ -29,12 +29,12 @@ package manager or workspace; run each app from its own folder.
 # Frontend
 cd ui && bun install && bun dev
 
-# Backend (separate terminal) — needs port 3000 free
+# Backend (separate terminal) — needs port 7003 free
 cd api && npm install && npm run start:dev
 ```
 
 The frontend's `ui/.env` targets the backend at
-`VITE_API_URL=http://localhost:3000/api` (so keep the API on **port 3000**).
+`VITE_API_URL=http://localhost:7003/api` (so keep the API on **port 7003**).
 Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of the
 in-memory mock data.
 

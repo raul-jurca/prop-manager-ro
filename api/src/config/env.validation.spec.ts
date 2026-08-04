@@ -6,17 +6,17 @@ const BASE = {
   JWT_REFRESH_SECRET: "b".repeat(64),
   JWT_ACCESS_EXPIRES: "15m",
   JWT_REFRESH_EXPIRES: "7d",
-  PORT: "3000",
+  PORT: "7003",
   NODE_ENV: "development",
   CORS_ORIGINS: "http://localhost:8080",
   FRONTEND_URL: "http://localhost:8080",
-  REDIS_URL: "redis://127.0.0.1:6379",
+  REDIS_URL: "redis://127.0.0.1:7002",
 };
 
 describe("validateEnv", () => {
   it("accepts a complete valid env", () => {
     const env = validateEnv(BASE);
-    expect(env.PORT).toBe(3000);
+    expect(env.PORT).toBe(7003);
     expect(env.NODE_ENV).toBe("development");
   });
 

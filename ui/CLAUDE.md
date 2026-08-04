@@ -490,7 +490,7 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 ### Switching from mock to real API (Phase 2 pattern)
 
 `src/lib/api-client.ts` is already wired:
-- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"`
+- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7003/api"`
 - Attaches `Authorization: Bearer <localStorage["auth-token"]>` if present
 - Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
 - Throws `ApiError` on non-2xx
