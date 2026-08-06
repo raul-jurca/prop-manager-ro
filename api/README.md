@@ -113,6 +113,38 @@ curl http://localhost:7003/api/health
 # {"status":"ok","service":"prop-manager-api"}
 ```
 
+### Inspect the database
+
+Prisma Studio, run from the host (no container needed — `DATABASE_URL` in
+`.env` already points at the Compose Postgres on host port **7001**):
+
+```bash
+cd api
+npx prisma studio          # browser UI on http://localhost:5555
+```
+
+> Studio is **not** live. It re-queries only on load, pagination, filter, or its
+> refresh button — reload the tab to see rows the API has written since.
+
+Any PostgreSQL GUI works too — TablePlus, Postico, DBeaver. **Sequel Ace will
+not connect**: it is a MySQL/MariaDB client and this stack runs Postgres 15.
+
+| Field | Value |
+| --- | --- |
+| Host | `127.0.0.1` |
+| Port | `7001` |
+| Database | `pms` |
+| User | `pms` |
+| Password | `pass` |
+| SSL | off / prefer |
+
+Those are the local Compose defaults from `docker-compose.yml`. For a shell
+instead of a GUI:
+
+```bash
+docker compose exec db psql -U pms -d pms   # from the repo root
+```
+
 ## Scripts
 
 | Script | Purpose |
