@@ -19,8 +19,9 @@ export interface Organization {
   name: string;
   cui: string;
   city: string;
-  plan?: "Starter" | "Pro" | "Enterprise";
-  status?: "ACTIVE" | "SUSPENDED";
+  subdomain?: string;
+  plan?: "Basic" | "Starter" | "Pro" | "Enterprise";
+  status?: "ACTIVE" | "SUSPENDED" | "PENDING";
 }
 
 export interface User {

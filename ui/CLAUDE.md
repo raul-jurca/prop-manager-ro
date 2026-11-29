@@ -55,6 +55,9 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `vite-tsconfig-paths` `^6.0.2` (present as a standalone dependency; the `@/` alias is otherwise handled by the lovable config)
 - `nitro` `3.0.260603-beta`
 
+**Testing**
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/services/auth.service.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+
 ### Top-level folder structure
 
 ```
@@ -152,7 +155,7 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 - **Lands after login:** `/` → generic stat-card dashboard.
 - **Shell:** standard `AppShell` sidebar (`ROLE_NAV.DEVELOPER`).
 
-> **Demo / role-switching:** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` in `src/lib/auth-context.tsx`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
+> **Demo / role-switching:** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` / `readStoredRole()` in `src/lib/demo-role.ts`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
 
 ---
 
@@ -348,15 +351,16 @@ interface AuthContextValue {
 
 ### Organization data model
 
-**Lightweight `Organization`** — `src/data/mockData.ts:17-24` (used everywhere the app needs an org reference):
+**Lightweight `Organization`** — `src/data/mockData.ts:17-25` (used everywhere the app needs an org reference):
 ```ts
 interface Organization {
   id: string;
   name: string;
   cui: string;
   city: string;
-  plan?: "Starter" | "Pro" | "Enterprise";
-  status?: "ACTIVE" | "SUSPENDED";
+  subdomain?: string;                              // set by GET /auth/me
+  plan?: "Basic" | "Starter" | "Pro" | "Enterprise"; // API OrgPlan + legacy mock "Starter"
+  status?: "ACTIVE" | "SUSPENDED" | "PENDING";
 }
 ```
 
@@ -429,11 +433,11 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 
 | Key | Owner | Purpose |
 |---|---|---|
-| `demo-role` | `src/lib/auth-context.tsx` | Active role |
+| `demo-role` | `src/lib/demo-role.ts` (`ROLE_STORAGE_KEY`, `readStoredRole()`) | Active demo role (mock mode) |
 | `demo-org-id` | `src/hooks/use-tenant-branding.ts` | Demo org override |
 | `app-language` | `src/lib/i18n.ts` (`LANGUAGE_STORAGE_KEY`) | i18n language |
 | `app-theme` | `src/lib/theme-context.tsx` | Theme |
-| `auth-token` | `src/lib/api-client.ts` | Bearer token (Phase 2) |
+| `auth-token` | `src/lib/auth-token.ts` (`AUTH_TOKEN_KEY`, `getAuthToken` / `setAuthToken` / `clearAuthToken`) | Access token (Bearer). Written by `authService` (login / override / refresh), replaced by `apiClient` after an auto-refresh, cleared on logout / failed refresh / `SESSION_TERMINATED`. The refresh token is **never** in storage — it is the httpOnly `refresh_token` cookie. |
 | `branding-{orgId}` | `src/data/mock-branding.ts` | Per-org branding overrides |
 
 ### Browser events
@@ -468,7 +472,7 @@ async getAll(orgId?: string) {
 
 | File | Methods |
 |---|---|
-| `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult` types and the `isActiveSessionConflict()` type-guard |
+| `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken`, `me` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult`, `AuthMe` types and the `isActiveSessionConflict()` type-guard. Real mode: `login` / `confirmSessionOverride` store the access token; `refreshToken` goes through the api-client's `refreshAccessToken()` (same single-flight/lock) and resolves to `{ token }`; `login` returns the 409 `ACTIVE_SESSION_EXISTS` body as an `ActiveSessionConflict`; `logout` calls `POST /auth/logout` (on a 401 `UNAUTHENTICATED` it refreshes once and retries so the server session really ends), swallows errors and always clears the token; `me()` → `GET /auth/me`. Mock `me()` returns the demo-role user + its organization. |
 | `branding.service.ts` | `getByOrgId`, `update` |
 | `listings.service.ts` | `getAll`, `getById`, `create`, `update`, `transitionStatus`, `getChecklist`, `_propertyOrg` |
 | `organizations.service.ts` | `getAll`, `getById`, `create`, `update`, `upsert`, `delete` |
@@ -490,11 +494,16 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 ### Switching from mock to real API (Phase 2 pattern)
 
 `src/lib/api-client.ts` is already wired:
-- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7003/api"`
-- Attaches `Authorization: Bearer <localStorage["auth-token"]>` if present
+- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7003/api"` (keep the `/api` prefix — the refresh cookie is scoped to `/api/auth`)
+- Every request uses `credentials: "include"` (sends the httpOnly `refresh_token` cookie)
+- Attaches `Authorization: Bearer <getAuthToken()>` if present
 - Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
-- Throws `ApiError` on non-2xx
+- Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` is the API error code (e.g. `UNAUTHENTICATED`, `ACTIVE_SESSION_EXISTS`), `body` the parsed JSON
+- `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token, `emitSessionTerminated()`, throws with `code: "SESSION_TERMINATED"` (no refresh)
+- Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401. Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
+- `SESSION_TERMINATED` on one of those auth endpoints (e.g. a deliberate logout) clears the token but does **not** emit the terminated event
 - Exposes `apiClient.{get,post,put,patch,delete}`
+- In mock mode none of this is reached — services return before calling `apiClient`
 
 To switch a single service to real API: nothing to change — the `if (USE_MOCKS)` branch already exists in every service method. Just set `VITE_USE_MOCKS=false` and provide `VITE_API_URL`. To switch *one* method early, remove its `if (USE_MOCKS)` guard.
 
@@ -600,9 +609,11 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 
 | File | Exports |
 |---|---|
-| `api-client.ts` | `ApiError`, `apiClient.{get,post,put,patch,delete}` |
+| `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `refreshAccessToken(staleToken?)` (single-flight, cross-tab locked), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
 | `auth-context.tsx` | `AuthProvider`, `useAuth()`, `useRole()` |
+| `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()` (SSR-safe) |
 | `change-language.ts` | `AppLanguage`, `SupportedLanguage`, `SUPPORTED_LANGUAGES`, `APP_LANGUAGES`, `changeLanguage(lang)`, `getCurrentLanguage()`, `isValidLanguage(lang)` |
+| `demo-role.ts` | `ROLE_STORAGE_KEY`, `readStoredRole()` (mock-mode demo role, shared by `auth-context` and `authService.me`) |
 | `delay.ts` | `delay(ms: number): Promise<void>` |
 | `error-capture.ts` | `consumeLastCapturedError()` |
 | `error-page.ts` | `renderErrorPage(): string` (SSR error HTML) |
@@ -610,7 +621,7 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `loading-context.tsx` | `LoadingProvider`, `useLoading()` → `{ isPageLoading, pathname, simulateLoading(ms?) }` |
 | `permissions.ts` | `ROLE_HIERARCHY`, `hasMinimumRole`, `isSystemAdmin` |
 | `roles.ts` | `Role`, `RoleMeta`, `NavItem`, `ROLES`, `ROLE_NAV`, `ROLE_ORDER` |
-| `session-events.ts` | `onSessionTerminated(cb)`, `emitSessionTerminated()` |
+| `session-events.ts` | `onSessionTerminated(cb)`, `emitSessionTerminated()`, `onUnauthenticated(cb)`, `emitUnauthenticated()` (refresh failed) — each `on*` returns an unsubscribe fn |
 | `tenant-host.ts` | `getTenantSlugFromHost(host?)` |
 | `theme-context.tsx` | `Theme` (`"light"|"dark"|"system"`), `ThemeProvider`, `useTheme()` → `{ theme, resolvedTheme, setTheme }` |
 | `time-ago.ts` | `formatTimeAgo(iso, t)` |
@@ -828,7 +839,7 @@ The `<Toaster />` is mounted once inside `AppShell`.
 
 ### Phase 2 — next (real NestJS backend)
 - Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
-- Wire **real auth**: `authService.login()` returns a JWT, store it in `localStorage["auth-token"]` (already attached as `Authorization: Bearer …` by `apiClient`), replace `useAuth()` with a real user/org fetch.
+- Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); remaining: replace `useAuth()` with a real user/org fetch.
 - Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.
 - Move `incrementOrgUserCount` and similar mock helpers into the backend — the UI keeps calling the same mutation hooks.
 - The mock data files (`src/data/*`) can be deleted once every service is real; types can move into `src/types/`.

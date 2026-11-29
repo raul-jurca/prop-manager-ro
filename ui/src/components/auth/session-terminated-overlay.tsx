@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { clearAuthToken } from "@/lib/auth-token";
 import { onSessionTerminated } from "@/lib/session-events";
 import { useAuth } from "@/lib/auth-context";
 
@@ -19,8 +20,8 @@ export function SessionTerminatedOverlay() {
   if (!open) return null;
 
   const clearAuth = () => {
+    clearAuthToken();
     if (typeof window !== "undefined") {
-      window.localStorage.removeItem("auth-token");
       window.localStorage.setItem("pms.signedOut", "true");
     }
     logout();

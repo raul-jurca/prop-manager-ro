@@ -67,6 +67,7 @@ the real API instead of the in-memory mock data.
 | Build / Runtime  | Vite 7, Cloudflare Workers (`@cloudflare/vite-plugin`, `nodejs_compat`)   |
 | Vite config      | Hand-written `vite.config.ts` (TanStack Start + React + Tailwind + Nitro→Cloudflare) |
 | Tooling          | TypeScript strict, ESLint, Prettier, npm                                  |
+| Tests            | Vitest 3 (node environment, `vitest.config.ts`, `src/**/*.test.ts`)       |
 
 ---
 
@@ -103,6 +104,7 @@ When `VITE_USE_MOCKS=true` (default), the app runs entirely against
 | `npm run build:dev` | Build with development mode flags             |
 | `npm run preview`   | Preview the production build locally          |
 | `npm run lint`      | ESLint over the codebase                      |
+| `npm test`          | Vitest unit tests (`vitest run`)              |
 | `npm run format`    | Prettier write                                |
 
 ### Demo login

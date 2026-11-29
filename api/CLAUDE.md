@@ -1314,7 +1314,7 @@ api/                                     # backend package (repo root: /api)
 
 | Frontend file | Mock behavior today | Phase 2 change | Real endpoints it will hit |
 | --- | --- | --- | --- |
-| `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — already routes to `apiClient` in `else` branch | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh` (cookie, `credentials: "include"`), `POST /api/auth/reset-password`, `GET /api/auth/me` |
+| `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — real branch done: stores the token, maps the 409 conflict, `logout` always clears, `me()` | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh` (cookie, `credentials: "include"`), `POST /api/auth/reset-password`, `GET /api/auth/me` |
 | `src/services/organizations.service.ts` | in-memory array in `mock-system-organizations.ts` | none | `GET/POST/PATCH/PUT/DELETE /api/organizations[/:id]` |
 | `src/services/users.service.ts` | mutates `users` array, fires `USERS_UPDATE_EVENT` | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status` |
 | `src/services/properties.service.ts` | mutates `properties` array | none | `GET/POST/PATCH /api/properties` |
@@ -1330,13 +1330,14 @@ VITE_API_URL=https://api.staymanager.app/api
 ```
 
 ### `src/lib/api-client.ts` — what's already done
-- Reads `localStorage["auth-token"]` and attaches `Authorization: Bearer <token>`.
+- Reads the access token via `getAuthToken()` (`src/lib/auth-token.ts`, key `auth-token`) and attaches `Authorization: Bearer <token>`.
 - Reads `localStorage["demo-org-id"]` and attaches `X-Organization-Id`.
-- Throws `ApiError(status, message)` on non-2xx — the backend's standard error envelope's `message` field is what surfaces.
+- Sends every request with `credentials: "include"` so the httpOnly `refresh_token` cookie travels (done).
+- Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` / `body` expose the backend error code and the parsed JSON (e.g. the 409 `ACTIVE_SESSION_EXISTS` body).
+- `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token and calls `emitSessionTerminated()`, no refresh (done).
+- Any other 401 ⇒ single-flight, cross-tab-locked `POST /api/auth/refresh` (body `{}`, cookie; skipped when another tab already rotated the token), stores the new token and retries the original request once; a failed refresh clears the token and calls `emitUnauthenticated()`. Auth endpoints (`login`, `refresh`, `confirm-session-override`, `logout`, `reset-password*`) never refresh (done).
 
 ### `src/lib/api-client.ts` — what to add when wiring real auth
-- Persist refresh token (return it from login alongside `token`, or expose via secure cookie — recommended).
-- Auto-refresh on `401 UNAUTHENTICATED` (not `SESSION_TERMINATED`) by calling `POST /api/auth/refresh` once, then retrying the original request.
 - Connect Socket.io at app boot using the access token, subscribe to `session:terminated` and call `emitSessionTerminated()`.
 
 ### What the frontend does NOT need to change
