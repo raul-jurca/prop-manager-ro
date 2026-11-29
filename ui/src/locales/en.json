@@ -789,15 +789,7 @@
       "November",
       "December"
     ],
-    "days": [
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat",
-      "Sun"
-    ],
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "available": "Available",
     "blocked": "Blocked",
     "booked": "Booked",
@@ -1200,6 +1192,7 @@
       "c2m3": "With pleasure. I'll monitor the first reservations.",
       "c3m1": "Hi! The villa has been approved by the manager.",
       "c3m2": "Thank you, Diana! When will it go live?",
+      "c3m2Elena": "Thank you, Elena! When will it go live?",
       "c3m3": "It will be visible on all platforms within 24h."
     }
   },

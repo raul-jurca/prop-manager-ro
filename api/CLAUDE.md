@@ -580,7 +580,7 @@ model AuditLog {
 | `Listing`, `ListingStatus` (`src/data/mockData.ts`) | `Listing` + child tables |
 | `REQUIRED_DOCS` (`src/routes/listings.$id.edit.tsx`) | `ListingDocument` (`kind`) |
 | `ChecklistItem` (`src/types/listing.types.ts`) | derived from `Listing` + children (NOT stored) |
-| `PropertyMessage` (`src/data/mockData.ts`) | replaced by `MessageThread` / `MessageThreadParticipant` / `Message` (Messages module), consumed via `ui/src/services/messages.service.ts` (planned, step 5.3) |
+| `PropertyMessage` (`src/data/mockData.ts`) | replaced by `MessageThread` / `MessageThreadParticipant` / `Message` (Messages module), consumed via `ui/src/services/messages.service.ts` (step 5.3) |
 | `RevenueReport`, `OccupancyReport` (`src/types/report.types.ts`) | derived from `CONFIRMED` `Booking` rows (NOT stored) |
 
 ---
@@ -843,7 +843,7 @@ Only **`CONFIRMED`** bookings count (`ReportsRepository.findBookingsOverlappingR
 ---
 
 ### BOOKINGS MODULE — `/api/bookings/*`
-*Planned frontend caller: `ui/src/services/bookings.service.ts` (step 5.3).* Every route resolves `@OrganizationId()` (SYSTEM_ADMINISTRATOR must pass `?organizationId=`, **400** otherwise). **Reads** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@CheckAbilities read Booking`; an `OWNER` only sees bookings of properties they own — anything else is **404**). **Writes** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER` (`create` / `update Booking`); AGENT / OWNER → **403**. Handlers return their own envelope (no `@UseEnvelope`).
+*Frontend caller: `ui/src/services/bookings.service.ts` + `ui/src/hooks/queries/use-bookings.ts` (step 5.3; screens in 5.4).* Every route resolves `@OrganizationId()` (SYSTEM_ADMINISTRATOR must pass `?organizationId=`, **400** otherwise). **Reads** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@CheckAbilities read Booking`; an `OWNER` only sees bookings of properties they own — anything else is **404**). **Writes** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER` (`create` / `update Booking`); AGENT / OWNER → **403**. Handlers return their own envelope (no `@UseEnvelope`).
 
 | Method | Path | Roles | Response |
 | --- | --- | --- | --- |
@@ -874,7 +874,7 @@ Every successful create / update / cancel emits `booking:changed` (§8). Covered
 ---
 
 ### MESSAGES MODULE — `/api/messages/*`
-*Planned frontend caller: `ui/src/services/messages.service.ts` (step 5.3).* Two-party threads about a property. **Roles** = `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@Roles` on the controller + `@CheckAbilities read|create|update MessageThread` per route). Messaging always runs in the **JWT's** organization — the routes do not resolve `@OrganizationId()`, and a `SYSTEM_ADMINISTRATOR` (who passes `RolesGuard` everywhere) gets **403** `FORBIDDEN` from the service, even with `?organizationId=` (on the two GET list routes, whose query DTOs do not declare `organizationId`, that parameter is rejected first with **400**). A thread is visible **only to its participants**: everyone else (org admins included, other orgs) gets **404**. Handlers return their own envelope.
+*Frontend caller: `ui/src/services/messages.service.ts` + `ui/src/hooks/queries/use-messages.ts` (step 5.3; screens in 5.5).* Two-party threads about a property. **Roles** = `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@Roles` on the controller + `@CheckAbilities read|create|update MessageThread` per route). Messaging always runs in the **JWT's** organization — the routes do not resolve `@OrganizationId()`, and a `SYSTEM_ADMINISTRATOR` (who passes `RolesGuard` everywhere) gets **403** `FORBIDDEN` from the service, even with `?organizationId=` (on the two GET list routes, whose query DTOs do not declare `organizationId`, that parameter is rejected first with **400**). A thread is visible **only to its participants**: everyone else (org admins included, other orgs) gets **404**. Handlers return their own envelope.
 
 | Method | Path | Ability | Response |
 | --- | --- | --- | --- |
@@ -1182,9 +1182,9 @@ Mount Socket.io under `/ws`. Authenticate the connection with the same access to
 | `session:updated` | server → client | `SessionUpdatedPayload` = `{ sessionId: string; userId: string; organizationId: string \| null; isActive: boolean }` (clients only re-fetch) | `system` (every SYSTEM_ADMINISTRATOR socket) | login + override (`isActive: true` for the new session), every `session:terminated` above (`isActive: false`) | `realtime-events.ts`: invalidates `["sessions"]` (`/system/sessions`) |
 | `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete (when a seat is freed) / restore | `realtime-events.ts`: patches `orgKeys.limits(organizationId)`, invalidates `["organizations"]`, `["users"]` (`useOrganizationLimits` / `<UserLimitBar />`) |
 | `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `realtime-events.ts`: invalidates `["ota"]` (`/manager/ota`) |
-| `booking:changed` | server → client | `BookingChangedPayload` = `{ bookingId: string; propertyId: string; action: "created" \| "updated" \| "cancelled" }` (ids only — clients refetch) | `org:{organizationId}` | `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` — after the write succeeded (`RealtimeService.emitBookingChanged`) | planned (step 5.3): invalidate `["bookings"]`, `["reports"]` |
-| `message:new` | server → client | `MessageNewPayload` = `{ threadId: string; message: MessageResponse }` | `user:{id}` of **every** participant (the sender's other tabs too) | `POST /api/messages/threads`, `POST /api/messages/threads/:id/messages` — after the transaction committed (`RealtimeService.emitMessageNew`) | planned (step 5.3): invalidate `["messages"]` |
-| `message:read` | server → client | `MessageReadPayload` = `{ threadId: string; userId: string; lastReadAt: string }` | `user:{caller}` only (syncs the reader's other tabs / badge) | `POST /api/messages/threads/:id/read` (`RealtimeService.emitMessageRead`) | planned (step 5.3): invalidate `["messages"]` |
+| `booking:changed` | server → client | `BookingChangedPayload` = `{ bookingId: string; propertyId: string; action: "created" \| "updated" \| "cancelled" }` (ids only — clients refetch) | `org:{organizationId}` | `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` — after the write succeeded (`RealtimeService.emitBookingChanged`) | `handleRealtimeEvent` (step 5.3): invalidate `["bookings"]`, `["reports"]` |
+| `message:new` | server → client | `MessageNewPayload` = `{ threadId: string; message: MessageResponse }` | `user:{id}` of **every** participant (the sender's other tabs too) | `POST /api/messages/threads`, `POST /api/messages/threads/:id/messages` — after the transaction committed (`RealtimeService.emitMessageNew`) | `handleRealtimeEvent` (step 5.3): invalidate `["messages"]` |
+| `message:read` | server → client | `MessageReadPayload` = `{ threadId: string; userId: string; lastReadAt: string }` | `user:{caller}` only (syncs the reader's other tabs / badge) | `POST /api/messages/threads/:id/read` (`RealtimeService.emitMessageRead`) | `handleRealtimeEvent` (step 5.3): invalidate `["messages"]` |
 
 Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).
 
@@ -1454,8 +1454,8 @@ api/                                     # backend package (repo root: /api)
 | `src/services/branding.service.ts` | localStorage + `BRANDING_UPDATE_EVENT` | none | `GET/PATCH /api/branding/:orgId` |
 | `src/services/sessions.service.ts` | `buildMockSessions()` cache | none | `GET /api/sessions`, `GET /api/sessions/concurrent`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id`, `POST /api/sessions/user/:id/notify` |
 | `src/services/reports.service.ts` | deterministic `Math.sin` series | none | `GET /api/reports/revenue`, `GET /api/reports/occupancy` |
-| `src/services/bookings.service.ts` (planned, step 5.3) | in-memory store from `data/mock-bookings.ts` | new service + hooks | `GET /api/bookings`, `GET /api/bookings/calendar`, `GET /api/bookings/:id`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
-| `src/services/messages.service.ts` (planned, step 5.3) | in-memory store from `data/mock-messages.ts` (replaces `addPropertyMessage` / `propertyMessages`) | new service + hooks | `GET/POST /api/messages/threads`, `GET /api/messages/threads/:id`, `GET/POST /api/messages/threads/:id/messages`, `POST /api/messages/threads/:id/read` |
+| `src/services/bookings.service.ts` (step 5.3) | in-memory store from `data/mock-bookings.ts` | new service + hooks | `GET /api/bookings`, `GET /api/bookings/calendar`, `GET /api/bookings/:id`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
+| `src/services/messages.service.ts` (step 5.3) | in-memory store from `data/mock-messages.ts` (replaces `addPropertyMessage` / `propertyMessages`) | new service + hooks | `GET/POST /api/messages/threads`, `GET /api/messages/threads/:id`, `GET/POST /api/messages/threads/:id/messages`, `POST /api/messages/threads/:id/read` |
 
 To flip the entire app to the real backend: set in the frontend `.env`:
 ```

@@ -2,6 +2,7 @@
 // invalidation, session termination, notification toast). No socket here — see
 // realtime-connection.ts. Malformed payloads are ignored, never thrown on.
 import type { QueryClient } from "@tanstack/react-query";
+import { invalidateMessageThread } from "@/hooks/queries/use-messages";
 import { orgKeys } from "@/hooks/queries/use-organizations";
 import type { SystemOrganization } from "@/types/organization.types";
 import type {
@@ -86,6 +87,17 @@ export function handleRealtimeEvent(
     }
     case "ota:sync-state":
       invalidate(ctx, "ota");
+      return;
+    case "booking:changed":
+      if (!hasStrings(payload, "bookingId")) return;
+      invalidate(ctx, "bookings", "reports");
+      return;
+    case "message:new":
+    case "message:read":
+      if (!hasStrings(payload, "threadId")) return;
+      invalidateMessageThread(ctx.queryClient, payload.threadId as string, {
+        messages: event === "message:new",
+      });
       return;
     default:
       return;

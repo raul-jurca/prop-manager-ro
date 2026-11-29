@@ -789,15 +789,7 @@
       "Noiembrie",
       "Decembrie"
     ],
-    "days": [
-      "Lun",
-      "Mar",
-      "Mie",
-      "Joi",
-      "Vin",
-      "Sâm",
-      "Dum"
-    ],
+    "days": ["Lun", "Mar", "Mie", "Joi", "Vin", "Sâm", "Dum"],
     "available": "Disponibil",
     "blocked": "Blocat",
     "booked": "Rezervat",
@@ -1200,6 +1192,7 @@
       "c2m3": "Cu drag. Voi monitoriza primele rezervări.",
       "c3m1": "Bună! Vila a fost aprobată de manager.",
       "c3m2": "Mulțumesc, Diana! Când va apărea online?",
+      "c3m2Elena": "Mulțumesc, Elena! Când va apărea online?",
       "c3m3": "În maxim 24h va fi vizibilă pe toate platformele."
     }
   },
