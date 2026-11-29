@@ -1,6 +1,7 @@
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
+import { localDateKey } from "@/lib/dashboard-rows";
 import { listingDefaultPrices, listings, properties, users } from "@/data/mockData";
 import type {
   ChecklistItem,
@@ -113,7 +114,7 @@ export const listingsService = {
       const created: Listing = {
         ...data,
         id: `list_${Date.now()}`,
-        updated_at: new Date().toISOString().slice(0, 10),
+        updated_at: localDateKey(new Date()),
       };
       listings.push(created);
       return created;
@@ -129,7 +130,7 @@ export const listingsService = {
       listings[idx] = {
         ...listings[idx],
         ...data,
-        updated_at: new Date().toISOString().slice(0, 10),
+        updated_at: localDateKey(new Date()),
       };
       return listings[idx];
     }

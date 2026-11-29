@@ -1678,8 +1678,10 @@
         "yesterday1710": "yesterday, 17:10",
         "yesterday1108": "yesterday, 11:08",
         "twoDaysAgo": "2 days ago",
-        "threeDaysAgo": "3 days ago"
-      }
+        "threeDaysAgo": "3 days ago",
+        "minutesAgo": "{{count}} min ago"
+      },
+      "reactivatePartial": "{{title}} was approved but could not be published — it is waiting under \"Approved — Ready to Publish\"."
     },
     "ota": {
       "title": "OTA Platform Management",

@@ -26,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
-import { listings, properties, users, type Listing, type ListingStatus } from "@/data/mockData";
 import {
   AlertCircle,
   CheckCircle2,
@@ -47,223 +46,266 @@ import {
   Activity,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { USE_MOCKS } from "@/lib/use-mocks";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import { useListings } from "@/hooks/queries/use-listings";
+import { useProperties } from "@/hooks/queries/use-properties";
+import {
+  useApprovalQueue,
+  useApproveListing,
+  usePublishListing,
+  useReturnListing,
+  useSuspendListing,
+} from "@/hooks/queries/use-approvals";
+import { RETURN_REASON_MIN, reviewActions, SUSPEND_REASON_MIN } from "@/lib/listing-review";
+import { apiErrorMessage } from "@/lib/mutation-errors";
+import { formatDate } from "@/lib/format-date";
+import { useLanguage } from "@/hooks/use-language";
+import {
+  buildManagerSections,
+  canReactivate,
+  DEMO_SUSPENSION_INFO,
+  localDateKey,
+  type ManagerRow,
+  type SuspensionInfo,
+} from "@/lib/dashboard-rows";
 
-function getProperty(propertyId: string) {
-  return properties.find((p) => p.id === propertyId);
-}
-function getUser(userId: string) {
-  return users.find((u) => u.id === userId);
-}
+/** Demo weekly stats (mock mode only — the API has no such report). */
+const DEMO_WEEKLY_STATS = {
+  approved: 8,
+  returned: 2,
+  published: 6,
+  avgApprovalHours: 4.2,
+  lastWeekAvgApprovalHours: 5.1,
+};
+
+/** Demo OTA sync status keyed by listing id (mock mode only). */
+const DEMO_OTA_STATUS: Record<
+  string,
+  { airbnb: boolean; booking: boolean; vrbo: boolean; lastSyncMinutes: number | null }
+> = {
+  "list-1": { airbnb: true, booking: true, vrbo: false, lastSyncMinutes: 12 },
+};
 
 export function PublishingManagerDashboard() {
   const { t } = useTranslation();
-  const { isLoading } = useAuth();
-  // bump to force re-render after mutating the shared mock array
-  const [, bump] = useState(0);
-  const rerender = () => bump((n) => n + 1);
+  const { currentLanguage } = useLanguage();
+  const { organization, currentUser, isLoading: authLoading } = useAuth();
+  // The demo listings span both mock orgs (and the mock queue is not
+  // org-scoped), so mock mode lists them all; real mode scopes to the org.
+  const scopeOrgId = USE_MOCKS ? undefined : (organization?.id ?? currentUser.organization_id);
+  const queueQuery = useApprovalQueue();
+  const listingsQuery = useListings(scopeOrgId);
+  const propertiesQuery = useProperties(scopeOrgId);
+  const approve = useApproveListing();
+  const returnListing = useReturnListing();
+  const suspend = useSuspendListing();
+  const publish = usePublishListing();
 
-  const [returnTarget, setReturnTarget] = useState<Listing | null>(null);
+  const [returnTarget, setReturnTarget] = useState<ManagerRow | null>(null);
   const [returnReason, setReturnReason] = useState("");
-  const [previewTarget, setPreviewTarget] = useState<Listing | null>(null);
-  const [approvedToday, setApprovedToday] = useState(5);
-  const [publishedCount, setPublishedCount] = useState(12);
-  const [suspendTarget, setSuspendTarget] = useState<Listing | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<ManagerRow | null>(null);
+  const [suspendTarget, setSuspendTarget] = useState<ManagerRow | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
-  const [priceTarget, setPriceTarget] = useState<Listing | null>(null);
+  const [priceTarget, setPriceTarget] = useState<ManagerRow | null>(null);
   const [overridePrice, setOverridePrice] = useState("");
   const [archivedOpen, setArchivedOpen] = useState(true);
+  // The API returns no suspension reason: keep the ones entered in this session.
+  const [suspensionInfo, setSuspensionInfo] = useState<SuspensionInfo>(
+    USE_MOCKS ? DEMO_SUSPENSION_INFO : {},
+  );
+  const [reactivating, setReactivating] = useState(false);
 
-  // Mock OTA sync status keyed by listing id
-  const otaStatus: Record<
-    string,
-    { airbnb: boolean; booking: boolean; vrbo: boolean; lastSync: string }
-  > = {
-    "list-1": { airbnb: true, booking: true, vrbo: false, lastSync: "12 min ago" },
+  // Recomputed when the local day changes too, so "approved today" never compares to yesterday.
+  const todayKey = localDateKey(new Date());
+  const sections = useMemo(
+    () => buildManagerSections(listingsQuery.data ?? [], queueQuery.data ?? [], new Date()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- todayKey invalidates the memo at midnight
+    [listingsQuery.data, queueQuery.data, todayKey],
+  );
+  const propertyById = useMemo(
+    () => new Map((propertiesQuery.data ?? []).map((p) => [p.id, p])),
+    [propertiesQuery.data],
+  );
+  const {
+    queue,
+    ready: readyToPublish,
+    live: liveListings,
+    suspended: suspendedListings,
+  } = sections;
+
+  const isLoading = authLoading || queueQuery.isPending || listingsQuery.isPending;
+  const loadFailed = queueQuery.isError || listingsQuery.isError || propertiesQuery.isError;
+  const retry = () => {
+    void queueQuery.refetch();
+    void listingsQuery.refetch();
+    void propertiesQuery.refetch();
   };
+  const busy =
+    approve.isPending ||
+    returnListing.isPending ||
+    suspend.isPending ||
+    publish.isPending ||
+    reactivating;
+  const toastError = (err: unknown) => toast.error(apiErrorMessage(err, t));
 
-  // Mock suspension metadata
-  const suspensionInfo: Record<string, { reason: string; date: string }> = {
-    "list-6": { reason: "Owner request — extensive renovation", date: "2025-03-01" },
-  };
-
-  // Mock recent activity timeline (last 10)
+  // Mock recent activity timeline (demo only — there is no activity feed yet)
   const recentActivity: Array<{
     id: string;
     type: "approved" | "returned" | "published" | "suspended";
     text: string;
     when: string;
     listingId?: string;
-  }> = [
-    {
-      id: "a1",
-      type: "approved",
-      text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }),
-      when: t("manager.dashboard.when.twoHoursAgo"),
-      listingId: "list-1",
-    },
-    {
-      id: "a2",
-      type: "published",
-      text: t("manager.dashboard.activity.published", { title: "Vila Oana" }),
-      when: t("manager.dashboard.when.twoHoursAgo"),
-      listingId: "list-1",
-    },
-    {
-      id: "a3",
-      type: "returned",
-      text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }),
-      when: t("manager.dashboard.when.fiveHoursAgo"),
-      listingId: "list-4",
-    },
-    {
-      id: "a4",
-      type: "approved",
-      text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }),
-      when: t("manager.dashboard.when.yesterday1642"),
-      listingId: "list-6",
-    },
-    {
-      id: "a5",
-      type: "suspended",
-      text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }),
-      when: t("manager.dashboard.when.yesterday1710"),
-      listingId: "list-6",
-    },
-    {
-      id: "a6",
-      type: "approved",
-      text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }),
-      when: t("manager.dashboard.when.yesterday1108"),
-      listingId: "list-3",
-    },
-    {
-      id: "a7",
-      type: "published",
-      text: t("manager.dashboard.activity.publishedOn", {
-        title: "Apartament boutique",
-        platform: "Booking",
-      }),
-      when: t("manager.dashboard.when.twoDaysAgo"),
-      listingId: "list-2",
-    },
-    {
-      id: "a8",
-      type: "returned",
-      text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }),
-      when: t("manager.dashboard.when.twoDaysAgo"),
-      listingId: "list-5",
-    },
-    {
-      id: "a9",
-      type: "approved",
-      text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }),
-      when: t("manager.dashboard.when.threeDaysAgo"),
-      listingId: "list-5",
-    },
-    {
-      id: "a10",
-      type: "published",
-      text: t("manager.dashboard.activity.publishedOn", {
-        title: "Studio modern",
-        platform: "Airbnb",
-      }),
-      when: t("manager.dashboard.when.threeDaysAgo"),
-      listingId: "list-3",
-    },
-  ];
+  }> = USE_MOCKS
+    ? [
+        {
+          id: "a1",
+          type: "approved",
+          text: t("manager.dashboard.activity.approved", { title: "Vila Oana" }),
+          when: t("manager.dashboard.when.twoHoursAgo"),
+          listingId: "list-1",
+        },
+        {
+          id: "a2",
+          type: "published",
+          text: t("manager.dashboard.activity.published", { title: "Vila Oana" }),
+          when: t("manager.dashboard.when.twoHoursAgo"),
+          listingId: "list-1",
+        },
+        {
+          id: "a3",
+          type: "returned",
+          text: t("manager.dashboard.activity.returned", { title: "Traditional House Sibiu" }),
+          when: t("manager.dashboard.when.fiveHoursAgo"),
+          listingId: "list-4",
+        },
+        {
+          id: "a4",
+          type: "approved",
+          text: t("manager.dashboard.activity.approved", { title: "Apartament Lipscani" }),
+          when: t("manager.dashboard.when.yesterday1642"),
+          listingId: "list-6",
+        },
+        {
+          id: "a5",
+          type: "suspended",
+          text: t("manager.dashboard.activity.suspended", { title: "Apartament Lipscani" }),
+          when: t("manager.dashboard.when.yesterday1710"),
+          listingId: "list-6",
+        },
+        {
+          id: "a6",
+          type: "approved",
+          text: t("manager.dashboard.activity.approved", { title: "Studio modern Herăstrău" }),
+          when: t("manager.dashboard.when.yesterday1108"),
+          listingId: "list-3",
+        },
+        {
+          id: "a7",
+          type: "published",
+          text: t("manager.dashboard.activity.publishedOn", {
+            title: "Apartament boutique",
+            platform: "Booking",
+          }),
+          when: t("manager.dashboard.when.twoDaysAgo"),
+          listingId: "list-2",
+        },
+        {
+          id: "a8",
+          type: "returned",
+          text: t("manager.dashboard.activity.returned", { title: "Vila Oana - winter package" }),
+          when: t("manager.dashboard.when.twoDaysAgo"),
+          listingId: "list-5",
+        },
+        {
+          id: "a9",
+          type: "approved",
+          text: t("manager.dashboard.activity.approved", { title: "Vila Oana - winter package" }),
+          when: t("manager.dashboard.when.threeDaysAgo"),
+          listingId: "list-5",
+        },
+        {
+          id: "a10",
+          type: "published",
+          text: t("manager.dashboard.activity.publishedOn", {
+            title: "Studio modern",
+            platform: "Airbnb",
+          }),
+          when: t("manager.dashboard.when.threeDaysAgo"),
+          listingId: "list-3",
+        },
+      ]
+    : [];
 
-  // Mock weekly stats
-  const weeklyStats = {
-    approved: 8,
-    returned: 2,
-    published: 6,
-    avgApprovalHours: 4.2,
-  };
-
-  const updateStatus = (id: string, status: ListingStatus) => {
-    const l = listings.find((x) => x.id === id);
-    if (!l) return;
-    l.status = status;
-    l.updated_at = new Date().toISOString().slice(0, 10);
-    rerender();
-  };
-
-  const queue = useMemo(
-    () =>
-      listings.filter((l) => l.status === "PENDING_APPROVAL" || l.status === "READY_FOR_APPROVAL"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listings.length, returnTarget, previewTarget, approvedToday],
-  );
-
-  const readyToPublish = useMemo(
-    () => listings.filter((l) => l.status === "APPROVED"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listings.length, approvedToday, publishedCount],
-  );
-
-  const handleApprove = (l: Listing) => {
-    updateStatus(l.id, "APPROVED");
-    setApprovedToday((n) => n + 1);
+  const handleApprove = (row: ManagerRow) => {
+    approve.mutate(row.id, { onError: toastError });
   };
 
   const handleConfirmReturn = () => {
-    if (!returnTarget || returnReason.trim().length < 20) return;
-    const l = listings.find((x) => x.id === returnTarget.id);
-    if (!l) return;
-    l.status = "RETURNED_TO_AGENT";
-    l.return_reason = returnReason.trim();
-    l.updated_at = new Date().toISOString().slice(0, 10);
-    setReturnTarget(null);
-    setReturnReason("");
-    rerender();
-    toast.success(t("manager.dashboard.returnedToast"));
+    const reason = returnReason.trim();
+    if (!returnTarget || reason.length < RETURN_REASON_MIN) return;
+    returnListing.mutate(
+      { id: returnTarget.id, reason },
+      {
+        onSuccess: () => {
+          setReturnTarget(null);
+          setReturnReason("");
+          toast.success(t("manager.dashboard.returnedToast"));
+        },
+        onError: toastError,
+      },
+    );
   };
 
-  const handlePublish = (l: Listing) => {
-    updateStatus(l.id, "LIVE");
-    setPublishedCount((n) => n + 1);
+  const handlePublish = (row: ManagerRow) => {
+    publish.mutate(row.id, { onError: toastError });
   };
-
-  // Pending count uses the actual queue length but minimum 3 for visual mock
-  const pendingCount = Math.max(queue.length, 0);
-
-  const liveListings = useMemo(
-    () => listings.filter((l) => l.status === "LIVE"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listings.length, publishedCount],
-  );
-
-  const suspendedListings = useMemo(
-    () => listings.filter((l) => l.status === "SUSPENDED" || l.status === "ARCHIVED"),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listings.length, publishedCount, suspendTarget],
-  );
 
   const handleConfirmSuspend = () => {
-    if (!suspendTarget || suspendReason.trim().length < 10) return;
-    const l = listings.find((x) => x.id === suspendTarget.id);
-    if (!l) return;
-    l.status = "SUSPENDED";
-    l.updated_at = new Date().toISOString().slice(0, 10);
-    suspensionInfo[l.id] = {
-      reason: suspendReason.trim(),
-      date: l.updated_at,
-    };
-    setSuspendTarget(null);
-    setSuspendReason("");
-    rerender();
-    toast.success(t("manager.dashboard.suspendedToast"));
+    const reason = suspendReason.trim();
+    if (!suspendTarget || reason.length < SUSPEND_REASON_MIN) return;
+    const id = suspendTarget.id;
+    suspend.mutate(
+      { id, reason },
+      {
+        onSuccess: () => {
+          setSuspensionInfo((info) => ({
+            ...info,
+            [id]: { reason, date: localDateKey(new Date()) },
+          }));
+          setSuspendTarget(null);
+          setSuspendReason("");
+          toast.success(t("manager.dashboard.suspendedToast"));
+        },
+        onError: toastError,
+      },
+    );
   };
 
-  const handleReactivate = (l: Listing) => {
-    const target = listings.find((x) => x.id === l.id);
-    if (!target) return;
-    target.status = "LIVE";
-    target.updated_at = new Date().toISOString().slice(0, 10);
-    rerender();
-    toast.success(t("manager.dashboard.reactivatedToast", { title: target.title }));
+  /** `SUSPENDED → APPROVED → LIVE` — the only legal way back to live. */
+  const handleReactivate = async (row: ManagerRow) => {
+    setReactivating(true);
+    try {
+      await approve.mutateAsync(row.id);
+    } catch (err) {
+      toastError(err);
+      setReactivating(false);
+      return;
+    }
+    try {
+      await publish.mutateAsync(row.id);
+      setSuspensionInfo(({ [row.id]: _dropped, ...rest }) => rest);
+      toast.success(t("manager.dashboard.reactivatedToast", { title: row.title }));
+    } catch (err) {
+      // Approved but not live: it now waits under "Approved — Ready to Publish".
+      toast.error(t("manager.dashboard.reactivatePartial", { title: row.title }), {
+        description: apiErrorMessage(err, t),
+      });
+    } finally {
+      setReactivating(false);
+    }
   };
 
   const handleConfirmOverridePrice = () => {
@@ -294,8 +336,10 @@ export function PublishingManagerDashboard() {
           </h2>
           <p className="text-sm text-muted-foreground mt-1">{t("manager.dashboard.subtitle")}</p>
         </div>
-        <Badge variant="outline">{t("manager.dashboard.mockup")}</Badge>
+        {USE_MOCKS && <Badge variant="outline">{t("manager.dashboard.mockup")}</Badge>}
       </div>
+
+      {loadFailed && <QueryErrorState onRetry={retry} />}
 
       {/* KPI cards */}
       {isLoading ? (
@@ -310,7 +354,7 @@ export function PublishingManagerDashboard() {
               <AlertCircle className="h-4 w-4 text-orange-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-orange-900">{pendingCount}</div>
+              <div className="text-2xl font-semibold text-orange-900">{queue.length}</div>
               <p className="text-xs text-orange-700/80 mt-1">
                 {t("manager.dashboard.kpiToApproveHint")}
               </p>
@@ -325,7 +369,7 @@ export function PublishingManagerDashboard() {
               <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">{approvedToday}</div>
+              <div className="text-2xl font-semibold text-foreground">{sections.approvedToday}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("manager.dashboard.kpiApprovedTodayHint")}
               </p>
@@ -340,7 +384,7 @@ export function PublishingManagerDashboard() {
               <Globe2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">{publishedCount}</div>
+              <div className="text-2xl font-semibold text-foreground">{sections.published}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("manager.dashboard.kpiPublishedOtaHint")}
               </p>
@@ -349,40 +393,42 @@ export function PublishingManagerDashboard() {
         </div>
       )}
 
-      {/* Recent activity timeline */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Activity className="h-4 w-4 text-muted-foreground" />
-            {t("manager.dashboard.recentActivity")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol className="relative ml-2 space-y-3 border-l border-border pl-4">
-            {recentActivity.map((a) => (
-              <li key={a.id} className="relative">
-                <span
-                  className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${activityIconClass[a.type]}`}
-                />
-                <div className="text-sm text-foreground">
-                  {a.listingId ? (
-                    <Link
-                      to="/listings/$id/edit"
-                      params={{ id: a.listingId }}
-                      className="hover:underline"
-                    >
-                      {a.text}
-                    </Link>
-                  ) : (
-                    a.text
-                  )}
-                  <span className="text-muted-foreground"> · {a.when}</span>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
+      {/* Recent activity timeline (demo only) */}
+      {recentActivity.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Activity className="h-4 w-4 text-muted-foreground" />
+              {t("manager.dashboard.recentActivity")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="relative ml-2 space-y-3 border-l border-border pl-4">
+              {recentActivity.map((a) => (
+                <li key={a.id} className="relative">
+                  <span
+                    className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${activityIconClass[a.type]}`}
+                  />
+                  <div className="text-sm text-foreground">
+                    {a.listingId ? (
+                      <Link
+                        to="/listings/$id/edit"
+                        params={{ id: a.listingId }}
+                        className="hover:underline"
+                      >
+                        {a.text}
+                      </Link>
+                    ) : (
+                      a.text
+                    )}
+                    <span className="text-muted-foreground"> · {a.when}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Approval queue */}
 
@@ -413,30 +459,32 @@ export function PublishingManagerDashboard() {
               </TableHeader>
               <TableBody>
                 {queue.map((l) => {
-                  const prop = getProperty(l.property_id);
-                  const agent = getUser(l.assigned_agent_id);
-                  const owner = prop ? getUser(prop.owner_id) : undefined;
+                  const prop = propertyById.get(l.propertyId);
+                  const actions = reviewActions(l.status);
                   return (
                     <TableRow key={l.id}>
                       <TableCell>
                         <div className="font-medium text-foreground">{l.title}</div>
                         <div className="mt-1 flex items-center gap-2">
                           <ListingStatusBadge status={l.status} />
-                          {prop && (
-                            <span className="text-xs text-muted-foreground">{prop.city}</span>
+                          {(prop?.city || l.city) && (
+                            <span className="text-xs text-muted-foreground">
+                              {prop?.city || l.city}
+                            </span>
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
-                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{l.agentName || "—"}</TableCell>
+                      <TableCell className="text-sm">{l.ownerName || "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {l.updated_at}
+                        {formatDate(l.updatedAt, currentLanguage)}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
                           <Button
                             size="sm"
                             className="bg-green-600 hover:bg-green-700 text-white"
+                            disabled={busy || !actions.approve}
                             onClick={() => handleApprove(l)}
                           >
                             {t("manager.dashboard.approve")}
@@ -445,6 +493,7 @@ export function PublishingManagerDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
+                            disabled={busy || !actions.return}
                             onClick={() => {
                               setReturnTarget(l);
                               setReturnReason("");
@@ -493,38 +542,34 @@ export function PublishingManagerDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {readyToPublish.map((l) => {
-                  const prop = getProperty(l.property_id);
-                  const agent = getUser(l.assigned_agent_id);
-                  const owner = prop ? getUser(prop.owner_id) : undefined;
-                  return (
-                    <TableRow key={l.id}>
-                      <TableCell>
-                        <div className="font-medium text-foreground">{l.title}</div>
-                        <div className="mt-1">
-                          <ListingStatusBadge status={l.status} />
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">{agent?.name ?? "—"}</TableCell>
-                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {l.updated_at}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex justify-end">
-                          <Button
-                            size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => handlePublish(l)}
-                          >
-                            <Globe2 className="h-4 w-4 mr-1" />
-                            {t("manager.dashboard.publishOta")}
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
+                {readyToPublish.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{l.title}</div>
+                      <div className="mt-1">
+                        <ListingStatusBadge status={l.status} />
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm">{l.agentName || "—"}</TableCell>
+                    <TableCell className="text-sm">{l.ownerName || "—"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {formatDate(l.updatedAt, currentLanguage)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end">
+                        <Button
+                          size="sm"
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          disabled={busy}
+                          onClick={() => handlePublish(l)}
+                        >
+                          <Globe2 className="h-4 w-4 mr-1" />
+                          {t("manager.dashboard.publishOta")}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           )}
@@ -540,7 +585,9 @@ export function PublishingManagerDashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {liveListings.length === 0 ? (
+          {isLoading ? (
+            <TableSkeleton columns={7} rows={3} />
+          ) : liveListings.length === 0 ? (
             <EmptyState
               icon={Globe2}
               title={t("manager.dashboard.emptyLiveTitle")}
@@ -561,13 +608,12 @@ export function PublishingManagerDashboard() {
               </TableHeader>
               <TableBody>
                 {liveListings.map((l) => {
-                  const prop = getProperty(l.property_id);
-                  const owner = prop ? getUser(prop.owner_id) : undefined;
-                  const ota = otaStatus[l.id] ?? {
-                    airbnb: l.ota_platforms.includes("Airbnb"),
-                    booking: l.ota_platforms.includes("Booking"),
-                    vrbo: l.ota_platforms.includes("Vrbo"),
-                    lastSync: "—",
+                  const platforms = new Set(l.otaPlatforms.map((p) => p.toLowerCase()));
+                  const ota = (USE_MOCKS ? DEMO_OTA_STATUS[l.id] : undefined) ?? {
+                    airbnb: platforms.has("airbnb"),
+                    booking: platforms.has("booking"),
+                    vrbo: platforms.has("vrbo"),
+                    lastSyncMinutes: null,
                   };
                   const renderCheck = (ok: boolean) =>
                     ok ? (
@@ -578,12 +624,16 @@ export function PublishingManagerDashboard() {
                   return (
                     <TableRow key={l.id}>
                       <TableCell className="font-medium text-foreground">{l.title}</TableCell>
-                      <TableCell className="text-sm">{owner?.name ?? "—"}</TableCell>
+                      <TableCell className="text-sm">{l.ownerName || "—"}</TableCell>
                       <TableCell className="text-center">{renderCheck(ota.airbnb)}</TableCell>
                       <TableCell className="text-center">{renderCheck(ota.booking)}</TableCell>
                       <TableCell className="text-center">{renderCheck(ota.vrbo)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {ota.lastSync}
+                        {ota.lastSyncMinutes === null
+                          ? "—"
+                          : t("manager.dashboard.when.minutesAgo", {
+                              count: ota.lastSyncMinutes,
+                            })}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-2">
@@ -591,6 +641,7 @@ export function PublishingManagerDashboard() {
                             size="sm"
                             variant="outline"
                             className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50"
+                            disabled={busy}
                             onClick={() => {
                               setSuspendTarget(l);
                               setSuspendReason("");
@@ -610,13 +661,11 @@ export function PublishingManagerDashboard() {
                             <DollarSign className="h-3.5 w-3.5 mr-1" />
                             {t("manager.dashboard.overridePrice")}
                           </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => toast.info(`Mock: open ${l.title} on OTA`)}
-                          >
-                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                            {t("manager.dashboard.viewOnOta")}
+                          <Button size="sm" variant="ghost" asChild>
+                            <Link to="/manager/ota">
+                              <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                              {t("manager.dashboard.viewOnOta")}
+                            </Link>
                           </Button>
                         </div>
                       </TableCell>
@@ -629,59 +678,69 @@ export function PublishingManagerDashboard() {
         </CardContent>
       </Card>
 
-      {/* Weekly stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("manager.dashboard.weeklyApproved")}
-            </CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{weeklyStats.approved}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("manager.dashboard.weeklyReturned")}
-            </CardTitle>
-            <RotateCcw className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{weeklyStats.returned}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("manager.dashboard.weeklyPublished")}
-            </CardTitle>
-            <Globe2 className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">{weeklyStats.published}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("manager.dashboard.weeklyAvgApproval")}
-            </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {t("manager.dashboard.hrsValue", { value: weeklyStats.avgApprovalHours })}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              {t("manager.dashboard.vsLastWeek", { value: 5.1 })}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Weekly stats (demo only) */}
+      {USE_MOCKS && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t("manager.dashboard.weeklyApproved")}
+              </CardTitle>
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {DEMO_WEEKLY_STATS.approved}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t("manager.dashboard.weeklyReturned")}
+              </CardTitle>
+              <RotateCcw className="h-4 w-4 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {DEMO_WEEKLY_STATS.returned}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t("manager.dashboard.weeklyPublished")}
+              </CardTitle>
+              <Globe2 className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {DEMO_WEEKLY_STATS.published}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t("manager.dashboard.weeklyAvgApproval")}
+              </CardTitle>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-foreground">
+                {t("manager.dashboard.hrsValue", { value: DEMO_WEEKLY_STATS.avgApprovalHours })}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                <TrendingUp className="h-3 w-3" />
+                {t("manager.dashboard.vsLastWeek", {
+                  value: DEMO_WEEKLY_STATS.lastWeekAvgApprovalHours,
+                })}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Suspended / Archived */}
       <Card>
@@ -696,14 +755,16 @@ export function PublishingManagerDashboard() {
                 )}
                 {t("manager.dashboard.suspendedTitle")}
                 <Badge variant="outline" className="ml-2">
-                  {suspendedListings.length}
+                  {isLoading ? "…" : suspendedListings.length}
                 </Badge>
               </CardTitle>
             </CardHeader>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent>
-              {suspendedListings.length === 0 ? (
+              {isLoading ? (
+                <TableSkeleton columns={2} rows={2} />
+              ) : suspendedListings.length === 0 ? (
                 <EmptyState
                   icon={Inbox}
                   title={t("manager.dashboard.emptySuspendedTitle")}
@@ -724,19 +785,22 @@ export function PublishingManagerDashboard() {
                             <ListingStatusBadge status={l.status} />
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {info?.date ?? l.updated_at} ·{" "}
+                            {formatDate(info?.date ?? l.updatedAt, currentLanguage)} ·{" "}
                             {info?.reason ?? t("manager.dashboard.noReason")}
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-50"
-                          onClick={() => handleReactivate(l)}
-                        >
-                          <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                          {t("manager.dashboard.reactivate")}
-                        </Button>
+                        {canReactivate(l) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-green-300 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-50"
+                            disabled={busy}
+                            onClick={() => void handleReactivate(l)}
+                          >
+                            <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                            {t("manager.dashboard.reactivate")}
+                          </Button>
+                        )}
                       </div>
                     );
                   })}
@@ -776,10 +840,14 @@ export function PublishingManagerDashboard() {
             />
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">
-                {t("manager.dashboard.minChars", { count: 20 })}
+                {t("manager.dashboard.minChars", { count: RETURN_REASON_MIN })}
               </span>
-              <span className={returnReason.trim().length < 20 ? "text-red-600" : "text-green-600"}>
-                {returnReason.trim().length} / 20
+              <span
+                className={
+                  returnReason.trim().length < RETURN_REASON_MIN ? "text-red-600" : "text-green-600"
+                }
+              >
+                {returnReason.trim().length} / {RETURN_REASON_MIN}
               </span>
             </div>
           </div>
@@ -789,7 +857,7 @@ export function PublishingManagerDashboard() {
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
-              disabled={returnReason.trim().length < 20}
+              disabled={returnReason.trim().length < RETURN_REASON_MIN || returnListing.isPending}
               onClick={handleConfirmReturn}
             >
               {t("manager.dashboard.return")}
@@ -810,9 +878,7 @@ export function PublishingManagerDashboard() {
           </DialogHeader>
           {previewTarget &&
             (() => {
-              const prop = getProperty(previewTarget.property_id);
-              const agent = getUser(previewTarget.assigned_agent_id);
-              const owner = prop ? getUser(prop.owner_id) : undefined;
+              const prop = propertyById.get(previewTarget.propertyId);
               return (
                 <div className="space-y-4">
                   {prop && (
@@ -853,11 +919,11 @@ export function PublishingManagerDashboard() {
                     </div>
                     <div>
                       <dt className="text-muted-foreground">{t("manager.dashboard.colAgent")}</dt>
-                      <dd className="text-foreground">{agent?.name ?? "—"}</dd>
+                      <dd className="text-foreground">{previewTarget.agentName || "—"}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">{t("manager.dashboard.colOwner")}</dt>
-                      <dd className="text-foreground">{owner?.name ?? "—"}</dd>
+                      <dd className="text-foreground">{previewTarget.ownerName || "—"}</dd>
                     </div>
                   </dl>
                 </div>
@@ -899,12 +965,16 @@ export function PublishingManagerDashboard() {
             />
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">
-                {t("manager.dashboard.minChars", { count: 10 })}
+                {t("manager.dashboard.minChars", { count: SUSPEND_REASON_MIN })}
               </span>
               <span
-                className={suspendReason.trim().length < 10 ? "text-red-600" : "text-green-600"}
+                className={
+                  suspendReason.trim().length < SUSPEND_REASON_MIN
+                    ? "text-red-600"
+                    : "text-green-600"
+                }
               >
-                {suspendReason.trim().length} / 10
+                {suspendReason.trim().length} / {SUSPEND_REASON_MIN}
               </span>
             </div>
           </div>
@@ -914,7 +984,7 @@ export function PublishingManagerDashboard() {
             </Button>
             <Button
               className="bg-red-600 hover:bg-red-700 text-white"
-              disabled={suspendReason.trim().length < 10}
+              disabled={suspendReason.trim().length < SUSPEND_REASON_MIN || suspend.isPending}
               onClick={handleConfirmSuspend}
             >
               {t("manager.dashboard.suspend")}
