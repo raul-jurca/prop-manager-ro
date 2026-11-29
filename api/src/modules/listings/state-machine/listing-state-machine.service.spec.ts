@@ -159,7 +159,11 @@ describe("ListingStateMachineService.transition", () => {
       expect.objectContaining({ returnReason: expect.stringContaining("Please replace") }),
     );
     expect(notifications.create).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "agent_1", type: "LISTING_RETURNED" }),
+      expect.objectContaining({
+        userId: "agent_1",
+        type: "LISTING_RETURNED",
+        payload: { listingId: "list_1", status: "RETURNED_TO_AGENT" },
+      }),
     );
   });
 
@@ -175,6 +179,9 @@ describe("ListingStateMachineService.transition", () => {
     await service.transition("list_1", "LIVE", mgrCtx);
     const targets = notifications.create.mock.calls.map((c: [{ userId: string }]) => c[0].userId);
     expect(targets).toEqual(expect.arrayContaining(["agent_1", "owner_1"]));
+    for (const [input] of notifications.create.mock.calls as [{ payload: unknown }][]) {
+      expect(input.payload).toEqual({ listingId: "list_1", status: "LIVE" });
+    }
   });
 
   it("ORG_ADMIN may archive from any state (super-user)", async () => {

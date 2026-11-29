@@ -272,6 +272,19 @@ describe("Listings (e2e)", () => {
       .send({ status: "PENDING_APPROVAL" });
     expect(pending.status).toBe(200);
     expect(pending.body.status).toBe("PENDING_APPROVAL");
+
+    // The state machine audits each transition exactly once, in the transition's transaction
+    // (incl. the DRAFT → IN_PROGRESS derived from the first PATCH).
+    const audits = await prisma.auditLog.findMany({
+      where: { entityId: listingId, action: "listing.transition" },
+      orderBy: { created_at: "asc" },
+    });
+    expect(audits.map((a) => a.after)).toEqual([
+      { status: "IN_PROGRESS" },
+      { status: "READY_FOR_APPROVAL" },
+      { status: "PENDING_APPROVAL" },
+    ]);
+    expect(audits.every((a) => a.actor_id === agent.id)).toBe(true);
   });
 
   it("rejects an illegal jump with 409 INVALID_TRANSITION", async () => {

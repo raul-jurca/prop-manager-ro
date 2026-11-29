@@ -1,4 +1,4 @@
-import { NotificationsRepository } from "./notifications.repository";
+import { NotificationsRepository, buildNotificationWhere } from "./notifications.repository";
 import { PrismaService } from "../../prisma/prisma.service";
 
 function prismaMock() {
@@ -42,12 +42,12 @@ describe("NotificationsRepository", () => {
     });
   });
 
-  it("filters by readAt: null when unreadOnly is true", async () => {
+  it("filters by readAt: null when read is false", async () => {
     const prisma = prismaMock();
     prisma.tenant.notification.findMany.mockResolvedValue([]);
     const repo = new NotificationsRepository(prisma as unknown as PrismaService);
 
-    await repo.findManyForUser("u1", { unreadOnly: true, skip: 0, take: 20 });
+    await repo.findManyForUser("u1", { read: false, skip: 0, take: 20 });
 
     expect(prisma.tenant.notification.findMany).toHaveBeenCalledWith({
       where: { user_id: "u1", readAt: null },
@@ -57,12 +57,12 @@ describe("NotificationsRepository", () => {
     });
   });
 
-  it("omits the readAt filter when unreadOnly is false", async () => {
+  it("omits the readAt filter when read is not set", async () => {
     const prisma = prismaMock();
     prisma.tenant.notification.findMany.mockResolvedValue([]);
     const repo = new NotificationsRepository(prisma as unknown as PrismaService);
 
-    await repo.findManyForUser("u1", { unreadOnly: false, skip: 10, take: 5 });
+    await repo.findManyForUser("u1", { skip: 10, take: 5 });
 
     expect(prisma.tenant.notification.findMany).toHaveBeenCalledWith({
       where: { user_id: "u1" },
@@ -104,5 +104,47 @@ describe("NotificationsRepository", () => {
     const repo = new NotificationsRepository(prisma as unknown as PrismaService);
 
     expect(await repo.remove("missing", "u1")).toBe(false);
+  });
+
+  it("counts the caller's unread rows", async () => {
+    const prisma = prismaMock();
+    prisma.tenant.notification.count.mockResolvedValue(4);
+    const repo = new NotificationsRepository(prisma as unknown as PrismaService);
+
+    expect(await repo.countUnread("u1")).toBe(4);
+    expect(prisma.tenant.notification.count).toHaveBeenCalledWith({
+      where: { user_id: "u1", readAt: null },
+    });
+  });
+
+  it("removeRead deletes only the caller's read rows and returns the count", async () => {
+    const prisma = prismaMock();
+    prisma.tenant.notification.deleteMany.mockResolvedValue({ count: 3 });
+    const repo = new NotificationsRepository(prisma as unknown as PrismaService);
+
+    expect(await repo.removeRead("u1")).toBe(3);
+    expect(prisma.tenant.notification.deleteMany).toHaveBeenCalledWith({
+      where: { user_id: "u1", readAt: { not: null } },
+    });
+  });
+});
+
+describe("buildNotificationWhere", () => {
+  it("scopes to the user only when no filter is set", () => {
+    expect(buildNotificationWhere("u1", {})).toEqual({ user_id: "u1" });
+  });
+
+  it("maps read=true to readAt not null", () => {
+    expect(buildNotificationWhere("u1", { read: true })).toEqual({
+      user_id: "u1",
+      readAt: { not: null },
+    });
+  });
+
+  it("maps types to type IN and ignores an empty list", () => {
+    expect(
+      buildNotificationWhere("u1", { read: false, types: ["GENERIC", "LISTING_RETURNED"] }),
+    ).toEqual({ user_id: "u1", readAt: null, type: { in: ["GENERIC", "LISTING_RETURNED"] } });
+    expect(buildNotificationWhere("u1", { types: [] })).toEqual({ user_id: "u1" });
   });
 });

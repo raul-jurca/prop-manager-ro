@@ -11,10 +11,29 @@ export interface CreateNotificationData {
   payload?: Prisma.InputJsonValue;
 }
 
-export interface FindManyOpts {
-  unreadOnly: boolean;
+/** `read`: `false` → unread only, `true` → read only, absent → both. `types`: `type IN (...)`. */
+export interface NotificationFilter {
+  read?: boolean;
+  types?: NotificationType[];
+}
+
+export interface FindManyOpts extends NotificationFilter {
   skip: number;
   take: number;
+}
+
+export function buildNotificationWhere(
+  userId: string,
+  filter: NotificationFilter,
+): Prisma.NotificationWhereInput {
+  const where: Prisma.NotificationWhereInput = { user_id: userId };
+  if (filter.read !== undefined) {
+    where.readAt = filter.read ? { not: null } : null;
+  }
+  if (filter.types?.length) {
+    where.type = { in: filter.types };
+  }
+  return where;
 }
 
 @Injectable()
@@ -36,17 +55,21 @@ export class NotificationsRepository {
 
   findManyForUser(userId: string, opts: FindManyOpts): Promise<Notification[]> {
     return this.prisma.tenant.notification.findMany({
-      where: { user_id: userId, ...(opts.unreadOnly ? { readAt: null } : {}) },
+      where: buildNotificationWhere(userId, opts),
       orderBy: { created_at: "desc" },
       skip: opts.skip,
       take: opts.take,
     });
   }
 
-  countForUser(userId: string, opts: { unreadOnly: boolean }): Promise<number> {
+  countForUser(userId: string, filter: NotificationFilter): Promise<number> {
     return this.prisma.tenant.notification.count({
-      where: { user_id: userId, ...(opts.unreadOnly ? { readAt: null } : {}) },
+      where: buildNotificationWhere(userId, filter),
     });
+  }
+
+  countUnread(userId: string): Promise<number> {
+    return this.countForUser(userId, { read: false });
   }
 
   async markRead(id: string, userId: string): Promise<Notification | null> {
@@ -73,5 +96,13 @@ export class NotificationsRepository {
       where: { id, user_id: userId },
     });
     return count > 0;
+  }
+
+  /** Deletes every read notification of `userId`; returns how many were removed. */
+  async removeRead(userId: string): Promise<number> {
+    const { count } = await this.prisma.tenant.notification.deleteMany({
+      where: { user_id: userId, readAt: { not: null } },
+    });
+    return count;
   }
 }

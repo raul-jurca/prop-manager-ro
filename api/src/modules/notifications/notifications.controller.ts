@@ -35,6 +35,14 @@ export class NotificationsController {
     await this.notifications.markAllRead(user.sub);
   }
 
+  // Declared before DELETE /:id so "read" is never captured as an id.
+  @Delete("read")
+  @HttpCode(204)
+  @Audit({ action: "notification.delete_read", entity: "Notification" })
+  async removeRead(@CurrentUser() user: AccessTokenPayload): Promise<void> {
+    await this.notifications.removeRead(user.sub);
+  }
+
   @Delete(":id")
   @HttpCode(204)
   @Audit({ action: "notification.delete", entity: "Notification" })

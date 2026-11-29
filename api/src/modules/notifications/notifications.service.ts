@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { Notification, NotificationType, Prisma } from "@prisma/client";
 import { RealtimeService } from "../realtime/realtime.service";
 import { NotificationsQueryDto } from "./dto/notifications-query.dto";
-import { NotificationsRepository } from "./notifications.repository";
+import { NotificationFilter, NotificationsRepository } from "./notifications.repository";
 
 export interface CreateNotificationInput {
   userId: string;
@@ -15,7 +15,16 @@ export interface CreateNotificationInput {
 
 export interface NotificationsPage {
   data: Notification[];
-  meta: { total: number; page: number; limit: number };
+  /** `unread` = the caller's unread count, independent of the list filters (drives the bell badge). */
+  meta: { total: number; page: number; limit: number; unread: number };
+}
+
+/** `unread=1` → unread only, `read=1` → read only (the DTO rejects both together). */
+function readFilter(query: NotificationsQueryDto): boolean | undefined {
+  if (query.unread === "1") {
+    return false;
+  }
+  return query.read === "1" ? true : undefined;
 }
 
 /**
@@ -46,12 +55,16 @@ export class NotificationsService {
   }
 
   async listForUser(userId: string, query: NotificationsQueryDto): Promise<NotificationsPage> {
-    const unreadOnly = query.unread === "1";
-    const [data, total] = await Promise.all([
-      this.repo.findManyForUser(userId, { unreadOnly, skip: query.skip, take: query.limitValue }),
-      this.repo.countForUser(userId, { unreadOnly }),
+    const filter: NotificationFilter = {
+      read: readFilter(query),
+      types: query.type,
+    };
+    const [data, total, unread] = await Promise.all([
+      this.repo.findManyForUser(userId, { ...filter, skip: query.skip, take: query.limitValue }),
+      this.repo.countForUser(userId, filter),
+      this.repo.countUnread(userId),
     ]);
-    return { data, meta: { total, page: query.pageValue, limit: query.limitValue } };
+    return { data, meta: { total, page: query.pageValue, limit: query.limitValue, unread } };
   }
 
   async markRead(id: string, userId: string): Promise<Notification> {
@@ -64,6 +77,11 @@ export class NotificationsService {
 
   async markAllRead(userId: string): Promise<void> {
     await this.repo.markAllRead(userId);
+  }
+
+  /** Deletes the caller's read notifications; returns the number removed. */
+  removeRead(userId: string): Promise<number> {
+    return this.repo.removeRead(userId);
   }
 
   async remove(id: string, userId: string): Promise<void> {

@@ -22,6 +22,7 @@ describe("Audit (e2e)", () => {
   let publishingManagerToken: string;
   let logOrgA: string;
   let logOrgB: string;
+  let logSystem: string;
 
   async function makeSessionToken(input: {
     userId: string;
@@ -196,6 +197,17 @@ describe("Audit (e2e)", () => {
       },
     });
     logOrgB = rowB.id;
+
+    const rowSystem = await prisma.auditLog.create({
+      data: {
+        organization_id: orgA.id,
+        actor_id: null,
+        action: "ota.sync_error",
+        entity: "OtaSync",
+        entityId: "ota-a-1",
+      },
+    });
+    logSystem = rowSystem.id;
   });
 
   afterAll(async () => {
@@ -271,5 +283,65 @@ describe("Audit (e2e)", () => {
       .get("/api/audit")
       .set("Authorization", `Bearer ${publishingManagerToken}`);
     expect(res.status).toBe(403);
+  });
+
+  it("rows carry the actor and organization names", async () => {
+    const res = await request(app.getHttpServer())
+      .get(`/api/audit/${logOrgA}`)
+      .set("Authorization", `Bearer ${sysAdminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.actor).toEqual({
+      id: orgAAdminId,
+      name: "Admin A",
+      email: "admin-a@audit-e2e.ro",
+      role: "ORG_ADMIN",
+    });
+    expect(res.body.data.organization).toEqual({ id: orgA.id, name: "Audit E2E Org A" });
+
+    const list = await request(app.getHttpServer())
+      .get("/api/audit")
+      .query({ organizationId: orgB.id })
+      .set("Authorization", `Bearer ${sysAdminToken}`);
+    const rowB = list.body.data.find((row: { id: string }) => row.id === logOrgB);
+    expect(rowB.actor.name).toBe("Admin B");
+    expect(rowB.organization.name).toBe("Audit E2E Org B");
+  });
+
+  it("filters by exact action", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/audit")
+      .query({ action: "user.invite", organizationId: orgB.id })
+      .set("Authorization", `Bearer ${sysAdminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([logOrgB]);
+  });
+
+  it("filters by actor role", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/audit")
+      .query({ role: "ORG_ADMIN" })
+      .set("Authorization", `Bearer ${orgAAdminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((row: { id: string }) => row.id)).toEqual([logOrgA]);
+  });
+
+  it("role=SYSTEM returns only rows without an actor", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/audit")
+      .query({ role: "SYSTEM" })
+      .set("Authorization", `Bearer ${orgAAdminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.data[0]).toMatchObject({ id: logSystem, actor: null, actor_id: null });
+    expect(res.body.data[0].organization.name).toBe("Audit E2E Org A");
+  });
+
+  it("rejects an unknown role with 400 VALIDATION_ERROR", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/api/audit")
+      .query({ role: "ROOT" })
+      .set("Authorization", `Bearer ${sysAdminToken}`);
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("VALIDATION_ERROR");
   });
 });

@@ -39,4 +39,18 @@ describe("AuditQueryDto", () => {
     const errors = validateSync(dto);
     expect(errors.some((e) => e.property === "to")).toBe(true);
   });
+
+  it("accepts an action and a Role or SYSTEM role filter", () => {
+    for (const role of ["ORG_ADMIN", "SYSTEM"]) {
+      const dto = plainToInstance(AuditQueryDto, { action: "listing.transition", role });
+      expect(validateSync(dto)).toHaveLength(0);
+      expect(dto.role).toBe(role);
+    }
+  });
+
+  it("rejects an unknown role filter", () => {
+    const dto = plainToInstance(AuditQueryDto, { role: "ROOT" });
+    const errors = validateSync(dto);
+    expect(errors.map((e) => e.property)).toEqual(["role"]);
+  });
 });

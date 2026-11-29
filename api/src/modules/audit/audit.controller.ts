@@ -1,9 +1,10 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
-import { AuditLog, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { CheckAbilities } from "../../common/decorators/check-abilities.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Roles } from "../../common/decorators/roles.decorator";
 import { AccessTokenPayload } from "../auth/auth.types";
+import { AuditLogRow } from "./audit.repository";
 import { AuditLogListResult, AuditService } from "./audit.service";
 import { AuditQueryDto } from "./dto/audit-query.dto";
 
@@ -25,7 +26,7 @@ export class AuditController {
   async findOne(
     @CurrentUser() user: AccessTokenPayload,
     @Param("id") id: string,
-  ): Promise<{ data: AuditLog }> {
+  ): Promise<{ data: AuditLogRow }> {
     const data = await this.auditService.findOne(user, id);
     return { data };
   }

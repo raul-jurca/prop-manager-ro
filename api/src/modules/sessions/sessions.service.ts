@@ -80,6 +80,7 @@ export class SessionsService {
       type: "GENERIC",
       title: "Security notice",
       body: "An administrator flagged activity on your account. Please review your active sessions.",
+      payload: { kind: "security" },
     });
   }
 }
