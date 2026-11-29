@@ -80,6 +80,8 @@ export interface NavItem {
   labelKey: string;
   icon: LucideIcon;
   badge?: { value: string | number; tone?: "default" | "warning" | "info" };
+  /** A badge computed at runtime by the sidebar (`LIVE_BADGES`); takes precedence over `badge`. */
+  liveBadge?: "unreadMessages";
   /** Optional short caption rendered under the label. */
   caption?: string;
   captionKey?: string;
@@ -127,7 +129,7 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
       label: "Comunicare",
       labelKey: "nav.messages",
       icon: MessageSquare,
-      badge: { value: 3, tone: "info" },
+      liveBadge: "unreadMessages",
       caption: "Conversații recente",
       captionKey: "navCaption.owner.messages",
     },

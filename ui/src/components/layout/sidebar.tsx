@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useRole } from "@/lib/auth-context";
+import { useUnreadThreadCount } from "@/hooks/queries/use-messages";
 import { ROLE_NAV, type NavItem } from "@/lib/roles";
 import { Building2, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,27 @@ function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
   );
 }
 
+/** A nav badge in the row's top-right corner. */
+function CornerBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
+  return (
+    <span className="absolute top-2 right-2">
+      <NavBadge badge={badge} />
+    </span>
+  );
+}
+
+/** The owner's unread message threads; nothing while loading, on error or at 0. */
+function UnreadMessagesBadge() {
+  const { data: unread } = useUnreadThreadCount();
+  if (!unread) return null;
+  return <CornerBadge badge={{ value: unread, tone: "info" }} />;
+}
+
+/** Runtime badges by `NavItem.liveBadge` (they need hooks, so `roles.ts` only names them). */
+const LIVE_BADGES: Record<NonNullable<NavItem["liveBadge"]>, () => ReactNode> = {
+  unreadMessages: UnreadMessagesBadge,
+};
+
 function NavRow({
   item,
   active,
@@ -39,6 +61,7 @@ function NavRow({
 }) {
   const { t } = useTranslation();
   const Icon = item.icon;
+  const LiveBadge = item.liveBadge ? LIVE_BADGES[item.liveBadge] : undefined;
   const caption = item.captionKey ? t(item.captionKey, item.caption ?? "") : item.caption;
   return (
     <Link
@@ -57,11 +80,7 @@ function NavRow({
           className="absolute left-0 top-1/2 -translate-y-1/2 h-10 w-[3px] rounded-r-full bg-primary"
         />
       )}
-      {item.badge && (
-        <span className="absolute top-2 right-2">
-          <NavBadge badge={item.badge} />
-        </span>
-      )}
+      {LiveBadge ? <LiveBadge /> : item.badge && <CornerBadge badge={item.badge} />}
       <span
         className={cn(
           "flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors",

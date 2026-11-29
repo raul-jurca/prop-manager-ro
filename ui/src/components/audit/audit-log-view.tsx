@@ -1,9 +1,9 @@
 import { Fragment, useState } from "react";
 import { format } from "date-fns";
-import { enUS, ro } from "date-fns/locale";
 import { CalendarIcon, ChevronDown, ChevronRight, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { dateFnsLocale } from "@/lib/format-date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -75,8 +75,6 @@ interface DateFilterProps {
   popoverClassName?: string;
 }
 
-const dateLocale = (language: string) => (language.startsWith("ro") ? ro : enUS);
-
 function DateFilter({ label, value, onChange, min, max, popoverClassName }: DateFilterProps) {
   const { t, i18n } = useTranslation();
   return (
@@ -93,7 +91,7 @@ function DateFilter({ label, value, onChange, min, max, popoverClassName }: Date
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
             {value
-              ? format(value, "dd MMM yyyy", { locale: dateLocale(i18n.language) })
+              ? format(value, "dd MMM yyyy", { locale: dateFnsLocale(i18n.language) })
               : t("audit.pickDate")}
           </Button>
         </PopoverTrigger>
@@ -361,7 +359,7 @@ export function AuditLogView({
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
                             {format(new Date(e.created_at), "dd MMM yyyy HH:mm", {
-                              locale: dateLocale(i18n.language),
+                              locale: dateFnsLocale(i18n.language),
                             })}
                           </TableCell>
                           <TableCell className="text-sm font-medium text-foreground">

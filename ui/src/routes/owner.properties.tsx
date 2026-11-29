@@ -39,15 +39,13 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 
 import { useAuth } from "@/lib/auth-context";
-import {
-  addPropertyMessage,
-  listings,
-  properties,
-  type ListingStatus,
-  type Property,
-} from "@/data/mockData";
+import { startThreadErrorMessage } from "@/lib/mutation-errors";
+import { useStartThread } from "@/hooks/queries/use-messages";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { listings, type ListingStatus, type Property } from "@/data/mockData";
 
 export const Route = createFileRoute("/owner/properties")({
   component: OwnerPropertiesPage,
@@ -101,12 +99,8 @@ function OwnerPropertiesPage() {
     const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
     return saved === "table" ? "table" : "card";
   });
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const tm = window.setTimeout(() => setIsLoading(false), 250);
-    return () => window.clearTimeout(tm);
-  }, []);
+  // The API scopes properties to the signed-in owner; the demo store holds every owner's.
+  const propertiesQuery = useProperties();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -115,8 +109,8 @@ function OwnerPropertiesPage() {
   }, [view]);
 
   const ownerProps = useMemo(
-    () => properties.filter((p) => p.owner_id === currentUser.id),
-    [currentUser.id],
+    () => (propertiesQuery.data ?? []).filter((p) => p.owner_id === currentUser.id),
+    [propertiesQuery.data, currentUser.id],
   );
 
   const filtered = useMemo(() => {
@@ -162,7 +156,9 @@ function OwnerPropertiesPage() {
         </Button>
       </div>
 
-      {isLoading ? (
+      {propertiesQuery.isError ? (
+        <QueryErrorState onRetry={() => void propertiesQuery.refetch()} />
+      ) : propertiesQuery.isPending ? (
         <>
           <FilterBarSkeleton />
           {view === "card" ? <PropertyCardSkeletonGrid /> : <PropertyTableSkeleton />}
@@ -268,7 +264,6 @@ function OwnerPropertiesPage() {
       <ContactAgentDialog
         property={contactProp}
         onOpenChange={(open) => !open && setContactProp(null)}
-        fromUserId={currentUser.id}
       />
 
       <PropertyDetailsDialog
@@ -555,27 +550,37 @@ function PropertyTableSkeleton() {
 interface ContactAgentDialogProps {
   property: Property | null;
   onOpenChange: (open: boolean) => void;
-  fromUserId: string;
 }
 
-function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgentDialogProps) {
+function ContactAgentDialog({ property, onOpenChange }: ContactAgentDialogProps) {
   const { t } = useTranslation();
   const [message, setMessage] = useState("");
+  const startThread = useStartThread();
 
   const handleSend = () => {
     if (!property || !message.trim()) return;
-    addPropertyMessage(property.id, fromUserId, message.trim());
-    toast.success(t("property.contactDialog.sentToast"), {
-      description: t("property.contactDialog.sentDesc", { name: property.name }),
-    });
-    setMessage("");
-    onOpenChange(false);
+    // The API resolves the recipient: the agent of the property's most recently updated listing.
+    startThread.mutate(
+      { propertyId: property.id, body: message.trim() },
+      {
+        onSuccess: () => {
+          toast.success(t("property.contactDialog.sentToast"), {
+            description: t("property.contactDialog.sentDesc", { name: property.name }),
+          });
+          setMessage("");
+          onOpenChange(false);
+        },
+        onError: (err) => toast.error(startThreadErrorMessage(err, t, "messages.noRecipientAgent")),
+      },
+    );
   };
 
   return (
     <Dialog
       open={!!property}
       onOpenChange={(open) => {
+        // Stay open while sending, so the result always lands on the dialog it belongs to.
+        if (startThread.isPending) return;
         if (!open) setMessage("");
         onOpenChange(open);
       }}
@@ -598,6 +603,7 @@ function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgent
               <Textarea
                 id="contact-message"
                 rows={5}
+                maxLength={4000}
                 placeholder={t("property.contactDialog.messagePlaceholder")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -606,10 +612,14 @@ function ContactAgentDialog({ property, onOpenChange, fromUserId }: ContactAgent
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={startThread.isPending}
+          >
             {t("common.cancel")}
           </Button>
-          <Button onClick={handleSend} disabled={!message.trim()}>
+          <Button onClick={handleSend} disabled={!message.trim() || startThread.isPending}>
             <Send className="h-4 w-4" />
             {t("common.send")}
           </Button>

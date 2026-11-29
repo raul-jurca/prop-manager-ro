@@ -39,9 +39,11 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 
 import { useAuth } from "@/lib/auth-context";
+import { counterpart } from "@/lib/message-display";
+import { startThreadErrorMessage } from "@/lib/mutation-errors";
 import { cn } from "@/lib/utils";
+import { useStartThread } from "@/hooks/queries/use-messages";
 import {
-  addPropertyMessage,
   listings,
   properties,
   users,
@@ -406,25 +408,38 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
   const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [message, setMessage] = useState("");
+  const startThread = useStartThread();
   const owner = property ? users.find((u) => u.id === property.owner_id) : null;
 
   const handleSend = () => {
     if (!property || !message.trim()) return;
-    addPropertyMessage(property.id, currentUser.id, message.trim());
-    toast.success(t("agent.properties.contact.sent"), {
-      description: t("agent.properties.contact.sentDesc", {
-        owner: owner?.name ?? t("agent.editor.general.unknownOwner"),
-        property: property.name,
-      }),
-    });
-    setMessage("");
-    onOpenChange(false);
+    // The API resolves the recipient: the property's owner.
+    startThread.mutate(
+      { propertyId: property.id, body: message.trim() },
+      {
+        onSuccess: (thread) => {
+          toast.success(t("agent.properties.contact.sent"), {
+            description: t("agent.properties.contact.sentDesc", {
+              // The recipient the API resolved (the mock `owner` lookup misses real-mode users).
+              owner:
+                counterpart(thread, currentUser.id)?.name ?? t("agent.editor.general.unknownOwner"),
+              property: property.name,
+            }),
+          });
+          setMessage("");
+          onOpenChange(false);
+        },
+        onError: (err) => toast.error(startThreadErrorMessage(err, t, "messages.noRecipientOwner")),
+      },
+    );
   };
 
   return (
     <Dialog
       open={!!property}
       onOpenChange={(open) => {
+        // Stay open while sending, so the result always lands on the dialog it belongs to.
+        if (startThread.isPending) return;
         if (!open) setMessage("");
         onOpenChange(open);
       }}
@@ -449,6 +464,7 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
               <Textarea
                 id="owner-message"
                 rows={5}
+                maxLength={4000}
                 placeholder={t("agent.properties.contact.messagePlaceholder")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -457,10 +473,14 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={startThread.isPending}
+          >
             {t("common.cancel")}
           </Button>
-          <Button onClick={handleSend} disabled={!message.trim()}>
+          <Button onClick={handleSend} disabled={!message.trim() || startThread.isPending}>
             <Send className="h-4 w-4" />
             {t("common.send")}
           </Button>

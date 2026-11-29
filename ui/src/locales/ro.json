@@ -1166,21 +1166,13 @@
     "restrictedDesc": "Această pagină este disponibilă doar pentru proprietari.",
     "conversations": "Conversații",
     "messagePlaceholder": "Scrie un mesaj...",
-    "secondsAgo": "acum câteva secunde",
-    "online": "Online acum",
-    "lastSeenYesterday": "Ultima dată ieri",
-    "lastSeenDaysAgo": "Ultima dată acum {{count}} zile",
-    "time": {
-      "hoursAgo2": "acum 2 ore",
-      "yesterday": "ieri",
-      "daysAgo3": "3 zile",
-      "yesterday1810": "Ieri 18:10",
-      "yesterday1830": "Ieri 18:30",
-      "yesterday1832": "Ieri 18:32",
-      "monday0900": "Luni 09:00",
-      "monday0930": "Luni 09:30",
-      "monday0932": "Luni 09:32"
-    },
+    "empty": "Nicio conversație încă",
+    "emptyDesc": "Mesajele cu agenții despre proprietățile tale vor apărea aici.",
+    "loadOlder": "Încarcă mesajele mai vechi",
+    "sendFailed": "Mesajul nu a putut fi trimis. Încearcă din nou.",
+    "noRecipientAgent": "Niciun agent nu este încă alocat acestei proprietăți.",
+    "noRecipientOwner": "Această proprietate nu are un proprietar de contactat.",
+    "selectThread": "Selectează o conversație",
     "mock": {
       "c1m1": "Bună ziua! Am început procesul de onboarding pentru apartamentul dvs.",
       "c1m2": "Bună, Maria! Mulțumesc. De ce ai nevoie de la mine?",
@@ -1194,8 +1186,7 @@
       "c2m2": "Super! Mulțumesc pentru rapiditate.",
       "c2m3": "Cu drag. Voi monitoriza primele rezervări.",
       "c3m1": "Bună! Vila a fost aprobată de manager.",
-      "c3m2": "Mulțumesc, Diana! Când va apărea online?",
-      "c3m2Elena": "Mulțumesc, Elena! Când va apărea online?",
+      "c3m2": "Mulțumesc, Elena! Când va apărea online?",
       "c3m3": "În maxim 24h va fi vizibilă pe toate platformele."
     }
   },
