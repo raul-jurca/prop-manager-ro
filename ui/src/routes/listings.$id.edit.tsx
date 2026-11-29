@@ -369,9 +369,7 @@ function ListingEditorPage() {
           key: "documents",
           label: t("agent.editor.sections.documents"),
           status: (done ? "done" : uploadedReq > 0 ? "partial" : "missing") as
-            | "done"
-            | "partial"
-            | "missing",
+            "done" | "partial" | "missing",
           hint: t("agent.editor.hints.requiredCount", {
             n: uploadedReq,
             total: requiredKeys.length,

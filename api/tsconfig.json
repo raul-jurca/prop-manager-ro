@@ -10,7 +10,9 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": "./",
-    "incremental": true,
+    "paths": {
+      "@casl/ability": ["node_modules/@casl/ability/dist/types/index"]
+    },
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,

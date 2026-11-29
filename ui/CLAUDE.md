@@ -2,7 +2,7 @@
 
 Reference document for Claude Code (and any AI agent) working in this repository. Read this **before** opening source files; everything below reflects the codebase as it exists today.
 
-> **Monorepo note.** This is the **frontend** reference. It lives at `ui/CLAUDE.md` and Claude Code loads it automatically when you work on files in `ui/`. **All `src/...` paths below are relative to this folder (`ui/`)** — e.g. `src/lib/roles.ts` → `ui/src/lib/roles.ts`; the `@/` alias maps to `ui/src`. Run frontend commands from `ui/` (`cd ui && bun dev`). For the NestJS backend see [`../api/CLAUDE.md`](../api/CLAUDE.md); the repo map is in [`../README.md`](../README.md).
+> **Monorepo note.** This is the **frontend** reference. It lives at `ui/CLAUDE.md` and Claude Code loads it automatically when you work on files in `ui/`. **All `src/...` paths below are relative to this folder (`ui/`)** — e.g. `src/lib/roles.ts` → `ui/src/lib/roles.ts`; the `@/` alias maps to `ui/src`. Run frontend commands from `ui/` (`cd ui && npm run dev`). For the NestJS backend see [`../api/CLAUDE.md`](../api/CLAUDE.md); the repo map is in [`../README.md`](../README.md).
 
 ---
 
@@ -59,7 +59,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 
 ```
 prop-manager/               # repo root
-├── ui/                     # FRONTEND — React + TanStack Start + Vite (bun)
+├── ui/                     # FRONTEND — React + TanStack Start + Vite (npm)
 │   ├── CLAUDE.md          # this file (frontend reference; auto-loads when working in ui/)
 │   ├── src/
 │   │   ├── components/    # UI components (see Section 7)
@@ -490,7 +490,7 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 ### Switching from mock to real API (Phase 2 pattern)
 
 `src/lib/api-client.ts` is already wired:
-- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"`
+- `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7003/api"`
 - Attaches `Authorization: Bearer <localStorage["auth-token"]>` if present
 - Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
 - Throws `ApiError` on non-2xx
