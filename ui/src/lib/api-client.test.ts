@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiClient, refreshAccessToken } from "@/lib/api-client";
+import { ApiError, apiClient, refreshAccessToken, wsOrigin } from "@/lib/api-client";
 import { onSessionTerminated, onUnauthenticated } from "@/lib/session-events";
 import { jsonResponse, stubLocalStorage } from "@/test/memory-storage";
 
@@ -300,5 +300,16 @@ describe("apiClient", () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     await expect(apiClient.delete("/properties/p1")).resolves.toBeUndefined();
+  });
+});
+
+describe("wsOrigin", () => {
+  it("strips the /api path from the configured API URL", () => {
+    expect(wsOrigin()).toBe("http://localhost:7003");
+    expect(wsOrigin("https://api.example.ro:8443/api/v1")).toBe("https://api.example.ro:8443");
+  });
+
+  it("resolves a relative API URL against the page origin", () => {
+    expect(wsOrigin("/api", "https://app.example.ro")).toBe("https://app.example.ro");
   });
 });

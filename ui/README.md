@@ -663,7 +663,7 @@ deploy via Cloudflare's Git integration, set the project **root directory** to `
 | ----- | ----------- | --------------------------------------------------------------------------------------------- |
 | **1** | Done (default demo mode) | React + Vite + in-memory mock data; demo auth via `localStorage["demo-role"]` while `VITE_USE_MOCKS` is unset/`"true"`. |
 | **2** | **In progress** | Real **NestJS + Prisma + PostgreSQL** backend (`../api`, implemented). Real auth works with `VITE_USE_MOCKS=false` (see the root `README.md` "Real-auth mode"), and so does the listing flow (editor, approvals, review/publish, OTA — root `README.md` "Real-mode listing flow"); screens that still import mock data are being switched over. Flip `VITE_USE_MOCKS=false` — every service's `else` branch already calls `apiClient`. Replace browser-event refreshes with TanStack Query invalidation. Backend contract: [`../api/CLAUDE.md`](../api/CLAUDE.md). |
-| **3** | Partly done | `LIVE` via Publish queues the OTA push and `/manager/ota` manages channels on `/api/ota` (done; the push itself is still simulated). Next: a real channel manager, credential capture, price overrides on the API, webhook receivers under `app/routes/api/public/*`, realtime instead of polling. |
+| **3** | Partly done | `LIVE` via Publish queues the OTA push and `/manager/ota` manages channels on `/api/ota` (done; the push itself is still simulated). Next: a real channel manager, credential capture, price overrides on the API, webhook receivers under `app/routes/api/public/*` (realtime `ota:sync-state` pushes already refresh the grid). |
 
 **What stays the same across all phases:** component code, route structure,
 role definitions, permissions, multi-tenant resolution, branding, i18n,
