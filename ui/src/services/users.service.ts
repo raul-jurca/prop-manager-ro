@@ -6,6 +6,7 @@ import {
   decrementOrgUserCount,
   findSystemOrgForOrgId,
   incrementOrgUserCount,
+  mockUserOrgId,
 } from "@/data/mock-system-organizations";
 import type { InviteUserDto, UpdateUserDto, User } from "@/types/user.types";
 import type { Role } from "@/lib/roles";
@@ -64,7 +65,13 @@ export const usersService = {
   async getAll(orgId?: string): Promise<User[]> {
     if (USE_MOCKS) {
       await delay(200);
-      return orgId ? users.filter((u) => u.organization_id === orgId) : [...users];
+      if (orgId) return users.filter((u) => u.organization_id === orgId);
+      // The all-users (sysadmin) view lists organizations by their system org id,
+      // like the API: report each user's org that way (`org-1` → `sysorg-1`).
+      return users.map((u) => ({
+        ...u,
+        organization_id: findSystemOrgForOrgId(u.organization_id)?.id ?? u.organization_id,
+      }));
     }
     const qs = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : "";
     return apiClient.get<User[]>(`/users${qs}`);
@@ -93,7 +100,9 @@ export const usersService = {
         id: `user_${Date.now()}_${++mockInviteSeq}`,
         email: data.email.trim(),
         role: data.role,
-        organization_id: data.organization_id,
+        // A system org id (sysadmin invite) is stored as the mock auth org id, so
+        // the user shows up in that org's /org/users list.
+        organization_id: mockUserOrgId(data.organization_id),
         status: "INVITED",
         createdAt: new Date().toISOString(),
         lastLoginAt: null,

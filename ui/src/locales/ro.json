@@ -1062,7 +1062,8 @@
     "sessionExpired": "Sesiunea ta a expirat. Te rugăm să te autentifici din nou.",
     "noPermission": "Nu ai permisiunea de a efectua această acțiune.",
     "invalidData": "Date invalide. Verifică ce ai introdus.",
-    "tryAgain": "A apărut o eroare. Te rugăm să încerci din nou."
+    "tryAgain": "A apărut o eroare. Te rugăm să încerci din nou.",
+    "userLimitReached": "Limita de utilizatori a fost atinsă: această organizație poate avea cel mult {{max}} utilizatori."
   },
   "onboarding": {
     "welcome": "Bine ai venit pe platformă, {{name}}!",
@@ -1159,7 +1160,8 @@
       "roleAgentTitle": "Agent",
       "roleAgentDesc": "Gestionează anunțuri, încarcă fotografii, completează formulare",
       "roleOwnerTitle": "Proprietar",
-      "roleOwnerDesc": "Vizualizează proprietăți, rapoarte de venituri, calendar"
+      "roleOwnerDesc": "Vizualizează proprietăți, rapoarte de venituri, calendar",
+      "contactNotSaved": "Utilizatorul a fost invitat, dar numărul de telefon și metoda MFA nu au putut fi salvate. Editează utilizatorul pentru a le adăuga."
     },
     "noOrganization": "Nicio organizație asociată contului tău.",
     "details": {
@@ -1889,12 +1891,9 @@
     "invite": "Invită utilizator",
     "inviteSend": "Trimite invitație",
     "inviteDescription": "Trimite o invitație pe email. Utilizatorul își va seta parola la prima autentificare.",
-    "personalMessage": "Mesaj personal (opțional)",
-    "personalMessagePlaceholder": "Salut! Te invit să te alături echipei…",
     "editTitle": "Editează utilizator",
     "editDescription": "Modifică datele și permisiunile contului.",
     "saveChanges": "Salvează modificările",
-    "orgChangeWarning": "Atenție: utilizatorul va pierde accesul la datele organizației curente.",
     "search": "Caută",
     "searchPlaceholder": "Nume sau email…",
     "allOrgs": "Toate",
@@ -1919,7 +1918,9 @@
     "errOrg": "Selectează o organizație.",
     "errName": "Numele este obligatoriu.",
     "emailPlaceholder": "nume@exemplu.ro",
-    "name": "Nume"
+    "name": "Nume",
+    "orgReadOnlyHint": "Utilizatorii nu pot fi mutați în altă organizație.",
+    "statusInvitedHint": "Utilizatorii invitați devin activi după ce acceptă invitația."
   },
   "superDashboard": {
     "title": "Panou Administrator Organizație",

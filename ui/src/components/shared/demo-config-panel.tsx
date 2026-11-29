@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,7 @@ import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
 import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
 import { useLanguage } from "@/hooks/use-language";
+import { USE_MOCKS } from "@/lib/use-mocks";
 
 const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: string }[] = [
   { id: null, labelKey: "demo.defaultOption", color: DEFAULT_BRANDING.primaryColor },
@@ -25,8 +27,25 @@ const OPTIONS: { id: string | null; labelKey?: string; label?: string; color: st
   },
 ];
 
+/** Demo-mode user-limit presets for Vila Oana (`sysorg-1`, the ORG_ADMIN demo org). */
+const LIMIT_PRESETS = [
+  { count: 300, labelKey: "demo.setFull", toastKey: "demo.toastFull" },
+  { count: 285, labelKey: "demo.setNear", toastKey: "demo.toastNear" },
+  { count: 150, labelKey: "demo.setHealthy", toastKey: "demo.toastHealthy" },
+] as const;
+
+/**
+ * Floating demo controls (language, branding org, user-limit presets, simulated
+ * session end). Mock mode only: it writes the in-memory demo data, then
+ * invalidates the queries that read it.
+ */
 export function DemoConfigPanel() {
+  return USE_MOCKS ? <DemoConfigPanelContent /> : null;
+}
+
+function DemoConfigPanelContent() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { currentLanguage, supportedLanguages, changeLanguage: setLang } = useLanguage();
   const [current, setCurrent] = useState<string | null>(null);
 
@@ -40,6 +59,13 @@ export function DemoConfigPanel() {
   const choose = (id: string | null) => {
     setDemoOrgId(id);
     setCurrent(id);
+    void queryClient.invalidateQueries({ queryKey: ["branding"] });
+  };
+
+  const applyLimitPreset = (count: number, toastKey: string) => {
+    setOrgCurrentUserCount("sysorg-1", count);
+    void queryClient.invalidateQueries({ queryKey: ["organizations"] });
+    toast.success(t(toastKey));
   };
 
   return (
@@ -112,42 +138,18 @@ export function DemoConfigPanel() {
           <div className="mt-4 border-t pt-3 space-y-2">
             <div className="text-xs font-semibold text-foreground">{t("demo.limitsTitle")}</div>
             <p className="text-[11px] text-muted-foreground">{t("demo.limitsSubtitle")}</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => {
-                setOrgCurrentUserCount("sysorg-1", 300);
-                toast.success(t("demo.toastFull"));
-              }}
-            >
-              {t("demo.setFull")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => {
-                setOrgCurrentUserCount("sysorg-1", 285);
-                toast.success(t("demo.toastNear"));
-              }}
-            >
-              {t("demo.setNear")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              onClick={() => {
-                setOrgCurrentUserCount("sysorg-1", 150);
-                toast.success(t("demo.toastHealthy"));
-              }}
-            >
-              {t("demo.setHealthy")}
-            </Button>
+            {LIMIT_PRESETS.map((preset) => (
+              <Button
+                key={preset.count}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                onClick={() => applyLimitPreset(preset.count, preset.toastKey)}
+              >
+                {t(preset.labelKey)}
+              </Button>
+            ))}
           </div>
 
           <div className="mt-4 border-t pt-3">

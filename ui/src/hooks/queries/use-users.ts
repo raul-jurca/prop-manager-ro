@@ -26,11 +26,12 @@ function userMutationCallbacks(qc: QueryClient) {
   };
 }
 
-export function useUsers(orgId?: string) {
+export function useUsers(orgId?: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: userKeys.all(orgId),
     queryFn: () => usersService.getAll(orgId),
     staleTime: 5 * 60 * 1000,
+    enabled: options.enabled ?? true,
   });
 }
 

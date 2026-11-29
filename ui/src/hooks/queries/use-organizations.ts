@@ -11,11 +11,12 @@ export const orgKeys = {
 
 const STALE = 5 * 60 * 1000;
 
-export function useOrganizations() {
+export function useOrganizations(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: orgKeys.all,
     queryFn: () => organizationsService.getAll(),
     staleTime: STALE,
+    enabled: options.enabled ?? true,
   });
 }
 

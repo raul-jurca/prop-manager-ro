@@ -1062,7 +1062,8 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "noPermission": "You don't have permission to perform this action.",
     "invalidData": "Invalid data. Please check your input.",
-    "tryAgain": "An error occurred. Please try again."
+    "tryAgain": "An error occurred. Please try again.",
+    "userLimitReached": "User limit reached: this organization can have at most {{max}} users."
   },
   "onboarding": {
     "welcome": "Welcome to the platform, {{name}}!",
@@ -1159,7 +1160,8 @@
       "roleAgentTitle": "Agent",
       "roleAgentDesc": "Manages listings, uploads photos, completes forms",
       "roleOwnerTitle": "Owner",
-      "roleOwnerDesc": "Views properties, revenue reports, calendar"
+      "roleOwnerDesc": "Views properties, revenue reports, calendar",
+      "contactNotSaved": "The user was invited, but their phone number and MFA method could not be saved. Edit the user to add them."
     },
     "noOrganization": "No organization is associated with your account.",
     "details": {
@@ -1889,12 +1891,9 @@
     "invite": "Invite user",
     "inviteSend": "Send invitation",
     "inviteDescription": "Send an invitation by email. The user will set their password on first login.",
-    "personalMessage": "Personal message (optional)",
-    "personalMessagePlaceholder": "Hi! I'd like to invite you to join the team…",
     "editTitle": "Edit user",
     "editDescription": "Update the account details and permissions.",
     "saveChanges": "Save changes",
-    "orgChangeWarning": "Warning: the user will lose access to the current organization's data.",
     "search": "Search",
     "searchPlaceholder": "Name or email…",
     "allOrgs": "All",
@@ -1919,7 +1918,9 @@
     "errOrg": "Select an organization.",
     "errName": "Name is required.",
     "emailPlaceholder": "name@example.com",
-    "name": "Name"
+    "name": "Name",
+    "orgReadOnlyHint": "Users cannot be moved to another organization.",
+    "statusInvitedHint": "Invited users become active once they accept the invitation."
   },
   "superDashboard": {
     "title": "Organization Admin Dashboard",

@@ -37,9 +37,6 @@ function isRefreshExcluded(endpoint: string): boolean {
 }
 
 function send(endpoint: string, options: RequestInit, token: string | null): Promise<Response> {
-  const orgId =
-    typeof window !== "undefined" ? (window.localStorage.getItem("demo-org-id") ?? "") : "";
-
   return fetch(`${BASE_URL}${endpoint}`, {
     ...options,
     // Sends the httpOnly refresh_token cookie (path /api/auth) cross-origin.
@@ -47,7 +44,6 @@ function send(endpoint: string, options: RequestInit, token: string | null): Pro
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(orgId ? { "X-Organization-Id": orgId } : {}),
       ...options.headers,
     },
   });
