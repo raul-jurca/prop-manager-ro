@@ -1,5 +1,5 @@
 import type { Server } from "socket.io";
-import { RealtimeService } from "./realtime.service";
+import { MessageNewPayload, RealtimeService } from "./realtime.service";
 
 describe("RealtimeService", () => {
   let service: RealtimeService;
@@ -36,6 +36,21 @@ describe("RealtimeService", () => {
     service.emitBookingChanged("org1", payload);
     expect(to).toHaveBeenCalledWith("org:org1");
     expect(emit).toHaveBeenCalledWith("booking:changed", payload);
+  });
+
+  it("emitMessageNew emits message:new to every participant once", () => {
+    const payload = { threadId: "t1", message: { id: "m1" } } as unknown as MessageNewPayload;
+    service.emitMessageNew(["u1", "u2", "u1"], payload);
+    expect(to.mock.calls).toEqual([["user:u1"], ["user:u2"]]);
+    expect(emit).toHaveBeenCalledTimes(2);
+    expect(emit).toHaveBeenCalledWith("message:new", payload);
+  });
+
+  it("emitMessageRead emits message:read to the reader only", () => {
+    const payload = { threadId: "t1", userId: "u1", lastReadAt: "2026-01-01T00:00:00.000Z" };
+    service.emitMessageRead("u1", payload);
+    expect(to).toHaveBeenCalledWith("user:u1");
+    expect(emit).toHaveBeenCalledWith("message:read", payload);
   });
 
   it("emitToSystem targets the system room", () => {

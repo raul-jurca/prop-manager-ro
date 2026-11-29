@@ -12,7 +12,8 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { IsDateOnly, IsStayEnd, trim } from "./booking-validators";
+import { trim } from "../../../common/utils/trim";
+import { IsDateOnly, IsStayEnd } from "./booking-validators";
 
 export class CreateBookingDto {
   @IsString()

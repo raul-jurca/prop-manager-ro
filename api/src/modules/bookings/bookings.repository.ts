@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { BookingStatus, Prisma } from "@prisma/client";
 import { addDays } from "../../common/utils/date-only";
 import { stayError } from "./bookings.util";
+import { lockTenantProperty } from "../../prisma/lock-tenant-property";
 import { PrismaService } from "../../prisma/prisma.service";
 import { BookingWithProperty, CalendarBlockWithListing } from "./booking.mapper";
 
@@ -134,7 +135,7 @@ export class BookingsRepository {
     >,
   ): Promise<CheckedWrite> {
     return this.prisma.$transaction(async (tx) => {
-      if (!(await this.lockProperty(tx, organizationId, stay.propertyId))) {
+      if (!(await lockTenantProperty(tx, organizationId, stay.propertyId))) {
         return { kind: "not_found" };
       }
       const conflictingBookingId = await this.findOverlap(tx, organizationId, stay);
@@ -167,7 +168,7 @@ export class BookingsRepository {
     data: Omit<Prisma.BookingUncheckedUpdateManyInput, "checkIn" | "checkOut">,
   ): Promise<CheckedWrite> {
     return this.prisma.$transaction(async (tx) => {
-      if (!(await this.lockProperty(tx, organizationId, propertyId))) {
+      if (!(await lockTenantProperty(tx, organizationId, propertyId))) {
         return { kind: "not_found" };
       }
       const current = await tx.booking.findFirst({
@@ -217,19 +218,6 @@ export class BookingsRepository {
       data: { status: BookingStatus.CANCELLED, cancelledAt, cancelReason: reason },
     });
     return count === 0 ? null : this.findById(id);
-  }
-
-  /** Locks the tenant's property row `FOR UPDATE`; false when it is not in the tenant. */
-  private async lockProperty(
-    tx: Prisma.TransactionClient,
-    organizationId: string,
-    propertyId: string,
-  ): Promise<boolean> {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Property"
-      WHERE id = ${propertyId} AND organization_id = ${organizationId}
-      FOR UPDATE`;
-    return locked.length > 0;
   }
 
   /** Id of the earliest other CONFIRMED stay of the property overlapping `stay`, if any. */

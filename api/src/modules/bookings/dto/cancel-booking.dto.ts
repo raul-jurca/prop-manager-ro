@@ -1,6 +1,6 @@
 import { Transform } from "class-transformer";
 import { IsOptional, IsString, MaxLength } from "class-validator";
-import { trim } from "./booking-validators";
+import { trim } from "../../../common/utils/trim";
 
 export class CancelBookingDto {
   @IsOptional()

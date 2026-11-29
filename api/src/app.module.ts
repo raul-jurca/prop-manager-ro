@@ -19,6 +19,7 @@ import { BrandingModule } from "./modules/branding/branding.module";
 import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
 import { ListingsModule } from "./modules/listings/listings.module";
+import { MessagesModule } from "./modules/messages/messages.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { OrganizationsModule } from "./modules/organizations/organizations.module";
 import { OtaModule } from "./modules/ota/ota.module";
@@ -47,6 +48,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     SessionsModule,
     ReportsModule,
     BookingsModule,
+    MessagesModule,
     AuditModule,
   ],
   controllers: [AppController],
