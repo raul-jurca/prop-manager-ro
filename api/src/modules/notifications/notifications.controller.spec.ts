@@ -22,6 +22,7 @@ function serviceMock() {
     markRead: jest.fn(),
     markAllRead: jest.fn(),
     remove: jest.fn(),
+    removeRead: jest.fn(),
   };
 }
 
@@ -69,5 +70,20 @@ describe("NotificationsController", () => {
     await controller.remove("n1", user());
 
     expect(service.remove).toHaveBeenCalledWith("n1", "u1");
+  });
+
+  it("delegates DELETE /read to notifications.removeRead scoped to the caller", async () => {
+    const service = serviceMock();
+    service.removeRead.mockResolvedValue(2);
+    const controller = new NotificationsController(service as unknown as NotificationsService);
+
+    await expect(controller.removeRead(user())).resolves.toBeUndefined();
+
+    expect(service.removeRead).toHaveBeenCalledWith("u1");
+  });
+
+  it("declares DELETE /read before DELETE /:id so the literal route wins", () => {
+    const names = Object.getOwnPropertyNames(NotificationsController.prototype);
+    expect(names.indexOf("removeRead")).toBeLessThan(names.indexOf("remove"));
   });
 });

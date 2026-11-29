@@ -209,7 +209,12 @@ describe("SessionsService.notifyUser", () => {
     await service.notifyUser("u1");
 
     expect(notifications.create).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "u1", organizationId: "org1", type: "GENERIC" }),
+      expect.objectContaining({
+        userId: "u1",
+        organizationId: "org1",
+        type: "GENERIC",
+        payload: { kind: "security" },
+      }),
     );
     expect(authSessions.deactivateOne).not.toHaveBeenCalled();
     expect(authSessions.deactivateAllForUser).not.toHaveBeenCalled();

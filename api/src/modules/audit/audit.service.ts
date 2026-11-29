@@ -1,11 +1,10 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import { AuditLog } from "@prisma/client";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
-import { AuditLogFilter, AuditRepository } from "./audit.repository";
+import { AuditLogFilter, AuditLogRow, AuditRepository } from "./audit.repository";
 import { AuditQueryDto } from "./dto/audit-query.dto";
 
 export interface AuditLogListResult {
-  data: AuditLog[];
+  data: AuditLogRow[];
   meta: { total: number; page: number; limit: number };
 }
 
@@ -18,6 +17,8 @@ export class AuditService {
       organizationId: this.resolveOrganizationId(user, query.organizationId),
       entity: query.entity,
       actorId: query.actor,
+      action: query.action,
+      role: query.role,
       from: query.from ? new Date(query.from) : undefined,
       to: query.to ? new Date(query.to) : undefined,
     };
@@ -31,7 +32,7 @@ export class AuditService {
     return { data, meta: { total, page: query.pageValue, limit: query.limitValue } };
   }
 
-  async findOne(user: AccessTokenPayload, id: string): Promise<AuditLog> {
+  async findOne(user: AccessTokenPayload, id: string): Promise<AuditLogRow> {
     const row = await this.repository.findById(id);
     if (!row || !this.canView(user, row.organization_id)) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "Audit log entry not found." });
@@ -48,13 +49,17 @@ export class AuditService {
     if (user.role === "SYSTEM_ADMINISTRATOR") {
       return requested;
     }
-    return user.organization_id ?? undefined;
+    if (!user.organization_id) {
+      // Without an org there is nothing to scope to — never fall back to "every org".
+      throw new ForbiddenException({ code: "FORBIDDEN", message: "No organization in scope." });
+    }
+    return user.organization_id;
   }
 
   private canView(user: AccessTokenPayload, rowOrganizationId: string | null): boolean {
     if (user.role === "SYSTEM_ADMINISTRATOR") {
       return true;
     }
-    return rowOrganizationId === user.organization_id;
+    return user.organization_id !== null && rowOrganizationId === user.organization_id;
   }
 }

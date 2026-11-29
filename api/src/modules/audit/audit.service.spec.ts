@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { AuditService } from "./audit.service";
 import { AuditQueryDto } from "./dto/audit-query.dto";
@@ -67,6 +67,21 @@ describe("AuditService", () => {
           take: 20,
         },
       );
+    });
+
+    it("rejects a non-sysadmin without an organization instead of listing every org", async () => {
+      const caller = { ...orgAdmin("org-1"), organization_id: null };
+      await expect(service.findAll(caller, query())).rejects.toBeInstanceOf(ForbiddenException);
+      expect(findMany).not.toHaveBeenCalled();
+    });
+
+    it("passes the action and role filters through to the repository", async () => {
+      findMany.mockResolvedValue([]);
+      count.mockResolvedValue(0);
+      await service.findAll(sysAdmin(), query({ action: "user.invite", role: "SYSTEM" }));
+      const expected = expect.objectContaining({ action: "user.invite", role: "SYSTEM" });
+      expect(findMany).toHaveBeenCalledWith(expected, { skip: 0, take: 20 });
+      expect(count).toHaveBeenCalledWith(expected);
     });
 
     it("lets SYSTEM_ADMINISTRATOR narrow to one org via organizationId", async () => {

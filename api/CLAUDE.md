@@ -810,10 +810,15 @@ Used by `NotificationsBell` and `/notifications`.
 
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
-| GET    | `/api/notifications?unread=1&page=1&limit=20` | yes | Returns notifications for `jwt.sub`. |
-| POST   | `/api/notifications/:id/read` | yes | Marks read. |
-| POST   | `/api/notifications/read-all` | yes | |
-| DELETE | `/api/notifications/:id` | yes | |
+| GET    | `/api/notifications?unread=1&read=1&type=A,B&page=1&limit=20` | yes | `{ data: Notification[] /* raw rows, newest first */, meta: { total, page, limit, unread } }` for `jwt.sub`. `unread=1` → unread only, `read=1` → read only (both `1` together → **400** `VALIDATION_ERROR`); `type=` is a comma-separated `NotificationType` list (`type IN (...)`, unknown value → 400, an empty `type=` = no filter). `total` counts the filtered rows; `meta.unread` is the caller's unread count **regardless of the filters** (one request feeds both the list and the bell badge). |
+| POST   | `/api/notifications/:id/read` | yes | Marks read; returns the raw row. 404 if missing / not the caller's. Audit `notification.mark_read`. |
+| POST   | `/api/notifications/read-all` | yes | 204. Audit `notification.mark_all_read`. |
+| DELETE | `/api/notifications/read` | yes | 204. Deletes **the caller's** read rows (`readAt IS NOT NULL`); unread rows and other users' rows are untouched. Declared before `DELETE /:id`. Audit `notification.delete_read`. |
+| DELETE | `/api/notifications/:id` | yes | 204. 404 if missing / not the caller's. Audit `notification.delete`. |
+
+**Payload conventions** (`Notification.payload`, JSON, optional — clients must tolerate `null` / unknown keys):
+- Listing notifications from `ListingStateMachineService` (`LISTING_RETURNED`, `LISTING_APPROVED`, `LISTING_PUBLISHED`, `GENERIC` on suspend): `{ listingId: string; status: ListingStatus /* the status it moved to */ }` — the UI routes a click to the listing.
+- Security notice from `POST /api/sessions/user/:userId/notify` (`GENERIC`): `{ kind: "security" }`.
 
 ---
 
@@ -834,8 +839,16 @@ Backs `/admin/audit-log` and `/system/audit`.
 
 | Method | Path | Auth | Roles | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/api/audit?page=&limit=&entity=&actor=&from=&to=` | yes | `SYSTEM_ADMINISTRATOR` (all), `ORG_ADMIN` (own org) | Paginated `AuditLog[]`. |
-| GET | `/api/audit/:id` | yes | same | Single entry with `before`/`after`. |
+| GET | `/api/audit?page=&limit=&entity=&actor=&action=&role=&from=&to=&organizationId=` | yes | `SYSTEM_ADMINISTRATOR` (all; `organizationId` narrows), `ORG_ADMIN` (always forced to own org) | `{ data: AuditLogRow[], meta: { total, page, limit } }`, newest first. |
+| GET | `/api/audit/:id` | yes | same | `{ data: AuditLogRow }` (incl. `before`/`after`); 404 for another org's row (non-sysadmin). |
+
+`AuditLogRow` (`audit.repository.ts`) = the raw `AuditLog` row + `actor: { id, name /* "First Last", trimmed */, email, role } | null` + `organization: { id, name } | null` (`null` actor = a system write).
+
+Filters: `entity` (exact), `actor` (user id), `action` (exact action string), `role` (a `Role` value → the actor's **current** `User.role` — the role is not stored on the row, so a user's older rows follow a role change; or `SYSTEM` → rows without an actor, `actor_id IS NULL`, which also covers anonymous actions such as `auth.password_reset_requested`; unknown → 400), `from` / `to` (ISO, inclusive on `created_at`). A non-sysadmin token without an `organization_id` gets **403** (never an unscoped list).
+
+Action strings written today:
+- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id`, else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`. The decorator values in each controller are the source of truth.
+- `ListingsRepository.applyTransition` (inside the transition's transaction, with `before`/`after` `{ status }`): `listing.transition` — for **every** status change, whichever endpoint caused it (generic transition, approvals, the derived `DRAFT → IN_PROGRESS` on the first PATCH). The `POST /api/listings/:id/transition` handler therefore has no `@Audit` (it would write a second, empty row).
 
 ---
 

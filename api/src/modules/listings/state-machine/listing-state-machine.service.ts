@@ -215,7 +215,15 @@ export class ListingStateMachineService {
     const label = `Listing "${title}"`;
 
     const push = (userId: string, type: NotificationType, body: string): Promise<unknown> =>
-      this.notifications.create({ userId, organizationId: orgId, type, title: label, body });
+      this.notifications.create({
+        userId,
+        organizationId: orgId,
+        type,
+        title: label,
+        body,
+        // Link payload: lets clients route a click to the listing.
+        payload: { listingId: listing.id, status: to },
+      });
 
     switch (to) {
       case ListingStatus.RETURNED_TO_AGENT:
