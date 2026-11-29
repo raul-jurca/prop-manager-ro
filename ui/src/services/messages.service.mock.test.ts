@@ -126,6 +126,24 @@ describe("messagesService (mock mode)", () => {
     expect(reply.unread_count).toBe(0);
   });
 
+  it("an agent's contact-owner message shows up unread in the owner's inbox (contact dialog path)", async () => {
+    // prop-3: no demo thread yet; the agent's dialog sends without recipientId → the owner.
+    actAs("AGENT");
+    const sent = await messagesService.startThread({ propertyId: "prop-3", body: "Photos are up" });
+    expect(sent.unread_count).toBe(0);
+
+    actAs("OWNER");
+    const inbox = await messagesService.listThreads();
+    expect(inbox.data[0]).toMatchObject({
+      id: sent.id,
+      property: { id: "prop-3" },
+      unread_count: 1,
+      last_message: { body: "Photos are up" },
+    });
+    // c1 (2 unread) + the new thread.
+    expect(inbox.meta.unread).toBe(2);
+  });
+
   it("validates the recipient like the API", async () => {
     // Explicit recipient unrelated to the property → 400.
     expect(

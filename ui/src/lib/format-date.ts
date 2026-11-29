@@ -1,5 +1,10 @@
-import { format, isValid, parseISO } from "date-fns";
+import { format, isValid, parseISO, type Locale } from "date-fns";
 import { enUS, ro } from "date-fns/locale";
+
+/** The date-fns locale for a UI language (`ro*` → Romanian, anything else → English). */
+export function dateFnsLocale(language: string): Locale {
+  return language.startsWith("ro") ? ro : enUS;
+}
 
 /**
  * Formats an ISO date or date-time (`2025-05-24` or `2025-05-24T10:30:00.000Z`)
@@ -8,5 +13,5 @@ import { enUS, ro } from "date-fns/locale";
 export function formatDate(value: string, language: string): string {
   const date = parseISO(value);
   if (!isValid(date)) return value;
-  return format(date, "PP", { locale: language.startsWith("ro") ? ro : enUS });
+  return format(date, "PP", { locale: dateFnsLocale(language) });
 }

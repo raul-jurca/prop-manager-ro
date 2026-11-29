@@ -6,6 +6,7 @@ import {
   brandingSaveErrorMessage,
   listingSubmitErrorToast,
   organizationSaveErrorMessage,
+  startThreadErrorMessage,
 } from "@/lib/mutation-errors";
 
 const t = ((key: string, opts?: Record<string, unknown>) =>
@@ -18,6 +19,17 @@ describe("mutation-errors", () => {
     );
     expect(apiErrorMessage(new Error("boom"), t)).toBe("errors.tryAgain");
     expect(apiErrorMessage(new ApiError(500, ""), t)).toBe("errors.tryAgain");
+  });
+
+  it("startThreadErrorMessage maps 422 NO_RECIPIENT to the given key, else the API message", () => {
+    const noRecipient = new ApiError(422, "No recipient", { code: "NO_RECIPIENT" });
+    expect(startThreadErrorMessage(noRecipient, t, "messages.noRecipientAgent")).toBe(
+      "messages.noRecipientAgent",
+    );
+    expect(startThreadErrorMessage(new ApiError(404, "Property not found"), t, "x")).toBe(
+      "Property not found",
+    );
+    expect(startThreadErrorMessage(new Error("offline"), t, "x")).toBe("errors.tryAgain");
   });
 
   it("brandingSaveErrorMessage maps a 409 to errors.slugTaken", () => {

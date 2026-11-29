@@ -340,33 +340,6 @@ export function addProperty(property: Omit<Property, "id" | "status" | "thumbnai
   return newProp;
 }
 
-export interface PropertyMessage {
-  id: string;
-  property_id: string;
-  from_user_id: string;
-  message: string;
-  sent_at: string;
-}
-
-export const propertyMessages: PropertyMessage[] = [];
-
-let nextMsgId = 1;
-export function addPropertyMessage(
-  property_id: string,
-  from_user_id: string,
-  message: string,
-): PropertyMessage {
-  const msg: PropertyMessage = {
-    id: `msg-${nextMsgId++}`,
-    property_id,
-    from_user_id,
-    message,
-    sent_at: new Date().toISOString(),
-  };
-  propertyMessages.push(msg);
-  return msg;
-}
-
 export function addUserToMock(user: User): User {
   users.unshift(user);
   return user;

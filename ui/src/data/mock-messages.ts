@@ -34,11 +34,8 @@ interface ThreadSeed {
   key: string;
   propertyId: string;
   staffId: string;
-  /**
-   * `fromOwner` + how long before `now` the message was sent; `key` overrides the default
-   * `messages.mock.{thread}m{n}` body key.
-   */
-  messages: Array<{ fromOwner: boolean; ago: number; key?: string }>;
+  /** `fromOwner` + how long before `now` the message was sent (body key `messages.mock.{key}m{n}`). */
+  messages: Array<{ fromOwner: boolean; ago: number }>;
   /** How many of the trailing staff messages the owner has not read yet. */
   unreadForOwner: number;
 }
@@ -79,8 +76,7 @@ const SEEDS: ThreadSeed[] = [
     staffId: "user-super",
     messages: [
       { fromOwner: false, ago: 3 * DAY + 3 * HOUR },
-      // The old route's c3m2 thanks "Diana"; this thread's counterpart is Elena Vasile.
-      { fromOwner: true, ago: 3 * DAY + 2 * HOUR + 30 * MINUTE, key: "messages.mock.c3m2Elena" },
+      { fromOwner: true, ago: 3 * DAY + 2 * HOUR + 30 * MINUTE },
       { fromOwner: false, ago: 3 * DAY + 2 * HOUR + 28 * MINUTE },
     ],
     unreadForOwner: 0,
@@ -103,7 +99,7 @@ export function buildMockThreads(now: Date = new Date()): MockMessagesStore {
     const threadId = `thread-${seed.key}`;
     const staff = toParticipant(userById(seed.staffId));
     const rows: Message[] = seed.messages.map((m, i) => {
-      const key = m.key ?? `messages.mock.${seed.key}m${i + 1}`;
+      const key = `messages.mock.${seed.key}m${i + 1}`;
       return {
         id: `msg-${seed.key}-${i + 1}`,
         thread_id: threadId,

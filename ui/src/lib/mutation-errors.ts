@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "@/lib/api-client";
-import { isConflict, lockedFieldsError } from "@/lib/api-errors";
+import { apiErrorCode, isConflict, lockedFieldsError } from "@/lib/api-errors";
 import { checklistFailures, isSectionKey } from "@/lib/listing-form";
 
 /** Toast text for a failed mutation: the API's message (e.g. a validation error), else a generic retry hint. */
@@ -19,6 +19,19 @@ export function brandingSaveErrorMessage(err: unknown, t: TFunction): string {
 export function organizationSaveErrorMessage(err: unknown, t: TFunction): string {
   const locked = lockedFieldsError(err);
   if (locked) return t("errors.lockedFields", { fields: locked.join(", ") });
+  return apiErrorMessage(err, t);
+}
+
+/**
+ * Contact dialogs (start a property thread): `422 NO_RECIPIENT` → the dialog's own key (no agent
+ * assigned / no owner), anything else the API message (e.g. a validation error), else the retry hint.
+ */
+export function startThreadErrorMessage(
+  err: unknown,
+  t: TFunction,
+  noRecipientKey: string,
+): string {
+  if (apiErrorCode(err) === "NO_RECIPIENT") return t(noRecipientKey);
   return apiErrorMessage(err, t);
 }
 

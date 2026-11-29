@@ -51,6 +51,7 @@ const ROUTES_WITH_OWN_SKELETON = [
   /^\/owner\/properties\/?$/,
   /^\/owner\/calendar\/?$/,
   /^\/owner\/reports\/?$/,
+  /^\/owner\/messages\/?$/,
   /^\/org\/details\/?$/,
   /^\/org\/users\/?$/,
   /^\/org\/properties\/?$/,

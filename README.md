@@ -133,6 +133,16 @@ review page (approve / return / suspend / publish), the agent listings table
   agent still unread by the owner) and `seed-thread-2` (`owner@demo.ro` ↔
   `admin@demo.ro` on `seed-property-2`, 2 messages, all read). Served by
   `GET /api/messages/threads` (`meta.unread` = threads with unread messages).
+- **Owner pages on the API** — `owner@demo.ro` → `/owner/calendar` shows the
+  seeded bookings and the block, `/owner/reports` 6 months of revenue /
+  occupancy plus the latest transactions (the cancelled stay as "refunded"),
+  `/owner/messages` the seeded threads (the "Communication" nav badge = threads
+  with unread messages; opening `seed-thread-1` clears it). The contact dialogs
+  (`/owner/properties` "contact agent", `/agent/properties` "contact owner")
+  start or continue the property's thread through `POST /api/messages/threads`;
+  a property without a recipient (e.g. `seed-property-2`, no listing) toasts
+  "no agent assigned". New messages and read markers arrive live over the
+  socket.
 - **How to verify end to end:**
   1. As `agent@demo.ro`, open `/listings/seed-listing-ready/edit` — the
      checklist is 100 %; **Submit for approval** → `PENDING_APPROVAL`.
@@ -214,10 +224,12 @@ review page (approve / return / suspend / publish), the agent listings table
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
 > users, organizations, branding, `/system/sessions` (polled every 30 s), the
 > add-property dialog, all four role dashboards, the notifications bell +
-> `/notifications` inbox (live through the realtime socket) and the audit log
-> (`/admin/audit-log`, `/system/audit`); the remaining screens (calendar,
-> messages, `/system/users`, the logs / activity placeholders) still read mock
-> data and are being switched over service by service.
+> `/notifications` inbox (live through the realtime socket), the audit log
+> (`/admin/audit-log`, `/system/audit`), `/owner/calendar`, `/owner/reports`,
+> `/owner/messages` + the contact dialogs and the owner's property list; the
+> remaining screens (`/agent/properties` list, `/system/users`, the logs /
+> activity placeholders) still read mock data and are being switched over
+> service by service.
 
 ## Documentation
 
