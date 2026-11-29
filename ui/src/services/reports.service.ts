@@ -4,6 +4,11 @@ import { delay } from "@/lib/delay";
 import { listings, properties } from "@/data/mockData";
 import type { DateRange, OccupancyReport, RevenueReport } from "@/types/report.types";
 
+function reportQuery(orgId: string, range: DateRange): string {
+  const qs = new URLSearchParams({ organizationId: orgId, from: range.from, to: range.to });
+  return qs.toString();
+}
+
 function seriesFor(days: number, base: number): Array<{ date: string; value: number }> {
   const out: Array<{ date: string; value: number }> = [];
   const now = Date.now();
@@ -17,7 +22,7 @@ function seriesFor(days: number, base: number): Array<{ date: string; value: num
 }
 
 export const reportsService = {
-  async getRevenue(orgId: string, _range: DateRange): Promise<RevenueReport> {
+  async getRevenue(orgId: string, range: DateRange): Promise<RevenueReport> {
     if (USE_MOCKS) {
       await delay(250);
       const propIds = new Set(
@@ -34,12 +39,10 @@ export const reportsService = {
         series,
       };
     }
-    return apiClient.get<RevenueReport>(
-      `/reports/revenue?organizationId=${encodeURIComponent(orgId)}`,
-    );
+    return apiClient.get<RevenueReport>(`/reports/revenue?${reportQuery(orgId, range)}`);
   },
 
-  async getOccupancy(orgId: string, _range: DateRange): Promise<OccupancyReport> {
+  async getOccupancy(orgId: string, range: DateRange): Promise<OccupancyReport> {
     if (USE_MOCKS) {
       await delay(250);
       const propCount = properties.filter((p) => p.organization_id === orgId).length;
@@ -48,8 +51,6 @@ export const reportsService = {
       const avg = series.reduce((s, p) => s + p.value, 0) / Math.max(1, series.length);
       return { averagePct: Math.round(avg), series };
     }
-    return apiClient.get<OccupancyReport>(
-      `/reports/occupancy?organizationId=${encodeURIComponent(orgId)}`,
-    );
+    return apiClient.get<OccupancyReport>(`/reports/occupancy?${reportQuery(orgId, range)}`);
   },
 };

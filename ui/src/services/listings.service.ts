@@ -54,6 +54,18 @@ function mockPricing(id: string): ListingPricing | null {
   };
 }
 
+const mockUserName = (id: string | undefined) => (id && users.find((u) => u.id === id)?.name) || "";
+
+/** Mock list item: the names `GET /listings` adds (agent + property owner). */
+function withMockNames(listing: Listing): Listing {
+  const ownerId = properties.find((p) => p.id === listing.property_id)?.owner_id;
+  return {
+    ...listing,
+    assigned_agent_name: mockUserName(listing.assigned_agent_id),
+    owner_name: mockUserName(ownerId),
+  };
+}
+
 function findMockListing(id: string): Listing {
   const found = listings.find((l) => l.id === id);
   if (!found) throw new ApiError(404, "Listing not found");
@@ -64,11 +76,10 @@ export const listingsService = {
   async getAll(orgId?: string): Promise<Listing[]> {
     if (USE_MOCKS) {
       await delay(200);
-      if (!orgId) return [...listings];
-      const allowed = new Set(
-        properties.filter((p) => p.organization_id === orgId).map((p) => p.id),
-      );
-      return listings.filter((l) => allowed.has(l.property_id));
+      const allowed = orgId
+        ? new Set(properties.filter((p) => p.organization_id === orgId).map((p) => p.id))
+        : null;
+      return listings.filter((l) => !allowed || allowed.has(l.property_id)).map(withMockNames);
     }
     const qs = orgId ? `?organizationId=${encodeURIComponent(orgId)}` : "";
     return apiClient.get<Listing[]>(`/listings${qs}`);
