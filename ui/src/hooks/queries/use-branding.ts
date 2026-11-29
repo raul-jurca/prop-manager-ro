@@ -3,15 +3,28 @@ import { brandingService } from "@/services/branding.service";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
 export const brandingKeys = {
-  byOrg: (orgId: string) => ["branding", orgId] as const,
+  byOrg: (orgId: string) => ["branding", "org", orgId] as const,
+  bySlug: (slug: string) => ["branding", "slug", slug] as const,
 };
+
+const STALE = 5 * 60 * 1000;
 
 export function useBranding(orgId: string) {
   return useQuery({
     queryKey: brandingKeys.byOrg(orgId),
     queryFn: () => brandingService.getByOrgId(orgId),
     enabled: !!orgId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: STALE,
+  });
+}
+
+/** Public, pre-login branding for a tenant slug (host subdomain). */
+export function useBrandingBySlug(slug: string | null | undefined) {
+  return useQuery({
+    queryKey: brandingKeys.bySlug(slug ?? ""),
+    queryFn: () => brandingService.getBySlug(slug ?? ""),
+    enabled: !!slug,
+    staleTime: STALE,
   });
 }
 
@@ -20,8 +33,9 @@ export function useUpdateBranding() {
   return useMutation({
     mutationFn: ({ orgId, data }: { orgId: string; data: TenantBranding }) =>
       brandingService.update(orgId, data),
-    onSuccess: (_d, { orgId }) => {
-      qc.invalidateQueries({ queryKey: brandingKeys.byOrg(orgId) });
+    onSuccess: () => {
+      // The slug and the org entries of the same tenant both change.
+      qc.invalidateQueries({ queryKey: ["branding"] });
     },
   });
 }

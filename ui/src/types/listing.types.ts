@@ -1,5 +1,14 @@
-export type { Listing, ListingStatus } from "@/data/mockData";
-import type { Listing, ListingStatus } from "@/data/mockData";
+export type { ListingStatus } from "@/data/mockData";
+import type { Listing as ListingRow, ListingStatus } from "@/data/mockData";
+
+/**
+ * A listing row. `GET /listings` items also carry the assigned agent's and the
+ * property owner's display names (the mock service enriches them from mock users).
+ */
+export interface Listing extends ListingRow {
+  assigned_agent_name?: string;
+  owner_name?: string;
+}
 
 export type CreateListingDto = Omit<Listing, "id" | "updated_at">;
 

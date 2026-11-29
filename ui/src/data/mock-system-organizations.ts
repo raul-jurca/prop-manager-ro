@@ -1,4 +1,5 @@
 import type { TenantBranding } from "@/types/tenant-branding.types";
+import { getOrganization } from "@/data/mockData";
 
 export type SystemOrgStatus = "ACTIVE" | "SUSPENDED" | "PENDING";
 export type SystemOrgPlan = "Basic" | "Pro" | "Enterprise";
@@ -272,6 +273,17 @@ let _orgs: SystemOrganization[] = [
 
 export function getSystemOrganizations(): SystemOrganization[] {
   return _orgs;
+}
+
+/**
+ * The system organization behind an org id: an exact id match first, else the
+ * mock auth organization (`org-1`) matched by name (→ `sysorg-1`).
+ */
+export function findSystemOrgForOrgId(orgId: string): SystemOrganization | undefined {
+  const byId = _orgs.find((o) => o.id === orgId);
+  if (byId) return byId;
+  const name = getOrganization(orgId)?.name;
+  return name ? _orgs.find((o) => o.name === name) : undefined;
 }
 
 export function upsertSystemOrganization(org: SystemOrganization) {

@@ -24,6 +24,15 @@ describe("listingsService (mock mode)", () => {
     expect((await listingsService.getById("list-3")).pricing).toBeNull();
   });
 
+  it("getAll enriches list items with the agent and owner names", async () => {
+    const items = await listingsService.getAll("org-1");
+
+    expect(items.find((l) => l.id === "list-1")).toMatchObject({
+      assigned_agent_name: "Maria Ionescu",
+      owner_name: "Andrei Popescu",
+    });
+  });
+
   it("getChecklist returns the 7 canonical ids, only general done", async () => {
     const items = await listingsService.getChecklist("list-3");
 
