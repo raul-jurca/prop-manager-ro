@@ -154,7 +154,7 @@ async function main(): Promise<void> {
       id: "seed-listing-ready",
       title: "Sunny Loft near Cismigiu",
       status: "IN_PROGRESS",
-      otaPlatforms: [],
+      otaPlatforms: ["Booking", "Airbnb"],
     },
     {
       id: "seed-listing-pending",

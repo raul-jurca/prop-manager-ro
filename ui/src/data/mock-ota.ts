@@ -1,8 +1,8 @@
 import { listings, properties } from "@/data/mockData";
 import type { OtaChannel, OtaChannelGroup, OtaPlatform, OtaSyncState } from "@/types/ota.types";
 
-/** Demo timestamp for every seeded channel's last activity. */
-const SEED_TIME = "2025-05-14T09:46:00.000Z";
+/** Demo timestamp for every seeded channel's last activity (14 min before page load). */
+const SEED_TIME = new Date(Date.now() - 14 * 60 * 1000).toISOString();
 
 /** Demo error shown on seeded `FAILED` channels. */
 export const MOCK_OTA_ERROR = "Channel manager rejected the update (HTTP 502).";

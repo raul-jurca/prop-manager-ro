@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, WifiOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,98 +36,53 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { useAuth } from "@/lib/auth-context";
-import { listings, properties } from "@/data/mockData";
+import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { formatTimeAgo } from "@/lib/time-ago";
+import {
+  buildOtaRows,
+  canPush,
+  latestSyncAt,
+  OTA_PLATFORMS,
+  toCellState,
+  type OtaCellState,
+  type OtaRow,
+} from "@/lib/ota-rows";
+import { useListing, useListings } from "@/hooks/queries/use-listings";
+import { useProperties } from "@/hooks/queries/use-properties";
+import {
+  useConnectOta,
+  useDisconnectOta,
+  useOtaChannels,
+  useResyncOta,
+} from "@/hooks/queries/use-ota";
+import type { OtaChannel, OtaPlatform } from "@/types/ota.types";
 
 export const Route = createFileRoute("/manager/ota")({
   component: OtaManagementPage,
 });
 
-type OtaState = "on" | "off" | "error" | "syncing";
-type OtaPlatform = "airbnb" | "booking" | "vrbo" | "expedia";
+const PLATFORM_LABELS: Record<OtaPlatform, string> = {
+  Airbnb: "Airbnb",
+  Booking: "Booking.com",
+  VRBO: "Vrbo",
+  Expedia: "Expedia",
+};
 
-const PLATFORMS: { key: OtaPlatform; label: string }[] = [
-  { key: "airbnb", label: "Airbnb" },
-  { key: "booking", label: "Booking.com" },
-  { key: "vrbo", label: "Vrbo" },
-  { key: "expedia", label: "Expedia" },
-];
+const cellKey = (listingId: string, platform: OtaPlatform) => `${listingId}:${platform}`;
 
-interface OtaRow {
+interface PendingToggle {
   listingId: string;
-  title: string;
-  property: string;
-  basePrice: number;
-  states: Record<OtaPlatform, OtaState>;
+  platform: OtaPlatform;
+  nextState: "on" | "off";
 }
-
-const INITIAL_ROWS: OtaRow[] = [
-  {
-    listingId: "list-1",
-    title: "Vila Oana - cazare premium Poiana Brașov",
-    property: "Vila Oana - Poiana Brașov",
-    basePrice: 189,
-    states: { airbnb: "on", booking: "on", vrbo: "off", expedia: "error" },
-  },
-  {
-    listingId: "list-2",
-    title: "Apartament boutique Centrul Vechi",
-    property: "Apartament Centrul Vechi",
-    basePrice: 245,
-    states: { airbnb: "on", booking: "error", vrbo: "on", expedia: "off" },
-  },
-  {
-    listingId: "list-5",
-    title: "Vila Oana - pachet sezon de iarnă",
-    property: "Vila Oana - Poiana Brașov",
-    basePrice: 320,
-    states: { airbnb: "off", booking: "on", vrbo: "off", expedia: "on" },
-  },
-  {
-    listingId: "list-6",
-    title: "Apartament Lipscani - listare arhivată",
-    property: "Apartament Centrul Vechi",
-    basePrice: 160,
-    states: { airbnb: "off", booking: "error", vrbo: "off", expedia: "off" },
-  },
-];
 
 function OtaManagementPage() {
   const { t } = useTranslation();
   const { role } = useAuth();
-
-  const [rows, setRows] = useState<OtaRow[]>(INITIAL_ROWS);
-  const [syncing, setSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState(t("manager.ota.lastSyncMin", { count: 14 }));
-  const [pending, setPending] = useState<{
-    listingId: string;
-    platform: OtaPlatform;
-    nextState: OtaState;
-  } | null>(null);
-  const [selectedListing, setSelectedListing] = useState<string>(INITIAL_ROWS[0].listingId);
-  const [overrides, setOverrides] = useState<Record<string, Partial<Record<OtaPlatform, string>>>>(
-    {},
-  );
-
-  // Hooks must run unconditionally, before any early return below.
-  const errorRows = useMemo(
-    () =>
-      rows.flatMap((r) =>
-        PLATFORMS.filter((p) => r.states[p.key] === "error").map((p) => ({
-          listingId: r.listingId,
-          title: r.title,
-          platform: p,
-        })),
-      ),
-    [rows],
-  );
-
-  const errorsByPlatform = useMemo(() => {
-    const m = new Map<string, number>();
-    errorRows.forEach((e) => m.set(e.platform.label, (m.get(e.platform.label) ?? 0) + 1));
-    return m;
-  }, [errorRows]);
 
   if (role !== "PUBLISHING_MANAGER") {
     return (
@@ -137,68 +92,177 @@ function OtaManagementPage() {
       />
     );
   }
+  return <OtaManagement />;
+}
 
-  const handleSyncAll = () => {
-    setSyncing(true);
-    setTimeout(() => {
-      setSyncing(false);
-      setLastSync(t("manager.ota.lastSyncSeconds"));
-      toast.success(t("manager.ota.syncCompleteTitle"), {
-        description: t("manager.ota.syncCompleteDesc"),
+function OtaManagement() {
+  const { t } = useTranslation();
+  const { organization } = useAuth();
+
+  const listingsQuery = useListings(organization?.id);
+  const propertiesQuery = useProperties(organization?.id);
+  const channelsQuery = useOtaChannels();
+  const connect = useConnectOta();
+  const disconnect = useDisconnectOta();
+  const resync = useResyncOta();
+
+  /** Cells with a connect/disconnect/resync request in flight. */
+  const [inFlight, setInFlight] = useState<ReadonlySet<string>>(() => new Set());
+  const [syncingAll, setSyncingAll] = useState(false);
+  const [pending, setPending] = useState<PendingToggle | null>(null);
+  const [selectedListing, setSelectedListing] = useState<string>("");
+  const [overrides, setOverrides] = useState<Record<string, Partial<Record<OtaPlatform, string>>>>(
+    {},
+  );
+
+  const groups = channelsQuery.data;
+  const rows = useMemo(
+    () => buildOtaRows(listingsQuery.data ?? [], groups ?? []),
+    [listingsQuery.data, groups],
+  );
+  const propertyNames = useMemo(
+    () => new Map((propertiesQuery.data ?? []).map((p) => [p.id, p.name])),
+    [propertiesQuery.data],
+  );
+  const lastSyncAt = useMemo(() => latestSyncAt(groups ?? []), [groups]);
+  // Re-render every 30 s so the relative "Last sync" label stays current once polling stops.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const cellState = (row: OtaRow, platform: OtaPlatform): OtaCellState =>
+    inFlight.has(cellKey(row.listingId, platform))
+      ? "syncing"
+      : toCellState(row.channels[platform]);
+
+  const errorRows = useMemo(
+    () =>
+      rows.flatMap((r) =>
+        OTA_PLATFORMS.flatMap((platform) => {
+          const channel = r.channels[platform];
+          return channel?.state === "FAILED"
+            ? [{ listingId: r.listingId, title: r.title, status: r.status, platform, channel }]
+            : [];
+        }),
+      ),
+    [rows],
+  );
+
+  const errorsByPlatform = useMemo(() => {
+    const m = new Map<OtaPlatform, number>();
+    errorRows.forEach((e) => m.set(e.platform, (m.get(e.platform) ?? 0) + 1));
+    return m;
+  }, [errorRows]);
+
+  const selectedId = rows.some((r) => r.listingId === selectedListing)
+    ? selectedListing
+    : (rows[0]?.listingId ?? "");
+  const selectedDetail = useListing(selectedId);
+  const basePrice = selectedDetail.data?.pricing?.defaultPrice;
+
+  if (listingsQuery.isPending || channelsQuery.isPending) return <OtaSkeleton />;
+  // A failed background refetch (e.g. one OTA poll) keeps showing the cached data.
+  if (!listingsQuery.data || !channelsQuery.data) {
+    return (
+      <QueryErrorState
+        onRetry={() => {
+          if (!listingsQuery.data) void listingsQuery.refetch();
+          if (!channelsQuery.data) void channelsQuery.refetch();
+        }}
+      />
+    );
+  }
+
+  const errorMessage = (err: unknown) =>
+    err instanceof ApiError && err.message ? err.message : t("errors.tryAgain");
+
+  /** Runs `action` with the cell shown as syncing until it settles. */
+  const withCell = async (
+    listingId: string,
+    platform: OtaPlatform,
+    action: () => Promise<unknown>,
+  ) => {
+    const key = cellKey(listingId, platform);
+    setInFlight((prev) => new Set(prev).add(key));
+    try {
+      await action();
+    } finally {
+      setInFlight((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
       });
-    }, 1400);
+    }
   };
 
-  const togglePlatform = (listingId: string, platform: OtaPlatform, state: OtaState) => {
+  const handleSyncAll = async () => {
+    const targets = syncTargets;
+    setSyncingAll(true);
+    const results = await Promise.allSettled(
+      targets.map(({ listingId, platform }) =>
+        withCell(listingId, platform, () => resync.mutateAsync({ listingId, platform })),
+      ),
+    );
+    setSyncingAll(false);
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (failed.length > 0) {
+      toast.error(
+        t("manager.ota.syncPartialFailed", { failed: failed.length, total: targets.length }),
+        { description: errorMessage(failed[0].reason) },
+      );
+      return;
+    }
+    toast.success(t("manager.ota.syncCompleteTitle"), {
+      description: t("manager.ota.syncCompleteDesc"),
+    });
+  };
+
+  const togglePlatform = (listingId: string, platform: OtaPlatform, state: OtaCellState) => {
     if (state === "syncing") return;
-    const next: OtaState = state === "on" ? "off" : "on";
-    setPending({ listingId, platform, nextState: next });
+    // An error cell is a connected channel: clicking it offers to remove it (Retry re-pushes).
+    setPending({ listingId, platform, nextState: state === "off" ? "on" : "off" });
   };
 
   const confirmToggle = () => {
     if (!pending) return;
     const { listingId, platform, nextState } = pending;
     setPending(null);
-    setRows((prev) =>
-      prev.map((r) =>
-        r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "syncing" } } : r,
-      ),
-    );
-    setTimeout(() => {
-      setRows((prev) =>
-        prev.map((r) =>
-          r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: nextState } } : r,
-        ),
-      );
-      const row = rows.find((r) => r.listingId === listingId);
-      const platformLabel = PLATFORMS.find((p) => p.key === platform)?.label;
-      toast.success(
-        nextState === "on"
-          ? t("manager.ota.publishedOnToast", { platform: platformLabel })
-          : t("manager.ota.removedFromToast", { platform: platformLabel }),
-        { description: row?.title },
-      );
-    }, 1100);
+    const title = rows.find((r) => r.listingId === listingId)?.title;
+    void withCell(listingId, platform, async () => {
+      try {
+        if (nextState === "on") {
+          // Real credentials capture is a later step: the API takes an empty object.
+          await connect.mutateAsync({ listingId, platform, credentials: {} });
+        } else {
+          await disconnect.mutateAsync({ listingId, platform });
+        }
+        toast.success(
+          nextState === "on"
+            ? t("manager.ota.publishedOnToast", { platform: PLATFORM_LABELS[platform] })
+            : t("manager.ota.removedFromToast", { platform: PLATFORM_LABELS[platform] }),
+          { description: title },
+        );
+      } catch (err) {
+        toast.error(errorMessage(err));
+      }
+    });
   };
 
   const retrySync = (listingId: string, platform: OtaPlatform) => {
-    setRows((prev) =>
-      prev.map((r) =>
-        r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "syncing" } } : r,
-      ),
-    );
-    setTimeout(() => {
-      setRows((prev) =>
-        prev.map((r) =>
-          r.listingId === listingId ? { ...r, states: { ...r.states, [platform]: "on" } } : r,
-        ),
-      );
-      toast.success(t("manager.ota.syncSuccess"));
-    }, 1200);
+    void withCell(listingId, platform, async () => {
+      try {
+        await resync.mutateAsync({ listingId, platform });
+        toast.success(t("manager.ota.syncSuccess"));
+      } catch (err) {
+        toast.error(errorMessage(err));
+      }
+    });
   };
 
   const overallStatus = (r: OtaRow) => {
-    const vals = Object.values(r.states);
+    const vals = OTA_PLATFORMS.map((p) => cellState(r, p));
     if (vals.some((v) => v === "error"))
       return { label: t("manager.ota.statusErrors"), variant: "destructive" as const };
     if (vals.some((v) => v === "syncing"))
@@ -212,9 +276,15 @@ function OtaManagementPage() {
     };
   };
 
-  const selectedRow = rows.find((r) => r.listingId === selectedListing);
+  /** Sync now: every settled channel of a LIVE listing. */
+  const syncTargets = rows.filter(canPush).flatMap((r) =>
+    OTA_PLATFORMS.filter((p) => {
+      const state = cellState(r, p);
+      return state === "on" || state === "error";
+    }).map((platform) => ({ listingId: r.listingId, platform })),
+  );
   const pendingRow = pending ? rows.find((r) => r.listingId === pending.listingId) : null;
-  const pendingPlatform = pending ? PLATFORMS.find((p) => p.key === pending.platform) : null;
+  const pendingPlatform = pending ? PLATFORM_LABELS[pending.platform] : null;
 
   return (
     <div className="space-y-6">
@@ -225,8 +295,11 @@ function OtaManagementPage() {
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{t("manager.ota.subtitle")}</p>
         </div>
-        <Button onClick={handleSyncAll} disabled={syncing}>
-          {syncing ? (
+        <Button
+          onClick={() => void handleSyncAll()}
+          disabled={syncingAll || syncTargets.length === 0}
+        >
+          {syncingAll ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <RefreshCw className="h-4 w-4" />
@@ -244,7 +317,9 @@ function OtaManagementPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{t("manager.ota.lastSyncLabel")}</span>
-            <span className="font-medium">{lastSync}</span>
+            <span className="font-medium">
+              {lastSyncAt ? formatTimeAgo(lastSyncAt, t) : t("manager.ota.neverSynced")}
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -256,46 +331,56 @@ function OtaManagementPage() {
               <CardTitle className="text-base">{t("manager.ota.listingsChannels")}</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("manager.ota.colListing")}</TableHead>
-                    {PLATFORMS.map((p) => (
-                      <TableHead key={p.key} className="text-center">
-                        {p.label}
-                      </TableHead>
-                    ))}
-                    <TableHead>{t("manager.ota.colOverall")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((r) => {
-                    const overall = overallStatus(r);
-                    return (
-                      <TableRow key={r.listingId}>
-                        <TableCell>
-                          <div className="font-medium">{r.title}</div>
-                          <div className="text-xs text-muted-foreground">{r.property}</div>
-                        </TableCell>
-                        {PLATFORMS.map((p) => {
-                          const s = r.states[p.key];
-                          return (
-                            <TableCell key={p.key} className="text-center">
-                              <PlatformCell
-                                state={s}
-                                onClick={() => togglePlatform(r.listingId, p.key, s)}
-                              />
-                            </TableCell>
-                          );
-                        })}
-                        <TableCell>
-                          <Badge variant={overall.variant}>{overall.label}</Badge>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              {rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-6 text-center">
+                  {t("manager.ota.noListings")}
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("manager.ota.colListing")}</TableHead>
+                      {OTA_PLATFORMS.map((p) => (
+                        <TableHead key={p} className="text-center">
+                          {PLATFORM_LABELS[p]}
+                        </TableHead>
+                      ))}
+                      <TableHead>{t("manager.ota.colOverall")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => {
+                      const overall = overallStatus(r);
+                      return (
+                        <TableRow key={r.listingId}>
+                          <TableCell>
+                            <div className="font-medium">{r.title}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {(r.propertyId && propertyNames.get(r.propertyId)) ?? ""}
+                            </div>
+                          </TableCell>
+                          {OTA_PLATFORMS.map((p) => {
+                            const s = cellState(r, p);
+                            return (
+                              <TableCell key={p} className="text-center">
+                                <PlatformCell
+                                  state={s}
+                                  channel={r.channels[p]}
+                                  canConnect={canPush(r)}
+                                  onClick={() => togglePlatform(r.listingId, p, s)}
+                                />
+                              </TableCell>
+                            );
+                          })}
+                          <TableCell>
+                            <Badge variant={overall.variant}>{overall.label}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
 
@@ -309,7 +394,8 @@ function OtaManagementPage() {
                 <div className="text-sm text-muted-foreground">
                   {Array.from(errorsByPlatform.entries()).map(([platform, count]) => (
                     <div key={platform}>
-                      {t("manager.ota.errorsByPlatform", { count })} <strong>{platform}</strong>
+                      {t("manager.ota.errorsByPlatform", { count })}{" "}
+                      <strong>{PLATFORM_LABELS[platform]}</strong>
                     </div>
                   ))}
                 </div>
@@ -325,25 +411,31 @@ function OtaManagementPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {errorRows.map((e) => (
-                      <TableRow key={`${e.listingId}-${e.platform.key}`}>
-                        <TableCell className="font-medium">{e.title}</TableCell>
-                        <TableCell>{e.platform.label}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {t("manager.ota.errorReason")}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => retrySync(e.listingId, e.platform.key)}
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            {t("manager.ota.retry")}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {errorRows.map((e) => {
+                      const busy = inFlight.has(cellKey(e.listingId, e.platform));
+                      const pushable = canPush(e);
+                      return (
+                        <TableRow key={`${e.listingId}-${e.platform}`}>
+                          <TableCell className="font-medium">{e.title}</TableCell>
+                          <TableCell>{PLATFORM_LABELS[e.platform]}</TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {e.channel.lastError || t("manager.ota.errorReason")}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy || !pushable}
+                              title={pushable ? undefined : t("manager.ota.pushLiveOnly")}
+                              onClick={() => retrySync(e.listingId, e.platform)}
+                            >
+                              <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
+                              {t("manager.ota.retry")}
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </CardContent>
@@ -358,7 +450,7 @@ function OtaManagementPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>{t("manager.ota.selectListing")}</Label>
-              <Select value={selectedListing} onValueChange={setSelectedListing}>
+              <Select value={selectedId} onValueChange={setSelectedListing}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -372,26 +464,28 @@ function OtaManagementPage() {
               </Select>
             </div>
 
-            {selectedRow && (
+            {selectedId && (
               <div className="space-y-3">
-                {PLATFORMS.map((p) => (
-                  <div key={p.key} className="rounded-md border p-3 space-y-2">
+                {OTA_PLATFORMS.map((p) => (
+                  <div key={p} className="rounded-md border p-3 space-y-2">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium">{p.label}</span>
-                      <span className="text-muted-foreground">
-                        {t("manager.ota.nightlyRon", { price: selectedRow.basePrice })}
-                      </span>
+                      <span className="font-medium">{PLATFORM_LABELS[p]}</span>
+                      {basePrice !== undefined && (
+                        <span className="text-muted-foreground">
+                          {t("manager.ota.nightlyRon", { price: basePrice })}
+                        </span>
+                      )}
                     </div>
                     <Input
                       type="number"
                       placeholder={t("manager.ota.overridePlaceholder")}
-                      value={overrides[selectedListing]?.[p.key] ?? ""}
+                      value={overrides[selectedId]?.[p] ?? ""}
                       onChange={(e) =>
                         setOverrides((prev) => ({
                           ...prev,
-                          [selectedListing]: {
-                            ...prev[selectedListing],
-                            [p.key]: e.target.value,
+                          [selectedId]: {
+                            ...prev[selectedId],
+                            [p]: e.target.value,
                           },
                         }))
                       }
@@ -405,6 +499,7 @@ function OtaManagementPage() {
 
             <Button
               className="w-full"
+              disabled={!selectedId}
               onClick={() =>
                 toast.success(t("manager.ota.overridesSavedTitle"), {
                   description: t("manager.ota.overridesSavedDesc"),
@@ -424,11 +519,11 @@ function OtaManagementPage() {
               {pending?.nextState === "on"
                 ? t("manager.ota.confirmPublishTitle", {
                     title: pendingRow?.title,
-                    platform: pendingPlatform?.label,
+                    platform: pendingPlatform,
                   })
                 : t("manager.ota.confirmRemoveTitle", {
                     title: pendingRow?.title,
-                    platform: pendingPlatform?.label,
+                    platform: pendingPlatform,
                   })}
             </AlertDialogTitle>
             <AlertDialogDescription>
@@ -449,7 +544,31 @@ function OtaManagementPage() {
   );
 }
 
-function PlatformCell({ state, onClick }: { state: OtaState; onClick: () => void }) {
+function OtaSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-8 w-72" />
+      <Skeleton className="h-12 w-full" />
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </div>
+  );
+}
+
+function PlatformCell({
+  state,
+  channel,
+  canConnect,
+  onClick,
+}: {
+  state: OtaCellState;
+  channel?: OtaChannel;
+  /** False for a listing that is not LIVE: an off cell cannot be switched on. */
+  canConnect: boolean;
+  onClick: () => void;
+}) {
   const { t } = useTranslation();
   if (state === "syncing") {
     return (
@@ -463,7 +582,7 @@ function PlatformCell({ state, onClick }: { state: OtaState; onClick: () => void
       <button
         onClick={onClick}
         className="flex items-center justify-center gap-1 text-orange-600 dark:text-orange-300 hover:text-orange-700 mx-auto"
-        title={t("manager.ota.syncErrorTooltip")}
+        title={channel?.lastError || t("manager.ota.syncErrorTooltip")}
       >
         <AlertTriangle className="h-4 w-4" />
       </button>
@@ -474,6 +593,8 @@ function PlatformCell({ state, onClick }: { state: OtaState; onClick: () => void
       <Switch
         checked={state === "on"}
         onCheckedChange={onClick}
+        disabled={state === "off" && !canConnect}
+        title={state === "off" && !canConnect ? t("manager.ota.pushLiveOnly") : undefined}
         className={cn(state === "on" && "data-[state=checked]:bg-emerald-600")}
       />
     </div>

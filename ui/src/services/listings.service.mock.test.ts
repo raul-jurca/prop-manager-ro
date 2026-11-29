@@ -9,7 +9,7 @@ const { listingsService } = await import("@/services/listings.service");
 const { listings } = await import("@/data/mockData");
 
 describe("listingsService (mock mode)", () => {
-  it("getById returns the listing with empty detail fields and the agent name", async () => {
+  it("getById returns the listing with empty detail fields, demo pricing and the agent name", async () => {
     const detail = await listingsService.getById("list-1");
 
     expect(detail).toMatchObject({
@@ -18,9 +18,10 @@ describe("listingsService (mock mode)", () => {
       photos: [],
       documents: [],
       amenities: [],
-      pricing: null,
+      pricing: { defaultPrice: 189, currency: "RON" },
       calendarBlocks: [],
     });
+    expect((await listingsService.getById("list-3")).pricing).toBeNull();
   });
 
   it("getChecklist returns the 7 canonical ids, only general done", async () => {
