@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { OtaModule } from "../ota/ota.module";
 import { RealtimeModule } from "../realtime/realtime.module";
 import { ListingsController } from "./listings.controller";
 import { ListingsRepository } from "./listings.repository";
@@ -8,7 +9,7 @@ import { ChecklistEvaluator } from "./state-machine/checklist.evaluator";
 import { ListingStateMachineService } from "./state-machine/listing-state-machine.service";
 
 @Module({
-  imports: [RealtimeModule, NotificationsModule],
+  imports: [RealtimeModule, NotificationsModule, OtaModule],
   controllers: [ListingsController],
   providers: [ListingsService, ListingsRepository, ListingStateMachineService, ChecklistEvaluator],
   exports: [ListingStateMachineService, ChecklistEvaluator],

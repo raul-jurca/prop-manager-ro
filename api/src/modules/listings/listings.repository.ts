@@ -10,6 +10,7 @@ const DETAIL_INCLUDE = {
   pricing: true,
   calendarBlocks: { orderBy: { startDate: "asc" } },
   property: { select: { owner_id: true } },
+  assignedAgent: { select: { firstName: true, lastName: true } },
 } satisfies Prisma.ListingInclude;
 
 const CHECKLIST_INCLUDE = {

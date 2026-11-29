@@ -1,9 +1,9 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { OtaPlatform, OtaSync } from "@prisma/client";
+import { OtaPlatform, OtaSync, OtaSyncState } from "@prisma/client";
 import { Queue } from "bullmq";
 import { ConnectOtaDto } from "./dto/connect-ota.dto";
-import { OTA_SYNC_JOB, OTA_SYNC_QUEUE } from "./ota.constants";
+import { OTA_ENQUEUE_TIMEOUT_MS, OTA_SYNC_JOB, OTA_SYNC_QUEUE } from "./ota.constants";
 import { OtaRepository } from "./ota.repository";
 import { OtaChannelGroup, OtaSyncJobData } from "./ota.types";
 
@@ -39,7 +39,7 @@ export class OtaService {
     }
     // SECURITY (api/CLAUDE.md §12): dto.credentials are validated then discarded here —
     // never written to Postgres and never placed in the Redis job payload.
-    const channel = await this.repo.upsertPending(listingId, dto.platform);
+    const channel = await this.repo.upsertPending(listingId, dto.platform, organizationId);
     await this.enqueue(channel, organizationId, "connect");
     return channel;
   }
@@ -49,7 +49,7 @@ export class OtaService {
     if (!existing) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "Channel not connected." });
     }
-    const channel = await this.repo.upsertPending(listingId, platform);
+    const channel = await this.repo.upsertPending(listingId, platform, organizationId);
     await this.enqueue(channel, organizationId, "resync");
     return channel;
   }
@@ -61,15 +61,39 @@ export class OtaService {
     }
   }
 
-  /** Called by the listing state machine on APPROVED → LIVE. Queues a push per platform. */
+  /**
+   * Called by the listing state machine on → LIVE. Queues a push per platform.
+   * Every channel row is written first, so a queue failure never leaves a platform without a row;
+   * a channel whose job could not be queued (in OTA_ENQUEUE_TIMEOUT_MS) is marked FAILED, so it
+   * shows up as resyncable on /manager/ota, and the call then rejects.
+   */
   async enqueuePublish(input: {
     organizationId: string;
     listingId: string;
-    platforms: OtaPlatform[];
+    platforms: readonly OtaPlatform[];
   }): Promise<void> {
+    const { organizationId, listingId } = input;
+    const channels: OtaSync[] = [];
     for (const platform of input.platforms) {
-      const channel = await this.repo.upsertPending(input.listingId, platform);
-      await this.enqueue(channel, input.organizationId, "publish");
+      channels.push(await this.repo.upsertPending(listingId, platform, organizationId));
+    }
+
+    const results = await Promise.allSettled(
+      channels.map((channel) =>
+        withTimeout(this.enqueue(channel, organizationId, "publish"), OTA_ENQUEUE_TIMEOUT_MS),
+      ),
+    );
+    const failures: string[] = [];
+    for (const [i, result] of results.entries()) {
+      if (result.status === "fulfilled") continue;
+      const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      await this.repo.setState(channels[i].id, organizationId, OtaSyncState.FAILED, {
+        lastError: `Could not queue the OTA push: ${reason}`,
+      });
+      failures.push(`${channels[i].platform}: ${reason}`);
+    }
+    if (failures.length > 0) {
+      throw new Error(`OTA publish enqueue failed (${failures.join("; ")})`);
     }
   }
 
@@ -92,4 +116,12 @@ export class OtaService {
       removeOnFail: 100,
     });
   }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }

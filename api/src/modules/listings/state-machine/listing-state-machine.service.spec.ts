@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
 import { ChecklistEvaluator } from "./checklist.evaluator";
@@ -43,13 +44,15 @@ function make(detailRow: Record<string, unknown> | null) {
   };
   const realtime = { emitListingStatusChanged: jest.fn() };
   const notifications = { create: jest.fn().mockResolvedValue({}) };
+  const otaPublishQueue = { enqueuePublish: jest.fn().mockResolvedValue(undefined) };
   const service = new ListingStateMachineService(
     repo as never,
     new ChecklistEvaluator(),
     realtime as never,
     notifications as never,
+    otaPublishQueue,
   );
-  return { service, repo, realtime, notifications };
+  return { service, repo, realtime, notifications, otaPublishQueue };
 }
 
 const agentCtx = { actorId: "agent_1", role: "AGENT" as const, organizationId: "org_1" };
@@ -179,5 +182,77 @@ describe("ListingStateMachineService.transition", () => {
     const result = await service.transition("list_1", "ARCHIVED", adminCtx);
     expect(result.status).toBe("ARCHIVED");
     expect(repo.applyTransition).toHaveBeenCalled();
+  });
+
+  describe("OTA publish enqueue", () => {
+    const platforms = ["Booking", "Airbnb"];
+
+    it("→ LIVE enqueues the OTA push once, after applyTransition, with the listing platforms", async () => {
+      const { service, repo, otaPublishQueue } = make(
+        detail({ status: "APPROVED", otaPlatforms: platforms }),
+      );
+      repo.applyTransition.mockResolvedValueOnce({
+        ...detail(),
+        status: "LIVE",
+        otaPlatforms: platforms,
+      });
+
+      const result = await service.transition("list_1", "LIVE", mgrCtx);
+
+      expect(result.status).toBe("LIVE");
+      expect(otaPublishQueue.enqueuePublish).toHaveBeenCalledTimes(1);
+      expect(otaPublishQueue.enqueuePublish).toHaveBeenCalledWith({
+        listingId: "list_1",
+        organizationId: "org_1",
+        platforms,
+      });
+      expect(repo.applyTransition.mock.invocationCallOrder[0]).toBeLessThan(
+        otaPublishQueue.enqueuePublish.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("ORG_ADMIN reaching LIVE through the generic transition also enqueues", async () => {
+      const { service, otaPublishQueue } = make(detail({ status: "APPROVED" }));
+      await service.transition("list_1", "LIVE", adminCtx);
+      expect(otaPublishQueue.enqueuePublish).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["PENDING_APPROVAL", "APPROVED"],
+      ["PENDING_APPROVAL", "RETURNED_TO_AGENT"],
+      ["APPROVED", "SUSPENDED"],
+      ["LIVE", "ARCHIVED"],
+    ] as const)("%s → %s does not enqueue", async (from, to) => {
+      const { service, otaPublishQueue } = make(detail({ status: from, otaPlatforms: platforms }));
+      await service.transition("list_1", to, {
+        ...adminCtx,
+        reason: "A sufficiently long reason for this transition.",
+      });
+      expect(otaPublishQueue.enqueuePublish).not.toHaveBeenCalled();
+    });
+
+    it("does not enqueue when the transition is rejected", async () => {
+      const { service, otaPublishQueue } = make(detail({ status: "DRAFT" }));
+      await expect(service.transition("list_1", "LIVE", adminCtx)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(otaPublishQueue.enqueuePublish).not.toHaveBeenCalled();
+    });
+
+    it("an enqueue failure is logged and the transition still resolves", async () => {
+      const { service, otaPublishQueue, notifications } = make(detail({ status: "APPROVED" }));
+      otaPublishQueue.enqueuePublish.mockRejectedValueOnce(new Error("Redis down"));
+      const logSpy = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+
+      await expect(service.transition("list_1", "LIVE", mgrCtx)).resolves.toMatchObject({
+        status: "LIVE",
+      });
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.stringContaining("list_1"),
+        expect.stringContaining("Redis down"),
+      );
+      expect(notifications.create).toHaveBeenCalled();
+      logSpy.mockRestore();
+    });
   });
 });

@@ -1,5 +1,9 @@
-import { PrismaClient, Role, UserStatus } from "@prisma/client";
+import { ListingStatus, OtaPlatform, PrismaClient, Role, UserStatus } from "@prisma/client";
 import * as bcrypt from "bcrypt";
+import {
+  REQUIRED_DOC_KINDS,
+  REQUIRED_PHOTOS,
+} from "../src/modules/listings/state-machine/checklist.evaluator";
 
 const prisma = new PrismaClient();
 
@@ -136,6 +140,82 @@ async function main(): Promise<void> {
       status: "DRAFT",
     },
   });
+
+  // Complete listings (every checklist section done) so the review → approve → publish → OTA flow
+  // can be exercised end to end. Upserts with `update: {}`: re-running the seed never fails and
+  // never resets a listing whose status was advanced by manual testing.
+  const completeListings: Array<{
+    id: string;
+    title: string;
+    status: ListingStatus;
+    otaPlatforms: OtaPlatform[];
+  }> = [
+    {
+      id: "seed-listing-ready",
+      title: "Sunny Loft near Cismigiu",
+      status: "IN_PROGRESS",
+      otaPlatforms: [],
+    },
+    {
+      id: "seed-listing-pending",
+      title: "Quiet Studio in Cotroceni",
+      status: "PENDING_APPROVAL",
+      otaPlatforms: [],
+    },
+    {
+      id: "seed-listing-approved",
+      title: "Old Town Penthouse with Terrace",
+      status: "APPROVED",
+      otaPlatforms: ["Booking", "Airbnb"],
+    },
+  ];
+  const orgScope = { organization_id: org.id };
+
+  for (const l of completeListings) {
+    await prisma.listing.upsert({
+      where: { id: l.id },
+      update: {},
+      create: {
+        id: l.id,
+        organization_id: org.id,
+        property_id: property.id,
+        assigned_agent_id: agent.id,
+        title: l.title,
+        status: l.status,
+        otaPlatforms: l.otaPlatforms,
+        description:
+          "Bright, fully renovated apartment in the heart of Bucharest, a short walk from the " +
+          "Old Town, parks and metro. Fast Wi-Fi, a fully equipped kitchen, air conditioning and " +
+          "a comfortable queen bed make it ideal for both business trips and city breaks.",
+        houseRules: "No smoking, no parties, quiet hours between 22:00 and 08:00.",
+        defaultAvailability: "available",
+        checkinInfo: "Self check-in with a key lockbox next to the entrance door.",
+        checkinDays: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+        photos: {
+          create: Array.from({ length: REQUIRED_PHOTOS }, (_, i) => ({
+            ...orgScope,
+            r2Key: `${org.id}/photo/${l.id}-${i + 1}.jpg`,
+            url: `https://cdn.staymanager.app/demo/listings/${l.id}/${i + 1}.jpg`,
+            position: i,
+          })),
+        },
+        amenities: { create: ["WiFi", "AC", "Kitchen"].map((key) => ({ ...orgScope, key })) },
+        pricing: {
+          create: { ...orgScope, minPrice: 200, defaultPrice: 280, cleaningFee: 80, cityTax: 10 },
+        },
+        documents: {
+          create: REQUIRED_DOC_KINDS.map((kind) => ({
+            ...orgScope,
+            kind,
+            r2Key: `${org.id}/document/${l.id}-${kind}.pdf`,
+            fileName: `${kind}.pdf`,
+            mimeType: "application/pdf",
+            sizeBytes: 102400,
+          })),
+        },
+      },
+    });
+  }
 
   console.log(`Seeded org ${org.id} and ${users.length} users. Dev password: ${DEV_PASSWORD}`);
 }

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
-import { Listing, Role } from "@prisma/client";
+import { Role } from "@prisma/client";
 import { Audit } from "../../common/interceptors/audit.interceptor";
 import { CheckAbilities } from "../../common/decorators/check-abilities.decorator";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
@@ -7,6 +7,7 @@ import { OrganizationId } from "../../common/decorators/organization-id.decorato
 import { Roles } from "../../common/decorators/roles.decorator";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { ListingResponse } from "../listings/listing.mapper";
+import { ApprovalQueueItem } from "./approval-queue.mapper";
 import { ApprovalsService } from "./approvals.service";
 import { ReturnListingDto } from "./dto/return-listing.dto";
 import { SuspendListingDto } from "./dto/suspend-listing.dto";
@@ -18,7 +19,7 @@ export class ApprovalsController {
 
   @Get("queue")
   @CheckAbilities({ action: "read", subject: "Listing" })
-  getQueue(): Promise<Listing[]> {
+  getQueue(): Promise<ApprovalQueueItem[]> {
     return this.approvals.getQueue();
   }
 

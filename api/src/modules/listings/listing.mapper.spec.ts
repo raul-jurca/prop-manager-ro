@@ -1,4 +1,4 @@
-import { toListingResponse, toListingDetailResponse } from "./listing.mapper";
+import { toListingResponse, toListingDetailResponse, toPersonName } from "./listing.mapper";
 
 const base = {
   id: "list_1",
@@ -34,6 +34,7 @@ describe("listing.mapper", () => {
   it("detail response carries relations", () => {
     const detail = toListingDetailResponse({
       ...base,
+      assignedAgent: { firstName: "Aria", lastName: "Agent" },
       photos: [{ id: "ph1", url: "u", caption: null, position: 0 }],
       documents: [
         {
@@ -62,9 +63,15 @@ describe("listing.mapper", () => {
         },
       ],
     });
+    expect(detail.assigned_agent_name).toBe("Aria Agent");
     expect(detail.amenities).toEqual(["WiFi"]);
     expect(detail.photos).toHaveLength(1);
     expect(detail.pricing?.defaultPrice).toBe(200);
     expect(detail.calendarBlocks[0].startDate).toBe("2026-07-15T00:00:00.000Z");
+  });
+
+  it("toPersonName joins first and last name and trims empty parts", () => {
+    expect(toPersonName({ firstName: "Aria", lastName: "Agent" })).toBe("Aria Agent");
+    expect(toPersonName({ firstName: "", lastName: "Agent" })).toBe("Agent");
   });
 });
