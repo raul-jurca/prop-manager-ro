@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -36,9 +36,6 @@ import {
   Circle,
   Clock,
   XCircle,
-  Image as ImageIcon,
-  Upload,
-  FileText,
   Send,
   ArrowLeft,
   ChevronLeft,
@@ -58,16 +55,20 @@ import { cn } from "@/lib/utils";
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { ApiError } from "@/lib/api-client";
 import {
-  REQUIRED_DOCS,
   WEEKDAYS,
   checklistToSections,
   demoFormState,
+  documentsFromDetail,
   formStateFromDetail,
+  photosFromDetail,
   isKnownAmenity,
+  placeDemoPhotos,
+  requiredDocsProgress,
   toUpdateListingDto,
   unsavableFields,
   type FormState,
   type SectionKey,
+  type UploadedDocument,
 } from "@/lib/listing-form";
 import { listingSubmitErrorToast } from "@/lib/mutation-errors";
 import {
@@ -80,6 +81,8 @@ import { useProperty } from "@/hooks/queries/use-properties";
 import { useUser } from "@/hooks/queries/use-users";
 import type { ListingDetail, ListingStatus } from "@/types/listing.types";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
+import { ListingPhotosTab, type EditorPhoto } from "@/components/listings/listing-photos-tab";
+import { ListingDocumentsTab } from "@/components/listings/listing-documents-tab";
 import type { Property } from "@/types/property.types";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
 import { QueryErrorState } from "@/components/shared/query-error-state";
@@ -149,9 +152,6 @@ const AGENT_LOCKED_STATUSES: readonly ListingStatus[] = [
   "ARCHIVED",
 ];
 
-/** Photo/document upload needs the files API (later step): demo-only for now. */
-const UPLOADS_ENABLED = USE_MOCKS;
-
 function ListingEditorPage() {
   const { t } = useTranslation();
   const { id } = Route.useParams();
@@ -216,7 +216,20 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
     USE_MOCKS ? demoFormState(listing.title, property) : formStateFromDetail(listing, property),
   );
 
-  const photoCount = state.photos.filter(Boolean).length;
+  // Photos and documents: server state in real mode (saved on upload, refetched with the listing),
+  // the form's demo slots in mock mode.
+  const photos = useMemo<EditorPhoto[]>(
+    () =>
+      USE_MOCKS
+        ? state.photos.flatMap((url, idx) => (url ? [{ id: String(idx), url }] : []))
+        : photosFromDetail(listing),
+    [state.photos, listing],
+  );
+  const documents = useMemo(
+    () => (USE_MOCKS ? state.documents : documentsFromDetail(listing)),
+    [state.documents, listing],
+  );
+  const photoCount = photos.length;
   const amenitiesChecked = Object.values(state.amenities).filter(Boolean).length;
 
   // Section completion logic (local: the form as edited)
@@ -283,9 +296,8 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
         } as const;
       })(),
       (() => {
-        const requiredKeys = REQUIRED_DOCS.filter((d) => d.required).map((d) => d.key);
-        const uploadedReq = requiredKeys.filter((k) => state.documents[k]).length;
-        const done = uploadedReq === requiredKeys.length;
+        const { uploaded: uploadedReq, total } = requiredDocsProgress(documents);
+        const done = uploadedReq === total;
         return {
           key: "documents",
           label: t("agent.editor.sections.documents"),
@@ -293,7 +305,7 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
             "done" | "partial" | "missing",
           hint: t("agent.editor.hints.requiredCount", {
             n: uploadedReq,
-            total: requiredKeys.length,
+            total,
           }),
         } as const;
       })(),
@@ -303,7 +315,7 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
       status: SectionStatus;
       hint: string;
     }[];
-  }, [state, photoCount, amenitiesChecked, t]);
+  }, [state, photoCount, documents, amenitiesChecked, t]);
 
   // Real mode: each section's status is the saved listing's server checklist; the
   // local hint is kept while it agrees, otherwise the form has unsaved changes.
@@ -393,20 +405,20 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
     );
   }
 
-  function uploadPhoto(idx: number) {
-    setState((s) => {
-      const photos = [...s.photos];
-      photos[idx] = `https://picsum.photos/seed/photo-${listing.id}-${idx}/600/400`;
-      return { ...s, photos };
-    });
+  // Demo mode only: the uploads live in the form (real mode refetches the listing).
+  function addDemoPhotos(urls: string[]) {
+    setState((s) => ({ ...s, photos: placeDemoPhotos(s.photos, urls) }));
   }
 
-  function removePhoto(idx: number) {
-    setState((s) => {
-      const photos = [...s.photos];
-      photos[idx] = null;
-      return { ...s, photos };
-    });
+  function addDemoDocument(key: string, doc: UploadedDocument) {
+    setState((s) => ({ ...s, documents: { ...s.documents, [key]: doc } }));
+  }
+
+  function removeDemoPhoto(id: string) {
+    setState((s) => ({
+      ...s,
+      photos: s.photos.map((url, idx) => (String(idx) === id ? null : url)),
+    }));
   }
 
   return (
@@ -730,58 +742,15 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
                   </TabsContent>
 
                   {/* Photos */}
-                  <TabsContent value="photos" className="mt-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-muted-foreground">
-                        {t("agent.editor.photos.uploadHint", { count: REQUIRED_PHOTOS })}
-                      </p>
-                      <span className="text-sm font-medium">
-                        {photoCount} / {REQUIRED_PHOTOS}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {state.photos.map((photo, idx) => (
-                        <UploadComingSoon key={idx} active={!UPLOADS_ENABLED}>
-                          <button
-                            type="button"
-                            disabled={!UPLOADS_ENABLED}
-                            onClick={() => (photo ? removePhoto(idx) : uploadPhoto(idx))}
-                            className={cn(
-                              "group relative block w-full aspect-[4/3] rounded-lg border-2 overflow-hidden transition-colors",
-                              UPLOADS_ENABLED ? "cursor-pointer" : "cursor-not-allowed",
-                              photo
-                                ? "border-transparent"
-                                : cn(
-                                    "border-dashed border-muted-foreground/30",
-                                    UPLOADS_ENABLED && "hover:border-primary hover:bg-primary/5",
-                                  ),
-                            )}
-                          >
-                            {photo ? (
-                              <>
-                                <img
-                                  src={photo}
-                                  alt={t("agent.editor.photos.altPhoto", { n: idx + 1 })}
-                                  className="w-full h-full object-cover"
-                                />
-                                {UPLOADS_ENABLED && (
-                                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center transition-colors">
-                                    <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-medium">
-                                      {t("agent.editor.photos.clickToRemove")}
-                                    </span>
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                                <ImageIcon className="h-6 w-6" />
-                                <span className="text-xs">{t("agent.editor.photos.addPhoto")}</span>
-                              </div>
-                            )}
-                          </button>
-                        </UploadComingSoon>
-                      ))}
-                    </div>
+                  <TabsContent value="photos" className="mt-6">
+                    <ListingPhotosTab
+                      listingId={listing.id}
+                      photos={photos}
+                      requiredCount={REQUIRED_PHOTOS}
+                      locked={locked}
+                      onUploaded={USE_MOCKS ? addDemoPhotos : undefined}
+                      onRemoved={USE_MOCKS ? removeDemoPhoto : undefined}
+                    />
                   </TabsContent>
 
                   {/* Amenities */}
@@ -1055,10 +1024,11 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
 
                   {/* Documents */}
                   <TabsContent value="documents" className="mt-6">
-                    <DocumentsTab
-                      uploadsEnabled={UPLOADS_ENABLED}
-                      documents={state.documents}
-                      onChange={(documents) => setState((s) => ({ ...s, documents }))}
+                    <ListingDocumentsTab
+                      listingId={listing.id}
+                      documents={documents}
+                      locked={locked}
+                      onUploaded={USE_MOCKS ? addDemoDocument : undefined}
                     />
                   </TabsContent>
                 </Tabs>
@@ -1096,7 +1066,8 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
                     ))}
                   </div>
 
-                  {/* Save is reachable from every tab: the server checklist only moves on save. */}
+                  {/* Save is reachable from every tab: the server checklist moves on save (form
+                      fields) and on each photo / document upload or delete (saved at once). */}
                   {renderSaveButton("w-full")}
 
                   <div className="pt-2 border-t">
@@ -1793,173 +1764,6 @@ function NumberStepper({
         </Button>
       </div>
     </div>
-  );
-}
-
-type DocsState = FormState["documents"];
-
-function DocumentsTab({
-  uploadsEnabled,
-  documents,
-  onChange,
-}: {
-  uploadsEnabled: boolean;
-  documents: DocsState;
-  onChange: (d: DocsState) => void;
-}) {
-  const { t } = useTranslation();
-  const [uploadKey, setUploadKey] = useState<string | null>(null);
-  const requiredKeys = REQUIRED_DOCS.filter((d) => d.required);
-  const uploadedReq = requiredKeys.filter((d) => documents[d.key]).length;
-  const totalReq = requiredKeys.length;
-  const target = REQUIRED_DOCS.find((d) => d.key === uploadKey);
-  const targetName = target ? t(`agent.editor.documents.items.${target.key}`) : "";
-
-  const confirmUpload = () => {
-    if (!uploadKey) return;
-    onChange({
-      ...documents,
-      [uploadKey]: {
-        fileName: `${uploadKey}-${Date.now().toString().slice(-6)}.pdf`,
-        uploadedAt: new Date().toISOString().slice(0, 10),
-      },
-    });
-    toast.success(t("agent.editor.documents.uploadedToast"));
-    setUploadKey(null);
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-4">
-        <div>
-          <div className="text-sm font-medium">{t("agent.editor.documents.progressTitle")}</div>
-          <div className="text-xs text-muted-foreground">
-            {t("agent.editor.documents.progressHint", { uploaded: uploadedReq, total: totalReq })}
-          </div>
-        </div>
-        <div className="w-48">
-          <Progress value={(uploadedReq / totalReq) * 100} />
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {REQUIRED_DOCS.map((doc) => {
-          const uploaded = documents[doc.key];
-          return (
-            <div
-              key={doc.key}
-              className="rounded-lg border bg-card p-4 flex items-start justify-between gap-4"
-            >
-              <div className="flex items-start gap-3 min-w-0">
-                <FileText className="h-5 w-5 mt-0.5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">
-                      {t(`agent.editor.documents.items.${doc.key}`)}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={
-                        doc.required
-                          ? "text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50"
-                          : "text-muted-foreground"
-                      }
-                    >
-                      {doc.required ? t("common.required") : t("common.optional")}
-                    </Badge>
-                    {uploaded ? (
-                      <Badge
-                        variant="outline"
-                        className="text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 gap-1"
-                      >
-                        <CheckCircle2 className="h-3 w-3" /> {t("agent.editor.documents.uploaded")}
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="text-red-700 dark:text-red-300 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/40 gap-1"
-                      >
-                        <XCircle className="h-3 w-3" /> {t("agent.editor.documents.missing")}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t(`agent.editor.documents.items.${doc.key}Desc`)}
-                  </p>
-                  {uploaded && (
-                    <div className="text-xs text-muted-foreground mt-1.5">
-                      {uploaded.uploadedAt
-                        ? t("agent.editor.documents.fileMeta", {
-                            file: uploaded.fileName,
-                            date: uploaded.uploadedAt,
-                          })
-                        : uploaded.fileName}{" "}
-                      ·{" "}
-                      <button
-                        type="button"
-                        onClick={() => toast.info(t("agent.editor.documents.downloadMock"))}
-                        className="text-primary hover:underline"
-                      >
-                        {t("agent.editor.documents.download")}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-              <UploadComingSoon active={!uploadsEnabled}>
-                <Button
-                  size="sm"
-                  variant={uploaded ? "outline" : "default"}
-                  onClick={() => setUploadKey(doc.key)}
-                  disabled={!uploadsEnabled}
-                  className="shrink-0"
-                >
-                  <Upload className="h-3.5 w-3.5 mr-1.5" />
-                  {uploaded
-                    ? t("agent.editor.documents.replace")
-                    : t("agent.editor.documents.upload")}
-                </Button>
-              </UploadComingSoon>
-            </div>
-          );
-        })}
-      </div>
-
-      <Dialog open={!!uploadKey} onOpenChange={(o) => !o && setUploadKey(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {t("agent.editor.documents.uploadTitle", { name: targetName })}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="border-2 border-dashed border-muted-foreground/30 rounded-lg p-10 flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer">
-            <Upload className="h-7 w-7" />
-            <span className="text-sm font-medium">{t("agent.editor.documents.dragHint")}</span>
-            <span className="text-xs">{t("agent.editor.documents.fileTypes")}</span>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setUploadKey(null)}>
-              {t("common.cancel")}
-            </Button>
-            <Button onClick={confirmUpload}>{t("agent.editor.documents.confirmUpload")}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-/** Wraps a disabled upload control with the "upload coming soon" tooltip (real mode). */
-function UploadComingSoon({ active, children }: { active: boolean; children: ReactNode }) {
-  const { t } = useTranslation();
-  if (!active) return <>{children}</>;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="block shrink-0">{children}</span>
-      </TooltipTrigger>
-      <TooltipContent>{t("agent.editor.uploadComingSoon")}</TooltipContent>
-    </Tooltip>
   );
 }
 

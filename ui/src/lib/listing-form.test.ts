@@ -6,7 +6,12 @@ import {
   checklistToSections,
   demoFormState,
   documentKeyFromKind,
+  documentsFromDetail,
+  emptyPhotoSlots,
   formStateFromDetail,
+  photosFromDetail,
+  placeDemoPhotos,
+  requiredDocsProgress,
   toUpdateListingDto,
   unsavableFields,
 } from "@/lib/listing-form";
@@ -90,9 +95,29 @@ describe("formStateFromDetail", () => {
   });
 
   it("maps document kinds to UI keys (poze_pro -> poze-pro)", () => {
-    expect(state.documents.contract).toEqual({ fileName: "contract.pdf", uploadedAt: null });
-    expect(state.documents["poze-pro"]).toEqual({ fileName: "poze.pdf", uploadedAt: null });
+    expect(state.documents.contract).toEqual({
+      fileName: "contract.pdf",
+      uploadedAt: "2026-11-29T10:00:00.000Z",
+      key: "org/listings/l1/documents/contract/a.pdf",
+      sizeBytes: 1,
+    });
+    expect(state.documents["poze-pro"]).toEqual({
+      fileName: "poze.pdf",
+      uploadedAt: "2026-11-29T10:00:00.000Z",
+      key: "org/listings/l1/documents/poze_pro/b.pdf",
+      sizeBytes: 1,
+    });
     expect(state.documents.buletin).toBeNull();
+  });
+
+  it("documentsFromDetail has every REQUIRED_DOCS key and ignores unknown kinds", () => {
+    const docs = documentsFromDetail({
+      ...detail,
+      documents: [{ ...detail.documents[0], kind: "cadastru" }],
+    });
+    expect(Object.keys(docs)).toHaveLength(7);
+    expect(Object.values(docs).every((d) => d === null)).toBe(true);
+    expect(docs).not.toHaveProperty("cadastru");
   });
 
   it("keeps amenity keys outside the default list", () => {
@@ -229,5 +254,43 @@ describe("checklistFailures", () => {
   it("returns null for other errors", () => {
     expect(checklistFailures(new ApiError(409, "nope", { code: "INVALID_TRANSITION" }))).toBeNull();
     expect(checklistFailures(new Error("boom"))).toBeNull();
+  });
+});
+
+describe("photo grid helpers", () => {
+  it("emptyPhotoSlots fills up to the default slots, then keeps one add tile", () => {
+    expect(emptyPhotoSlots(0)).toBe(PHOTO_SLOTS);
+    expect(emptyPhotoSlots(3)).toBe(PHOTO_SLOTS - 3);
+    expect(emptyPhotoSlots(PHOTO_SLOTS)).toBe(1);
+    expect(emptyPhotoSlots(23)).toBe(1);
+  });
+
+  it("emptyPhotoSlots hides the add tiles at the 50-photo limit", () => {
+    expect(emptyPhotoSlots(49)).toBe(1);
+    expect(emptyPhotoSlots(50)).toBe(0);
+    expect(emptyPhotoSlots(51)).toBe(0);
+  });
+
+  it("placeDemoPhotos fills the empty slots first, then appends", () => {
+    const slots = ["a", null, "c", null];
+    expect(placeDemoPhotos(slots, ["x", "y", "z"])).toEqual(["a", "x", "c", "y", "z"]);
+    expect(slots).toEqual(["a", null, "c", null]);
+  });
+
+  it("demo documents carry a key, so download works through the mock store", () => {
+    const docs = demoFormState("Demo").documents;
+    expect(docs.contract?.key).toMatch(/^mock\/document\//);
+  });
+});
+
+describe("detail helpers", () => {
+  it("photosFromDetail orders by position without mutating the detail", () => {
+    expect(photosFromDetail(detail).map((p) => p.id)).toEqual(["p1", "p2"]);
+    expect(detail.photos[0].id).toBe("p2");
+  });
+
+  it("requiredDocsProgress counts only the required documents", () => {
+    const docs = documentsFromDetail(detail); // contract (required) + poze-pro (optional)
+    expect(requiredDocsProgress(docs)).toEqual({ uploaded: 1, total: 5 });
   });
 });

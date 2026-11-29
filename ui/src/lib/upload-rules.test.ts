@@ -3,6 +3,7 @@ import {
   acceptAttr,
   allowedTypesLabel,
   documentKindFromKey,
+  formatFileSize,
   MAX_LISTING_PHOTOS,
   maxUploadMb,
   normalizeMimeType,
@@ -84,5 +85,22 @@ describe("upload-rules", () => {
       expect(kind).not.toBeNull();
       expect(documentKeyFromKind(kind ?? "")).toBe(doc.key);
     }
+  });
+});
+
+describe("formatFileSize", () => {
+  it("shows KB below 1 MB (at least 1 KB) and MB with one decimal above", () => {
+    expect(formatFileSize(1, "en")).toBe("1 KB");
+    expect(formatFileSize(850 * 1024, "en")).toBe("850 KB");
+    expect(formatFileSize(1024 * 1024, "en")).toBe("1 MB");
+    expect(formatFileSize(2.45 * 1024 * 1024, "en")).toBe("2.5 MB");
+  });
+
+  it("switches to MB when the KB value would round to 1024", () => {
+    expect(formatFileSize(1_048_500, "en")).toBe("1 MB");
+  });
+
+  it("uses the UI language's decimal separator", () => {
+    expect(formatFileSize(2.45 * 1024 * 1024, "ro")).toBe("2,5 MB");
   });
 });

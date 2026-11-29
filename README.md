@@ -129,7 +129,10 @@ stand-in:
   `fetch` `PUT` with exactly the signed headers → commit; document download;
   photo delete) behind the hooks in `ui/src/hooks/queries/use-files.ts`; the
   client copy of the size / format rules is `ui/src/lib/upload-rules.ts` (keep
-  it identical to the API's `UPLOAD_RULES`). In demo mode (`VITE_USE_MOCKS`
+  it identical to the API's `UPLOAD_RULES`). Wired so far: the listing editor
+  (`/listings/$id/edit` — photos multi-select upload / delete, documents
+  upload / replace / download; each change is saved at once and moves the
+  checklist) and the manager review page (document download). In demo mode (`VITE_USE_MOCKS`
   unset) uploads stay in the browser as object URLs (`ui/src/data/mock-files.ts`)
   — no network, no storage.
 

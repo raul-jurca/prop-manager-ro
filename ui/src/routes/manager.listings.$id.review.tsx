@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Download,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -44,6 +45,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
+import { DocumentMissingBadge } from "@/components/listings/listing-documents-tab";
 
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
 import {
@@ -52,11 +54,17 @@ import {
   useReturnListing,
   useSuspendListing,
 } from "@/hooks/queries/use-approvals";
+import { useDownloadDocument } from "@/hooks/queries/use-files";
 import { useListing } from "@/hooks/queries/use-listings";
 import { useProperty } from "@/hooks/queries/use-properties";
 import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { formatDate } from "@/lib/format-date";
+import { documentsFromDetail } from "@/lib/listing-form";
 import { RETURN_REASON_MIN, reviewActions, SUSPEND_REASON_MIN } from "@/lib/listing-review";
+import { fileErrorMessage } from "@/lib/mutation-errors";
+import { formatFileSize } from "@/lib/upload-rules";
+import { USE_MOCKS } from "@/lib/use-mocks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/manager/listings/$id/review")({
@@ -172,7 +180,7 @@ const HISTORY_EVENTS: HistoryEvent[] = [
 ];
 
 function ManagerReviewPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = Route.useParams();
   const { role, currentUser } = useAuth();
   const navigate = useNavigate();
@@ -191,6 +199,8 @@ function ManagerReviewPage() {
     returnMutation.isPending ||
     suspendMutation.isPending ||
     publishMutation.isPending;
+  const downloadDocument = useDownloadDocument();
+  const downloadingKey = downloadDocument.isPending ? downloadDocument.variables : undefined;
 
   const [verifiedDocs, setVerifiedDocs] = useState<Record<string, boolean>>({});
   const [itemChecked, setItemChecked] = useState<Record<string, boolean>>({});
@@ -260,6 +270,10 @@ function ManagerReviewPage() {
           { length: 8 },
           (_, i) => `https://picsum.photos/seed/${property.id}-rev-${i}/800/600`,
         );
+
+  // Demo listings carry no documents: keep the sample rows there.
+  const demoDocs = USE_MOCKS && listing.documents.length === 0;
+  const documents = documentsFromDetail(listing);
 
   const verifiedDocCount = Object.values(verifiedDocs).filter(Boolean).length;
   const checkedCount = Object.values(itemChecked).filter(Boolean).length;
@@ -615,6 +629,24 @@ function ManagerReviewPage() {
                   <TabsContent value="documents" className="mt-6 space-y-2">
                     {REQUIRED_DOCS.map((d) => {
                       const verified = verifiedDocs[d.key];
+                      const doc = documents[d.key];
+                      const docLine = demoDocs
+                        ? t("manager.review.docUploaded", {
+                            file: `${d.key}-document.pdf`,
+                            date: "May 12 2025",
+                          })
+                        : doc &&
+                          [
+                            t("manager.review.docUploaded", {
+                              file: doc.fileName,
+                              date: formatDate(doc.uploadedAt, i18n.language),
+                            }),
+                            doc.sizeBytes === undefined
+                              ? null
+                              : formatFileSize(doc.sizeBytes, i18n.language),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ");
                       return (
                         <div
                           key={d.key}
@@ -624,15 +656,30 @@ function ManagerReviewPage() {
                             <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
                             <div className="min-w-0">
                               <div className="text-sm font-medium truncate">{t(d.nameKey)}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {t("manager.review.docUploaded", {
-                                  file: `${d.key}-document.pdf`,
-                                  date: "May 12 2025",
-                                })}
+                              <div className="text-xs text-muted-foreground break-all">
+                                {docLine}
                               </div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
+                            {!demoDocs && !doc && (
+                              <DocumentMissingBadge label={t("manager.review.docMissing")} />
+                            )}
+                            {doc && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={downloadingKey === doc.key}
+                                onClick={() =>
+                                  downloadDocument.download(doc.key, {
+                                    onError: (error) => toast.error(fileErrorMessage(error, t)),
+                                  })
+                                }
+                              >
+                                <Download className="h-3.5 w-3.5 mr-1.5" />
+                                {t("manager.review.download")}
+                              </Button>
+                            )}
                             {verified ? (
                               <Badge
                                 variant="outline"

@@ -1365,7 +1365,16 @@
         "uploadHint": "Upload at least {{count}} quality photos.",
         "addPhoto": "Add photo",
         "clickToRemove": "Click to remove",
-        "altPhoto": "Photo {{n}}"
+        "altPhoto": "Photo {{n}}",
+        "addPhotos": "Add photos",
+        "uploadingCount_one": "Uploading {{count}} photo…",
+        "uploadingCount_other": "Uploading {{count}} photos…",
+        "uploadedCount_one": "{{count}} photo uploaded",
+        "uploadedCount_other": "{{count}} photos uploaded",
+        "removeTitle": "Remove this photo?",
+        "removeConfirm": "The photo is deleted from the listing right away.",
+        "remove": "Remove",
+        "limitReached": "A listing can have at most {{max}} photos."
       },
       "pricing": {
         "basePrices": "Base prices",
@@ -1462,12 +1471,10 @@
         "uploaded": "Uploaded",
         "missing": "Missing",
         "download": "Download",
-        "downloadMock": "Download (mock)",
         "replace": "Replace",
         "upload": "Upload",
         "uploadTitle": "Upload {{name}}",
-        "dragHint": "Drag file here or click",
-        "fileTypes": "PDF, JPG, PNG · max 10 MB",
+        "fileTypes": "{{types}} · max {{size}} MB",
         "confirmUpload": "Confirm upload",
         "uploadedToast": "Document uploaded",
         "fileMeta": "{{file}} · uploaded {{date}}",
@@ -1486,7 +1493,9 @@
           "asigurareDesc": "Insurance policy",
           "poze-pro": "Professional interior photos",
           "poze-proDesc": "Photos by professional photographer"
-        }
+        },
+        "chooseFile": "Click to choose a file",
+        "selectedFile": "{{name}} · {{size}}"
       },
       "checklistTitle": "Completion checklist",
       "overallProgress": "Overall progress",
@@ -1526,7 +1535,6 @@
       "accessRestrictedAgent": "Only users with the Agent role can edit listings.",
       "listingNotFound": "Listing not found",
       "backToDashboard": "Back to dashboard",
-      "uploadComingSoon": "Uploading photos and documents is coming soon.",
       "saveFailed": "Could not save the listing.",
       "submitFailed": "Could not submit the listing.",
       "checklistIncomplete": "The checklist is incomplete:",
@@ -1833,7 +1841,9 @@
         "yesterday": "yesterday",
         "threeHoursAgo": "3 hours ago"
       },
-      "accessRestricted": "This page is only available for the Publishing Manager role."
+      "accessRestricted": "This page is only available for the Publishing Manager role.",
+      "docMissing": "Missing",
+      "download": "Download"
     }
   },
   "adminUsers": {
