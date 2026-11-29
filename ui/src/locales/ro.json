@@ -1819,6 +1819,12 @@
       },
       "approveToast": "Anunț aprobat",
       "approveToastDesc": "Anunțul a fost mutat în coada de publicare.",
+      "publish": "Publică",
+      "publishListing": "Publică pe canalele OTA",
+      "publishing": "Se publică…",
+      "publishToast": "Anunț publicat",
+      "publishToastDesc": "Trimiterea către canalele OTA a fost pusă în coadă.",
+      "noActions": "Nicio acțiune de revizuire nu este disponibilă în acest status. Un anunț gata de aprobare așteaptă să fie trimis de agent.",
       "agentRole": "Agent",
       "managerRole": "Manager",
       "history": {
@@ -1989,7 +1995,10 @@
     "emptyTitle": "Niciun listing în așteptare",
     "emptyDesc": "Toate listing-urile au fost procesate.",
     "sentBy": "Trimis de {{name}}",
-    "review": "Revizuiește"
+    "review": "Revizuiește",
+    "managedTitle": "Aprobate și publicate",
+    "managedDesc": "Publică anunțurile aprobate, suspendă-le pe cele active sau reactivează-le pe cele suspendate.",
+    "managedEmpty": "Niciun anunț aprobat, activ sau suspendat."
   },
   "notificationsPage": {
     "heading": "Notificări",

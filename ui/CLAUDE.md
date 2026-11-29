@@ -56,7 +56,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/format-date.test.ts`, `src/lib/query-retry.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -126,7 +126,7 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 - **Shell:** standard `AppShell` sidebar (`Sidebar` reads `ROLE_NAV.ORG_ADMIN`).
 
 ### `PUBLISHING_MANAGER`
-- **Can:** review listings in `READY_FOR_APPROVAL`/`PENDING_APPROVAL`, transition them to `APPROVED`, `RETURNED_TO_AGENT`, or `SUSPENDED`, manage OTA channel connections.
+- **Can:** see listings in `READY_FOR_APPROVAL`/`PENDING_APPROVAL` in the queue (only `PENDING_APPROVAL` can be acted on — a `READY_FOR_APPROVAL` listing still waits for the agent's submit), transition them to `APPROVED`, `RETURNED_TO_AGENT`, or `SUSPENDED`, publish `APPROVED` listings (`LIVE`, queues the OTA push), manage OTA channel connections.
 - **Cannot:** edit listing content (that is the agent's job), manage users, change org settings.
 - **Routes:** `/`, `/aprobari` (approval queue), `/publicate` (placeholder), `/manager/ota`, `/manager/listings/$id/review`.
 - **Lands after login:** `/` → `PublishingManagerDashboard`.
@@ -238,8 +238,8 @@ These exist because the original prototype used Romanian URLs. Some are now func
 
 | Path | File | Content |
 |---|---|---|
-| `/anunturi` | `anunturi.tsx` | Functional listings table |
-| `/aprobari` | `aprobari.tsx` | Functional approval queue (role-gates PUBLISHING_MANAGER) |
+| `/anunturi` | `anunturi.tsx` | Functional listings table (`useListings` + `useProperties`; the "mockup" badge shows only in mock mode) |
+| `/aprobari` | `aprobari.tsx` | Functional approval queue (`useApprovalQueue`) plus an "Approved and published" list (`useListings` filtered by `MANAGED_STATUSES` = `APPROVED\|LIVE\|SUSPENDED`) linking to the review page for publish / suspend / reinstate; role-gates PUBLISHING_MANAGER |
 | `/utilizatori` | `utilizatori.tsx` | Functional `<UsersTable>` |
 | `/proprietati` | `proprietati.tsx` | `<PagePlaceholder>` |
 | `/organizatii` | `organizatii.tsx` | `<PagePlaceholder>` |
@@ -276,13 +276,15 @@ type ListingStatus =
 | From | To | Triggered by | Where |
 |---|---|---|---|
 | `DRAFT` / `IN_PROGRESS` / `RETURNED_TO_AGENT` | `PENDING_APPROVAL` on submit | **AGENT** | Submit dialog in `src/routes/listings.$id.edit.tsx` — only enabled when `overallProgress === 100` (all 7 sections done). The `onConfirm` handler still sets `PENDING_APPROVAL` directly (`~:1008`). The service-layer path is `listingsService.submitForApproval(id)` / `useSubmitListingForApproval`: in real mode it walks `DRAFT\|RETURNED_TO_AGENT → IN_PROGRESS → READY_FOR_APPROVAL → PENDING_APPROVAL` (checking the server checklist before the first transition), in mock mode it sets `PENDING_APPROVAL`. |
-| `PENDING_APPROVAL` | `APPROVED` | **PUBLISHING_MANAGER** | `handleApprove()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:188`) |
-| `PENDING_APPROVAL` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** | `handleReturn()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:200`) — requires return reason ≥ 20 chars |
-| `APPROVED` / `LIVE` | `SUSPENDED` | **PUBLISHING_MANAGER** | `handleSuspend()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:211`) — requires suspend reason ≥ 10 chars |
-| `APPROVED` | `LIVE` | system / OTA push | (Phase 2 — not yet implemented; mock data seeds `LIVE` directly) |
+| `PENDING_APPROVAL` / `SUSPENDED` | `APPROVED` | **PUBLISHING_MANAGER** | `handleApprove()` in `src/routes/manager.listings.$id.review.tsx` → `useApproveListing` → `approvalsService.approve` |
+| `PENDING_APPROVAL` / `APPROVED` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** | `handleReturn()` → `useReturnListing` → `approvalsService.returnToAgent` — reason ≥ `RETURN_REASON_MIN` (20) chars, checked client-side and by the API |
+| `APPROVED` / `LIVE` | `SUSPENDED` | **PUBLISHING_MANAGER** | `handleSuspend()` → `useSuspendListing` → `approvalsService.suspend` — reason ≥ `SUSPEND_REASON_MIN` (10) chars |
+| `APPROVED` | `LIVE` | **PUBLISHING_MANAGER** (Publish) | `handlePublish()` → `usePublishListing` → `approvalsService.publish` (`POST /approvals/:id/publish`; the API queues the OTA push for the listing's platforms on any transition to `LIVE`; mock = status change only) |
 | any | any (generic) | service layer | `listingsService.transitionStatus(id, status, reason?)` in `src/services/listings.service.ts`. Mock path: `update(id, { status })` (+ `return_reason` on `RETURNED_TO_AGENT`). Real path: `POST /listings/${id}/transition { status, reason? }`. Manager actions: `approvalsService.{approve,returnToAgent,suspend,publish}` (`/approvals/:id/*`). |
 
-> **Phase 1 caveat:** the agent submit dialog and the manager `handleApprove/handleReturn/handleSuspend` handlers currently mutate `listing.status` **directly** (via a local `updateListingStatus` helper in the review route), not through `listingsService.transitionStatus`. Routing all transitions through the service is the Phase 2 target described in Section 11.
+> **Review page (`/manager/listings/$id/review`):** loads the listing with `useListing(id)` (→ `ListingDetail`, agent name from `assigned_agent_name`, photos from `detail.photos` — placeholders when empty) and its property with `useProperty`. Which buttons are enabled comes from `reviewActions(status)` in `src/lib/listing-review.ts` (approve: `PENDING_APPROVAL\|SUSPENDED`; return: `PENDING_APPROVAL\|APPROVED`; suspend: `APPROVED\|LIVE`; publish: `APPROVED`); every action is disabled while one is in flight (when none applies — e.g. `READY_FOR_APPROVAL` — a `manager.review.noActions` hint is shown), toasts `ApiError.message` (or `errors.tryAgain`) on failure and navigates back to `/aprobari` on success — the queue refreshes through the `["approvals"]` / `["listings"]` invalidation. Manager verification checkboxes, notes and the action history stay local UI state (no API).
+>
+> **Phase 1 caveat (agent side only):** the agent submit dialog in `listings.$id.edit.tsx` still sets `listing.status` directly instead of calling `useSubmitListingForApproval`.
 
 ### READY_FOR_APPROVAL blocking checklist
 Defined as the `sections` array inside `src/routes/listings.$id.edit.tsx`. A listing can be submitted only when **every** section is `"done"` (`overallProgress === 100`):
@@ -311,14 +313,14 @@ export const REQUIRED_DOCS = [
 ] as const;
 ```
 
-Manager-side checklist (display only — uses the same 7 keys) lives in `CHECKLIST_ITEMS` at `src/routes/manager.listings.$id.review.tsx:71-79`, with i18n keys `manager.review.checklist.{general|photos|amenities|pricing|rules|calendar|documents}`.
+Manager-side checklist (display only — uses the same 7 keys) lives in `CHECKLIST_ITEMS` in `src/routes/manager.listings.$id.review.tsx`, with i18n keys `manager.review.checklist.{general|photos|amenities|pricing|rules|calendar|documents}`.
 
 ### Where the state machine lives
 - **Type definitions:** `src/data/mockData.ts` and `src/types/listing.types.ts` (also `ListingDetail` + `ListingPhoto`/`ListingDocument`/`ListingPricing`/`ListingCalendarBlock`, `ApprovalQueueItem`, `TransitionListingInput`); OTA shapes in `src/types/ota.types.ts` (`OtaPlatform` = `Booking\|Airbnb\|VRBO\|Expedia`, `OtaSyncState`, `OtaChannel`, `OtaChannelGroup`, `OtaCredentials`)
-- **Manager actions (service layer, not yet used by the routes):** `src/services/approvals.service.ts` + `src/hooks/queries/use-approvals.ts`
+- **Manager actions:** `src/services/approvals.service.ts` + `src/hooks/queries/use-approvals.ts`, used by `/aprobari` (`useApprovalQueue`) and the review route; `reviewActions(status)` + reason minimums in `src/lib/listing-review.ts`
 - **Transition implementation:** `src/services/listings.service.ts` (`transitionStatus`)
 - **Agent-side submission gate:** `src/routes/listings.$id.edit.tsx` (`canSubmit`, `overallProgress`, `sections[]`)
-- **Manager-side approve/return/suspend:** `src/routes/manager.listings.$id.review.tsx`
+- **Manager-side approve/return/suspend/publish:** `src/routes/manager.listings.$id.review.tsx`
 - **Status badge / labels:** `src/components/listings/listing-status-badge.tsx` (`getListingStatusLabel(status)` reads `listing.status.${status}` from i18n; `STATUS_CLASS` maps each of the 9 statuses to Tailwind classes)
 
 ---
@@ -587,6 +589,7 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 | `properties/add-property-dialog.tsx` | `AddPropertyDialog` | Add property dialog |
 | `listings/listing-status-badge.tsx` | `ListingStatusBadge`, `getListingStatusLabel(status)` | Badge for all 9 `ListingStatus` values; styles via `STATUS_CLASS`; labels via i18n `listing.status.${status}` |
 | `shared/demo-config-panel.tsx` | `DemoConfigPanel` | Floating panel: switch role, org, branding live |
+| `shared/query-error-state.tsx` | `QueryErrorState` | Inline error for a failed query (`errors.tryAgain` + `common.retry` button). Props: `onRetry` |
 | `shared/logo-brand.tsx` | `LogoBrand` | Tenant logo (or text fallback). Props: `branding` (required `TenantBranding`), `size?`, `showName?`, `className?` |
 | `shared/user-limit-bar.tsx` | `UserLimitBar` | Progress bar driven by `useOrganizationLimits()` |
 
@@ -643,6 +646,9 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `demo-role.ts` | `ROLE_STORAGE_KEY`, `readStoredRole()` (mock-mode demo role, shared by `auth-context` and `authService.me`) |
 | `delay.ts` | `delay(ms: number): Promise<void>` |
 | `error-capture.ts` | `consumeLastCapturedError()` |
+| `format-date.ts` | `formatDate(value, language)` — ISO date or date-time → `date-fns` `PP` in `en`/`ro` (unparseable values returned as-is); used by `/aprobari` and `/anunturi` |
+| `listing-review.ts` | `reviewActions(status)` → `{ approve, return, suspend, publish }`, `MANAGED_STATUSES` (`APPROVED\|LIVE\|SUSPENDED`), `RETURN_REASON_MIN` (20), `SUSPEND_REASON_MIN` (10) — pure, unit-tested |
+| `query-retry.ts` | `shouldRetryQuery(failureCount, error)` — the `QueryClient` default `retry` (`src/router.tsx`): a 4xx `ApiError` fails at once (so not-found states show immediately), anything else retries up to `MAX_QUERY_RETRIES` (3) |
 | `error-page.ts` | `renderErrorPage(): string` (SSR error HTML) |
 | `i18n.ts` | default `i18n` (initialized), `LANGUAGE_STORAGE_KEY` |
 | `loading-context.tsx` | `LoadingProvider`, `useLoading()` → `{ isPageLoading, pathname, simulateLoading(ms?) }` |

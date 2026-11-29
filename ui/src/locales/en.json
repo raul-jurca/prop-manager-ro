@@ -1819,6 +1819,12 @@
       },
       "approveToast": "Listing approved",
       "approveToastDesc": "The listing has been moved to the publishing queue.",
+      "publish": "Publish",
+      "publishListing": "Publish to OTA channels",
+      "publishing": "Publishing…",
+      "publishToast": "Listing published",
+      "publishToastDesc": "The push to the OTA channels has been queued.",
+      "noActions": "No review action is available in this status. A listing ready for approval is waiting for the agent to submit it.",
       "agentRole": "Agent",
       "managerRole": "Manager",
       "history": {
@@ -1989,7 +1995,10 @@
     "emptyTitle": "No listings pending",
     "emptyDesc": "All listings have been processed.",
     "sentBy": "Sent by {{name}}",
-    "review": "Review"
+    "review": "Review",
+    "managedTitle": "Approved and published",
+    "managedDesc": "Publish approved listings, suspend live ones or reinstate suspended ones.",
+    "managedEmpty": "No approved, live or suspended listings."
   },
   "notificationsPage": {
     "heading": "Notifications",
