@@ -59,11 +59,30 @@ export function useUpdateListing() {
 export function useTransitionListingStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: ListingStatus }) =>
-      listingsService.transitionStatus(id, status),
-    onSuccess: (_data, { id }) => {
+    mutationFn: ({ id, status, reason }: { id: string; status: ListingStatus; reason?: string }) =>
+      listingsService.transitionStatus(id, status, reason),
+    onSuccess: (_data, { status }) => {
       invalidateLists(qc);
-      qc.invalidateQueries({ queryKey: listingKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: ["approvals"] });
+      // Any transition to LIVE queues the OTA push on the API.
+      if (status === "LIVE") qc.invalidateQueries({ queryKey: ["ota"] });
+    },
+  });
+}
+
+/**
+ * Agent submit (walks the status path to `PENDING_APPROVAL`). A 422
+ * `CHECKLIST_INCOMPLETE` rejects with an `ApiError` whose `body.items` lists
+ * the failing checklist items.
+ */
+export function useSubmitListingForApproval() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => listingsService.submitForApproval(id),
+    // Settled, not success: a step can fail after earlier steps changed the status.
+    onSettled: () => {
+      invalidateLists(qc);
+      qc.invalidateQueries({ queryKey: ["approvals"] });
     },
   });
 }

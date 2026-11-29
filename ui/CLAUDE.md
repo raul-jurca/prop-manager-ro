@@ -56,7 +56,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/services/auth.service.test.ts`, `src/services/auth.service.mock.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -275,12 +275,12 @@ type ListingStatus =
 
 | From | To | Triggered by | Where |
 |---|---|---|---|
-| `DRAFT` / `IN_PROGRESS` / `RETURNED_TO_AGENT` | `PENDING_APPROVAL` on submit | **AGENT** | Submit dialog in `src/routes/listings.$id.edit.tsx` — only enabled when `overallProgress === 100` (all 7 sections done). The `onConfirm` handler sets `PENDING_APPROVAL` directly (`~:1008`); `READY_FOR_APPROVAL` is a seed-only status and is never set by any transition. |
+| `DRAFT` / `IN_PROGRESS` / `RETURNED_TO_AGENT` | `PENDING_APPROVAL` on submit | **AGENT** | Submit dialog in `src/routes/listings.$id.edit.tsx` — only enabled when `overallProgress === 100` (all 7 sections done). The `onConfirm` handler still sets `PENDING_APPROVAL` directly (`~:1008`). The service-layer path is `listingsService.submitForApproval(id)` / `useSubmitListingForApproval`: in real mode it walks `DRAFT\|RETURNED_TO_AGENT → IN_PROGRESS → READY_FOR_APPROVAL → PENDING_APPROVAL` (checking the server checklist before the first transition), in mock mode it sets `PENDING_APPROVAL`. |
 | `PENDING_APPROVAL` | `APPROVED` | **PUBLISHING_MANAGER** | `handleApprove()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:188`) |
 | `PENDING_APPROVAL` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** | `handleReturn()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:200`) — requires return reason ≥ 20 chars |
 | `APPROVED` / `LIVE` | `SUSPENDED` | **PUBLISHING_MANAGER** | `handleSuspend()` in `src/routes/manager.listings.$id.review.tsx` (status set at `:211`) — requires suspend reason ≥ 10 chars |
 | `APPROVED` | `LIVE` | system / OTA push | (Phase 2 — not yet implemented; mock data seeds `LIVE` directly) |
-| any | any (generic) | service layer | `listingsService.transitionStatus(id, status)` in `src/services/listings.service.ts:69`. Mock path: `update(id, { status })`. Real path: `POST /listings/${id}/transition`. |
+| any | any (generic) | service layer | `listingsService.transitionStatus(id, status, reason?)` in `src/services/listings.service.ts`. Mock path: `update(id, { status })` (+ `return_reason` on `RETURNED_TO_AGENT`). Real path: `POST /listings/${id}/transition { status, reason? }`. Manager actions: `approvalsService.{approve,returnToAgent,suspend,publish}` (`/approvals/:id/*`). |
 
 > **Phase 1 caveat:** the agent submit dialog and the manager `handleApprove/handleReturn/handleSuspend` handlers currently mutate `listing.status` **directly** (via a local `updateListingStatus` helper in the review route), not through `listingsService.transitionStatus`. Routing all transitions through the service is the Phase 2 target described in Section 11.
 
@@ -314,7 +314,8 @@ export const REQUIRED_DOCS = [
 Manager-side checklist (display only — uses the same 7 keys) lives in `CHECKLIST_ITEMS` at `src/routes/manager.listings.$id.review.tsx:71-79`, with i18n keys `manager.review.checklist.{general|photos|amenities|pricing|rules|calendar|documents}`.
 
 ### Where the state machine lives
-- **Type definitions:** `src/data/mockData.ts` and `src/types/listing.types.ts`
+- **Type definitions:** `src/data/mockData.ts` and `src/types/listing.types.ts` (also `ListingDetail` + `ListingPhoto`/`ListingDocument`/`ListingPricing`/`ListingCalendarBlock`, `ApprovalQueueItem`, `TransitionListingInput`); OTA shapes in `src/types/ota.types.ts` (`OtaPlatform` = `Booking\|Airbnb\|VRBO\|Expedia`, `OtaSyncState`, `OtaChannel`, `OtaChannelGroup`, `OtaCredentials`)
+- **Manager actions (service layer, not yet used by the routes):** `src/services/approvals.service.ts` + `src/hooks/queries/use-approvals.ts`
 - **Transition implementation:** `src/services/listings.service.ts` (`transitionStatus`)
 - **Agent-side submission gate:** `src/routes/listings.$id.edit.tsx` (`canSubmit`, `overallProgress`, `sections[]`)
 - **Manager-side approve/return/suspend:** `src/routes/manager.listings.$id.review.tsx`
@@ -476,6 +477,7 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 | `mock-system-organizations.ts` | `SystemOrganization` + status/plan enums, `ROMANIAN_COUNTIES`, `PLAN_DEFAULT_USERS`, `BRAND_COLOR_PRESETS`; CRUD (`getSystemOrganizations`, `upsertSystemOrganization`, `deleteSystemOrganization`); limit mutators (`setOrgMaxUsers`, `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`); `ORG_LIMITS_UPDATE_EVENT` |
 | `mock-branding.ts` | `DEFAULT_BRANDING`, `MOCK_BRANDING`, `BRANDING_BY_SLUG`, `hydrateBrandingFromStorage()`, `saveBranding()`; `BRANDING_UPDATE_EVENT` |
 | `mock-sessions.ts` | `buildMockSessions()` → seeded `UserSession[]` |
+| `mock-ota.ts` | `buildMockOtaGroups()` → seeded `OtaChannelGroup[]` (the demo `/manager/ota` grid: on → `SYNCED`, error → `FAILED` with `lastError`, off → no row), `buildMockOtaChannel(listingId, platform, state, now?)`, `mockListingTitle(id)`, `MOCK_OTA_ERROR` |
 
 ### Service files (`src/services/`)
 One file per domain. Every method follows the same shape:
@@ -493,7 +495,9 @@ async getAll(orgId?: string) {
 |---|---|
 | `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken`, `me` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult`, `AuthMe` types and the `isActiveSessionConflict()` type-guard. Real mode: `login` / `confirmSessionOverride` store the access token; `refreshToken` (page-load session restore) goes through the api-client's `refreshAccessToken(token, false)` (same single-flight/lock, never raises the terminated overlay) and resolves to `{ token }`; `login` returns the 409 `ACTIVE_SESSION_EXISTS` body as an `ActiveSessionConflict`; `logout` calls `POST /auth/logout` (on a 401 `UNAUTHENTICATED` it refreshes once — without the terminated overlay — and retries so the server session really ends), swallows errors and always clears the token; `me()` → `GET /auth/me`. Mock `me()` returns the demo-role user + its organization. |
 | `branding.service.ts` | `getByOrgId`, `update` |
-| `listings.service.ts` | `getAll`, `getById`, `create`, `update`, `transitionStatus`, `getChecklist`, `_propertyOrg` |
+| `listings.service.ts` | `getAll`, `getById` (→ `ListingDetail`: photos, documents, amenities, pricing, calendarBlocks, `assigned_agent_name`; mock adds empty detail fields + the mock agent's name), `create`, `update`, `transitionStatus(id, status, reason?)` (real `POST /listings/:id/transition { status, reason? }`; mock = `update`, storing `return_reason` on `RETURNED_TO_AGENT`), `submitForApproval(id)` (real: reads the listing and walks `DRAFT\|RETURNED_TO_AGENT → IN_PROGRESS → READY_FOR_APPROVAL → PENDING_APPROVAL`, skipping steps already done; before the first transition it checks `GET /listings/:id/checklist` and rejects with a 422 `CHECKLIST_INCOMPLETE` `ApiError` (`body.items`) without changing the status — the API's own 422 surfaces the same way; other statuses reject `INVALID_TRANSITION`; mock sets `PENDING_APPROVAL`), `getChecklist` (mock returns the 7 server ids `general, photos, amenities, pricing, rules, calendar, documents`, only `general` done when the title is set), `_propertyOrg` |
+| `approvals.service.ts` | `getQueue()` (→ `ApprovalQueueItem[]`, `GET /approvals/queue`; mock = `READY_FOR_APPROVAL\|PENDING_APPROVAL` listings with mock property + agent name), `approve(id)`, `returnToAgent(id, reason)`, `suspend(id, reason)`, `publish(id)` (real `POST /approvals/:id/{approve,return,suspend,publish}`; mock goes through `listingsService.transitionStatus`) |
+| `ota.service.ts` | `getChannels()` (unwraps `{ data }` of `GET /ota/channels` → `OtaChannelGroup[]`), `connect(listingId, platform, credentials)`, `resync(listingId, platform)` (both unwrap `{ data }` → `OtaChannel`), `disconnect(listingId, platform)` (`DELETE /ota/listings/:id/:platform`). Mock: in-memory store seeded from `mock-ota.ts`; connect/resync set `SYNCED` after a delay (404 for an unknown listing), disconnect removes the row (404 when not connected); `resetMockOta()` for tests |
 | `organizations.service.ts` | `getAll`, `getById`, `create`, `update`, `upsert`, `delete` |
 | `properties.service.ts` | `getAll`, `getById`, `create`, `update` |
 | `reports.service.ts` | `getRevenue(orgId, range)`, `getOccupancy(orgId, range)` |
@@ -618,7 +622,9 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 |---|---|---|---|
 | `use-auth.ts` | — | `useLogin`, `useLogout`, `useResetPassword` | — |
 | `use-branding.ts` | `useBranding(orgId)` (staleTime 5 min) | `useUpdateBranding` | `["branding", orgId]` |
-| `use-listings.ts` | `useListings(orgId?)`, `useListing(id)`, `useListingChecklist(id)` | `useCreateListing`, `useUpdateListing`, `useTransitionListingStatus` | `listingKeys` |
+| `use-listings.ts` | `useListings(orgId?)`, `useListing(id)` (→ `ListingDetail`), `useListingChecklist(id)` | `useCreateListing`, `useUpdateListing`, `useTransitionListingStatus` (`{ id, status, reason? }`; a transition to `LIVE` also invalidates `["ota"]`), `useSubmitListingForApproval` (id; invalidates on settled — a later step can fail after earlier ones changed the status) | `listingKeys` (transition/submit also invalidate `["approvals"]`) |
+| `use-approvals.ts` | `useApprovalQueue()` | `useApproveListing`, `useReturnListing`, `useSuspendListing` (`{ id, reason }`), `usePublishListing` — each invalidates `["approvals"]` + `["listings"]`, publish also `["ota"]` | `approvalKeys` |
+| `use-ota.ts` | `useOtaChannels()` (polls every `OTA_POLL_INTERVAL_MS` = 3 s while `shouldPollOta(groups)` — any channel `PENDING\|SYNCING` — else stops; pure helper unit-tested) | `useConnectOta` (`{ listingId, platform, credentials }`), `useResyncOta`, `useDisconnectOta` — invalidate `["ota"]` | `otaKeys` |
 | `use-organizations.ts` | `useOrganizations`, `useOrganization(id)` | `useCreateOrganization`, `useUpdateOrganization`, `useUpsertOrganization`, `useDeleteOrganization` | `orgKeys` |
 | `use-properties.ts` | `useProperties(orgId?)`, `useProperty(id)` | `useCreateProperty`, `useUpdateProperty` | `propertyKeys` |
 | `use-reports.ts` | `useRevenueReport(orgId, range)`, `useOccupancyReport(orgId, range)` | — | `reportKeys` |

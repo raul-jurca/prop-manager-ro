@@ -19,3 +19,16 @@ export function jsonResponse(status: number, body?: unknown): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+/** URL, method and parsed JSON body of the `i`-th call (default: last) to a stubbed `fetch`. */
+export function fetchCall(
+  fetchMock: ReturnType<typeof vi.fn>,
+  i = -1,
+): { url: string; method: string; body: unknown } {
+  const [url, init] = fetchMock.mock.calls.at(i) as [string, RequestInit];
+  return {
+    url,
+    method: init.method ?? "GET",
+    body: init.body ? JSON.parse(init.body as string) : undefined,
+  };
+}
