@@ -1,4 +1,5 @@
-import { Role } from "@prisma/client";
+import { OrgPlan, OrgStatus, Role } from "@prisma/client";
+import { UserResponseDto } from "../users/users.mapper";
 
 export interface AccessTokenPayload {
   sub: string;
@@ -38,4 +39,21 @@ export interface PasswordResetTokenPayload {
 export interface AuthSession {
   token: string;
   expiresAt: string;
+}
+
+/** Organization summary returned by `GET /api/auth/me` (no billing/contact secrets). */
+export interface AuthOrganizationDto {
+  id: string;
+  name: string;
+  cui: string;
+  city: string;
+  subdomain: string;
+  plan: OrgPlan;
+  status: OrgStatus;
+}
+
+/** `GET /api/auth/me` — the caller's own profile and organization (null for sysadmins). */
+export interface AuthMeResponse {
+  user: UserResponseDto;
+  organization: AuthOrganizationDto | null;
 }

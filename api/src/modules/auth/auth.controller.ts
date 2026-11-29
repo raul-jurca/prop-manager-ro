@@ -1,9 +1,9 @@
-import { Body, Controller, HttpCode, Post, Req, Res } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Req, Res } from "@nestjs/common";
 import { Request, Response } from "express";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Public } from "../../common/decorators/public.decorator";
 import { Audit } from "../../common/interceptors/audit.interceptor";
-import { AccessTokenPayload, AuthSession } from "./auth.types";
+import { AccessTokenPayload, AuthMeResponse, AuthSession } from "./auth.types";
 import { AuthService } from "./auth.service";
 import { ConfirmOverrideDto } from "./dto/confirm-override.dto";
 import { ConfirmResetDto } from "./dto/confirm-reset.dto";
@@ -50,6 +50,11 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
     await this.auth.logout(user, res);
+  }
+
+  @Get("me")
+  me(@CurrentUser() user: AccessTokenPayload): Promise<AuthMeResponse> {
+    return this.auth.me(user);
   }
 
   @Public()

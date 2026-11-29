@@ -4,6 +4,7 @@ describe("AuthController password reset endpoints", () => {
   const auth = {
     requestPasswordReset: jest.fn(),
     confirmPasswordReset: jest.fn(),
+    me: jest.fn(),
   };
   const controller = new AuthController(auth as never);
 
@@ -20,5 +21,23 @@ describe("AuthController password reset endpoints", () => {
       token: "t",
       newPassword: "Str0ng!Pass",
     });
+  });
+
+  it("delegates GET /auth/me to AuthService.me with the @CurrentUser payload", async () => {
+    const payload = {
+      sub: "u1",
+      email: "a@b.ro",
+      role: "OWNER" as const,
+      organization_id: "org-1",
+      sid: "s1",
+      type: "access" as const,
+      iat: 0,
+      exp: 0,
+    };
+    const response = { user: { id: "u1" }, organization: null };
+    auth.me.mockResolvedValue(response);
+
+    await expect(controller.me(payload)).resolves.toBe(response);
+    expect(auth.me).toHaveBeenCalledWith(payload);
   });
 });

@@ -625,10 +625,26 @@ Standard error envelope (see Section 9) applies to every endpoint.
 - Side effect: deactivate current `UserSession` + revoke current refresh token.
 
 #### `POST /api/auth/refresh`
-- Auth: refresh token (separate strategy, `jwt-refresh`).
-- Body: `{ refreshToken: string }`
-- Response (200): `AuthSession` + a new refresh token. Rotate: revoke old, issue new, set `replacedById`.
-- Status codes: `200` • `401` revoked/expired.
+- Auth: the httpOnly `refresh_token` cookie (set by login / confirm-session-override / refresh; `path=/api/auth`, `sameSite=lax`, `secure` in production). No `Authorization` header needed.
+- Body: `{}` — the refresh token is **never** sent in the body. Browser clients must call with `credentials: "include"` so the cookie is sent (CORS allows credentials, see `src/cors.ts`).
+- Response (200): `AuthSession` + a rotated `refresh_token` cookie. Rotate: revoke old, issue new, set `replacedById`.
+- Status codes: `200` • `401` missing/revoked/expired cookie.
+
+#### `GET /api/auth/me`
+- Description: the caller's own profile and organization (used by the UI to derive `currentUser` / `role` / `organization`).
+- Auth: yes (any role). Not tenant filtered beyond the caller's own row. Raw response (no envelope).
+- Response (200):
+  ```ts
+  {
+    user: User,                    // UsersMapper.toResponse — no passwordHash; organization_id "" for sysadmin
+    organization: {
+      id: string; name: string; cui: string; city: string;
+      subdomain: string; plan: "Basic" | "Pro" | "Enterprise";
+      status: "ACTIVE" | "SUSPENDED" | "PENDING";
+    } | null                       // null for SYSTEM_ADMINISTRATOR
+  }
+  ```
+- Status codes: `200` • `401` `UNAUTHENTICATED` (missing/invalid token or unknown user) • `401` `{ message: "SESSION_TERMINATED" }` (session deactivated) • `423` `LOCKED` (user INACTIVE/REMOVED or organization SUSPENDED — same check as login).
 
 #### `POST /api/auth/reset-password`
 - Description: send reset email via Resend.
@@ -910,7 +926,7 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 - TTL: **7 days** (`JWT_REFRESH_EXPIRES=7d`).
 - Stored hashed (bcrypt 10) in `RefreshToken.tokenHash`.
 - Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a revoked token MUST revoke the entire chain (token-theft protection) and emit `session:terminated`.
-- Request body field name: `refreshToken` (string).
+- Transport: the httpOnly cookie `refresh_token` (`path=/api/auth`, `sameSite=lax`, `secure` in production) — never in a request body (`POST /api/auth/refresh` takes `{}`). Clients must send `credentials: "include"`; CORS is configured with `credentials: true` via `buildCorsOptions()` in `src/cors.ts`.
 
 ### Single-session policy
 - A successful login that detects an existing active `UserSession` for the user returns **HTTP 409** with the `ACTIVE_SESSION_EXISTS` body (Section 3). It does NOT log the user in yet.
@@ -1097,6 +1113,7 @@ The following return the bare object/array (no `data:` wrapper) because the fron
 - `POST /api/auth/login` → `AuthSession` or `ActiveSessionConflict` (raw object).
 - `POST /api/auth/confirm-session-override` → `AuthSession`.
 - `POST /api/auth/refresh` → `AuthSession`.
+- `GET /api/auth/me` → `{ user, organization }` (`AuthMeResponse` in `src/modules/auth/auth.types.ts`).
 - All `branding.service.ts` calls — return `TenantBranding` directly.
 - All `sessions.service.ts` calls — return `UserSession[]` / `ConcurrentSessionGroup[]` directly.
 - All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
@@ -1116,6 +1133,7 @@ api/                                     # backend package (repo root: /api)
 │   └── seed.ts
 ├── src/
 │   ├── main.ts                          # bootstrap, CORS, global pipes/filters
+│   ├── cors.ts                          # buildCorsOptions(CORS_ORIGINS) — allowlist + credentials
 │   ├── app.module.ts
 │   ├── config/
 │   │   ├── env.validation.ts            # Zod/Joi validation of process.env
@@ -1296,7 +1314,7 @@ api/                                     # backend package (repo root: /api)
 
 | Frontend file | Mock behavior today | Phase 2 change | Real endpoints it will hit |
 | --- | --- | --- | --- |
-| `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — already routes to `apiClient` in `else` branch | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh`, `POST /api/auth/reset-password` |
+| `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — already routes to `apiClient` in `else` branch | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh` (cookie, `credentials: "include"`), `POST /api/auth/reset-password`, `GET /api/auth/me` |
 | `src/services/organizations.service.ts` | in-memory array in `mock-system-organizations.ts` | none | `GET/POST/PATCH/PUT/DELETE /api/organizations[/:id]` |
 | `src/services/users.service.ts` | mutates `users` array, fires `USERS_UPDATE_EVENT` | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status` |
 | `src/services/properties.service.ts` | mutates `properties` array | none | `GET/POST/PATCH /api/properties` |

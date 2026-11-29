@@ -146,3 +146,144 @@ describe("AuthService password reset", () => {
     });
   });
 });
+
+describe("AuthService.me", () => {
+  const prisma = { user: { findUnique: jest.fn() } };
+  const service = new AuthService(
+    prisma as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    makeConfig() as never,
+    {} as never,
+    {} as never,
+  );
+
+  const payload = {
+    sub: "u1",
+    email: "owner@me.ro",
+    role: "OWNER" as const,
+    organization_id: "org-1",
+    sid: "s1",
+    type: "access" as const,
+    iat: 0,
+    exp: 0,
+  };
+
+  const baseUser = {
+    id: "u1",
+    email: "owner@me.ro",
+    passwordHash: "secret-hash",
+    firstName: "Ana",
+    lastName: "Pop",
+    avatarInitials: "AP",
+    role: "OWNER",
+    status: "ACTIVE",
+    organization_id: "org-1",
+    phone: null,
+    avatarUrl: null,
+    mfaMethod: "NONE",
+    lastActivityAt: null,
+    lastLoginAt: new Date("2026-11-01T10:00:00.000Z"),
+    created_at: new Date("2026-01-01T00:00:00.000Z"),
+  };
+
+  const organization = {
+    id: "org-1",
+    name: "Me SRL",
+    cui: "RO123",
+    city: "Cluj",
+    subdomain: "me",
+    plan: "Pro",
+    status: "ACTIVE",
+    billingEmail: "billing@me.ro",
+    contactPhone: "+40700000000",
+  };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("returns the mapped user and organization with exactly the documented keys", async () => {
+    prisma.user.findUnique.mockResolvedValue({ ...baseUser, organization });
+
+    const result = await service.me(payload);
+
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      include: { organization: true },
+    });
+    expect(Object.keys(result).sort()).toEqual(["organization", "user"]);
+    expect(result.user).not.toHaveProperty("passwordHash");
+    expect(result.user).not.toHaveProperty("organization");
+    expect(Object.keys(result.user).sort()).toEqual(
+      [
+        "avatarUrl",
+        "avatar_initials",
+        "createdAt",
+        "email",
+        "firstName",
+        "id",
+        "lastLoginAt",
+        "lastName",
+        "last_active",
+        "mfaMethod",
+        "name",
+        "organization_id",
+        "phone",
+        "role",
+        "status",
+      ].sort(),
+    );
+    expect(result.user).toMatchObject({
+      id: "u1",
+      name: "Ana Pop",
+      organization_id: "org-1",
+      role: "OWNER",
+    });
+    expect(result.organization).toEqual({
+      id: "org-1",
+      name: "Me SRL",
+      cui: "RO123",
+      city: "Cluj",
+      subdomain: "me",
+      plan: "Pro",
+      status: "ACTIVE",
+    });
+  });
+
+  it("returns organization null and organization_id '' for a SYSTEM_ADMINISTRATOR", async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...baseUser,
+      role: "SYSTEM_ADMINISTRATOR",
+      organization_id: null,
+      organization: null,
+    });
+
+    const result = await service.me({
+      ...payload,
+      role: "SYSTEM_ADMINISTRATOR",
+      organization_id: null,
+    });
+
+    expect(result.organization).toBeNull();
+    expect(result.user.organization_id).toBe("");
+    expect(result.user.role).toBe("SYSTEM_ADMINISTRATOR");
+  });
+
+  it("returns 423 LOCKED for an INACTIVE user", async () => {
+    prisma.user.findUnique.mockResolvedValue({ ...baseUser, status: "INACTIVE", organization });
+    await expect(service.me(payload)).rejects.toMatchObject({ status: 423 });
+  });
+
+  it("returns 423 LOCKED when the organization is SUSPENDED", async () => {
+    prisma.user.findUnique.mockResolvedValue({
+      ...baseUser,
+      organization: { ...organization, status: "SUSPENDED" },
+    });
+    await expect(service.me(payload)).rejects.toMatchObject({ status: 423 });
+  });
+
+  it("throws UnauthorizedException for an unknown sub", async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(service.me(payload)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});

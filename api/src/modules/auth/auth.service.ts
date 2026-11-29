@@ -6,14 +6,15 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Prisma, Role } from "@prisma/client";
+import { OrgStatus, Prisma, Role, UserStatus } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { CryptoService } from "../../common/services/crypto.service";
 import { PasswordPolicyService } from "../../common/services/password-policy.service";
 import { MailService } from "../../mail/mail.service";
 import { PrismaService } from "../../prisma/prisma.service";
-import { AuthSession } from "./auth.types";
+import { UsersMapper } from "../users/users.mapper";
+import { AccessTokenPayload, AuthMeResponse, AuthSession } from "./auth.types";
 import { ConfirmOverrideDto } from "./dto/confirm-override.dto";
 import { ConfirmResetDto } from "./dto/confirm-reset.dto";
 import { LoginDto } from "./dto/login.dto";
@@ -44,16 +45,7 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException("Invalid credentials");
     }
-    if (
-      user.status === "INACTIVE" ||
-      user.status === "REMOVED" ||
-      user.organization?.status === "SUSPENDED"
-    ) {
-      throw new HttpException(
-        { statusCode: 423, code: "LOCKED", message: "Account is locked or suspended." },
-        HttpStatus.LOCKED,
-      );
-    }
+    this.assertNotLocked(user);
     if (!(await this.crypto.comparePassword(dto.password, user.passwordHash))) {
       throw new UnauthorizedException("Invalid credentials");
     }
@@ -184,6 +176,33 @@ export class AuthService {
     this.clearRefreshCookie(res);
   }
 
+  async me(payload: AccessTokenPayload): Promise<AuthMeResponse> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      include: { organization: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException("Invalid session");
+    }
+    // Deactivating a user / suspending an org does not end live sessions — re-check here.
+    this.assertNotLocked(user);
+    const { organization } = user;
+    return {
+      user: UsersMapper.toResponse(user),
+      organization: organization
+        ? {
+            id: organization.id,
+            name: organization.name,
+            cui: organization.cui,
+            city: organization.city,
+            subdomain: organization.subdomain,
+            plan: organization.plan,
+            status: organization.status,
+          }
+        : null,
+    };
+  }
+
   /**
    * Always resolves — never reveals whether `dto.email` belongs to an account.
    */
@@ -267,6 +286,23 @@ export class AuthService {
       return this.prisma.$transaction(run);
     }
     return run(this.prisma);
+  }
+
+  /** 423 LOCKED for an inactive/removed user or a suspended organization. */
+  private assertNotLocked(user: {
+    status: UserStatus;
+    organization: { status: OrgStatus } | null;
+  }): void {
+    if (
+      user.status === "INACTIVE" ||
+      user.status === "REMOVED" ||
+      user.organization?.status === "SUSPENDED"
+    ) {
+      throw new HttpException(
+        { statusCode: 423, code: "LOCKED", message: "Account is locked or suspended." },
+        HttpStatus.LOCKED,
+      );
+    }
   }
 
   private readRefreshCookie(req: Request): string | undefined {
