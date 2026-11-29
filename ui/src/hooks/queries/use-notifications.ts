@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { nextPage } from "@/lib/pagination";
 import { notificationsService } from "@/services/notifications.service";
 import type { NotificationCategory, NotificationsPage } from "@/types/notification.types";
 
@@ -19,10 +20,7 @@ export const notificationKeys = {
 };
 
 /** Next page number, or `undefined` once every filtered row is loaded. */
-export function nextNotificationsPage(last: NotificationsPage): number | undefined {
-  const { page, limit, total } = last.meta;
-  return page * limit < total ? page + 1 : undefined;
-}
+export const nextNotificationsPage: (last: NotificationsPage) => number | undefined = nextPage;
 
 /** The bell: the newest rows plus `meta.unread` / `meta.total` for the whole feed. */
 export function useNotificationsPreview() {

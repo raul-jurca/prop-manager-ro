@@ -1,5 +1,6 @@
 // Payloads of the server → client Socket.io events (mirror of api/CLAUDE.md §8).
 import type { ListingStatus } from "@/types/listing.types";
+import type { Message } from "@/types/message.types";
 import type { OtaChannel } from "@/types/ota.types";
 
 export type SessionTerminatedReason =
@@ -46,3 +47,23 @@ export interface UserCountChangedPayload {
 
 /** `ota:sync-state` — the `OtaSync` row. */
 export type OtaSyncStatePayload = OtaChannel;
+
+/** `booking:changed` — ids only (sent to the whole org); clients refetch. */
+export interface BookingChangedPayload {
+  bookingId: string;
+  propertyId: string;
+  action: "created" | "updated" | "cancelled";
+}
+
+/** `message:new` — sent to every participant of the thread (the sender's other tabs too). */
+export interface MessageNewPayload {
+  threadId: string;
+  message: Message;
+}
+
+/** `message:read` — sent to the reader only (syncs their other tabs / badge). */
+export interface MessageReadPayload {
+  threadId: string;
+  userId: string;
+  lastReadAt: string;
+}

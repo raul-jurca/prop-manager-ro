@@ -3,6 +3,7 @@ import { reportsService } from "@/services/reports.service";
 import type { DateRange } from "@/types/report.types";
 
 export const reportKeys = {
+  all: ["reports"] as const,
   revenue: (orgId: string, range: DateRange) => ["reports", "revenue", orgId, range] as const,
   occupancy: (orgId: string, range: DateRange) => ["reports", "occupancy", orgId, range] as const,
 };

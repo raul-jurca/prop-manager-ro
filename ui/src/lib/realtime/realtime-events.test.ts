@@ -75,6 +75,41 @@ describe("handleRealtimeEvent", () => {
     expect(invalidatedPrefixes()).toEqual([["sessions"]]);
   });
 
+  it("booking:changed invalidates bookings and reports", () => {
+    handleRealtimeEvent(
+      "booking:changed",
+      { bookingId: "b1", propertyId: "p1", action: "cancelled" },
+      ctx,
+    );
+
+    expect(invalidatedPrefixes()).toEqual([["bookings"], ["reports"]]);
+  });
+
+  it("message:new invalidates the thread lists, the badge, the thread and its messages", () => {
+    handleRealtimeEvent("message:new", { threadId: "t1", message: { id: "m1" } }, ctx);
+
+    expect(invalidatedPrefixes()).toEqual([
+      ["messages", "threads"],
+      ["messages", "preview"],
+      ["messages", "thread", "t1"],
+      ["messages", "messages", "t1"],
+    ]);
+  });
+
+  it("message:read invalidates the thread lists, the badge and the thread, not its messages", () => {
+    handleRealtimeEvent(
+      "message:read",
+      { threadId: "t1", userId: "u1", lastReadAt: "2026-11-29T10:00:00.000Z" },
+      ctx,
+    );
+
+    expect(invalidatedPrefixes()).toEqual([
+      ["messages", "threads"],
+      ["messages", "preview"],
+      ["messages", "thread", "t1"],
+    ]);
+  });
+
   it("ota:sync-state invalidates ota", () => {
     handleRealtimeEvent("ota:sync-state", { id: "c1", state: "SYNCED" }, ctx);
 
@@ -145,6 +180,10 @@ describe("handleRealtimeEvent", () => {
     ["org:user-count-changed", { organizationId: "org-1", currentUserCount: "1", maxUsers: 5 }],
     ["session:updated", null],
     ["ota:sync-state", "x"],
+    ["booking:changed", { propertyId: "p1" }],
+    ["booking:changed", null],
+    ["message:new", { message: { id: "m1" } }],
+    ["message:read", { threadId: 1 }],
     ["unknown:event", { any: true }],
   ])("ignores %s with a malformed payload", (event, payload) => {
     expect(() => handleRealtimeEvent(event, payload, ctx)).not.toThrow();
