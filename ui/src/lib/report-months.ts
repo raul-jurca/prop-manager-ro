@@ -76,3 +76,60 @@ export function transactionRow(
   if (booking.status === "CANCELLED") return { type: "cancellation", status: "refunded" };
   return { type: "booking", status: booking.check_out <= today ? "paid" : "pending" };
 }
+
+export interface MonthRevenue {
+  /** Revenue of `today`'s month (0 when the series has no point for it). */
+  current: number;
+  /** Rounded % change vs the same days of last month; `null` when last month had no revenue then. */
+  changePct: number | null;
+}
+
+/**
+ * Revenue of `today`'s month so far from the daily series, and its change against last month over
+ * the same days (day 1 → today's day number, clamped to last month's length), so an early-month
+ * figure is not compared with a whole month.
+ */
+export function monthRevenue(
+  series: Array<{ date: string; value: number }>,
+  today: Date,
+): MonthRevenue {
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const day = today.getDate();
+  const between = (from: Date, to: Date) => {
+    const a = toYmd(from);
+    const b = toYmd(to);
+    return series.reduce((sum, p) => (p.date >= a && p.date <= b ? sum + p.value : sum), 0);
+  };
+  const lastMonthDays = new Date(year, month, 0).getDate();
+  const current = between(new Date(year, month, 1), today);
+  const previous = between(
+    new Date(year, month - 1, 1),
+    new Date(year, month - 1, Math.min(day, lastMonthDays)),
+  );
+  return { current, changePct: monthOverMonthPct(current, previous) };
+}
+
+/** Sum of the daily points dated `from` (date-only) or later. */
+export function sumFrom(series: Array<{ date: string; value: number }>, from: string): number {
+  return series.reduce((sum, p) => (p.date >= from ? sum + p.value : sum), 0);
+}
+
+/** Chart rows for recharts: the translated short month name and the value. */
+export function chartRows(
+  months: MonthlyPoint[],
+  label: (monthKey: MonthKey) => string,
+): Array<{ month: string; value: number }> {
+  return months.map((m) => ({ month: label(m.monthKey), value: m.value }));
+}
+
+/** A % change with its sign: `12` → `"+12"`, `-5` → `"-5"`, `0` → `"0"`. */
+export function signedPct(value: number): string {
+  return value > 0 ? `+${value}` : String(value);
+}
+
+/** Rounded mean `total_amount` of `bookings`; `0` when there are none. */
+export function averageBookingValue(bookings: Booking[]): number {
+  if (bookings.length === 0) return 0;
+  return Math.round(bookings.reduce((sum, b) => sum + b.total_amount, 0) / bookings.length);
+}

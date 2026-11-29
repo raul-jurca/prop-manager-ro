@@ -58,6 +58,13 @@ export function occupancyPct(bookings: Booking[], year: number, month: number): 
   return Math.round((monthStats(bookings, year, month).bookedDays / daysInMonth) * 100);
 }
 
+/** A copy sorted by `check_in` descending, then `created_at` descending (newest first). */
+export function newestFirst(bookings: Booking[]): Booking[] {
+  return [...bookings].sort(
+    (a, b) => b.check_in.localeCompare(a.check_in) || b.created_at.localeCompare(a.created_at),
+  );
+}
+
 const FAMILY_WORDS = new Set(["familia", "family"]);
 
 /**

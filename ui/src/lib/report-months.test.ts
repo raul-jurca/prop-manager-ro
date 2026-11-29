@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   aggregateMonthly,
+  averageBookingValue,
   lastMonthsRange,
   monthOverMonthPct,
+  monthRevenue,
+  signedPct,
+  sumFrom,
+  chartRows,
   transactionRow,
 } from "@/lib/report-months";
 import type { Booking } from "@/types/booking.types";
@@ -55,5 +60,54 @@ describe("report-months", () => {
       type: "cancellation",
       status: "refunded",
     });
+  });
+
+  it("monthRevenue compares this month so far with the same days of last month", () => {
+    const series = [
+      { date: "2025-12-02", value: 200 },
+      { date: "2025-12-20", value: 999 }, // after day 3 of last month: not compared
+      { date: "2026-01-01", value: 150 },
+      { date: "2026-01-03", value: 100 },
+    ];
+    expect(monthRevenue(series, new Date(2026, 0, 3))).toEqual({ current: 250, changePct: 25 });
+    // Mar 31 → Feb 1..28 (clamped to February's length).
+    expect(
+      monthRevenue(
+        [
+          { date: "2026-02-28", value: 100 },
+          { date: "2026-03-31", value: 50 },
+        ],
+        new Date(2026, 2, 31),
+      ),
+    ).toEqual({ current: 50, changePct: -50 });
+    expect(monthRevenue([], new Date(2026, 1, 5))).toEqual({ current: 0, changePct: null });
+  });
+
+  it("signedPct prefixes positive values with +", () => {
+    expect(signedPct(12)).toBe("+12");
+    expect(signedPct(-5)).toBe("-5");
+    expect(signedPct(0)).toBe("0");
+  });
+
+  it("averageBookingValue is the rounded mean, 0 without bookings", () => {
+    const rows = [{ total_amount: 100 }, { total_amount: 201 }] as Booking[];
+    expect(averageBookingValue(rows)).toBe(151);
+    expect(averageBookingValue([])).toBe(0);
+  });
+
+  it("sumFrom adds the points on or after the day", () => {
+    const series = [
+      { date: "2025-12-31", value: 7 },
+      { date: "2026-01-01", value: 5 },
+      { date: "2026-01-02", value: 6 },
+    ];
+    expect(sumFrom(series, "2026-01-01")).toBe(11);
+    expect(sumFrom(series, "2027-01-01")).toBe(0);
+  });
+
+  it("chartRows labels each month", () => {
+    expect(chartRows([{ monthKey: "jan", year: 2026, value: 3 }], (k) => k.toUpperCase())).toEqual([
+      { month: "JAN", value: 3 },
+    ]);
   });
 });
