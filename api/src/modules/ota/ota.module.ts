@@ -4,6 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { RealtimeModule } from "../realtime/realtime.module";
 import { RealtimeService } from "../realtime/realtime.service";
 import { OtaController } from "./ota.controller";
+import { BullOtaPublishQueue, OTA_PUBLISH_QUEUE } from "./ota-publish-queue";
 import { OTA_SYNC_QUEUE } from "./ota.constants";
 import { OtaRepository } from "./ota.repository";
 import { OtaService } from "./ota.service";
@@ -41,7 +42,9 @@ import { OTA_REALTIME } from "./ota.types";
     OtaRepository,
     OtaSyncProcessor,
     { provide: OTA_REALTIME, useExisting: RealtimeService },
+    // Consumed by ListingStateMachineService: any transition to LIVE queues the OTA push.
+    { provide: OTA_PUBLISH_QUEUE, useClass: BullOtaPublishQueue },
   ],
-  exports: [OtaService],
+  exports: [OtaService, OTA_PUBLISH_QUEUE],
 })
 export class OtaModule {}

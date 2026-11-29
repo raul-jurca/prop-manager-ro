@@ -22,6 +22,11 @@ interface ListingFlatRow {
   returnReason: string | null;
 }
 
+/** "First Last", trimmed — how the assigned agent is shown on listing screens. */
+export function toPersonName(person: { firstName: string; lastName: string }): string {
+  return `${person.firstName} ${person.lastName}`.trim();
+}
+
 export function toListingResponse(row: ListingFlatRow): ListingResponse {
   const response: ListingResponse = {
     id: row.id,
@@ -70,6 +75,7 @@ export interface ListingCalendarBlockResponse {
 }
 
 export interface ListingDetailResponse extends ListingResponse {
+  assigned_agent_name: string;
   photos: ListingPhotoResponse[];
   documents: ListingDocumentResponse[];
   amenities: string[];
@@ -78,6 +84,7 @@ export interface ListingDetailResponse extends ListingResponse {
 }
 
 interface ListingDetailRow extends ListingFlatRow {
+  assignedAgent: { firstName: string; lastName: string };
   photos: ListingPhotoResponse[];
   documents: ListingDocumentResponse[];
   amenities: { key: string }[];
@@ -88,6 +95,7 @@ interface ListingDetailRow extends ListingFlatRow {
 export function toListingDetailResponse(row: ListingDetailRow): ListingDetailResponse {
   return {
     ...toListingResponse(row),
+    assigned_agent_name: toPersonName(row.assignedAgent),
     photos: row.photos.map((p) => ({
       id: p.id,
       url: p.url,

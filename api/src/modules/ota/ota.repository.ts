@@ -33,8 +33,15 @@ export class OtaRepository {
     });
   }
 
-  /** Create the channel (org injected on create) or reset an existing one to PENDING. */
-  async upsertPending(listingId: string, platform: OtaPlatform): Promise<OtaSync> {
+  /**
+   * Create the channel or reset an existing one to PENDING. organization_id is written explicitly:
+   * under a SYSTEM_ADMINISTRATOR bypass context the tenant extension injects nothing.
+   */
+  async upsertPending(
+    listingId: string,
+    platform: OtaPlatform,
+    organizationId: string,
+  ): Promise<OtaSync> {
     const existing = await this.findChannel(listingId, platform);
     if (existing) {
       await this.prisma.tenant.otaSync.updateMany({
@@ -43,15 +50,13 @@ export class OtaRepository {
       });
       return { ...existing, state: OtaSyncState.PENDING, lastError: null };
     }
-    // organization_id is injected by the tenant extension on create.
-    const data: Omit<Prisma.OtaSyncUncheckedCreateInput, "organization_id"> = {
+    const data: Prisma.OtaSyncUncheckedCreateInput = {
+      organization_id: organizationId,
       listing_id: listingId,
       platform,
       state: OtaSyncState.PENDING,
     };
-    return this.prisma.tenant.otaSync.create({
-      data: data as Prisma.OtaSyncUncheckedCreateInput,
-    });
+    return this.prisma.tenant.otaSync.create({ data });
   }
 
   async deleteChannel(listingId: string, platform: OtaPlatform): Promise<number> {

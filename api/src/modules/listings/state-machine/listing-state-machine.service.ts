@@ -2,12 +2,15 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from "@nestjs/common";
-import { ListingStatus, NotificationType, Role } from "@prisma/client";
+import { ListingStatus, NotificationType, OtaPlatform, Role } from "@prisma/client";
 import { NotificationsService } from "../../notifications/notifications.service";
+import { OTA_PUBLISH_QUEUE, OtaPublishQueue } from "../../ota/ota-publish-queue";
 import { RealtimeService } from "../../realtime/realtime.service";
 import { ListingResponse, toListingResponse } from "../listing.mapper";
 import { ListingDetailRow, ListingsRepository } from "../listings.repository";
@@ -26,11 +29,14 @@ export interface TransitionContext {
 
 @Injectable()
 export class ListingStateMachineService {
+  private readonly logger = new Logger(ListingStateMachineService.name);
+
   constructor(
     private readonly repo: ListingsRepository,
     private readonly checklist: ChecklistEvaluator,
     private readonly realtime: RealtimeService,
     private readonly notifications: NotificationsService,
+    @Inject(OTA_PUBLISH_QUEUE) private readonly otaPublishQueue: OtaPublishQueue,
   ) {}
 
   async transition(
@@ -127,7 +133,32 @@ export class ListingStateMachineService {
     // Step 7b — notifications
     await this.notify(toStatus, listing, updated.title);
 
+    // Step 8 — OTA push on any path into LIVE (approvals publish or the generic transition).
+    if (toStatus === ListingStatus.LIVE) {
+      await this.enqueueOtaPublish(listingId, listing.organization_id, updated.otaPlatforms);
+    }
+
     return toListingResponse(updated);
+  }
+
+  /**
+   * The transition is already committed, so an enqueue failure (e.g. Redis down) must not fail
+   * the request: it is logged; OtaService has already marked the affected channels FAILED so they
+   * can be resynced from /manager/ota.
+   */
+  private async enqueueOtaPublish(
+    listingId: string,
+    organizationId: string,
+    platforms: readonly OtaPlatform[],
+  ): Promise<void> {
+    try {
+      await this.otaPublishQueue.enqueuePublish({ listingId, organizationId, platforms });
+    } catch (err: unknown) {
+      this.logger.error(
+        `OTA publish enqueue failed for listing ${listingId}`,
+        err instanceof Error ? err.stack : String(err),
+      );
+    }
   }
 
   private authorize(

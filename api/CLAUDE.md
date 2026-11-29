@@ -712,7 +712,7 @@ Limit-exceeded response (HTTP **403**):
 | Method | Path | Auth | Roles | Tenant | Notes |
 | --- | --- | --- | --- | --- | --- |
 | GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `Listing[]`. |
-| GET    | `/api/listings/:id` | yes | all in org | yes | Includes photos/docs/amenities/pricing as relations. |
+| GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), `photos`, `documents`, `amenities`, `pricing`, `calendarBlocks`. |
 | POST   | `/api/listings` | yes | `AGENT`, `ORG_ADMIN` | yes | Body: `CreateListingDto`. Status defaults to `DRAFT`. |
 | PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. |
 | POST   | `/api/listings/:id/transition` | yes | role per Section 4 | yes | Body: `{ status: ListingStatus; reason?: string }`. Goes through `ListingStateMachineService`. |
@@ -725,13 +725,13 @@ Thin wrapper over the listing state machine, exists because the manager UI group
 
 | Method | Path | Roles | Body | Net effect |
 | --- | --- | --- | --- | --- |
-| GET  | `/api/approvals/queue` | `PUBLISHING_MANAGER` | — | Returns listings where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL}` for the org. |
+| GET  | `/api/approvals/queue` | `PUBLISHING_MANAGER` | — | Listings where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL}` for the org, newest `updated_at` first, as `ApprovalQueueItem[]` = `ListingResponse & { agent_name: string; property: { id, name, city, thumbnail_url } }` (bare array, snake_case, ISO `updated_at`; mapper `approvals/approval-queue.mapper.ts`). |
 | POST | `/api/approvals/:listingId/approve` | `PUBLISHING_MANAGER` | `{}` | `PENDING_APPROVAL → APPROVED`. |
 | POST | `/api/approvals/:listingId/return`  | `PUBLISHING_MANAGER` | `{ reason: string /* ≥20 chars */ }` | `PENDING_APPROVAL → RETURNED_TO_AGENT`. |
 | POST | `/api/approvals/:listingId/suspend` | `PUBLISHING_MANAGER` | `{ reason: string /* ≥10 chars */ }` | `APPROVED|LIVE → SUSPENDED`. |
-| POST | `/api/approvals/:listingId/publish` | `PUBLISHING_MANAGER` | `{}` | `APPROVED → LIVE` (queues OTA push job, Section 8). |
+| POST | `/api/approvals/:listingId/publish` | `PUBLISHING_MANAGER` | `{}` | `APPROVED → LIVE`. The OTA push is queued by the state machine (see OTA module). |
 
-All four call the same state-machine service internally (see Section 4).
+All four call the same state-machine service internally (see Section 4). `ApprovalsService` has no OTA dependency: **every** transition into `LIVE` — this endpoint or the generic `POST /api/listings/:id/transition` (e.g. by an `ORG_ADMIN`) — queues the push inside `ListingStateMachineService`. Approve does not push.
 
 ---
 
@@ -770,6 +770,8 @@ Backs `/manager/ota` and the `LIVE` transition.
 | POST   | `/api/ota/listings/:id/connect`    | `PUBLISHING_MANAGER` | Body: `{ platform: OtaPlatform; credentials: object }`. Queues a BullMQ sync job. |
 | POST   | `/api/ota/listings/:id/resync`     | `PUBLISHING_MANAGER` | Body: `{ platform: OtaPlatform }`. |
 | DELETE | `/api/ota/listings/:id/:platform`  | `PUBLISHING_MANAGER` | Disconnect channel. |
+
+**Publish queue.** `OtaModule` provides and exports `OTA_PUBLISH_QUEUE` (`src/modules/ota/ota-publish-queue.ts`: `OtaPublishQueueInput { listingId, organizationId, platforms }`, `OtaPublishQueue`, `BullOtaPublishQueue` → `OtaService.enqueuePublish`, a no-op when `platforms` is empty). `ListingsModule` imports `OtaModule`; after a successful `applyTransition` to `LIVE` (and after the notifications), `ListingStateMachineService` calls it with `listing.otaPlatforms`. `OtaService.enqueuePublish` first upserts every `OtaSync` row to `PENDING` (with an explicit `organization_id`, so a sysadmin bypass context works too), then adds one `ota-sync` job (trigger `"publish"`) per channel, each bounded by `OTA_ENQUEUE_TIMEOUT_MS` (5 s — the BullMQ connection retries forever while Redis is down). A channel whose job could not be queued is set to `FAILED` with `lastError`, and the call rejects; the state machine logs that and does **not** fail the request — the transition is committed and the channel can be resynced from `/manager/ota`. `OtaSyncProcessor` still simulates the push (PENDING → SYNCING → SYNCED) until a real channel manager is integrated.
 
 ---
 
@@ -899,6 +901,18 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 5. Write `ListingStatusTransition` row inside the same `prisma.$transaction` as the listing update.
 6. Write `AuditLog` entry (`action: "listing.transition"`, `before`/`after` JSON).
 7. Emit Socket.io `listing:status-changed` (Section 8) and create `Notification` rows for: assigned agent (on return/approve/suspend/publish) and property owner (on publish/suspend).
+8. On `→ LIVE` (any caller), enqueue the OTA push through `OTA_PUBLISH_QUEUE` with the listing's `otaPlatforms`; an enqueue failure is logged, never rethrown (see OTA module).
+
+**Seed listings** (`prisma/seed.ts`, idempotent `upsert` with `update: {}` — re-running never fails and never resets a listing advanced by manual testing; all on `seed-property-1`, assigned to `agent@demo.ro`):
+
+| id | status | content |
+| --- | --- | --- |
+| `seed-listing-1` | `DRAFT` | title only (checklist incomplete) |
+| `seed-listing-ready` | `IN_PROGRESS` | complete (all 7 checklist sections done) — agent submit flow |
+| `seed-listing-pending` | `PENDING_APPROVAL` | complete — manager review / approve / return |
+| `seed-listing-approved` | `APPROVED` | complete, `otaPlatforms: [Booking, Airbnb]` — `POST /api/approvals/seed-listing-approved/publish` as `manager@demo.ro` creates two `OtaSync` rows that reach `SYNCED` (Redis required) |
+
+Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
 
 ---
 
@@ -1114,6 +1128,7 @@ The following return the bare object/array (no `data:` wrapper) because the fron
 - `POST /api/auth/confirm-session-override` → `AuthSession`.
 - `POST /api/auth/refresh` → `AuthSession`.
 - `GET /api/auth/me` → `{ user, organization }` (`AuthMeResponse` in `src/modules/auth/auth.types.ts`).
+- `GET /api/approvals/queue` → `ApprovalQueueItem[]`; the other `/api/approvals/*` actions → `ListingResponse`.
 - All `branding.service.ts` calls — return `TenantBranding` directly.
 - All `sessions.service.ts` calls — return `UserSession[]` / `ConcurrentSessionGroup[]` directly.
 - All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
@@ -1130,7 +1145,7 @@ api/                                     # backend package (repo root: /api)
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
-│   └── seed.ts
+│   └── seed.ts                          # demo org, 5 users (Password123!), seed-property-1, listings below
 ├── src/
 │   ├── main.ts                          # bootstrap, CORS, global pipes/filters
 │   ├── cors.ts                          # buildCorsOptions(CORS_ORIGINS) — allowlist + credentials

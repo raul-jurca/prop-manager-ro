@@ -1,9 +1,9 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { Listing, ListingStatus, Role } from "@prisma/client";
+import { Injectable } from "@nestjs/common";
+import { ListingStatus, Role } from "@prisma/client";
 import { ListingStateMachineService } from "../listings/state-machine/listing-state-machine.service";
 import { ListingResponse } from "../listings/listing.mapper";
+import { ApprovalQueueItem, toApprovalQueueItem } from "./approval-queue.mapper";
 import { ApprovalsRepository } from "./approvals.repository";
-import { OTA_PUBLISH_QUEUE, OtaPublishQueue } from "./ota-publish-queue.interface";
 
 export interface ApprovalActor {
   actorId: string;
@@ -15,11 +15,11 @@ export class ApprovalsService {
   constructor(
     private readonly repository: ApprovalsRepository,
     private readonly stateMachine: ListingStateMachineService,
-    @Inject(OTA_PUBLISH_QUEUE) private readonly otaPublishQueue: OtaPublishQueue,
   ) {}
 
-  getQueue(): Promise<Listing[]> {
-    return this.repository.findQueue();
+  async getQueue(): Promise<ApprovalQueueItem[]> {
+    const rows = await this.repository.findQueue();
+    return rows.map(toApprovalQueueItem);
   }
 
   approve(
@@ -62,17 +62,16 @@ export class ApprovalsService {
     });
   }
 
-  async publish(
+  /** APPROVED → LIVE. The state machine queues the OTA push on any transition into LIVE. */
+  publish(
     listingId: string,
     organizationId: string,
     actor: ApprovalActor,
   ): Promise<ListingResponse> {
-    const listing = await this.stateMachine.transition(listingId, ListingStatus.LIVE, {
+    return this.stateMachine.transition(listingId, ListingStatus.LIVE, {
       actorId: actor.actorId,
       role: actor.role,
       organizationId,
     });
-    await this.otaPublishQueue.enqueuePublish({ listingId, organizationId });
-    return listing;
   }
 }

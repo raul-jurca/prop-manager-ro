@@ -17,12 +17,17 @@ describe("OtaRepository", () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it("upsertPending creates a PENDING row when none exists (org injected by tenant client)", async () => {
+  it("upsertPending creates a PENDING row with an explicit organization_id when none exists", async () => {
     otaSync.findFirst.mockResolvedValue(null);
     otaSync.create.mockResolvedValue({ id: "o1", state: "PENDING" });
-    const row = await repo.upsertPending("list-1", "Booking");
+    const row = await repo.upsertPending("list-1", "Booking", "org-1");
     expect(otaSync.create).toHaveBeenCalledWith({
-      data: { listing_id: "list-1", platform: "Booking", state: "PENDING" },
+      data: {
+        organization_id: "org-1",
+        listing_id: "list-1",
+        platform: "Booking",
+        state: "PENDING",
+      },
     });
     expect(row).toEqual({ id: "o1", state: "PENDING" });
   });
@@ -30,7 +35,7 @@ describe("OtaRepository", () => {
   it("upsertPending resets an existing channel to PENDING", async () => {
     otaSync.findFirst.mockResolvedValue({ id: "o1", state: "FAILED", lastError: "boom" });
     otaSync.updateMany.mockResolvedValue({ count: 1 });
-    const row = await repo.upsertPending("list-1", "Booking");
+    const row = await repo.upsertPending("list-1", "Booking", "org-1");
     expect(otaSync.updateMany).toHaveBeenCalledWith({
       where: { id: "o1" },
       data: { state: "PENDING", lastError: null },

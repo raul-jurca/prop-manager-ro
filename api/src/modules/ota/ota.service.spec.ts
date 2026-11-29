@@ -8,6 +8,7 @@ describe("OtaService", () => {
     findChannel: jest.fn(),
     deleteChannel: jest.fn(),
     listForOrg: jest.fn(),
+    setState: jest.fn(),
   };
   const queue = { add: jest.fn() };
   const service = new OtaService(repo as never, queue as never);
@@ -32,7 +33,7 @@ describe("OtaService", () => {
         credentials: { apiKey: "x" },
       } as never);
 
-      expect(repo.upsertPending).toHaveBeenCalledWith("list-1", "Booking");
+      expect(repo.upsertPending).toHaveBeenCalledWith("list-1", "Booking", "org-1");
       expect(queue.add).toHaveBeenCalledWith(
         "sync",
         expect.objectContaining({
@@ -112,8 +113,60 @@ describe("OtaService", () => {
         platforms: ["Booking", "Airbnb"] as never,
       });
       expect(repo.upsertPending).toHaveBeenCalledTimes(2);
+      expect(repo.upsertPending).toHaveBeenCalledWith("list-1", "Airbnb", "org-1");
       expect(queue.add).toHaveBeenCalledTimes(2);
       expect(queue.add.mock.calls[0][1]).toEqual(expect.objectContaining({ trigger: "publish" }));
+      expect(repo.setState).not.toHaveBeenCalled();
+    });
+
+    it("writes every channel row before queuing, marks a failed one FAILED and rejects", async () => {
+      repo.upsertPending
+        .mockResolvedValueOnce({ ...CHANNEL, id: "ota-1", platform: "Booking" })
+        .mockResolvedValueOnce({ ...CHANNEL, id: "ota-2", platform: "Airbnb" });
+      queue.add.mockRejectedValueOnce(new Error("Redis down")).mockResolvedValueOnce({});
+
+      await expect(
+        service.enqueuePublish({
+          organizationId: "org-1",
+          listingId: "list-1",
+          platforms: ["Booking", "Airbnb"] as never,
+        }),
+      ).rejects.toThrow("Booking: Redis down");
+
+      expect(repo.upsertPending).toHaveBeenCalledTimes(2);
+      expect(repo.upsertPending.mock.invocationCallOrder[1]).toBeLessThan(
+        queue.add.mock.invocationCallOrder[0],
+      );
+      expect(repo.setState).toHaveBeenCalledTimes(1);
+      expect(repo.setState).toHaveBeenCalledWith("ota-1", "org-1", "FAILED", {
+        lastError: "Could not queue the OTA push: Redis down",
+      });
+    });
+
+    it("gives up on a queue.add that never settles (Redis unreachable)", async () => {
+      jest.useFakeTimers();
+      try {
+        repo.upsertPending.mockResolvedValue(CHANNEL);
+        queue.add.mockReturnValueOnce(new Promise(() => undefined));
+
+        const pending = service.enqueuePublish({
+          organizationId: "org-1",
+          listingId: "list-1",
+          platforms: ["Booking"] as never,
+        });
+        const assertion = expect(pending).rejects.toThrow("timed out");
+        await jest.advanceTimersByTimeAsync(5000);
+        await assertion;
+
+        expect(repo.setState).toHaveBeenCalledWith(
+          "ota-1",
+          "org-1",
+          "FAILED",
+          expect.objectContaining({ lastError: expect.stringContaining("timed out") }),
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
