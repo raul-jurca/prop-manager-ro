@@ -44,7 +44,7 @@ const SECTIONS: NavSection[] = [
   {
     labelKey: "system.infrastructure",
     items: [
-      { to: "/system/organizations", labelKey: "system.organizations", icon: Building2 },
+      { to: "/system/organizations", labelKey: "system.organizations.title", icon: Building2 },
       { to: "/system/users", labelKey: "system.allUsers", icon: Users },
       { to: "/system/sessions", labelKey: "system.sessionsNav", icon: MonitorSmartphone },
     ],
