@@ -12,3 +12,12 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
   return failureCount < MAX_QUERY_RETRIES;
 }
+
+/** An `onRetry` handler that refetches only the queries that failed. */
+export function retryFailed(
+  ...queries: Array<{ isError: boolean; refetch: () => unknown }>
+): () => void {
+  return () => {
+    for (const q of queries) if (q.isError) void q.refetch();
+  };
+}

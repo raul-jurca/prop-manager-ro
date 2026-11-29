@@ -6,6 +6,7 @@ import {
   isBlockedDay,
   monthRange,
   monthStats,
+  newestFirst,
   occupancyPct,
   toYmd,
 } from "@/lib/booking-calendar";
@@ -107,5 +108,15 @@ describe("booking-calendar", () => {
     expect(guestShort("Ana Maria Dobre")).toBe("A. Dobre");
     expect(guestShort("  Cher ")).toBe("Cher");
     expect(guestShort("")).toBe("");
+  });
+
+  it("newestFirst sorts by check-in then creation, descending, without mutating", () => {
+    const rows = [
+      { id: "a", check_in: "2026-10-01", created_at: "2026-09-01T00:00:00.000Z" },
+      { id: "b", check_in: "2026-11-01", created_at: "2026-09-01T00:00:00.000Z" },
+      { id: "c", check_in: "2026-10-01", created_at: "2026-09-02T00:00:00.000Z" },
+    ] as Booking[];
+    expect(newestFirst(rows).map((b) => b.id)).toEqual(["b", "c", "a"]);
+    expect(rows.map((b) => b.id)).toEqual(["a", "b", "c"]);
   });
 });

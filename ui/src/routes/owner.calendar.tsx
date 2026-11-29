@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -8,141 +9,39 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "@/lib/auth-context";
-import { properties, type Property } from "@/data/mockData";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { useBookingCalendar } from "@/hooks/queries/use-bookings";
+import {
+  blockOnDay,
+  bookingOnDay,
+  guestShort,
+  monthRange,
+  monthStats,
+  occupancyPct,
+  toYmd,
+} from "@/lib/booking-calendar";
+import { formatAmount } from "@/lib/format-amount";
+import { formatDate } from "@/lib/format-date";
+import type { Property } from "@/types/property.types";
+import type { Booking, CalendarBlock } from "@/types/booking.types";
 
 export const Route = createFileRoute("/owner/calendar")({
   component: OwnerCalendarPage,
 });
 
-type BookingSource = "Airbnb" | "Booking";
-interface Booking {
-  guest: string;
-  guestShort: string;
-  checkIn: string; // YYYY-MM-DD
-  checkOut: string; // exclusive
-  amount: number;
-  source: BookingSource;
-}
-
-interface Blocked {
-  start: string;
-  end: string; // exclusive
-}
-
-interface PropertyCalendar {
-  bookings: Booking[];
-  blocked: Blocked[];
-  occupancy: number;
-}
-
-const ronFormatter = new Intl.NumberFormat("ro-RO");
-
-// Current month reference
-const TODAY = new Date();
-const CUR_Y = TODAY.getFullYear();
-const CUR_M = TODAY.getMonth();
-
-const ymd = (y: number, m: number, d: number) =>
-  `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-
-const PROPERTY_CALENDARS: Record<string, PropertyCalendar> = {
-  "prop-1": {
-    occupancy: 86,
-    bookings: [
-      {
-        guest: "Familia Popescu",
-        guestShort: "Familia Pop.",
-        checkIn: ymd(CUR_Y, CUR_M, 2),
-        checkOut: ymd(CUR_Y, CUR_M, 6),
-        amount: 1840,
-        source: "Airbnb",
-      },
-      {
-        guest: "Mihai Ionescu",
-        guestShort: "M. Ionescu",
-        checkIn: ymd(CUR_Y, CUR_M, 8),
-        checkOut: ymd(CUR_Y, CUR_M, 12),
-        amount: 2100,
-        source: "Booking",
-      },
-      {
-        guest: "Familia Radu",
-        guestShort: "Familia Rad.",
-        checkIn: ymd(CUR_Y, CUR_M, 14),
-        checkOut: ymd(CUR_Y, CUR_M, 21),
-        amount: 3520,
-        source: "Airbnb",
-      },
-      {
-        guest: "Andreea Marin",
-        guestShort: "A. Marin",
-        checkIn: ymd(CUR_Y, CUR_M, 23),
-        checkOut: ymd(CUR_Y, CUR_M, 28),
-        amount: 2340,
-        source: "Booking",
-      },
-    ],
-    blocked: [{ start: ymd(CUR_Y, CUR_M, 12), end: ymd(CUR_Y, CUR_M, 14) }],
-  },
-  "prop-2": {
-    occupancy: 72,
-    bookings: [
-      {
-        guest: "Familia Stoica",
-        guestShort: "Familia Sto.",
-        checkIn: ymd(CUR_Y, CUR_M, 1),
-        checkOut: ymd(CUR_Y, CUR_M, 5),
-        amount: 1320,
-        source: "Booking",
-      },
-      {
-        guest: "George Vlad",
-        guestShort: "G. Vlad",
-        checkIn: ymd(CUR_Y, CUR_M, 10),
-        checkOut: ymd(CUR_Y, CUR_M, 17),
-        amount: 2240,
-        source: "Airbnb",
-      },
-      {
-        guest: "Familia Munteanu",
-        guestShort: "Familia Mun.",
-        checkIn: ymd(CUR_Y, CUR_M, 20),
-        checkOut: ymd(CUR_Y, CUR_M, 26),
-        amount: 1980,
-        source: "Airbnb",
-      },
-    ],
-    blocked: [{ start: ymd(CUR_Y, CUR_M, 17), end: ymd(CUR_Y, CUR_M, 20) }],
-  },
-  "prop-3": {
-    occupancy: 54,
-    bookings: [
-      {
-        guest: "Ana Dobre",
-        guestShort: "A. Dobre",
-        checkIn: ymd(CUR_Y, CUR_M, 4),
-        checkOut: ymd(CUR_Y, CUR_M, 9),
-        amount: 980,
-        source: "Airbnb",
-      },
-      {
-        guest: "Robert Pană",
-        guestShort: "R. Pană",
-        checkIn: ymd(CUR_Y, CUR_M, 15),
-        checkOut: ymd(CUR_Y, CUR_M, 22),
-        amount: 1420,
-        source: "Booking",
-      },
-    ],
-    blocked: [],
-  },
-};
-
-function inRange(dateStr: string, start: string, end: string) {
-  return dateStr >= start && dateStr < end;
+/** Group rows by `property_id` (the calendar read covers every property of the owner). */
+function byProperty<T extends { property_id: string }>(rows: T[]): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = map.get(row.property_id);
+    if (list) list.push(row);
+    else map.set(row.property_id, [row]);
+  }
+  return map;
 }
 
 function OwnerCalendarPage() {
@@ -153,22 +52,30 @@ function OwnerCalendarPage() {
   const monthNames = i18n.t("calendar.months", { returnObjects: true }) as string[];
   const dayNames = i18n.t("calendar.days", { returnObjects: true }) as string[];
 
+  const today = useMemo(() => new Date(), []);
+  const todayYmd = toYmd(today);
+  const [selectedId, setSelectedId] = useState("");
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+
+  // The API scopes properties to the signed-in owner; the demo store holds every owner's.
+  const propertiesQuery = useProperties();
+  const range = useMemo(() => monthRange(viewYear, viewMonth), [viewYear, viewMonth]);
+  // One call for all the owner's properties; the page filters by the selected one.
+  const calendarQuery = useBookingCalendar(range);
+
   const ownerProps = useMemo(
-    () => properties.filter((p) => p.owner_id === currentUser.id),
-    [currentUser.id],
+    () => (propertiesQuery.data ?? []).filter((p) => p.owner_id === currentUser.id),
+    [propertiesQuery.data, currentUser.id],
   );
-
-  const [selectedId, setSelectedId] = useState<string>(ownerProps[0]?.id ?? "");
-  const [viewYear, setViewYear] = useState(CUR_Y);
-  const [viewMonth, setViewMonth] = useState(CUR_M);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const tm = window.setTimeout(() => setIsLoading(false), 250);
-    return () => window.clearTimeout(tm);
-  }, []);
-
-  if (isLoading) return <CalendarPageSkeleton />;
+  const bookingsByProperty = useMemo(
+    () => byProperty(calendarQuery.data?.bookings ?? []),
+    [calendarQuery.data],
+  );
+  const blocksByProperty = useMemo(
+    () => byProperty(calendarQuery.data?.blocks ?? []),
+    [calendarQuery.data],
+  );
 
   if (role !== "OWNER") {
     return (
@@ -184,8 +91,18 @@ function OwnerCalendarPage() {
     );
   }
 
+  if (propertiesQuery.isError) {
+    return <QueryErrorState onRetry={() => void propertiesQuery.refetch()} />;
+  }
+
+  if (propertiesQuery.isPending || calendarQuery.isPending) return <CalendarPageSkeleton />;
+
   const selectedProp = ownerProps.find((p) => p.id === selectedId) ?? ownerProps[0];
-  const calData = selectedProp ? PROPERTY_CALENDARS[selectedProp.id] : undefined;
+  const bookings = selectedProp ? (bookingsByProperty.get(selectedProp.id) ?? []) : [];
+  const blocks = selectedProp ? (blocksByProperty.get(selectedProp.id) ?? []) : [];
+  // While the next month loads the grid keeps the previous month's stays (dimmed); its figures
+  // would describe the wrong month, so they show "—" until the data arrives (or on error).
+  const monthDataReady = !calendarQuery.isPlaceholderData && !calendarQuery.isError;
 
   const prevMonth = () => {
     if (viewMonth === 0) {
@@ -202,31 +119,16 @@ function OwnerCalendarPage() {
 
   const firstOfMonth = new Date(viewYear, viewMonth, 1);
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const jsDay = firstOfMonth.getDay();
-  const leadingBlanks = (jsDay + 6) % 7;
+  const leadingBlanks = (firstOfMonth.getDay() + 6) % 7;
 
   const cells: (number | null)[] = [];
   for (let i = 0; i < leadingBlanks; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
 
-  let booked = 0;
-  let revenue = 0;
-  if (calData) {
-    for (let d = 1; d <= daysInMonth; d++) {
-      const ds = ymd(viewYear, viewMonth, d);
-      for (const b of calData.bookings) {
-        if (inRange(ds, b.checkIn, b.checkOut)) {
-          booked++;
-          const nights =
-            (new Date(b.checkOut).getTime() - new Date(b.checkIn).getTime()) / 86400000;
-          revenue += b.amount / nights;
-          break;
-        }
-      }
-    }
-  }
-  const available = daysInMonth - booked;
+  const stats = monthStats(bookings, viewYear, viewMonth);
+  // Stays of one property share a currency (RON in the demo and the seed).
+  const summaryCurrency = bookings[0]?.currency ?? "RON";
 
   return (
     <div className="space-y-6">
@@ -251,7 +153,11 @@ function OwnerCalendarPage() {
                 <PropertyMiniCard
                   key={p.id}
                   property={p}
-                  occupancy={PROPERTY_CALENDARS[p.id]?.occupancy ?? 0}
+                  occupancy={
+                    monthDataReady
+                      ? occupancyPct(bookingsByProperty.get(p.id) ?? [], viewYear, viewMonth)
+                      : null
+                  }
                   selected={p.id === selectedProp?.id}
                   onClick={() => setSelectedId(p.id)}
                 />
@@ -262,7 +168,7 @@ function OwnerCalendarPage() {
 
         {/* RIGHT: Calendar */}
         <div className="space-y-4">
-          {selectedProp && calData ? (
+          {selectedProp ? (
             <>
               <Card>
                 <CardContent className="p-4 space-y-4">
@@ -295,116 +201,106 @@ function OwnerCalendarPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-7 gap-1 text-xs font-medium text-muted-foreground">
-                    {dayNames.map((d) => (
-                      <div key={d} className="text-center py-1">
-                        {d}
+                  {calendarQuery.isError ? (
+                    // Inline, so the month arrows stay usable when one month fails to load.
+                    <QueryErrorState onRetry={() => void calendarQuery.refetch()} />
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-7 gap-1 text-xs font-medium text-muted-foreground">
+                        {dayNames.map((d) => (
+                          <div key={d} className="text-center py-1">
+                            {d}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="grid grid-cols-7 gap-1">
-                    {cells.map((day, idx) => {
-                      if (day === null) return <div key={idx} className="aspect-square" />;
-                      const ds = ymd(viewYear, viewMonth, day);
-                      const booking = calData.bookings.find((b) =>
-                        inRange(ds, b.checkIn, b.checkOut),
-                      );
-                      const isBlocked = calData.blocked.some((b) => inRange(ds, b.start, b.end));
-                      const isToday =
-                        day === TODAY.getDate() && viewMonth === CUR_M && viewYear === CUR_Y;
+                      <div
+                        className={cn(
+                          "grid grid-cols-7 gap-1 transition-opacity",
+                          calendarQuery.isPlaceholderData && "opacity-60",
+                        )}
+                      >
+                        {cells.map((day, idx) => {
+                          if (day === null) return <div key={idx} className="aspect-square" />;
+                          const ds = toYmd(new Date(viewYear, viewMonth, day));
+                          const booking = bookingOnDay(bookings, ds);
+                          const block = booking ? undefined : blockOnDay(blocks, ds);
+                          const isToday = ds === todayYmd;
 
-                      const baseCell = cn(
-                        "aspect-square rounded-md text-xs flex flex-col items-center justify-center p-1 transition relative overflow-hidden",
-                        booking && "bg-indigo-600 text-white cursor-pointer hover:bg-indigo-700",
-                        !booking && !isBlocked && "bg-background border border-border",
-                        isBlocked && "bg-muted text-muted-foreground bg-stripes",
-                        isToday && "ring-2 ring-indigo-500 ring-inset",
-                      );
+                          const baseCell = cn(
+                            "aspect-square rounded-md text-xs flex flex-col items-center justify-center p-1 transition relative overflow-hidden",
+                            booking &&
+                              "bg-indigo-600 text-white cursor-pointer hover:bg-indigo-700",
+                            !booking && !block && "bg-background border border-border",
+                            block && "bg-muted text-muted-foreground bg-stripes",
+                            isToday && "ring-2 ring-indigo-500 ring-inset",
+                          );
 
-                      const cellInner = (
-                        <>
-                          <span className="font-semibold">{day}</span>
-                          {booking && (
-                            <span className="text-[10px] leading-tight truncate w-full text-center px-0.5">
-                              {booking.guestShort}
-                            </span>
-                          )}
-                        </>
-                      );
+                          const cellInner = (
+                            <>
+                              <span className="font-semibold">{day}</span>
+                              {booking && (
+                                <span className="text-[10px] leading-tight truncate w-full text-center px-0.5">
+                                  {guestShort(booking.guest_name)}
+                                </span>
+                              )}
+                            </>
+                          );
 
-                      if (booking) {
-                        return (
-                          <Popover key={idx}>
-                            <PopoverTrigger asChild>
-                              <button type="button" className={baseCell}>
-                                {cellInner}
-                              </button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-64 pointer-events-auto" align="start">
-                              <div className="space-y-2">
-                                <div className="font-semibold text-sm">{booking.guest}</div>
-                                <div className="text-xs space-y-1 text-muted-foreground">
-                                  <div className="flex justify-between">
-                                    <span>{t("calendar.popover.checkIn")}:</span>
-                                    <span className="text-foreground tabular-nums">
-                                      {booking.checkIn}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span>{t("calendar.popover.checkOut")}:</span>
-                                    <span className="text-foreground tabular-nums">
-                                      {booking.checkOut}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span>{t("calendar.popover.total")}:</span>
-                                    <span className="text-foreground font-medium">
-                                      {ronFormatter.format(booking.amount)} RON
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between">
-                                    <span>{t("calendar.popover.source")}:</span>
-                                    <span className="text-foreground">{booking.source}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        );
-                      }
+                          if (booking) {
+                            return (
+                              <Popover key={idx}>
+                                <PopoverTrigger asChild>
+                                  <button type="button" className={baseCell}>
+                                    {cellInner}
+                                  </button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-64 pointer-events-auto" align="start">
+                                  <BookingDetails booking={booking} />
+                                </PopoverContent>
+                              </Popover>
+                            );
+                          }
 
-                      return (
-                        <div key={idx} className={baseCell}>
-                          {cellInner}
-                        </div>
-                      );
-                    })}
-                  </div>
+                          return (
+                            <div
+                              key={idx}
+                              className={baseCell}
+                              title={block && blockTitle(block, t)}
+                            >
+                              {cellInner}
+                            </div>
+                          );
+                        })}
+                      </div>
 
-                  {/* Legend */}
-                  <div className="flex flex-wrap gap-4 text-xs pt-2 border-t border-border">
-                    <LegendItem
-                      swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />}
-                      label={t("calendar.legend.booked")}
-                    />
-                    <LegendItem
-                      swatch={
-                        <span className="inline-block w-4 h-4 rounded bg-background border border-border" />
-                      }
-                      label={t("calendar.legend.available")}
-                    />
-                    <LegendItem
-                      swatch={<span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />}
-                      label={t("calendar.legend.blocked")}
-                    />
-                    <LegendItem
-                      swatch={
-                        <span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />
-                      }
-                      label={t("calendar.legend.today")}
-                    />
-                  </div>
+                      {/* Legend */}
+                      <div className="flex flex-wrap gap-4 text-xs pt-2 border-t border-border">
+                        <LegendItem
+                          swatch={<span className="inline-block w-4 h-4 rounded bg-indigo-600" />}
+                          label={t("calendar.legend.booked")}
+                        />
+                        <LegendItem
+                          swatch={
+                            <span className="inline-block w-4 h-4 rounded bg-background border border-border" />
+                          }
+                          label={t("calendar.legend.available")}
+                        />
+                        <LegendItem
+                          swatch={
+                            <span className="inline-block w-4 h-4 rounded bg-muted bg-stripes" />
+                          }
+                          label={t("calendar.legend.blocked")}
+                        />
+                        <LegendItem
+                          swatch={
+                            <span className="inline-block w-4 h-4 rounded border-2 border-indigo-500" />
+                          }
+                          label={t("calendar.legend.today")}
+                        />
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
 
@@ -414,11 +310,19 @@ function OwnerCalendarPage() {
                     {t("calendar.summary")}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
-                    <Stat label={t("calendar.occupiedDays")} value={String(booked)} />
-                    <Stat label={t("calendar.availableDays")} value={String(available)} />
+                    <Stat
+                      label={t("calendar.occupiedDays")}
+                      value={monthDataReady ? String(stats.bookedDays) : "—"}
+                    />
+                    <Stat
+                      label={t("calendar.availableDays")}
+                      value={monthDataReady ? String(stats.availableDays) : "—"}
+                    />
                     <Stat
                       label={t("calendar.estimatedRevenue")}
-                      value={`${ronFormatter.format(Math.round(revenue))} RON`}
+                      value={
+                        monthDataReady ? formatAmount(stats.estimatedRevenue, summaryCurrency) : "—"
+                      }
                       accent
                     />
                   </div>
@@ -437,6 +341,39 @@ function OwnerCalendarPage() {
   );
 }
 
+function blockTitle(block: CalendarBlock, t: TFunction): string {
+  return block.reason
+    ? t("calendar.blockedReason", { reason: block.reason })
+    : t("calendar.blocked");
+}
+
+function BookingDetails({ booking }: { booking: Booking }) {
+  const { t, i18n } = useTranslation();
+  const rows: Array<[string, string, string?]> = [
+    [t("calendar.popover.checkIn"), formatDate(booking.check_in, i18n.language), "tabular-nums"],
+    [t("calendar.popover.checkOut"), formatDate(booking.check_out, i18n.language), "tabular-nums"],
+    [
+      t("calendar.popover.total"),
+      formatAmount(booking.total_amount, booking.currency),
+      "font-medium",
+    ],
+    [t("calendar.popover.source"), booking.source ?? t("calendar.noSource")],
+  ];
+  return (
+    <div className="space-y-2">
+      <div className="font-semibold text-sm">{booking.guest_name}</div>
+      <div className="text-xs space-y-1 text-muted-foreground">
+        {rows.map(([label, value, className]) => (
+          <div key={label} className="flex justify-between">
+            <span>{label}:</span>
+            <span className={cn("text-foreground", className)}>{value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PropertyMiniCard({
   property,
   occupancy,
@@ -444,7 +381,8 @@ function PropertyMiniCard({
   onClick,
 }: {
   property: Property;
-  occupancy: number;
+  /** `null` while the visible month is not loaded. */
+  occupancy: number | null;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -469,7 +407,7 @@ function PropertyMiniCard({
           <div className="font-medium text-sm text-foreground truncate">{property.name}</div>
           <div className="text-xs text-muted-foreground truncate">{property.city}</div>
           <div className="text-xs text-indigo-600 dark:text-indigo-300 font-semibold mt-1">
-            {t("calendar.occupancyShort", { value: occupancy })}
+            {occupancy === null ? "—" : t("calendar.occupancyShort", { value: occupancy })}
           </div>
         </div>
       </div>

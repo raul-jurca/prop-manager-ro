@@ -13,7 +13,15 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { TrendingUp, FileDown, Wallet, CalendarCheck, Receipt } from "lucide-react";
+import {
+  TrendingDown,
+  TrendingUp,
+  FileDown,
+  Wallet,
+  CalendarCheck,
+  Receipt,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,188 +36,41 @@ import {
 } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 
 import { useAuth } from "@/lib/auth-context";
-import { useEffect, useState } from "react";
+import { useBookings, useLatestBookings } from "@/hooks/queries/use-bookings";
+import { useOccupancyReport, useRevenueReport } from "@/hooks/queries/use-reports";
+import { monthRange, toYmd } from "@/lib/booking-calendar";
+import { formatAmount } from "@/lib/format-amount";
+import { formatDate } from "@/lib/format-date";
+import { retryFailed } from "@/lib/query-retry";
+import { cn } from "@/lib/utils";
+import {
+  aggregateMonthly,
+  averageBookingValue,
+  chartRows,
+  lastMonthsRange,
+  monthRevenue,
+  signedPct,
+  sumFrom,
+  transactionRow,
+  type TransactionStatus,
+} from "@/lib/report-months";
 
 export const Route = createFileRoute("/owner/reports")({
   component: OwnerReportsPage,
 });
 
-function ReportsPageSkeleton() {
-  return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-64" />
-        <Skeleton className="h-4 w-96" />
-      </div>
+/** Months on the charts (decision 15: the last 6 calendar months, this one included). */
+const CHART_MONTH_COUNT = 6;
+/** Rows of the "recent transactions" table. */
+const TRANSACTION_COUNT = 10;
+/** The API's page-size cap: the "this month" cards read every stay of the month in one page. */
+const MONTH_BOOKINGS_LIMIT = 100;
 
-      {/* Summary cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-4 rounded" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-7 w-28" />
-              <Skeleton className="h-3 w-36 mt-2" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Charts */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <Card key={i}>
-            <CardHeader>
-              <Skeleton className="h-5 w-48" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-[260px] w-full" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Transactions table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-8 w-28" />
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="px-6 py-3 border-b grid grid-cols-5 gap-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-4 w-20" />
-            ))}
-          </div>
-          {Array.from({ length: 6 }).map((_, r) => (
-            <div
-              key={r}
-              className="px-6 py-4 border-b last:border-b-0 grid grid-cols-5 gap-4 items-center"
-            >
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-4 w-16 justify-self-end" />
-              <Skeleton className="h-5 w-20 rounded-full" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-type TxStatus = "paid" | "pending" | "refunded";
-type TxType = "booking" | "cancellation";
-type MonthKey =
-  "jan" | "feb" | "mar" | "apr" | "may" | "jun" | "jul" | "aug" | "sep" | "oct" | "nov" | "dec";
-
-interface Transaction {
-  id: string;
-  day: number;
-  monthKey: MonthKey;
-  year: number;
-  property: string;
-  type: TxType;
-  amount: number;
-  status: TxStatus;
-}
-
-const TRANSACTIONS: Transaction[] = [
-  {
-    id: "t-1",
-    day: 15,
-    monthKey: "jun",
-    year: 2025,
-    property: "Vila Oana - Poiana Brașov",
-    type: "booking",
-    amount: 2450,
-    status: "paid",
-  },
-  {
-    id: "t-2",
-    day: 14,
-    monthKey: "jun",
-    year: 2025,
-    property: "Apartament Centrul Vechi",
-    type: "booking",
-    amount: 890,
-    status: "paid",
-  },
-  {
-    id: "t-3",
-    day: 13,
-    monthKey: "jun",
-    year: 2025,
-    property: "Studio Herastrău",
-    type: "booking",
-    amount: 560,
-    status: "pending",
-  },
-  {
-    id: "t-4",
-    day: 12,
-    monthKey: "jun",
-    year: 2025,
-    property: "Vila Oana - Poiana Brașov",
-    type: "cancellation",
-    amount: 2450,
-    status: "refunded",
-  },
-  {
-    id: "t-5",
-    day: 10,
-    monthKey: "jun",
-    year: 2025,
-    property: "Apartament Centrul Vechi",
-    type: "booking",
-    amount: 1200,
-    status: "paid",
-  },
-  {
-    id: "t-6",
-    day: 8,
-    monthKey: "jun",
-    year: 2025,
-    property: "Casa Sibiu - Piața Mare",
-    type: "booking",
-    amount: 1800,
-    status: "pending",
-  },
-  {
-    id: "t-7",
-    day: 5,
-    monthKey: "jun",
-    year: 2025,
-    property: "Vila Oana - Poiana Brașov",
-    type: "booking",
-    amount: 320,
-    status: "paid",
-  },
-  {
-    id: "t-8",
-    day: 3,
-    monthKey: "jun",
-    year: 2025,
-    property: "Studio Herastrău",
-    type: "booking",
-    amount: 480,
-    status: "paid",
-  },
-];
-
-const CHART_MONTHS: MonthKey[] = ["jan", "feb", "mar", "apr", "may", "jun"];
-const REVENUE_VALUES = [8200, 7400, 9100, 10500, 11800, 12450];
-const OCCUPANCY_VALUES = [58, 52, 65, 70, 74, 78];
-
-const ronFormatter = new Intl.NumberFormat("ro-RO");
-
-function StatusBadge({ status }: { status: TxStatus }) {
+function StatusBadge({ status }: { status: TransactionStatus }) {
   const { t } = useTranslation();
   const label = t(`reports.txStatus.${status}`);
   switch (status) {
@@ -233,43 +94,50 @@ function StatusBadge({ status }: { status: TxStatus }) {
 }
 
 function OwnerReportsPage() {
-  const { t } = useTranslation();
-  const { role } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { currentUser, organization, role } = useAuth();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(true);
+  const orgId = organization?.id ?? currentUser.organization_id;
 
-  useEffect(() => {
-    const tm = setTimeout(() => setIsLoading(false), 250);
-    return () => clearTimeout(tm);
-  }, []);
-
-  const revenueData = useMemo(
-    () =>
-      CHART_MONTHS.map((m, i) => ({
-        month: t(`reports.monthsShort.${m}`),
-        value: REVENUE_VALUES[i],
-      })),
-    [t],
+  const today = useMemo(() => new Date(), []);
+  const todayYmd = toYmd(today);
+  const chartRange = useMemo(() => lastMonthsRange(CHART_MONTH_COUNT, today), [today]);
+  const yearStart = `${today.getFullYear()}-01-01`;
+  // One revenue read serves the charts and "revenue this year": from the earlier of the two starts.
+  const revenueRange = useMemo(
+    () => ({
+      from: chartRange.from < yearStart ? chartRange.from : yearStart,
+      to: chartRange.to,
+    }),
+    [chartRange, yearStart],
   );
-  const occupancyData = useMemo(
+  const thisMonth = useMemo(() => monthRange(today.getFullYear(), today.getMonth()), [today]);
+
+  const revenueQuery = useRevenueReport(orgId, revenueRange);
+  const occupancyQuery = useOccupancyReport(orgId, chartRange);
+  const monthBookingsQuery = useBookings({
+    ...thisMonth,
+    status: "CONFIRMED",
+    limit: MONTH_BOOKINGS_LIMIT,
+  });
+  // Stays that started by today (future check-ins are not transactions yet), newest first.
+  const latestQuery = useLatestBookings(chartRange, TRANSACTION_COUNT);
+
+  const revenueMonths = useMemo(
     () =>
-      CHART_MONTHS.map((m, i) => ({
-        month: t(`reports.monthsShort.${m}`),
-        value: OCCUPANCY_VALUES[i],
-      })),
-    [t],
+      aggregateMonthly(
+        (revenueQuery.data?.series ?? []).filter((p) => p.date >= chartRange.from),
+        "sum",
+      ),
+    [revenueQuery.data, chartRange],
   );
-
-  const totalRevenue = useMemo(() => REVENUE_VALUES.reduce((sum, v) => sum + v, 0), []);
-
-  const avgBooking = useMemo(() => Math.round(totalRevenue / 14), [totalRevenue]);
-
-  const formatTxDate = (tx: Transaction) =>
-    `${String(tx.day).padStart(2, "0")} ${t(`reports.monthsShort.${tx.monthKey}`)} ${tx.year}`;
-
-  if (isLoading) {
-    return <ReportsPageSkeleton />;
-  }
+  const occupancyMonths = useMemo(
+    () => aggregateMonthly(occupancyQuery.data?.series ?? [], "mean"),
+    [occupancyQuery.data],
+  );
+  const monthLabel = (key: string) => t(`reports.monthsShort.${key}`);
+  const revenueData = chartRows(revenueMonths, monthLabel);
+  const occupancyData = chartRows(occupancyMonths, monthLabel);
 
   if (role !== "OWNER") {
     return (
@@ -285,81 +153,84 @@ function OwnerReportsPage() {
     );
   }
 
-  return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          {t("reports.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">{t("reports.subtitle")}</p>
-      </div>
-
-      {/* Section 1 — Summary Cards */}
+  const renderCards = () => {
+    if (revenueQuery.isError || monthBookingsQuery.isError) {
+      return <QueryErrorState onRetry={retryFailed(revenueQuery, monthBookingsQuery)} />;
+    }
+    if (revenueQuery.isPending || monthBookingsQuery.isPending) {
+      return <KpiSkeletons count={4} cols="sm:grid-cols-2 lg:grid-cols-4" />;
+    }
+    const currency = revenueQuery.data.currency;
+    const month = monthRevenue(revenueQuery.data.series, today);
+    const monthBookings = monthBookingsQuery.data;
+    const change = month.changePct;
+    const ChangeIcon = change !== null && change < 0 ? TrendingDown : TrendingUp;
+    return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("reports.revenueThisMonth")}
-            </CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {ronFormatter.format(12450)} RON
-            </div>
-            <div className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 mt-1">
-              <TrendingUp className="h-3 w-3" />
-              <span>{t("reports.revenueChange")}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("reports.revenueThisYear")}
-            </CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {ronFormatter.format(89320)} RON
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{t("reports.totalAccumulated")}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("reports.bookingsThisMonth")}
-            </CardTitle>
-            <CalendarCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">14</div>
-            <p className="text-xs text-muted-foreground mt-1">{t("reports.fromAllProperties")}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("reports.averageBookingValue")}
-            </CardTitle>
-            <Receipt className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold text-foreground">
-              {ronFormatter.format(avgBooking)} RON
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">{t("reports.monthlyAverage")}</p>
-          </CardContent>
-        </Card>
+        <ReportCard
+          title={t("reports.revenueThisMonth")}
+          icon={Wallet}
+          value={formatAmount(month.current, currency)}
+          trend={
+            change !== null && (
+              <div
+                className={cn(
+                  "flex items-center gap-1 text-xs mt-1",
+                  change < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-300",
+                )}
+              >
+                <ChangeIcon className="h-3 w-3" />
+                <span>{t("reports.revenueChangeVsLastMonth", { value: signedPct(change) })}</span>
+              </div>
+            )
+          }
+        />
+        <ReportCard
+          title={t("reports.revenueThisYear")}
+          icon={Wallet}
+          value={formatAmount(sumFrom(revenueQuery.data.series, yearStart), currency)}
+          hint={t("reports.totalAccumulated")}
+        />
+        <ReportCard
+          title={t("reports.bookingsThisMonth")}
+          icon={CalendarCheck}
+          value={String(monthBookings.meta.total)}
+          hint={t("reports.fromAllProperties")}
+        />
+        <ReportCard
+          title={t("reports.averageBookingValue")}
+          icon={Receipt}
+          value={formatAmount(
+            averageBookingValue(monthBookings.data),
+            monthBookings.data[0]?.currency ?? currency,
+          )}
+          hint={t("reports.monthlyAverage")}
+        />
       </div>
+    );
+  };
 
-      {/* Section 2 & 3 — Charts */}
+  const renderCharts = () => {
+    if (revenueQuery.isError || occupancyQuery.isError) {
+      return <QueryErrorState onRetry={retryFailed(revenueQuery, occupancyQuery)} />;
+    }
+    if (revenueQuery.isPending || occupancyQuery.isPending) {
+      return (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-48" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-[260px] w-full" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      );
+    }
+    return (
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Revenue Bar Chart */}
         <Card>
@@ -392,7 +263,7 @@ function OwnerReportsPage() {
                       fontSize: 12,
                     }}
                     formatter={(value: number) => [
-                      `${ronFormatter.format(value)} RON`,
+                      formatAmount(value, revenueQuery.data.currency),
                       t("reports.tooltipRevenue"),
                     ]}
                   />
@@ -449,6 +320,71 @@ function OwnerReportsPage() {
           </CardContent>
         </Card>
       </div>
+    );
+  };
+
+  const renderTransactions = () => {
+    if (latestQuery.isError) return <QueryErrorState onRetry={() => void latestQuery.refetch()} />;
+    if (latestQuery.isPending) return <TableSkeleton columns={5} rows={6} />;
+    if (latestQuery.data.length === 0) {
+      return <EmptyState title={t("reports.noTransactions")} />;
+    }
+    return (
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("reports.table.date")}</TableHead>
+              <TableHead>{t("reports.table.property")}</TableHead>
+              <TableHead>{t("reports.table.type")}</TableHead>
+              <TableHead className="text-right">{t("reports.table.amount")}</TableHead>
+              <TableHead>{t("common.status")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {latestQuery.data.map((booking) => {
+              const row = transactionRow(booking, todayYmd);
+              return (
+                <TableRow key={booking.id}>
+                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                    {formatDate(booking.check_in, i18n.language)}
+                  </TableCell>
+                  <TableCell className="font-medium text-sm max-w-[200px] truncate">
+                    {booking.property_name}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {t(`reports.txType.${row.type}`)}
+                  </TableCell>
+                  <TableCell className="text-right text-sm font-medium tabular-nums">
+                    {formatAmount(booking.total_amount, booking.currency)}
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={row.status} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          {t("reports.title")}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">{t("reports.subtitle")}</p>
+      </div>
+
+      {/* Section 1 — Summary Cards */}
+      {renderCards()}
+
+      {/* Section 2 & 3 — Charts */}
+      {renderCharts()}
 
       {/* Section 4 — Transactions Table */}
       <Card>
@@ -467,43 +403,36 @@ function OwnerReportsPage() {
             {t("reports.exportPdf")}
           </Button>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("reports.table.date")}</TableHead>
-                  <TableHead>{t("reports.table.property")}</TableHead>
-                  <TableHead>{t("reports.table.type")}</TableHead>
-                  <TableHead className="text-right">{t("reports.table.amount")}</TableHead>
-                  <TableHead>{t("common.status")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {TRANSACTIONS.map((tx) => (
-                  <TableRow key={tx.id}>
-                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {formatTxDate(tx)}
-                    </TableCell>
-                    <TableCell className="font-medium text-sm max-w-[200px] truncate">
-                      {tx.property}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {t(`reports.txType.${tx.type}`)}
-                    </TableCell>
-                    <TableCell className="text-right text-sm font-medium tabular-nums">
-                      {ronFormatter.format(tx.amount)} RON
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge status={tx.status} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
+        <CardContent className="p-0">{renderTransactions()}</CardContent>
       </Card>
     </div>
+  );
+}
+
+function ReportCard({
+  title,
+  icon: Icon,
+  value,
+  hint,
+  trend,
+}: {
+  title: string;
+  icon: LucideIcon;
+  value: string;
+  hint?: string;
+  trend?: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-semibold text-foreground">{value}</div>
+        {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
+        {trend}
+      </CardContent>
+    </Card>
   );
 }
