@@ -1,9 +1,12 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { ListingStatus, Role } from "@prisma/client";
+import { StorageService } from "../../common/services/storage.service";
 import { AccessTokenPayload } from "../auth/auth.types";
+import { isKeyOf } from "../files/file-keys";
 import { CreateListingDto } from "./dto/create-listing.dto";
 import { TransitionListingDto } from "./dto/transition-listing.dto";
 import { UpdateListingDto } from "./dto/update-listing.dto";
+import { assertCanEditListing } from "./listing-edit-policy";
 import {
   ListingDetailResponse,
   ListingListItem,
@@ -16,19 +19,13 @@ import { ListingsRepository } from "./listings.repository";
 import { ChecklistEvaluator, ChecklistItem } from "./state-machine/checklist.evaluator";
 import { ListingStateMachineService } from "./state-machine/listing-state-machine.service";
 
-const AGENT_LOCKED_STATUSES: ListingStatus[] = [
-  ListingStatus.APPROVED,
-  ListingStatus.LIVE,
-  ListingStatus.SUSPENDED,
-  ListingStatus.ARCHIVED,
-];
-
 @Injectable()
 export class ListingsService {
   constructor(
     private readonly repo: ListingsRepository,
     private readonly stateMachine: ListingStateMachineService,
     private readonly checklist: ChecklistEvaluator,
+    private readonly storage: StorageService,
   ) {}
 
   async getAll(user: AccessTokenPayload): Promise<ListingListItem[]> {
@@ -72,20 +69,7 @@ export class ListingsService {
       throw new NotFoundException("Listing not found");
     }
 
-    if (user.role === Role.AGENT) {
-      if (existing.assigned_agent_id !== user.sub) {
-        throw new ForbiddenException({
-          code: "FORBIDDEN",
-          message: "You are not assigned to this listing.",
-        });
-      }
-      if (AGENT_LOCKED_STATUSES.includes(existing.status)) {
-        throw new ForbiddenException({
-          code: "FORBIDDEN",
-          message: "This listing is locked for editing at its current stage.",
-        });
-      }
-    }
+    assertCanEditListing(existing, user);
 
     await this.repo.updateContent(id, organizationId, dto);
 
@@ -117,6 +101,27 @@ export class ListingsService {
       organizationId,
       reason: dto.reason,
     });
+  }
+
+  /**
+   * `DELETE /listings/:id/photos/:photoId` — same edit policy as PATCH. The row goes first; the
+   * object is then deleted best effort (skipped with a warning when storage is off, and only for
+   * keys the API issued for this listing's photos — seeded rows point at nothing). Remaining
+   * photos keep their positions.
+   */
+  async deletePhoto(id: string, photoId: string, user: AccessTokenPayload): Promise<void> {
+    const existing = await this.repo.findFlatById(id);
+    if (!existing) {
+      throw new NotFoundException("Listing not found");
+    }
+    assertCanEditListing(existing, user);
+    const r2Key = await this.repo.deletePhoto(id, photoId);
+    if (r2Key === null) {
+      throw new NotFoundException("Photo not found");
+    }
+    if (isKeyOf(r2Key, { kind: "photo", orgSegment: existing.organization_id, listingId: id })) {
+      await this.storage.deleteObject(r2Key);
+    }
   }
 
   async getChecklist(id: string): Promise<ChecklistItem[]> {

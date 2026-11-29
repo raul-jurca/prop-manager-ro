@@ -1,4 +1,5 @@
 import { DocumentKind } from "@prisma/client";
+import { Matches } from "class-validator";
 import { NO_ORG_SEGMENT } from "../../common/services/storage.service";
 import { UploadKind } from "./dto/presign-upload.dto";
 
@@ -20,7 +21,18 @@ export interface ParsedKey {
   userId?: string;
 }
 
-const ID = "[A-Za-z0-9_-]+";
+/** Characters allowed in an id segment of a key (cuids, seed ids). */
+const ID_CHARS = "[A-Za-z0-9_-]";
+const ID = `${ID_CHARS}+`;
+
+/**
+ * DTO decorator for ids that end up inside an object key (`listingId`, `entityId`): the
+ * character set `parseKey` accepts, at most 64 long, so a key the API issues always parses back.
+ */
+export const IsKeyId = (): PropertyDecorator =>
+  Matches(new RegExp(`^${ID_CHARS}{1,64}$`), {
+    message: "$property must be 1-64 characters of A-Z, a-z, 0-9, _ or -",
+  });
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const EXT = `(?:${[...new Set(Object.values(MIME_EXT))].join("|")})`;
 const DOC_KIND = `(?:${Object.values(DocumentKind).join("|")})`;
@@ -72,4 +84,26 @@ export function parseKey(key: string): ParsedKey | null {
     }
   }
   return null;
+}
+
+/** What a key must belong to: its kind and org segment, plus the listing / user when given. */
+export interface KeyOwner {
+  kind: UploadKind;
+  orgSegment: string;
+  listingId?: string;
+  documentKind?: DocumentKind;
+  userId?: string;
+}
+
+/**
+ * True when `key` is a key the API issued for exactly that owner. Used to tie a committed key to
+ * its entity and to decide whether a replaced / deleted object may be removed from storage
+ * (seeded or external keys never match).
+ */
+export function isKeyOf(key: string | null, owner: KeyOwner): boolean {
+  const parsed = key ? parseKey(key) : null;
+  return (
+    parsed !== null &&
+    (Object.keys(owner) as (keyof KeyOwner)[]).every((field) => parsed[field] === owner[field])
+  );
 }

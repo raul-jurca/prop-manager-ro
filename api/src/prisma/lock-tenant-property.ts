@@ -16,3 +16,19 @@ export async function lockTenantProperty(
     FOR UPDATE`;
   return locked.length > 0;
 }
+
+/**
+ * Same as `lockTenantProperty` for a listing row: serialises writes that depend on one listing
+ * (photo limit / position, the per-kind document). False when the listing is not in the org.
+ */
+export async function lockTenantListing(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  listingId: string,
+): Promise<boolean> {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Listing"
+    WHERE id = ${listingId} AND organization_id = ${organizationId}
+    FOR UPDATE`;
+  return locked.length > 0;
+}

@@ -159,6 +159,16 @@ describe("StorageService", () => {
         "https://cdn.staymanager.app/org1/branding/logo.png",
       );
     });
+
+    it("keyFromPublicUrl inverts it and rejects external / missing URLs", () => {
+      const s = makeService(R2_ENV);
+      expect(s.keyFromPublicUrl(s.publicUrl("org1/branding/logo-x.png"))).toBe(
+        "org1/branding/logo-x.png",
+      );
+      expect(s.keyFromPublicUrl("https://images.unsplash.com/photo-1")).toBeNull();
+      expect(s.keyFromPublicUrl("https://cdn.staymanager.app.evil.com/org1/a.png")).toBeNull();
+      expect(s.keyFromPublicUrl(null)).toBeNull();
+    });
   });
 
   describe("presigning (real signer, fake credentials, no network)", () => {

@@ -115,7 +115,7 @@ export class StorageService {
   }
 
   assertConfigured(): void {
-    if (!this.configured) {
+    if (!this.isConfigured()) {
       throw new ServiceUnavailableException({
         code: "STORAGE_NOT_CONFIGURED",
         message: "File storage is not configured on this server.",
@@ -157,6 +157,12 @@ export class StorageService {
   /** Prepend the CDN base URL to a public object key. */
   publicUrl(key: string): string {
     return `${this.publicBase}/${key}`;
+  }
+
+  /** Inverse of `publicUrl`: the key behind one of our CDN URLs, else `null` (external URL). */
+  keyFromPublicUrl(url: string | null): string | null {
+    const prefix = `${this.publicBase}/`;
+    return url?.startsWith(prefix) ? url.slice(prefix.length) : null;
   }
 
   /**
