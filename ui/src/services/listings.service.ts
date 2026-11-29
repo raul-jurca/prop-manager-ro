@@ -1,17 +1,49 @@
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
-import { listings, properties } from "@/data/mockData";
+import { listings, properties, users } from "@/data/mockData";
 import type {
   ChecklistItem,
   CreateListingDto,
   Listing,
+  ListingDetail,
   ListingStatus,
+  TransitionListingInput,
   UpdateListingDto,
 } from "@/types/listing.types";
 
 const propertyOrg = (propertyId: string) =>
   properties.find((p) => p.id === propertyId)?.organization_id;
+
+/**
+ * The agent's legal path to `PENDING_APPROVAL` from each status it can submit
+ * from (mirrors the API state machine: `DRAFT|RETURNED_TO_AGENT → IN_PROGRESS →
+ * READY_FOR_APPROVAL → PENDING_APPROVAL`).
+ */
+const SUBMIT_PATHS: Partial<Record<ListingStatus, ListingStatus[]>> = {
+  DRAFT: ["IN_PROGRESS", "READY_FOR_APPROVAL", "PENDING_APPROVAL"],
+  RETURNED_TO_AGENT: ["IN_PROGRESS", "READY_FOR_APPROVAL", "PENDING_APPROVAL"],
+  IN_PROGRESS: ["READY_FOR_APPROVAL", "PENDING_APPROVAL"],
+  READY_FOR_APPROVAL: ["PENDING_APPROVAL"],
+  PENDING_APPROVAL: [],
+};
+
+/** Server checklist ids (`GET /listings/:id/checklist`), in display order. */
+const CHECKLIST_IDS = [
+  ["general", "General information"],
+  ["photos", "Photos"],
+  ["amenities", "Amenities"],
+  ["pricing", "Pricing"],
+  ["rules", "House rules"],
+  ["calendar", "Calendar & check-in"],
+  ["documents", "Documents"],
+] as const;
+
+function findMockListing(id: string): Listing {
+  const found = listings.find((l) => l.id === id);
+  if (!found) throw new ApiError(404, "Listing not found");
+  return found;
+}
 
 export const listingsService = {
   async getAll(orgId?: string): Promise<Listing[]> {
@@ -27,14 +59,21 @@ export const listingsService = {
     return apiClient.get<Listing[]>(`/listings${qs}`);
   },
 
-  async getById(id: string): Promise<Listing> {
+  async getById(id: string): Promise<ListingDetail> {
     if (USE_MOCKS) {
       await delay(150);
-      const found = listings.find((l) => l.id === id);
-      if (!found) throw new ApiError(404, "Listing not found");
-      return found;
+      const found = findMockListing(id);
+      return {
+        ...found,
+        assigned_agent_name: users.find((u) => u.id === found.assigned_agent_id)?.name,
+        photos: [],
+        documents: [],
+        amenities: [],
+        pricing: null,
+        calendarBlocks: [],
+      };
     }
-    return apiClient.get<Listing>(`/listings/${id}`);
+    return apiClient.get<ListingDetail>(`/listings/${id}`);
   },
 
   async create(data: CreateListingDto): Promise<Listing> {
@@ -66,23 +105,64 @@ export const listingsService = {
     return apiClient.patch<Listing>(`/listings/${id}`, data);
   },
 
-  async transitionStatus(id: string, status: ListingStatus): Promise<Listing> {
+  async transitionStatus(id: string, status: ListingStatus, reason?: string): Promise<Listing> {
     if (USE_MOCKS) {
-      return listingsService.update(id, { status });
+      // Like the API, only a return to the agent stores the reason on the listing.
+      return listingsService.update(
+        id,
+        reason && status === "RETURNED_TO_AGENT" ? { status, return_reason: reason } : { status },
+      );
     }
-    return apiClient.post<Listing>(`/listings/${id}/transition`, { status });
+    const body: TransitionListingInput = reason ? { status, reason } : { status };
+    return apiClient.post<Listing>(`/listings/${id}/transition`, body);
+  },
+
+  /**
+   * Agent submit: walks the legal path from the current status to
+   * `PENDING_APPROVAL`, skipping steps already done. A failing checklist (checked
+   * before any transition, and again by the API) rejects with a 422
+   * `CHECKLIST_INCOMPLETE` `ApiError` (`body.items`) and leaves the status as it was.
+   */
+  async submitForApproval(id: string): Promise<Listing> {
+    if (USE_MOCKS) {
+      return listingsService.transitionStatus(id, "PENDING_APPROVAL");
+    }
+    let listing = await apiClient.get<Listing>(`/listings/${id}`);
+    const path = SUBMIT_PATHS[listing.status];
+    if (!path) {
+      throw new ApiError(409, `Listing cannot be submitted from ${listing.status}`, {
+        code: "INVALID_TRANSITION",
+      });
+    }
+    // The transitions are separate requests: check the READY_FOR_APPROVAL gate
+    // up front so an incomplete listing is not left half-way (e.g. a returned
+    // listing moved to IN_PROGRESS, losing its return-reason banner).
+    if (path.includes("READY_FOR_APPROVAL")) {
+      const failing = (await listingsService.getChecklist(id)).filter((item) => !item.done);
+      if (failing.length > 0) {
+        const message = "Listing checklist is incomplete.";
+        const items = failing.map(({ id: itemId, label }) => ({ id: itemId, label }));
+        throw new ApiError(422, message, {
+          code: "CHECKLIST_INCOMPLETE",
+          body: { code: "CHECKLIST_INCOMPLETE", message, items },
+        });
+      }
+    }
+    for (const status of path) {
+      listing = await listingsService.transitionStatus(id, status);
+    }
+    return listing;
   },
 
   async getChecklist(id: string): Promise<ChecklistItem[]> {
     if (USE_MOCKS) {
       await delay(150);
-      // Static demo checklist
-      return [
-        { id: "title", label: "Title set", done: true },
-        { id: "photos", label: "≥ 5 photos uploaded", done: false },
-        { id: "description", label: "Description written", done: true },
-        { id: "pricing", label: "Pricing configured", done: false },
-      ];
+      const hasTitle = findMockListing(id).title.trim().length > 0;
+      return CHECKLIST_IDS.map(([itemId, label]) => ({
+        id: itemId,
+        label,
+        done: itemId === "general" && hasTitle,
+      }));
     }
     return apiClient.get<ChecklistItem[]>(`/listings/${id}/checklist`);
   },
