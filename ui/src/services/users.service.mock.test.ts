@@ -138,4 +138,30 @@ describe("usersService (mock mode)", () => {
       phone: null,
     });
   });
+
+  it("getAll without an org reports system org ids, like the API's sysadmin list", async () => {
+    const all = await usersService.getAll();
+    const scoped = await usersService.getAll("org-1");
+
+    expect(scoped.length).toBeGreaterThan(0);
+    for (const u of scoped) {
+      expect(all.find((x) => x.id === u.id)?.organization_id).toBe("sysorg-1");
+    }
+    // The seed itself is untouched.
+    expect(users.find((u) => u.id === scoped[0].id)?.organization_id).toBe("org-1");
+  });
+
+  it("a sysadmin invite into a system org lands in that org's /org/users list", async () => {
+    setOrgCurrentUserCount("sysorg-1", 287);
+    const created = await usersService.invite({
+      name: "Sys Invite",
+      email: "sys.invite@example.ro",
+      role: "AGENT",
+      organization_id: "sysorg-1",
+    });
+
+    expect(created.organization_id).toBe("org-1");
+    expect((await usersService.getAll("org-1")).some((u) => u.id === created.id)).toBe(true);
+    expect(seats()).toBe(288);
+  });
 });

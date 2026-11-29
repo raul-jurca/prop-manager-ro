@@ -41,7 +41,7 @@ A **Property Management System API** for short-term rentals. It serves the React
 ### Wire-format basics
 - **Base URL:** every endpoint is prefixed with `/api` (Nest `app.setGlobalPrefix('api')`).
 - **Auth header:** `Authorization: Bearer <access-token>` on every authenticated request. Already attached by `src/lib/api-client.ts`.
-- **Tenant header:** `X-Organization-Id: <org-uuid>` is sent on every request by `src/lib/api-client.ts`. The backend MAY read it for logging / impersonation, but MUST NOT use it for authorization — only the JWT `organization_id` claim is authoritative. The exception is `SYSTEM_ADMINISTRATOR` impersonation, where this header may scope queries.
+- **Tenant header:** the UI does **not** send `X-Organization-Id` (the demo-only header was removed). Tenant scoping is the JWT `organization_id` claim plus `?organizationId=` for sysadmin queries. If a future client sends the header, the backend MAY read it for logging / impersonation, but MUST NOT use it for authorization.
 - **Content type:** `application/json` for all bodies except multipart uploads (which are not used — uploads go through R2 presigned URLs).
 - **CORS:** allow the frontend origin(s) from `CORS_ORIGINS` env, with credentials.
 
@@ -1336,7 +1336,7 @@ api/                                     # backend package (repo root: /api)
 | --- | --- | --- | --- |
 | `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — real branch done: stores the token, maps the 409 conflict, `logout` always clears, `me()` | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh` (cookie, `credentials: "include"`), `POST /api/auth/reset-password`, `GET /api/auth/me` |
 | `src/services/organizations.service.ts` | in-memory array in `mock-system-organizations.ts` | none | `GET/POST/PATCH/PUT/DELETE /api/organizations[/:id]` |
-| `src/services/users.service.ts` | mutates `users` array, fires `USERS_UPDATE_EVENT` | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status` |
+| `src/services/users.service.ts` | mutates `users` array (mirrors the API seat and status rules) | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status`, `DELETE /api/users/:id`, `POST /api/users/:id/restore`, `POST /api/users/:id/resend-invite` |
 | `src/services/properties.service.ts` | mutates `properties` array | none | `GET/POST/PATCH /api/properties` |
 | `src/services/listings.service.ts` | mutates `listings` array, static checklist | none — `transitionStatus` already maps to `POST /listings/:id/transition` | `GET/POST/PATCH /api/listings`, `POST /api/listings/:id/transition`, `GET /api/listings/:id/checklist` |
 | `src/services/branding.service.ts` | localStorage + `BRANDING_UPDATE_EVENT` | none | `GET/PATCH /api/branding/:orgId` |
@@ -1351,7 +1351,7 @@ VITE_API_URL=https://api.staymanager.app/api
 
 ### `src/lib/api-client.ts` — what's already done
 - Reads the access token via `getAuthToken()` (`src/lib/auth-token.ts`, key `auth-token`) and attaches `Authorization: Bearer <token>`.
-- Reads `localStorage["demo-org-id"]` and attaches `X-Organization-Id`.
+- Sends no tenant header (`X-Organization-Id` was removed; the API scopes by the JWT and `?organizationId=`).
 - Sends every request with `credentials: "include"` so the httpOnly `refresh_token` cookie travels (done).
 - Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` / `body` expose the backend error code and the parsed JSON (e.g. the 409 `ACTIVE_SESSION_EXISTS` body).
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token and calls `emitSessionTerminated()`, no refresh (done).

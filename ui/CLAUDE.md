@@ -56,7 +56,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -408,23 +408,24 @@ Seeded orgs: `sysorg-1` Vila Oana SRL (Pro, 287/300) … `sysorg-6` Transylvania
 
 ### User-limit system
 
-The path from **System Admin → Org Admin → UI** is event-driven, no Context needed:
+The limits come from the API (mock: the in-memory system orgs) and stay fresh through **query invalidation** — no browser events:
 
-1. **System Admin** changes a limit via `system.organizations.tsx` → calls `setOrgMaxUsers(id, n)` (or `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`).
-2. These mutators update the in-memory array in `src/data/mock-system-organizations.ts` and dispatch `ORG_LIMITS_UPDATE_EVENT = "org-limits-change"`.
-3. **`useOrganizationLimits()`** (`src/hooks/use-organization-limits.ts`) listens for the event, matches the current org by name from `useAuth().organization`, and returns:
+1. **Source:** `organizationsService.getLimitsSource(orgId)` → the `SystemOrganization` (`GET /organizations/:id`; mock `findSystemOrgForOrgId`, so the auth org `org-1` resolves to `sysorg-1`). Query hook `useOrganizationLimitsQuery(orgId)`, key `orgKeys.limits(orgId)` = `["organizations", "limits", orgId]`.
+2. **`useOrganizationLimits()`** (`src/hooks/use-organization-limits.ts`) runs that query for `useAuth().organization` and derives the fields with the pure `deriveOrganizationLimits` (`src/lib/organization-limits.ts`):
    ```ts
    {
-     organizationId, organizationName, // first two fields (org matched by name)
+     organizationId, organizationName,
      maxUsers, currentUserCount,
      remainingSlots, usagePercent,
      isAtLimit, isNearLimit,           // isNearLimit = usagePercent >= 90 && !isAtLimit
-     canAddUser,                       // = !isAtLimit
+     canAddUser,                       // = !isAtLimit (false while the org is missing)
      limitStatus: "healthy" | "near" | "full",
+     isLoading,                        // the org query is loading
    }
    ```
-4. **`<UserLimitBar />`** (`src/components/shared/user-limit-bar.tsx`) renders the progress bar (takes `maxUsers` / `currentUserCount` as props).
-5. **`<AddUserModal />`** (`src/components/org/add-user-modal.tsx`) calls `useOrganizationLimits()` and uses `remainingSlots` to show a remaining-seats subtitle (turns amber when low). On success it calls `incrementOrgUserCount(orgId)`. **Note:** it does **not** currently disable the invite button on `canAddUser` — the submit button is disabled only while submitting. Gating on `canAddUser` (per Section 11) is not yet wired.
+3. **Invalidation:** every user mutation hook (invite, edit, role, toggle, remove, restore) invalidates `["users"]` **and** `["organizations"]` (which includes the limits key); a `403 USER_LIMIT_REACHED` error invalidates `["organizations"]` too (the cached counter was stale). A system admin changing `maxUsers` saves through the organizations hooks, which invalidate `["organizations"]`. The demo panel's limit presets (mock only) write `setOrgCurrentUserCount("sysorg-1", n)` and invalidate `["organizations"]`.
+4. **`/org/users`** shows `<UserLimitBar />` (`src/components/shared/user-limit-bar.tsx`, props `maxUsers` / `currentUserCount`; a skeleton while loading) and the subtitle count from `limits.currentUserCount`. The add button is disabled while the limits load or when `!canAddUser`; at the limit it carries the `orgAdmin.users.addUserDisabledTooltip` tooltip. Revoke / remove (`useRemoveUser`), undo (`useRestoreUser`), resend (`useResendInvite`) and activate / deactivate (`useDeactivateUser`) toast success; a `USER_LIMIT_REACHED` failure toasts `errors.userLimitReached` (`userMutationErrorMessage` in `src/lib/user-list.ts`), anything else the API message.
+5. **`<AddUserModal />`** (`src/components/org/add-user-modal.tsx`) shows `remainingSlots` in its subtitle (amber when ≤ 10). Create = `useInviteUser({ name, email, role, organization_id })`, then `useUpdateUser` stores phone / MFA (the invite endpoint takes neither); a `409` puts `orgAdmin.addUser.emailDuplicate` on the email field (no client-side duplicate check); `USER_LIMIT_REACHED` toasts `errors.userLimitReached` and keeps the modal open (the limits refresh through the invalidation). Edit = `useUpdateUser` (name / phone / MFA) + `useUpdateUserRole` when the role changed; the email is read-only. The avatar picker is a local preview shown only in mock mode (no avatar write path yet).
 
 ### Branding system
 
@@ -461,10 +462,12 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 | `branding-{orgId}` | `src/data/mock-branding.ts` | Per-org branding overrides |
 
 ### Browser events
-- `"demo-org-id-change"` — `setDemoOrgId()`
-- `"branding-update"` — `saveBranding()`
-- `"org-limits-change"` — org user-count mutations (`ORG_LIMITS_UPDATE_EVENT`)
-- `"users-list-change"` — user CRUD (`USERS_UPDATE_EVENT` in `src/data/mockData.ts`)
+| Event | Fired by | Listened by |
+|---|---|---|
+| `"demo-org-id-change"` | `setDemoOrgId()` | `useTenantBranding`, `DemoConfigPanel` |
+| `"branding-update"` | `saveBranding()` (mock) | `useTenantBranding` (removed in task 3.4) |
+
+User lists and user limits have **no** events: they refresh through query invalidation (`["users"]`, `["organizations"]`).
 
 ### Session events (`src/lib/session-events.ts`, in-memory pub/sub — not DOM events)
 - `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere), on a request or on the automatic refresh. `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
@@ -477,8 +480,8 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 ### Mock data files (`src/data/`)
 | File | Exports |
 |---|---|
-| `mockData.ts` | Core types (`ListingStatus`, `PropertyStatus`, `PropertyType`, `Organization`, `User`, `Property`, `Listing`, `PropertyMessage`); seeded arrays (`organizations`, `users`, `properties`, `listings`, `propertyMessages`); `listingDefaultPrices` (demo nightly price → mock `getById` pricing); mutators (`addProperty`, `addPropertyMessage`, `addUserToMock`, `removeUserFromMock`, `updateUserInMock`); `USERS_UPDATE_EVENT` |
-| `mock-system-organizations.ts` | `SystemOrganization` + status/plan enums, `ROMANIAN_COUNTIES`, `PLAN_DEFAULT_USERS`, `BRAND_COLOR_PRESETS`; CRUD (`getSystemOrganizations`, `findSystemOrgForOrgId(orgId)` — exact id, else the mock auth org matched by name: `org-1` → `sysorg-1`, `upsertSystemOrganization`, `deleteSystemOrganization`); limit mutators (`setOrgMaxUsers`, `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`); `ORG_LIMITS_UPDATE_EVENT` |
+| `mockData.ts` | Core types (`ListingStatus`, `PropertyStatus`, `PropertyType`, `Organization`, `User`, `Property`, `Listing`, `PropertyMessage`); seeded arrays (`organizations`, `users`, `properties`, `listings`, `propertyMessages`); `listingDefaultPrices` (demo nightly price → mock `getById` pricing); mutators (`addProperty`, `addPropertyMessage`, `addUserToMock`, `removeUserFromMock`, `updateUserInMock`) |
+| `mock-system-organizations.ts` | `SystemOrganization` + status/plan enums, `ROMANIAN_COUNTIES`, `PLAN_DEFAULT_USERS`, `BRAND_COLOR_PRESETS`; CRUD (`getSystemOrganizations`, `findSystemOrgForOrgId(orgId)` — exact id, else the mock auth org matched by name: `org-1` → `sysorg-1`, `mockUserOrgId(orgId)` — the reverse: a system org id → the mock auth org id its users carry (`sysorg-1` → `org-1`), `upsertSystemOrganization`, `deleteSystemOrganization`); limit mutators (`setOrgMaxUsers`, `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`) — plain in-memory writes, callers invalidate the queries |
 | `mock-branding.ts` | `DEFAULT_BRANDING`, `MOCK_BRANDING`, `BRANDING_BY_SLUG`, `hydrateBrandingFromStorage()`, `saveBranding()`; `BRANDING_UPDATE_EVENT` |
 | `mock-sessions.ts` | `buildMockSessions()` → seeded `UserSession[]` |
 | `mock-ota.ts` | `buildMockOtaGroups()` → seeded `OtaChannelGroup[]` (the demo `/manager/ota` grid: on → `SYNCED`, error → `FAILED` with `lastError`, off → no row), `buildMockOtaChannel(listingId, platform, state, now?)`, `mockListingTitle(id)`, `MOCK_OTA_ERROR` |
@@ -506,7 +509,7 @@ async getAll(orgId?: string) {
 | `properties.service.ts` | `getAll`, `getById`, `create`, `update` |
 | `reports.service.ts` | `getRevenue(orgId, range)`, `getOccupancy(orgId, range)` (real calls send `organizationId`, `from`, `to`) |
 | `sessions.service.ts` | `getAll`, `getConcurrent`, `terminate`, `terminateAll`, `notifyUser` |
-| `users.service.ts` | `getAll`, `getById`, `invite` (→ `INVITED`), `update(id, UpdateUserDto)` (`PATCH /users/:id`: name, phone, MFA), `updateRole`, `deactivate` (toggles `ACTIVE`/`INACTIVE`, `POST /users/:id/toggle-status`), `remove` (`DELETE /users/:id`), `restore` (`POST /users/:id/restore`), `resendInvite` (`POST /users/:id/resend-invite`). The mock branches mimic the API rules on the system org found by `findSystemOrgForOrgId`: invite / reactivate / restore throw `ApiError(403, { code: "USER_LIMIT_REACHED", body: { maxUsers, currentCount } })` when full; invite with a known email → `409 CONFLICT`; invite / reactivate / restore take a seat, deactivate frees one, remove frees one only for an `ACTIVE`/`INVITED` user (revoking an `INVITED` user deletes the row, anyone else becomes `REMOVED`); toggling an `INVITED`/`REMOVED` user, removing a `REMOVED` one, restore / resend on the wrong status → 409; a blank name on `update` → 400 |
+| `users.service.ts` | `getAll` (`?organizationId=`; without it — sysadmin — all users; the mock then reports each user's org as its system org id, `org-1` → `sysorg-1`, so `/admin/users` matches `useOrganizations()`), `getById`, `invite` (→ `INVITED`), `update(id, UpdateUserDto)` (`PATCH /users/:id`: name, phone, MFA), `updateRole`, `deactivate` (toggles `ACTIVE`/`INACTIVE`, `POST /users/:id/toggle-status`), `remove` (`DELETE /users/:id`), `restore` (`POST /users/:id/restore`), `resendInvite` (`POST /users/:id/resend-invite`). The mock branches mimic the API rules on the system org found by `findSystemOrgForOrgId`: invite / reactivate / restore throw `ApiError(403, { code: "USER_LIMIT_REACHED", body: { maxUsers, currentCount } })` when full; invite with a known email → `409 CONFLICT` (an invite into a system org id is stored under the mock auth org id via `mockUserOrgId`, so it shows up in `/org/users`); invite / reactivate / restore take a seat, deactivate frees one, remove frees one only for an `ACTIVE`/`INVITED` user (revoking an `INVITED` user deletes the row, anyone else becomes `REMOVED`); toggling an `INVITED`/`REMOVED` user, removing a `REMOVED` one, restore / resend on the wrong status → 409; a blank name on `update` → 400 |
 
 ### `USE_MOCKS` flag
 
@@ -524,7 +527,6 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 - `BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:7003/api"` (keep the `/api` prefix — the refresh cookie is scoped to `/api/auth`)
 - Every request uses `credentials: "include"` (sends the httpOnly `refresh_token` cookie)
 - Attaches `Authorization: Bearer <getAuthToken()>` if present
-- Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
 - Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` is the API error code (e.g. `UNAUTHENTICATED`, `ACTIVE_SESSION_EXISTS`), `body` the parsed JSON
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token, `emitSessionTerminated()`, throws with `code: "SESSION_TERMINATED"` (no refresh)
 - Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401 — unless a sign-in stored a new token meanwhile, which is kept. When the refresh itself answers `401 SESSION_TERMINATED` (the cookie's session was ended by a sign-in elsewhere or a password reset — typical when the displaced tab's access token has already expired) it fires `emitSessionTerminated()` instead and the request throws `ApiError` with `code: "SESSION_TERMINATED"`; callers that pass `notifyTerminated: false` (logout, page-load restore) get a plain failure, unless another caller sharing the same refresh asked for the overlay. If the refresh request itself never completes (network error, or aborted because the page reloaded mid-refresh) the session is kept — no token clear, no event — and the original 401 is thrown; signing out there would make the next page load skip the cookie restore. While `pms.signedOut` is set no refresh request is sent at all (the cookie is dead). Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
@@ -544,7 +546,7 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 
 | File | Component | Purpose | Used by |
 |---|---|---|---|
-| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel`, `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
+| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel` (renders only in mock mode), `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
 | `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). | `AppShell` |
 | `topbar.tsx` | `Topbar` | Breadcrumb, theme toggle, language switcher, `NotificationsBell`. | `AppShell` |
 | `notifications-bell.tsx` | `NotificationsBell` | Notification dropdown. | `Topbar` |
@@ -576,7 +578,7 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 ### Org (`src/components/org/`)
 | File | Component | Purpose |
 |---|---|---|
-| `add-user-modal.tsx` | `AddUserModal` | Invite user — RHF + Zod, respects `useOrganizationLimits().canAddUser` |
+| `add-user-modal.tsx` | `AddUserModal` | Invite / edit a user — RHF + Zod, through `useInviteUser` / `useUpdateUser` / `useUpdateUserRole` / `useDeactivateUser` (see §5 User-limit system) |
 | `org-branding-section.tsx` | `OrgBrandingSection` | Branding editor (logo, primary color, tagline) — calls `useUpdateBranding` |
 
 ### System (`src/components/system/`)
@@ -590,10 +592,10 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 | `admin/users-table.tsx` | `UsersTable` | Paginated users table used by `/admin/users`, `/org/users`, `/utilizatori` |
 | `properties/add-property-dialog.tsx` | `AddPropertyDialog` | Add property dialog |
 | `listings/listing-status-badge.tsx` | `ListingStatusBadge`, `getListingStatusLabel(status)` | Badge for all 9 `ListingStatus` values; styles via `STATUS_CLASS`; labels via i18n `listing.status.${status}` |
-| `shared/demo-config-panel.tsx` | `DemoConfigPanel` | Floating panel: switch role, org, branding live |
+| `shared/demo-config-panel.tsx` | `DemoConfigPanel` | **Mock mode only** (returns `null` when `USE_MOCKS` is false). Floating panel: language, demo branding org (invalidates `["branding"]`), user-limit presets 300 / 285 / 150 for `sysorg-1` (invalidate `["organizations"]`), simulate session terminated. The only component allowed to write `src/data/*` directly |
 | `shared/query-error-state.tsx` | `QueryErrorState` | Inline error for a failed query (`errors.tryAgain` + `common.retry` button). Props: `onRetry` |
 | `shared/logo-brand.tsx` | `LogoBrand` | Tenant logo (or text fallback). Props: `branding` (required `TenantBranding`), `size?`, `showName?`, `className?` |
-| `shared/user-limit-bar.tsx` | `UserLimitBar` | Progress bar driven by `useOrganizationLimits()` |
+| `shared/user-limit-bar.tsx` | `UserLimitBar` | Progress bar; props `maxUsers`, `currentUserCount`, `showWarning?` (callers pass `useOrganizationLimits()` values) |
 
 ### `src/components/ui/` (shadcn primitives — filenames only)
 ```
@@ -617,7 +619,7 @@ validated-input
 | `use-app-translation.ts` | re-exports `useTranslation` as `useAppTranslation` | Anywhere you need `t()` (alias kept for backwards compatibility) |
 | `use-language.ts` | `{ currentLanguage, supportedLanguages, changeLanguage, isEnglish, isRomanian }` | Language switchers, conditional copy |
 | `use-mobile.tsx` | `boolean` (true when viewport < 768 px) | Responsive branches |
-| `use-organization-limits.ts` | `{ organizationId, organizationName, maxUsers, currentUserCount, remainingSlots, usagePercent, isAtLimit, isNearLimit, canAddUser, limitStatus }` | User-limit UI, gate invite buttons |
+| `use-organization-limits.ts` | `OrganizationLimits & { isLoading }` — `{ organizationId, organizationName, maxUsers, currentUserCount, remainingSlots, usagePercent, isAtLimit, isNearLimit, canAddUser, limitStatus, isLoading }` (from `useOrganizationLimitsQuery` + `deriveOrganizationLimits`) | User-limit UI, gate invite buttons |
 | `use-tenant-branding.ts` | `TenantBranding` (+ named exports `setDemoOrgId`, `getDemoOrgId`) | Anywhere branding is rendered |
 
 ### Query hooks (`src/hooks/queries/`)
@@ -630,16 +632,17 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `use-listings.ts` | `useListings(orgId?)`, `useListing(id)` (→ `ListingDetail`), `useListingChecklist(id)` | `useCreateListing`, `useUpdateListing`, `useTransitionListingStatus` (`{ id, status, reason? }`; a transition to `LIVE` also invalidates `["ota"]`), `useSubmitListingForApproval` (id; invalidates on settled — a later step can fail after earlier ones changed the status) | `listingKeys` (transition/submit also invalidate `["approvals"]`) |
 | `use-approvals.ts` | `useApprovalQueue()` | `useApproveListing`, `useReturnListing`, `useSuspendListing` (`{ id, reason }`), `usePublishListing` — each invalidates `["approvals"]` + `["listings"]`, publish also `["ota"]` | `approvalKeys` |
 | `use-ota.ts` | `useOtaChannels()` (polls every `OTA_POLL_INTERVAL_MS` = 3 s while `shouldPollOta(groups)` — any channel `PENDING\|SYNCING` — else stops; pure helper unit-tested) | `useConnectOta` (`{ listingId, platform, credentials }`), `useResyncOta`, `useDisconnectOta` — invalidate `["ota"]` | `otaKeys` |
-| `use-organizations.ts` | `useOrganizations`, `useOrganization(id)`, `useOrganizationLimitsQuery(orgId)` (→ `SystemOrganization`; derive with `deriveOrganizationLimits`) | `useCreateOrganization`, `useUpdateOrganization`, `useSaveOrganization` (`{ org, isNew }`), `useUpsertOrganization` (deprecated, removed in 3.4), `useDeleteOrganization` — all invalidate `["organizations"]` | `orgKeys` (`all`, `detail(id)`, `limits(id)` = `["organizations", "limits", id]` — every key starts with `"organizations"`) |
+| `use-organizations.ts` | `useOrganizations({ enabled? })`, `useOrganization(id)`, `useOrganizationLimitsQuery(orgId)` (→ `SystemOrganization`; derive with `deriveOrganizationLimits`) | `useCreateOrganization`, `useUpdateOrganization`, `useSaveOrganization` (`{ org, isNew }`), `useUpsertOrganization` (deprecated, removed in 3.4), `useDeleteOrganization` — all invalidate `["organizations"]` | `orgKeys` (`all`, `detail(id)`, `limits(id)` = `["organizations", "limits", id]` — every key starts with `"organizations"`) |
 | `use-properties.ts` | `useProperties(orgId?)`, `useProperty(id)` | `useCreateProperty`, `useUpdateProperty` | `propertyKeys` |
 | `use-reports.ts` | `useRevenueReport(orgId, range)`, `useOccupancyReport(orgId, range)` | — | `reportKeys` |
 | `use-sessions.ts` | `useSessions`, `useConcurrentSessions` | `useTerminateSession`, `useTerminateAllSessions`, `useNotifyUser` | `sessionKeys` |
-| `use-users.ts` | `useUsers(orgId?)`, `useUser(id)` | `useInviteUser`, `useUpdateUser` (`{ id, data }`), `useUpdateUserRole`, `useDeactivateUser`, `useRemoveUser`, `useRestoreUser`, `useResendInvite` — every data-changing one invalidates `["users"]` + `["organizations"]` (seat counters), and on a `USER_LIMIT_REACHED` error `["organizations"]` too | `userKeys` |
+| `use-users.ts` | `useUsers(orgId?, { enabled? })`, `useUser(id)` | `useInviteUser`, `useUpdateUser` (`{ id, data }`), `useUpdateUserRole`, `useDeactivateUser`, `useRemoveUser`, `useRestoreUser`, `useResendInvite` — every data-changing one invalidates `["users"]` + `["organizations"]` (seat counters), and on a `USER_LIMIT_REACHED` error `["organizations"]` too | `userKeys` |
 
 ### Utilities (`src/lib/`)
 
 | File | Exports |
 |---|---|
+| `user-list.ts` | `sortUsersInvitedFirst(list)` (`/org/users` order), `visibleAdminUsers(list)` (drops `REMOVED`), `filterAdminUsers(list, { search, orgId, role, status })` (`/admin/users` filter bar), `userMutationErrorMessage(err, t)` (`errors.userLimitReached` for `USER_LIMIT_REACHED`, else the API message, else `errors.tryAgain`) — pure, unit-tested |
 | `api-errors.ts` | `apiErrorCode(err)`, `userLimitError(err)` → `{ maxUsers, currentCount } \| null` (403 `USER_LIMIT_REACHED`), `lockedFieldsError(err)` → `string[] \| null` (403 `LOCKED_FIELD`, `body.fields`), `isConflict(err)` (409) — pure, unit-tested |
 | `organization-limits.ts` | `OrganizationLimits`, `NEAR_LIMIT_PERCENT` (90), `deriveOrganizationLimits(org \| null, fallbackName)` (near ≥ 90 % and below the limit, full at `current >= max`, missing org ⇒ full / `canAddUser: false`) — pure, unit-tested |
 | `organization-payload.ts` | `toOrganizationPayload(org)` (drops `id`, `createdAt`, `totalUsers`, `totalOwners`, `superUser`, `currentUserCount`, `branding.organizationId` — the API rejects them), `toBrandingPatch(branding)` (drops `organizationId`), `ORG_ADMIN_EDITABLE_FIELDS`, `toOrgAdminPatch(draft, original)` (only changed name/address/city/county/contactEmail/contactPhone/website) — pure, unit-tested |
@@ -802,7 +805,7 @@ Render fields with `<Form>` / `<FormField>` from `src/components/ui/form.tsx`.
 | `useState` | Local UI state contained in one component (open/closed, current tab, controlled input mirror) |
 | **React Context** (`AuthProvider`, `ThemeProvider`, `LoadingProvider`) | Cross-cutting app-wide state. **Add new Context sparingly.** |
 | **TanStack Query** (`useQuery`, `useMutation`) | Anything that originates from a service (`src/services/*`). Always go through the matching `src/hooks/queries/*` hook — do not call services directly from components. |
-| Browser events (`window.addEventListener`) | The mock data layer fires events (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) when in-memory data mutates; hooks listen and refresh. Phase 2 will replace these with query invalidation. |
+| Browser events (`window.addEventListener`) | Only `branding-update` (until task 3.4) and the mock-only `demo-org-id-change`. Users and user limits refresh through query invalidation instead. |
 | **Zustand** | **Not used.** Do not introduce it without a strong reason. |
 
 ### Toasts (sonner)
@@ -850,11 +853,11 @@ The `<Toaster />` is mounted once inside `AppShell`.
 - **Do not change `LANGUAGE_STORAGE_KEY`** (`"app-language"`) or the default language without a coordinated migration.
 
 ### Breaks the user-limit system
-- **Do not add a user without calling `incrementOrgUserCount(orgId)`** (mock path) — the limit bar will desync.
+- **Do not add or remove a user outside the `use-users` mutation hooks** — the hooks invalidate `["organizations"]`, and the mock `usersService` keeps the seat counter (`increment/decrementOrgUserCount`) in step like the API does.
 - **Do not gate the invite button on a stale local count.** Always read `useOrganizationLimits().canAddUser`.
 - **Do not exceed `maxUsers`** even in mock flows; surface the error and disable the action.
 - **Do not set `maxUsers` from the org admin UI** — only `SYSTEM_ADMINISTRATOR` may change it (`/system/organizations`).
-- **Do not stop listening for `org-limits-change`** in `useOrganizationLimits` — it is the cross-tab sync mechanism.
+- **Do not write the mock limit counters without invalidating `["organizations"]`** — `useOrganizationLimits` is a query; nothing else refreshes it.
 
 ### TypeScript rules that must never be violated
 - **No `any`** anywhere in `src/`. (`unknown` + narrowing is fine.)
@@ -873,7 +876,7 @@ The `<Toaster />` is mounted once inside `AppShell`.
 ### Phase 1 — mock data (still the default demo mode)
 - All data lives in `src/data/*.ts` as in-memory arrays.
 - Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
-- Cross-screen updates use **browser events** (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) because there is no server source-of-truth to invalidate against.
+- Cross-screen updates go through **query invalidation** (users and limits); `branding-update` (until task 3.4) and `demo-org-id-change` are the remaining browser events.
 - Auth in **mock mode** is a demo: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
 - The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
 
@@ -907,7 +910,7 @@ Every section of this document was checked against the actual source on the `mai
 - **§2 Roles** — `Role` union (6 values, no `enum`), `ROLE_HIERARCHY` weights, `hasMinimumRole`/`isSystemAdmin`, demo-role storage (`"demo-role"`, default `"OWNER"`, `SUPER_USER`→`ORG_ADMIN` migration), and all per-role Shell/landing/gate claims.
 - **§3 Routes** — all 55 documented route rows resolve to real files; every `createFileRoute("…")` path matches; hard gates verified (`/listings/$id/edit` AGENT, `/manager/*` PUBLISHING_MANAGER, `/system` sysadmin redirect, `/aprobari` PM gate); all 14 legacy Romanian routes and their content types confirmed. No route file is undocumented (only `__root.tsx`, the root layout, is intentionally unlisted).
 - **§4 State machine** — 9-value `ListingStatus` (mockData.ts + listing.types.ts agree); approve/return/suspend handlers, char thresholds (≥20 / ≥10), and `transitionStatus` service behavior; all 7 checklist "done" conditions; `REQUIRED_DOCS` (line range, keys, required flags); `CHECKLIST_ITEMS`; `canSubmit = overallProgress === 100`; `STATUS_CLASS`/`getListingStatusLabel`.
-- **§5 Multi-tenant** — resolution priority order, `AuthContextValue` (all fields), lightweight `Organization` (lines 17-24) and `SystemOrganization` (lines 17-46), seeded orgs (sysorg-1…sysorg-6), `PLAN_DEFAULT_USERS` (100/300/1000), limit mutators + `ORG_LIMITS_UPDATE_EVENT`, `TenantBranding` (10 fields), branding store/service/query hooks, all 6 localStorage keys, all 4 browser events.
+- **§5 Multi-tenant** — resolution priority order, `AuthContextValue` (all fields), lightweight `Organization` (lines 17-24) and `SystemOrganization` (lines 17-46), seeded orgs (sysorg-1…sysorg-6), `PLAN_DEFAULT_USERS` (100/300/1000), limit mutators, `TenantBranding` (10 fields), branding store/service/query hooks, all 6 localStorage keys, the browser events (the user / limit events were later replaced by query invalidation, task 3.3).
 - **§6 Data layer** — all mock-data-file exports, the `USE_MOCKS` flag, and the full `api-client.ts` description.
 - **§7 Components** — every layout/dashboard/auth/org/admin/properties/listings/shared component file and export; the `src/components/ui/` list is an exact 52-file match; no undocumented component files.
 - **§8 Hooks/utilities** — all custom + query hooks, and all 16 `src/lib/` files with their documented exports (incl. the `NavItem` type name).

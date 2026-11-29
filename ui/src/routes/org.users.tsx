@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Mail, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
@@ -6,16 +6,16 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
 import { ROLES, type Role } from "@/lib/roles";
-import { useUsers, useDeactivateUser } from "@/hooks/queries/use-users";
-import { useOrganizationLimits } from "@/hooks/use-organization-limits";
 import {
-  removeUserFromMock,
-  updateUserInMock,
-  USERS_UPDATE_EVENT,
-  type User,
-} from "@/data/mockData";
-import { decrementOrgUserCount, incrementOrgUserCount } from "@/data/mock-system-organizations";
-import { useQueryClient } from "@tanstack/react-query";
+  useUsers,
+  useDeactivateUser,
+  useRemoveUser,
+  useRestoreUser,
+  useResendInvite,
+} from "@/hooks/queries/use-users";
+import { useOrganizationLimits } from "@/hooks/use-organization-limits";
+import { sortUsersInvitedFirst, userMutationErrorMessage } from "@/lib/user-list";
+import type { User } from "@/types/user.types";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserLimitBar } from "@/components/shared/user-limit-bar";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { AddUserModal } from "@/components/org/add-user-modal";
 import { cn } from "@/lib/utils";
 
@@ -52,92 +53,107 @@ function OrgUsersPage() {
   const { t } = useTranslation();
   const { organization } = useAuth();
   const orgId = organization!.id;
-  const { data: orgUsers = [], isLoading } = useUsers(orgId);
+  const usersQuery = useUsers(orgId);
   const toggleActive = useDeactivateUser();
+  const removeUser = useRemoveUser();
+  const restoreUser = useRestoreUser();
+  const resendInvite = useResendInvite();
   const limits = useOrganizationLimits();
-  const queryClient = useQueryClient();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; email: string } | null>(null);
 
-  // refresh list when mock users change
-  useEffect(() => {
-    const refresh = () => queryClient.invalidateQueries({ queryKey: ["users"] });
-    window.addEventListener(USERS_UPDATE_EVENT, refresh);
-    return () => window.removeEventListener(USERS_UPDATE_EVENT, refresh);
-  }, [queryClient]);
+  const sortedUsers = useMemo(
+    () => sortUsersInvitedFirst(usersQuery.data ?? []),
+    [usersQuery.data],
+  );
 
-  // Sort: invited users on top
-  const sortedUsers = useMemo(() => {
-    return [...orgUsers].sort((a, b) => {
-      const ai = a.status === "INVITED" ? 0 : 1;
-      const bi = b.status === "INVITED" ? 0 : 1;
-      if (ai !== bi) return ai - bi;
-      return 0;
-    });
-  }, [orgUsers]);
+  if (usersQuery.isLoading) return <OrgUsersSkeleton />;
+  if (usersQuery.isError) return <QueryErrorState onRetry={() => void usersQuery.refetch()} />;
 
-  if (isLoading) return <OrgUsersSkeleton />;
+  const busy =
+    toggleActive.isPending ||
+    removeUser.isPending ||
+    restoreUser.isPending ||
+    resendInvite.isPending;
 
-  const toggleStatus = async (userId: string, currentStatus?: string) => {
-    await toggleActive.mutateAsync(userId);
-    toast.success(
-      currentStatus === "ACTIVE"
-        ? t("orgAdmin.users.toastDeactivated")
-        : t("orgAdmin.users.toastActivated"),
-    );
+  const toastError = (err: unknown) => toast.error(userMutationErrorMessage(err, t));
+
+  const toggleStatus = async (userId: string, currentStatus: string) => {
+    try {
+      await toggleActive.mutateAsync(userId);
+      toast.success(
+        currentStatus === "ACTIVE"
+          ? t("orgAdmin.users.toastDeactivated")
+          : t("orgAdmin.users.toastActivated"),
+      );
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const handleUserAdded = (id: string) => {
+  const highlight = (id: string) => {
     setHighlightedId(id);
     setTimeout(() => setHighlightedId(null), 3000);
   };
 
-  const handleResend = (email: string) => {
-    toast.success(t("orgAdmin.addUser.invitationResent", { email }));
+  const handleResend = async (u: { id: string; email: string }) => {
+    try {
+      await resendInvite.mutateAsync(u.id);
+      toast.success(t("orgAdmin.addUser.invitationResent", { email: u.email }));
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const handleRevoke = () => {
+  const handleRevoke = async () => {
     if (!revokeTarget) return;
-    removeUserFromMock(revokeTarget.id);
-    if (limits.organizationId) decrementOrgUserCount(limits.organizationId, 1);
-    toast.success(t("orgAdmin.addUser.invitationRevoked"));
+    const target = revokeTarget;
     setRevokeTarget(null);
+    try {
+      await removeUser.mutateAsync(target.id);
+      toast.success(t("orgAdmin.addUser.invitationRevoked"));
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const handleRemoveUser = (u: { id: string; name: string; status?: string }) => {
-    updateUserInMock(u.id, { status: "REMOVED" });
-    if (u.status !== "INACTIVE" && limits.organizationId) {
-      // free up a slot
-      decrementOrgUserCount(limits.organizationId, 1);
+  const handleRemoveUser = async (u: { id: string; name: string }) => {
+    try {
+      await removeUser.mutateAsync(u.id);
+      toast.success(t("orgAdmin.users.toastRemoved", { name: u.name }));
+    } catch (err) {
+      toastError(err);
     }
-    toast.success(t("orgAdmin.users.toastRemoved", { name: u.name }));
   };
 
-  const handleUndoRemove = (u: { id: string; name: string }) => {
-    updateUserInMock(u.id, { status: "ACTIVE" });
-    if (limits.organizationId) {
-      incrementOrgUserCount(limits.organizationId, 1);
+  const handleUndoRemove = async (u: { id: string; name: string }) => {
+    try {
+      await restoreUser.mutateAsync(u.id);
+      toast.success(t("orgAdmin.users.toastUndo", { name: u.name }));
+    } catch (err) {
+      toastError(err);
     }
-    toast.success(t("orgAdmin.users.toastUndo", { name: u.name }));
   };
+
+  const canAdd = !limits.isLoading && limits.canAddUser;
 
   const addButton = (
     <Button
       onClick={() => setModalOpen(true)}
-      disabled={!limits.canAddUser}
+      disabled={!canAdd}
       className={cn(
         "gap-2 relative",
-        limits.canAddUser
+        canAdd
           ? "bg-indigo-600 text-white hover:bg-indigo-700"
           : "bg-gray-300 text-gray-600 cursor-not-allowed hover:bg-gray-300 dark:bg-gray-800 dark:text-gray-500",
       )}
     >
       <Plus className="h-4 w-4" />
       {t("orgAdmin.users.addButton")}
-      {limits.limitStatus === "near" && limits.canAddUser && (
+      {limits.limitStatus === "near" && canAdd && (
         <span
           aria-hidden
           className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background"
@@ -158,7 +174,7 @@ function OrgUsersPage() {
             })}
           </p>
         </div>
-        {limits.isAtLimit ? (
+        {limits.organizationId && limits.isAtLimit ? (
           <TooltipProvider delayDuration={150}>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -174,11 +190,15 @@ function OrgUsersPage() {
         )}
       </div>
 
-      <UserLimitBar
-        maxUsers={limits.maxUsers}
-        currentUserCount={limits.currentUserCount}
-        showWarning
-      />
+      {limits.isLoading ? (
+        <Skeleton className="h-16 w-full" />
+      ) : (
+        <UserLimitBar
+          maxUsers={limits.maxUsers}
+          currentUserCount={limits.currentUserCount}
+          showWarning
+        />
+      )}
 
       <Card>
         <CardHeader>
@@ -199,7 +219,8 @@ function OrgUsersPage() {
             </TableHeader>
             <TableBody>
               {sortedUsers.map((u) => {
-                const isInvited = u.status === "INVITED";
+                const status = u.status ?? "ACTIVE";
+                const isInvited = status === "INVITED";
                 const isHighlighted = highlightedId === u.id;
                 return (
                   <TableRow key={u.id} className={cn(isHighlighted && "row-highlight")}>
@@ -218,11 +239,11 @@ function OrgUsersPage() {
                           <Mail className="h-3 w-3" />
                           {t("orgAdmin.addUser.invitedStatus")}
                         </Badge>
-                      ) : u.status === "REMOVED" ? (
+                      ) : status === "REMOVED" ? (
                         <Badge className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">
                           {t("orgAdmin.users.statusRemoved")}
                         </Badge>
-                      ) : u.status === "INACTIVE" ? (
+                      ) : status === "INACTIVE" ? (
                         <Badge className="bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300">
                           {t("orgAdmin.users.statusInactive")}
                         </Badge>
@@ -246,7 +267,8 @@ function OrgUsersPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => handleResend(u.email)}
+                              disabled={busy}
+                              onClick={() => handleResend({ id: u.id, email: u.email })}
                             >
                               {t("orgAdmin.addUser.resendInvitation")}
                             </Button>
@@ -254,16 +276,18 @@ function OrgUsersPage() {
                               size="sm"
                               variant="outline"
                               className="border-red-300 text-red-700 hover:bg-red-50"
+                              disabled={busy}
                               onClick={() => setRevokeTarget({ id: u.id, email: u.email })}
                             >
                               {t("orgAdmin.addUser.revokeInvitation")}
                             </Button>
                           </>
-                        ) : u.status === "REMOVED" ? (
+                        ) : status === "REMOVED" ? (
                           <Button
                             size="sm"
                             variant="outline"
                             className="gap-1.5 border-indigo-300 text-indigo-700 hover:bg-indigo-50"
+                            disabled={busy}
                             onClick={() => handleUndoRemove({ id: u.id, name: u.name })}
                           >
                             <Undo2 className="h-3.5 w-3.5" />
@@ -275,17 +299,18 @@ function OrgUsersPage() {
                               size="sm"
                               variant="outline"
                               className="gap-1.5"
-                              onClick={() => setEditingUser(u as User)}
+                              onClick={() => setEditingUser(u)}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               {t("orgAdmin.users.edit")}
                             </Button>
-                            {u.status === "ACTIVE" ? (
+                            {status === "ACTIVE" ? (
                               <Button
                                 size="sm"
                                 variant="outline"
                                 className="border-red-300 text-red-700 hover:bg-red-50"
-                                onClick={() => toggleStatus(u.id, u.status)}
+                                disabled={busy}
+                                onClick={() => toggleStatus(u.id, status)}
                               >
                                 {t("orgAdmin.users.deactivate")}
                               </Button>
@@ -293,7 +318,8 @@ function OrgUsersPage() {
                               <Button
                                 size="sm"
                                 className="bg-green-600 hover:bg-green-700 text-white"
-                                onClick={() => toggleStatus(u.id, u.status)}
+                                disabled={busy}
+                                onClick={() => toggleStatus(u.id, status)}
                               >
                                 {t("orgAdmin.users.activate")}
                               </Button>
@@ -302,9 +328,8 @@ function OrgUsersPage() {
                               size="sm"
                               variant="outline"
                               className="gap-1.5 border-red-300 text-red-700 hover:bg-red-50"
-                              onClick={() =>
-                                handleRemoveUser({ id: u.id, name: u.name, status: u.status })
-                              }
+                              disabled={busy}
+                              onClick={() => handleRemoveUser({ id: u.id, name: u.name })}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               {t("orgAdmin.users.remove")}
@@ -316,7 +341,7 @@ function OrgUsersPage() {
                   </TableRow>
                 );
               })}
-              {sortedUsers.length === 0 && !isLoading && (
+              {sortedUsers.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
                     {t("orgAdmin.users.empty")}
@@ -328,7 +353,7 @@ function OrgUsersPage() {
         </CardContent>
       </Card>
 
-      <AddUserModal open={modalOpen} onOpenChange={setModalOpen} onUserAdded={handleUserAdded} />
+      <AddUserModal open={modalOpen} onOpenChange={setModalOpen} onUserAdded={highlight} />
 
       <AddUserModal
         open={!!editingUser}
@@ -336,8 +361,7 @@ function OrgUsersPage() {
         user={editingUser}
         onUserUpdated={(id) => {
           setEditingUser(null);
-          setHighlightedId(id);
-          setTimeout(() => setHighlightedId(null), 3000);
+          highlight(id);
         }}
       />
 
@@ -352,7 +376,7 @@ function OrgUsersPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleRevoke}
+              onClick={() => void handleRevoke()}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
               {t("orgAdmin.addUser.revokeInvitation")}

@@ -1,17 +1,8 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
-import {
-  KeyRound,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  AlertTriangle,
-} from "lucide-react";
+import { KeyRound, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -25,7 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Select,
@@ -59,95 +49,100 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { ROLES, ROLE_ORDER, type Role } from "@/lib/roles";
+import { useLanguage } from "@/hooks/use-language";
+import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import { ROLE_ORDER, type Role } from "@/lib/roles";
 import { useAuth } from "@/lib/auth-context";
-import { users as seedUsers, organizations } from "@/data/mockData";
+import { formatDate } from "@/lib/format-date";
+import { isConflict } from "@/lib/api-errors";
+import { filterAdminUsers, userMutationErrorMessage, visibleAdminUsers } from "@/lib/user-list";
+import {
+  useDeactivateUser,
+  useInviteUser,
+  useRemoveUser,
+  useUpdateUser,
+  useUpdateUserRole,
+  useUsers,
+} from "@/hooks/queries/use-users";
+import { useOrganizations } from "@/hooks/queries/use-organizations";
+import { useResetPassword } from "@/hooks/queries/use-auth";
+import type { User } from "@/types/user.types";
+import type { SystemOrganization } from "@/types/organization.types";
 
 export const Route = createFileRoute("/admin/users")({
   component: AdminUsersPage,
 });
 
-type UserStatus = "ACTIVE" | "INACTIVE" | "INVITED";
-
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  organization_id: string;
-  avatar_initials: string;
-  status: UserStatus;
-  last_active?: string;
-  created_at: string;
-}
+type UserStatus = NonNullable<User["status"]>;
 
 const STATUS_BADGE: Record<UserStatus, string> = {
   ACTIVE: "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-100",
   INACTIVE: "bg-gray-200 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300 hover:bg-gray-200",
   INVITED:
     "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100",
+  REMOVED: "bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 hover:bg-red-100",
 };
 
 const INVITE_ROLES: Role[] = ["OWNER", "AGENT", "PUBLISHING_MANAGER"];
 
-const seedToAdmin = (): AdminUser[] =>
-  seedUsers.map((u, i) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    role: u.role,
-    organization_id: u.organization_id,
-    avatar_initials: u.avatar_initials,
-    status: (u.status === "INACTIVE" ? "INACTIVE" : "ACTIVE") as UserStatus,
-    last_active: u.last_active,
-    created_at: new Date(Date.now() - (i + 1) * 1000 * 60 * 60 * 24 * 30)
-      .toISOString()
-      .slice(0, 10),
-  }));
-
-function initialsOf(input: string) {
-  const parts = input
-    .trim()
-    .split(/[\s@.]+/)
-    .filter(Boolean);
-  return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
+/** What the edit dialog changes: name, role and the ACTIVE / INACTIVE status. */
+interface EditDraft {
+  user: User;
+  name: string;
+  role: Role;
+  status: UserStatus;
 }
 
 function AdminUsersPage() {
   const { t } = useTranslation();
   const { role } = useAuth();
-  const [list, setList] = useState<AdminUser[]>(seedToAdmin);
+  const { currentLanguage } = useLanguage();
+  const isSysadmin = role === "SYSTEM_ADMINISTRATOR";
+  // Both lists are SYSTEM_ADMINISTRATOR-only on the API: no requests for anyone else.
+  const usersQuery = useUsers(undefined, { enabled: isSysadmin });
+  const orgsQuery = useOrganizations({ enabled: isSysadmin });
+  const inviteUser = useInviteUser();
+  const updateUser = useUpdateUser();
+  const updateUserRole = useUpdateUserRole();
+  const toggleUser = useDeactivateUser();
+  const removeUser = useRemoveUser();
+  const resetPasswordMutation = useResetPassword();
+
   const [search, setSearch] = useState("");
   const [orgFilter, setOrgFilter] = useState("ALL");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [editing, setEditing] = useState<AdminUser | null>(null);
-  const [deleting, setDeleting] = useState<AdminUser | null>(null);
+  const [editing, setEditing] = useState<EditDraft | null>(null);
+  const [deleting, setDeleting] = useState<User | null>(null);
+
+  const organizations = orgsQuery.data ?? [];
+
+  // Hooks must run unconditionally, before any early return below.
+  const list = useMemo(() => visibleAdminUsers(usersQuery.data ?? []), [usersQuery.data]);
+  const filtered = useMemo(
+    () =>
+      filterAdminUsers(list, {
+        search,
+        orgId: orgFilter,
+        role: roleFilter,
+        status: statusFilter,
+      }),
+    [list, search, orgFilter, roleFilter, statusFilter],
+  );
 
   const statusLabel = (s: UserStatus) =>
     s === "ACTIVE"
       ? t("adminUsers.statusActive")
       : s === "INACTIVE"
         ? t("adminUsers.statusInactive")
-        : t("adminUsers.statusInvited");
+        : s === "INVITED"
+          ? t("adminUsers.statusInvited")
+          : t("orgAdmin.users.statusRemoved");
 
-  // Hooks must run unconditionally, before any early return below.
-  const filtered = useMemo(() => {
-    return list.filter((u) => {
-      if (orgFilter !== "ALL" && u.organization_id !== orgFilter) return false;
-      if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
-      if (statusFilter !== "ALL" && u.status !== statusFilter) return false;
-      if (search) {
-        const s = search.toLowerCase();
-        if (!u.name.toLowerCase().includes(s) && !u.email.toLowerCase().includes(s)) return false;
-      }
-      return true;
-    });
-  }, [list, search, orgFilter, roleFilter, statusFilter]);
-
-  if (role !== "SYSTEM_ADMINISTRATOR") {
+  if (!isSysadmin) {
     return (
       <Card>
         <CardContent className="py-10 text-center text-muted-foreground">
@@ -163,58 +158,80 @@ function AdminUsersPage() {
   }
 
   const orgName = (id: string) => organizations.find((o) => o.id === id)?.name ?? "—";
+  const toastError = (err: unknown) => toast.error(userMutationErrorMessage(err, t));
 
-  const toggleStatus = (u: AdminUser) => {
-    setList((prev) =>
-      prev.map((x) =>
-        x.id === u.id ? { ...x, status: x.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } : x,
-      ),
-    );
-    toast.success(
-      u.status === "ACTIVE" ? t("adminUsers.toastDeactivated") : t("adminUsers.toastActivated"),
-    );
+  const toggleStatus = async (u: User) => {
+    try {
+      await toggleUser.mutateAsync(u.id);
+      toast.success(
+        u.status === "INACTIVE" ? t("adminUsers.toastActivated") : t("adminUsers.toastDeactivated"),
+      );
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const resetPassword = (u: AdminUser) => {
-    toast.success(t("adminUsers.toastResetSent", { email: u.email }));
+  const resetPassword = async (u: User) => {
+    try {
+      await resetPasswordMutation.mutateAsync(u.email);
+      toast.success(t("adminUsers.toastResetSent", { email: u.email }));
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const deleteUser = () => {
+  const deleteUser = async () => {
     if (!deleting) return;
-    setList((prev) => prev.filter((x) => x.id !== deleting.id));
-    toast.success(t("adminUsers.toastDeleted", { name: deleting.name }));
+    const target = deleting;
     setDeleting(null);
+    try {
+      await removeUser.mutateAsync(target.id);
+      toast.success(t("adminUsers.toastDeleted", { name: target.name }));
+    } catch (err) {
+      toastError(err);
+    }
   };
 
-  const handleInvite = (data: {
-    email: string;
-    role: Role;
-    organization_id: string;
-    message: string;
-  }) => {
-    if (!data.email.includes("@")) return toast.error(t("adminUsers.errEmail"));
+  const handleInvite = async (data: { email: string; role: Role; organization_id: string }) => {
+    const email = data.email.trim();
+    if (!email.includes("@")) return toast.error(t("adminUsers.errEmail"));
     if (!data.organization_id) return toast.error(t("adminUsers.errOrg"));
-    const newUser: AdminUser = {
-      id: `user-${Date.now()}`,
-      name: data.email.split("@")[0],
-      email: data.email,
-      role: data.role,
-      organization_id: data.organization_id,
-      avatar_initials: initialsOf(data.email),
-      status: "INVITED",
-      created_at: new Date().toISOString().slice(0, 10),
-    };
-    setList((prev) => [newUser, ...prev]);
-    toast.success(t("adminUsers.toastInvited", { email: data.email }));
-    setInviteOpen(false);
+    try {
+      await inviteUser.mutateAsync({
+        name: email.split("@")[0],
+        email,
+        role: data.role,
+        organization_id: data.organization_id,
+      });
+      toast.success(t("adminUsers.toastInvited", { email }));
+      setInviteOpen(false);
+    } catch (err) {
+      toast.error(
+        isConflict(err) ? t("orgAdmin.addUser.emailDuplicate") : userMutationErrorMessage(err, t),
+      );
+    }
   };
 
-  const handleSaveEdit = (u: AdminUser) => {
-    if (!u.name.trim()) return toast.error(t("adminUsers.errName"));
-    setList((prev) => prev.map((x) => (x.id === u.id ? u : x)));
-    toast.success(t("adminUsers.toastSaved"));
-    setEditing(null);
+  const handleSaveEdit = async (draft: EditDraft) => {
+    const name = draft.name.trim();
+    if (!name) return toast.error(t("adminUsers.errName"));
+    const { user } = draft;
+    try {
+      // The status toggle first: it is the step that can be refused (USER_LIMIT_REACHED on
+      // reactivation), so a refusal leaves nothing half-saved.
+      if (draft.status !== (user.status ?? "ACTIVE")) await toggleUser.mutateAsync(user.id);
+      if (name !== user.name) await updateUser.mutateAsync({ id: user.id, data: { name } });
+      if (draft.role !== user.role) {
+        await updateUserRole.mutateAsync({ id: user.id, role: draft.role });
+      }
+      toast.success(t("adminUsers.toastSaved"));
+      setEditing(null);
+    } catch (err) {
+      toastError(err);
+    }
   };
+
+  const saving = updateUser.isPending || updateUserRole.isPending || toggleUser.isPending;
 
   return (
     <div className="space-y-6">
@@ -320,101 +337,136 @@ function AdminUsersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 && (
+              {usersQuery.isLoading &&
+                Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={7}>
+                      <Skeleton className="h-8 w-full" />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              {usersQuery.isError && (
+                <TableRow>
+                  <TableCell colSpan={7}>
+                    <QueryErrorState onRetry={() => void usersQuery.refetch()} />
+                  </TableCell>
+                </TableRow>
+              )}
+              {usersQuery.isSuccess && filtered.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-8">
                     {t("adminUsers.noUsersMatch")}
                   </TableCell>
                 </TableRow>
               )}
-              {filtered.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-xs">{u.avatar_initials}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div className="font-medium text-foreground">{u.name}</div>
-                        <div className="text-xs text-muted-foreground">{u.email}</div>
+              {filtered.map((u) => {
+                const status = u.status ?? "ACTIVE";
+                const lastLogin = u.lastLoginAt ?? u.last_active;
+                return (
+                  <TableRow key={u.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="text-xs">{u.avatar_initials}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-medium text-foreground">{u.name}</div>
+                          <div className="text-xs text-muted-foreground">{u.email}</div>
+                        </div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{t(`roles.${u.role}`)}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm">{orgName(u.organization_id)}</TableCell>
-                  <TableCell>
-                    <Badge className={STATUS_BADGE[u.status]}>{statusLabel(u.status)}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {u.last_active ?? "—"}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {format(new Date(u.created_at), "dd MMM yyyy")}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setEditing({ ...u })}>
-                        <Pencil className="h-3.5 w-3.5" />
-                        {t("adminUsers.edit")}
-                      </Button>
-                      {u.status === "ACTIVE" ? (
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{t(`roles.${u.role}`)}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm">{orgName(u.organization_id)}</TableCell>
+                    <TableCell>
+                      <Badge className={STATUS_BADGE[status]}>{statusLabel(status)}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {lastLogin ? formatDate(lastLogin, currentLanguage) : "—"}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                      {u.createdAt ? formatDate(u.createdAt, currentLanguage) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
-                          onClick={() => toggleStatus(u)}
+                          onClick={() =>
+                            setEditing({ user: u, name: u.name, role: u.role, status })
+                          }
                         >
-                          {t("adminUsers.deactivate")}
+                          <Pencil className="h-3.5 w-3.5" />
+                          {t("adminUsers.edit")}
                         </Button>
-                      ) : u.status === "INACTIVE" ? (
-                        <Button
-                          size="sm"
-                          className="bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => toggleStatus(u)}
-                        >
-                          {t("adminUsers.activate")}
-                        </Button>
-                      ) : null}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button size="icon" variant="ghost" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => resetPassword(u)}>
-                            <KeyRound className="h-4 w-4" />
-                            {t("adminUsers.resetPassword")}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="text-red-600 dark:text-red-300 focus:text-red-700"
-                            onClick={() => setDeleting(u)}
+                        {status === "ACTIVE" ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-50 hover:text-red-800"
+                            disabled={toggleUser.isPending}
+                            onClick={() => void toggleStatus(u)}
                           >
-                            <Trash2 className="h-4 w-4" />
-                            {t("adminUsers.deleteUser")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                            {t("adminUsers.deactivate")}
+                          </Button>
+                        ) : status === "INACTIVE" ? (
+                          <Button
+                            size="sm"
+                            className="bg-green-600 hover:bg-green-700 text-white"
+                            disabled={toggleUser.isPending}
+                            onClick={() => void toggleStatus(u)}
+                          >
+                            {t("adminUsers.activate")}
+                          </Button>
+                        ) : null}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="icon" variant="ghost" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => void resetPassword(u)}>
+                              <KeyRound className="h-4 w-4" />
+                              {t("adminUsers.resetPassword")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-red-600 dark:text-red-300 focus:text-red-700"
+                              onClick={() => setDeleting(u)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              {t("adminUsers.deleteUser")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      <InviteDialog open={inviteOpen} onOpenChange={setInviteOpen} onInvite={handleInvite} />
+      <InviteDialog
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        organizations={organizations}
+        submitting={inviteUser.isPending}
+        onInvite={(data) => void handleInvite(data)}
+      />
 
       {editing && (
         <EditDialog
           open={!!editing}
           onOpenChange={(v) => !v && setEditing(null)}
           value={editing}
+          orgName={orgName(editing.user.organization_id)}
+          saving={saving}
           onChange={setEditing}
-          onSave={handleSaveEdit}
+          onSave={(draft) => void handleSaveEdit(draft)}
         />
       )}
 
@@ -431,7 +483,10 @@ function AdminUsersPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-            <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={deleteUser}>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => void deleteUser()}
+            >
               {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -444,21 +499,29 @@ function AdminUsersPage() {
 interface InviteDialogProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onInvite: (data: { email: string; role: Role; organization_id: string; message: string }) => void;
+  organizations: SystemOrganization[];
+  submitting: boolean;
+  onInvite: (data: { email: string; role: Role; organization_id: string }) => void;
 }
 
-function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
+function InviteDialog({
+  open,
+  onOpenChange,
+  organizations,
+  submitting,
+  onInvite,
+}: InviteDialogProps) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("AGENT");
-  const [orgId, setOrgId] = useState(organizations[0]?.id ?? "");
-  const [message, setMessage] = useState("");
+  const [orgId, setOrgId] = useState("");
+  // Until the admin picks one, the first organization is preselected (the list loads async).
+  const selectedOrgId = orgId || organizations[0]?.id || "";
 
   const reset = () => {
     setEmail("");
     setRole("AGENT");
-    setOrgId(organizations[0]?.id ?? "");
-    setMessage("");
+    setOrgId("");
   };
 
   return (
@@ -503,7 +566,7 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
             </div>
             <div className="space-y-1">
               <Label>{t("adminUsers.colOrg")}</Label>
-              <Select value={orgId} onValueChange={setOrgId}>
+              <Select value={selectedOrgId} onValueChange={setOrgId}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -517,22 +580,16 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
               </Select>
             </div>
           </div>
-          <div className="space-y-1">
-            <Label>{t("adminUsers.personalMessage")}</Label>
-            <Textarea
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={t("adminUsers.personalMessagePlaceholder")}
-            />
-          </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={() => onInvite({ email, role, organization_id: orgId, message })}>
+          <Button
+            disabled={submitting}
+            onClick={() => onInvite({ email, role, organization_id: selectedOrgId })}
+          >
             {t("adminUsers.inviteSend")}
           </Button>
         </DialogFooter>
@@ -544,16 +601,27 @@ function InviteDialog({ open, onOpenChange, onInvite }: InviteDialogProps) {
 interface EditDialogProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  value: AdminUser;
-  onChange: (u: AdminUser) => void;
-  onSave: (u: AdminUser) => void;
+  value: EditDraft;
+  /** Read-only: moving users between organizations is not supported. */
+  orgName: string;
+  saving: boolean;
+  onChange: (draft: EditDraft) => void;
+  onSave: (draft: EditDraft) => void;
 }
 
-function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogProps) {
+function EditDialog({
+  open,
+  onOpenChange,
+  value,
+  orgName,
+  saving,
+  onChange,
+  onSave,
+}: EditDialogProps) {
   const { t } = useTranslation();
-  const [originalOrg] = useState(value.organization_id);
-  const set = <K extends keyof AdminUser>(k: K, v: AdminUser[K]) => onChange({ ...value, [k]: v });
-  const orgChanged = value.organization_id !== originalOrg;
+  const set = <K extends keyof EditDraft>(k: K, v: EditDraft[K]) => onChange({ ...value, [k]: v });
+  // Only ACTIVE ↔ INACTIVE can be toggled; an invitation stays pending until accepted.
+  const canToggle = value.user.status !== "INVITED";
 
   const statusText =
     value.status === "ACTIVE"
@@ -577,7 +645,7 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
           </div>
           <div className="space-y-1">
             <Label>{t("common.email")}</Label>
-            <Input value={value.email} readOnly className="bg-muted/50" />
+            <Input value={value.user.email} readOnly className="bg-muted/50" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -597,38 +665,22 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
             </div>
             <div className="space-y-1">
               <Label>{t("adminUsers.colOrg")}</Label>
-              <Select
-                value={value.organization_id}
-                onValueChange={(v) => set("organization_id", v)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {organizations.map((o) => (
-                    <SelectItem key={o.id} value={o.id}>
-                      {o.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input value={orgName} readOnly className="bg-muted/50" />
+              <p className="text-xs text-muted-foreground">{t("adminUsers.orgReadOnlyHint")}</p>
             </div>
           </div>
-          {orgChanged && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-900">
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>{t("adminUsers.orgChangeWarning")}</span>
-            </div>
-          )}
           <div className="flex items-center justify-between rounded-md border p-3">
             <div>
               <Label className="text-sm">{t("adminUsers.accountStatus")}</Label>
-              <p className="text-xs text-muted-foreground">{t("adminUsers.accountStatusHint")}</p>
+              <p className="text-xs text-muted-foreground">
+                {canToggle ? t("adminUsers.accountStatusHint") : t("adminUsers.statusInvitedHint")}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">{statusText}</span>
               <Switch
                 checked={value.status === "ACTIVE"}
+                disabled={!canToggle}
                 onCheckedChange={(c) => set("status", c ? "ACTIVE" : "INACTIVE")}
               />
             </div>
@@ -639,7 +691,9 @@ function EditDialog({ open, onOpenChange, value, onChange, onSave }: EditDialogP
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={() => onSave(value)}>{t("adminUsers.saveChanges")}</Button>
+          <Button disabled={saving} onClick={() => onSave(value)}>
+            {t("adminUsers.saveChanges")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

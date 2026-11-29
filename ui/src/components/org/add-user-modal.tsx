@@ -22,13 +22,25 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import { addUserToMock, updateUserInMock, users as MOCK_USERS, type User } from "@/data/mockData";
-import { incrementOrgUserCount } from "@/data/mock-system-organizations";
 import { useAuth } from "@/lib/auth-context";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import { isConflict, userLimitError } from "@/lib/api-errors";
+import { userMutationErrorMessage } from "@/lib/user-list";
 import { useOrganizationLimits } from "@/hooks/use-organization-limits";
+import {
+  useDeactivateUser,
+  useInviteUser,
+  useUpdateUser,
+  useUpdateUserRole,
+} from "@/hooks/queries/use-users";
+import type { UpdateUserDto, User } from "@/types/user.types";
 import type { Role } from "@/lib/roles";
 
-type SelectableRole = "PUBLISHING_MANAGER" | "AGENT" | "OWNER";
+const SELECTABLE_ROLES = ["PUBLISHING_MANAGER", "AGENT", "OWNER"] as const;
+type SelectableRole = (typeof SELECTABLE_ROLES)[number];
+
+const isSelectableRole = (role: Role): role is SelectableRole =>
+  (SELECTABLE_ROLES as readonly Role[]).includes(role);
 type MfaMethod = "email" | "phone";
 
 const ROMANIAN_PHONE = /^(\+40\d{9}|07\d{8})$/;
@@ -53,13 +65,24 @@ const schema = z.object({
     .refine((v) => ROMANIAN_PHONE.test(v.replace(/\s+/g, "")), {
       message: "Please enter a valid phone number.",
     }),
-  role: z.enum(["PUBLISHING_MANAGER", "AGENT", "OWNER"], {
-    message: "Please select a role",
-  }),
+  // Any role passes, so editing e.g. an ORG_ADMIN keeps the role; the picker only offers
+  // SELECTABLE_ROLES (a new user must pick one of them).
+  role: z.enum(
+    ["PUBLISHING_MANAGER", "AGENT", "OWNER", "ORG_ADMIN", "SYSTEM_ADMINISTRATOR", "DEVELOPER"],
+    { message: "Please select a role" },
+  ),
   mfaMethod: z.enum(["email", "phone"]).optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
+
+/** Phone and MFA method as `PATCH /users/:id` takes them (an unset MFA method is left as is). */
+function contactFields(values: FormValues): UpdateUserDto {
+  return {
+    phone: values.phone.trim() || null,
+    ...(values.mfaMethod ? { mfaMethod: values.mfaMethod } : {}),
+  };
+}
 
 const PRESET_COLORS = [
   "bg-indigo-500",
@@ -115,9 +138,15 @@ interface Props {
 
 export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpdated }: Props) {
   const isEdit = !!user;
+  // An existing user outside the picker's roles (e.g. ORG_ADMIN) keeps their role.
+  const roleLocked = !!user && !isSelectableRole(user.role);
   const { t } = useTranslation();
   const { organization } = useAuth();
   const limits = useOrganizationLimits();
+  const inviteUser = useInviteUser();
+  const updateUser = useUpdateUser();
+  const updateUserRole = useUpdateUserRole();
+  const toggleStatus = useDeactivateUser();
   const orgId = organization!.id;
   const orgName = organization?.name ?? "";
 
@@ -125,7 +154,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [shake, setShake] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
 
@@ -177,6 +205,12 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
 
   void phoneValue;
 
+  const submitting =
+    inviteUser.isPending ||
+    updateUser.isPending ||
+    updateUserRole.isPending ||
+    toggleStatus.isPending;
+
   const resetAll = () => {
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
@@ -185,7 +219,6 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     setAvatarPreview(null);
     setAvatarError(null);
     setEmailError(null);
-    setSubmitting(false);
     reset();
   };
 
@@ -201,9 +234,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
         lastName: user.lastName ?? user.name.split(" ").slice(1).join(" ") ?? "",
         email: user.email,
         phone: user.phone ?? "",
-        role: (["PUBLISHING_MANAGER", "AGENT", "OWNER"].includes(user.role)
-          ? user.role
-          : undefined) as unknown as SelectableRole,
+        role: user.role,
         mfaMethod: user.mfaMethod,
       });
       setAvatarPreview(user.avatarUrl ?? null);
@@ -246,106 +277,84 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
     setValue("avatar", undefined, { shouldDirty: true });
   };
 
-  const handleEmailBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    const value = e.target.value.trim().toLowerCase();
-    if (!value) {
-      setEmailError(null);
-      return;
+  const showEmailError = (msg: string) => {
+    setEmailError(msg);
+    setError("email", { type: "duplicate", message: msg });
+    triggerShake();
+  };
+
+  const saveEdit = async (target: User, values: FormValues, fullName: string) => {
+    await updateUser.mutateAsync({
+      id: target.id,
+      data: { name: fullName, ...contactFields(values) },
+    });
+    if (values.role !== target.role) {
+      await updateUserRole.mutateAsync({ id: target.id, role: values.role });
     }
-    const duplicate = MOCK_USERS.some((u) => u.email.toLowerCase() === value && u.id !== user?.id);
-    if (duplicate) {
-      const msg = t("orgAdmin.addUser.emailDuplicate");
-      setEmailError(msg);
-      setError("email", { type: "duplicate", message: msg });
-    } else {
-      setEmailError(null);
-      clearErrors("email");
+    toast.success(t("orgAdmin.addUser.userUpdated", { name: fullName }));
+    onUserUpdated?.(target.id);
+    onOpenChange(false);
+  };
+
+  const invite = async (values: FormValues, fullName: string) => {
+    let created: User;
+    try {
+      created = await inviteUser.mutateAsync({
+        name: fullName,
+        email: values.email.trim(),
+        role: values.role,
+        organization_id: orgId,
+      });
+    } catch (err) {
+      // 409: the email is already registered — show it on the field and keep the modal open.
+      if (isConflict(err)) {
+        showEmailError(t("orgAdmin.addUser.emailDuplicate"));
+        return;
+      }
+      throw err;
     }
+    // The invite endpoint takes no phone / MFA: store them on the new user. The invite
+    // itself already succeeded, so a failure here only warns (a retry would be a 409).
+    try {
+      await updateUser.mutateAsync({ id: created.id, data: contactFields(values) });
+    } catch {
+      toast.warning(t("orgAdmin.addUser.contactNotSaved"));
+    }
+    toast.success(
+      t("orgAdmin.addUser.successToast", { name: fullName, org: orgName, email: created.email }),
+      { duration: 5000 },
+    );
+    onUserAdded?.(created.id);
+    onOpenChange(false);
   };
 
   const onValid = async (values: FormValues) => {
-    // Re-check duplicates at submit time
-    const duplicate = MOCK_USERS.some(
-      (u) => u.email.toLowerCase() === values.email.trim().toLowerCase() && u.id !== user?.id,
-    );
-    if (duplicate) {
-      const msg = t("orgAdmin.addUser.emailDuplicate");
-      setEmailError(msg);
-      setError("email", { type: "duplicate", message: msg });
-      triggerShake();
-      return;
-    }
-
-    setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1200));
-
+    setEmailError(null);
     const fullName = `${values.firstName.trim()} ${values.lastName.trim()}`;
-    const initialsStr =
-      (values.firstName.trim()[0] ?? "").toUpperCase() +
-      (values.lastName.trim()[0] ?? "").toUpperCase();
-
-    if (isEdit && user) {
-      updateUserInMock(user.id, {
-        name: fullName,
-        firstName: values.firstName.trim(),
-        lastName: values.lastName.trim(),
-        email: values.email.trim(),
-        role: values.role as Role,
-        avatar_initials: initialsStr || "??",
-        avatarUrl: values.avatar ?? null,
-        phone: values.phone?.trim() || null,
-        mfaMethod: values.mfaMethod,
-      });
-      toast.success(t("orgAdmin.addUser.userUpdated", { name: fullName }));
-      onUserUpdated?.(user.id);
-      onOpenChange(false);
-      return;
+    try {
+      if (isEdit && user) await saveEdit(user, values, fullName);
+      else await invite(values, fullName);
+    } catch (err) {
+      // USER_LIMIT_REACHED also refreshes the limits (the mutation hooks invalidate them).
+      toast.error(userMutationErrorMessage(err, t));
+      if (!userLimitError(err)) triggerShake();
     }
-
-    const newUser: User = {
-      id: `user_${Date.now()}`,
-      name: fullName,
-      firstName: values.firstName.trim(),
-      lastName: values.lastName.trim(),
-      email: values.email.trim(),
-      role: values.role as Role,
-      organization_id: orgId,
-      avatar_initials: initialsStr || "??",
-      avatarUrl: values.avatar ?? null,
-      phone: values.phone?.trim() || null,
-      mfaMethod: values.mfaMethod,
-      status: "INVITED",
-      createdAt: new Date().toISOString(),
-      lastLoginAt: null,
-    };
-
-    addUserToMock(newUser);
-    if (limits.organizationId) incrementOrgUserCount(limits.organizationId, 1);
-
-    toast.success(
-      t("orgAdmin.addUser.successToast", {
-        name: fullName,
-        org: orgName,
-        email: newUser.email,
-      }),
-      { duration: 5000 },
-    );
-
-    onUserAdded?.(newUser.id);
-    onOpenChange(false);
   };
 
-  const handleDeactivate = () => {
+  const handleDeactivate = async () => {
     if (!user) return;
-    const nextStatus = user.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
-    updateUserInMock(user.id, { status: nextStatus });
-    toast.success(
-      nextStatus === "INACTIVE"
-        ? t("orgAdmin.users.toastDeactivated")
-        : t("orgAdmin.users.toastActivated"),
-    );
-    onUserUpdated?.(user.id);
-    onOpenChange(false);
+    try {
+      await toggleStatus.mutateAsync(user.id);
+      toast.success(
+        user.status === "INACTIVE"
+          ? t("orgAdmin.users.toastActivated")
+          : t("orgAdmin.users.toastDeactivated"),
+      );
+      onUserUpdated?.(user.id);
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(userMutationErrorMessage(err, t));
+    }
   };
 
   const triggerShake = () => {
@@ -395,55 +404,59 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
 
           {/* Body */}
           <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-            {/* Profile picture */}
-            <section className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Label>{t("orgAdmin.addUser.profilePicture")}</Label>
-                <Badge variant="secondary" className="text-[10px] uppercase">
-                  {t("orgAdmin.addUser.optional")}
-                </Badge>
-              </div>
-              <div className="flex flex-col items-center gap-3 rounded-md border border-dashed bg-muted/30 p-5">
-                <div
-                  className={cn(
-                    "flex h-[120px] w-[120px] items-center justify-center overflow-hidden rounded-full text-3xl font-semibold text-white",
-                    avatarPreview ? "bg-muted" : initials ? initialsColor : "bg-gray-300",
-                  )}
-                >
-                  {avatarPreview ? (
-                    <img
-                      src={avatarPreview}
-                      alt={t("orgAdmin.addUser.avatarAlt")}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : initials ? (
-                    <span>{initials}</span>
-                  ) : (
-                    <span className="text-white">?</span>
-                  )}
-                </div>
+            {/* Profile picture — a local preview only (demo mode); no avatar write path yet */}
+            {USE_MOCKS && (
+              <section className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={handlePickAvatar}>
-                    <Camera className="h-4 w-4" />
-                    {t("orgAdmin.addUser.uploadPhoto")}
-                  </Button>
-                  {avatarPreview && (
-                    <Button type="button" variant="ghost" size="sm" onClick={handleRemoveAvatar}>
-                      {t("orgAdmin.addUser.removePhoto")}
-                    </Button>
-                  )}
+                  <Label>{t("orgAdmin.addUser.profilePicture")}</Label>
+                  <Badge variant="secondary" className="text-[10px] uppercase">
+                    {t("orgAdmin.addUser.optional")}
+                  </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">{t("orgAdmin.addUser.photoHelper")}</p>
-                {avatarError && <p className="text-xs text-red-600">{avatarError}</p>}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/gif"
-                  className="hidden"
-                  onChange={handleFile}
-                />
-              </div>
-            </section>
+                <div className="flex flex-col items-center gap-3 rounded-md border border-dashed bg-muted/30 p-5">
+                  <div
+                    className={cn(
+                      "flex h-[120px] w-[120px] items-center justify-center overflow-hidden rounded-full text-3xl font-semibold text-white",
+                      avatarPreview ? "bg-muted" : initials ? initialsColor : "bg-gray-300",
+                    )}
+                  >
+                    {avatarPreview ? (
+                      <img
+                        src={avatarPreview}
+                        alt={t("orgAdmin.addUser.avatarAlt")}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : initials ? (
+                      <span>{initials}</span>
+                    ) : (
+                      <span className="text-white">?</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={handlePickAvatar}>
+                      <Camera className="h-4 w-4" />
+                      {t("orgAdmin.addUser.uploadPhoto")}
+                    </Button>
+                    {avatarPreview && (
+                      <Button type="button" variant="ghost" size="sm" onClick={handleRemoveAvatar}>
+                        {t("orgAdmin.addUser.removePhoto")}
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("orgAdmin.addUser.photoHelper")}
+                  </p>
+                  {avatarError && <p className="text-xs text-red-600">{avatarError}</p>}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/gif"
+                    className="hidden"
+                    onChange={handleFile}
+                  />
+                </div>
+              </section>
+            )}
 
             {/* Personal info */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -487,10 +500,19 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   id="email"
                   type="email"
                   placeholder={t("orgAdmin.addUser.emailPlaceholder")}
+                  readOnly={isEdit}
                   {...register("email", {
-                    onBlur: handleEmailBlur,
+                    onChange: () => {
+                      if (emailError) {
+                        setEmailError(null);
+                        clearErrors("email");
+                      }
+                    },
                   })}
-                  className={cn((errors.email || emailError) && "border-red-500")}
+                  className={cn(
+                    (errors.email || emailError) && "border-red-500",
+                    isEdit && "bg-muted/50",
+                  )}
                 />
                 {(errors.email?.message || emailError) && (
                   <p className="text-xs text-red-600">{emailError ?? errors.email?.message}</p>
@@ -524,39 +546,47 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
                   {t("orgAdmin.addUser.roleDescription", { orgName })}
                 </p>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {ROLE_CARDS.map((card) => {
-                  const Icon = card.icon;
-                  const isSelected = selectedRole === card.id;
-                  return (
-                    <button
-                      type="button"
-                      key={card.id}
-                      onClick={() => {
-                        setValue("role", card.id, { shouldValidate: true });
-                        clearErrors("role");
-                      }}
-                      className={cn(
-                        "relative rounded-lg border p-4 text-left transition-all",
-                        isSelected
-                          ? "border-2 border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30"
-                          : "border-border hover:border-foreground/30",
-                      )}
-                    >
-                      {isSelected && (
-                        <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-white">
-                          <Check className="h-3 w-3" />
-                        </span>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 text-indigo-600" />
-                        <span className="font-medium text-sm">{t(card.title)}</span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-muted-foreground">{t(card.description)}</p>
-                    </button>
-                  );
-                })}
-              </div>
+              {roleLocked ? (
+                <Badge variant="outline" className="font-medium">
+                  {t(`roles.${user.role}`)}
+                </Badge>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {ROLE_CARDS.map((card) => {
+                    const Icon = card.icon;
+                    const isSelected = selectedRole === card.id;
+                    return (
+                      <button
+                        type="button"
+                        key={card.id}
+                        onClick={() => {
+                          setValue("role", card.id, { shouldValidate: true });
+                          clearErrors("role");
+                        }}
+                        className={cn(
+                          "relative rounded-lg border p-4 text-left transition-all",
+                          isSelected
+                            ? "border-2 border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30"
+                            : "border-border hover:border-foreground/30",
+                        )}
+                      >
+                        {isSelected && (
+                          <span className="absolute right-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-white">
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <Icon className="h-4 w-4 text-indigo-600" />
+                          <span className="font-medium text-sm">{t(card.title)}</span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-muted-foreground">
+                          {t(card.description)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {errors.role && (
                 <p className="text-xs text-red-600">{t("orgAdmin.addUser.roleRequired")}</p>
               )}
@@ -630,7 +660,7 @@ export function AddUserModal({ open, onOpenChange, onUserAdded, user, onUserUpda
               <Button
                 type="button"
                 variant="outline"
-                onClick={handleDeactivate}
+                onClick={() => void handleDeactivate()}
                 disabled={submitting}
                 className={
                   user?.status === "INACTIVE"

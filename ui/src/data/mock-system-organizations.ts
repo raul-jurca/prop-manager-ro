@@ -1,5 +1,5 @@
 import type { TenantBranding } from "@/types/tenant-branding.types";
-import { getOrganization } from "@/data/mockData";
+import { getOrganization, organizations as authOrganizations } from "@/data/mockData";
 
 export type SystemOrgStatus = "ACTIVE" | "SUSPENDED" | "PENDING";
 export type SystemOrgPlan = "Basic" | "Pro" | "Enterprise";
@@ -286,6 +286,16 @@ export function findSystemOrgForOrgId(orgId: string): SystemOrganization | undef
   return name ? _orgs.find((o) => o.name === name) : undefined;
 }
 
+/**
+ * The id mock users carry for an org id: the mock auth organization with the
+ * same name as the system org (`sysorg-1` → `org-1`), else the id unchanged.
+ */
+export function mockUserOrgId(orgId: string): string {
+  const sysOrg = _orgs.find((o) => o.id === orgId);
+  if (!sysOrg) return orgId;
+  return authOrganizations.find((o) => o.name === sysOrg.name)?.id ?? orgId;
+}
+
 export function upsertSystemOrganization(org: SystemOrganization) {
   const idx = _orgs.findIndex((o) => o.id === org.id);
   if (idx >= 0) _orgs[idx] = org;
@@ -296,19 +306,10 @@ export function deleteSystemOrganization(id: string) {
   _orgs = _orgs.filter((o) => o.id !== id);
 }
 
-export const ORG_LIMITS_UPDATE_EVENT = "org-limits-change";
-
-function emitLimitsChange() {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(ORG_LIMITS_UPDATE_EVENT));
-  }
-}
-
 export function setOrgMaxUsers(id: string, maxUsers: number) {
   const org = _orgs.find((o) => o.id === id);
   if (!org) return;
   org.maxUsers = maxUsers;
-  emitLimitsChange();
 }
 
 export function setOrgCurrentUserCount(id: string, count: number) {
@@ -316,7 +317,6 @@ export function setOrgCurrentUserCount(id: string, count: number) {
   if (!org) return;
   org.currentUserCount = count;
   org.totalUsers = count;
-  emitLimitsChange();
 }
 
 export function incrementOrgUserCount(id: string, by = 1) {
@@ -324,7 +324,6 @@ export function incrementOrgUserCount(id: string, by = 1) {
   if (!org) return;
   org.currentUserCount = Math.min(org.maxUsers, org.currentUserCount + by);
   org.totalUsers = org.currentUserCount;
-  emitLimitsChange();
 }
 
 export function decrementOrgUserCount(id: string, by = 1) {
@@ -332,7 +331,6 @@ export function decrementOrgUserCount(id: string, by = 1) {
   if (!org) return;
   org.currentUserCount = Math.max(0, org.currentUserCount - by);
   org.totalUsers = org.currentUserCount;
-  emitLimitsChange();
 }
 
 export const ROMANIAN_COUNTIES = [
