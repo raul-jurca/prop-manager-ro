@@ -1,112 +1,123 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Bell } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationsPreview,
+} from "@/hooks/queries/use-notifications";
 import { useRole } from "@/lib/auth-context";
+import { apiErrorMessage } from "@/lib/mutation-errors";
+import {
+  notificationCategory,
+  notificationHref,
+  notificationText,
+} from "@/lib/notification-display";
+import { formatTimeAgo } from "@/lib/time-ago";
 import { cn } from "@/lib/utils";
-import type { Role } from "@/lib/roles";
+import type { AppNotification, NotificationCategory } from "@/types/notification.types";
 
-type NotifType = "warning" | "success" | "info" | "danger";
-
-interface NotifSeed {
-  id: string;
-  type: NotifType;
-  timeKey: string;
-  read: boolean;
-}
-
-interface Notification extends NotifSeed {
-  message: string;
-  timeAgo: string;
-}
-
-const DOT: Record<NotifType, string> = {
-  warning: "bg-orange-500",
-  success: "bg-green-500",
-  info: "bg-blue-500",
-  danger: "bg-red-500",
-};
-
-const SEEDS_BY_ROLE: Record<Role, NotifSeed[]> = {
-  AGENT: [
-    { id: "n1", type: "warning", timeKey: "min5", read: false },
-    { id: "n2", type: "info", timeKey: "hour1", read: false },
-    { id: "n3", type: "success", timeKey: "hour3", read: false },
-    { id: "n4", type: "info", timeKey: "yesterday", read: true },
-    { id: "n5", type: "warning", timeKey: "day2", read: true },
-  ],
-  OWNER: [
-    { id: "n1", type: "success", timeKey: "min10", read: false },
-    { id: "n2", type: "success", timeKey: "hour2", read: false },
-    { id: "n3", type: "info", timeKey: "hour5", read: false },
-    { id: "n4", type: "warning", timeKey: "yesterday", read: true },
-    { id: "n5", type: "info", timeKey: "day3", read: true },
-  ],
-  PUBLISHING_MANAGER: [
-    { id: "n1", type: "warning", timeKey: "min15", read: false },
-    { id: "n2", type: "info", timeKey: "hour1", read: false },
-    { id: "n3", type: "danger", timeKey: "hour4", read: false },
-    { id: "n4", type: "success", timeKey: "yesterday", read: true },
-    { id: "n5", type: "info", timeKey: "day2", read: true },
-  ],
-  ORG_ADMIN: [
-    { id: "n1", type: "info", timeKey: "min30", read: false },
-    { id: "n2", type: "warning", timeKey: "hour2", read: false },
-    { id: "n3", type: "danger", timeKey: "hour5", read: false },
-    { id: "n4", type: "success", timeKey: "yesterday", read: true },
-    { id: "n5", type: "info", timeKey: "day3", read: true },
-  ],
-  DEVELOPER: [
-    { id: "n1", type: "danger", timeKey: "min20", read: false },
-    { id: "n2", type: "warning", timeKey: "hour2", read: false },
-    { id: "n3", type: "info", timeKey: "hour6", read: false },
-    { id: "n4", type: "success", timeKey: "yesterday", read: true },
-    { id: "n5", type: "info", timeKey: "day4", read: true },
-  ],
-  SYSTEM_ADMINISTRATOR: [
-    { id: "n1", type: "danger", timeKey: "min10", read: false },
-    { id: "n2", type: "warning", timeKey: "hour1", read: false },
-    { id: "n3", type: "info", timeKey: "hour3", read: true },
-  ],
+const DOT: Record<NotificationCategory, string> = {
+  approval: "bg-green-500",
+  return: "bg-orange-500",
+  listing: "bg-blue-500",
+  system: "bg-red-500",
+  booking: "bg-teal-500",
+  message: "bg-purple-500",
 };
 
 export function NotificationsBell() {
   const { role } = useRole();
   const { t } = useTranslation();
-  const localize = (seeds: NotifSeed[]): Notification[] =>
-    seeds.map((s) => ({
-      ...s,
-      message: t(`notifications.feed.${role}.${s.id}`),
-      timeAgo: t(`notifications.time.${s.timeKey}`),
-    }));
-  const initial = useMemo(() => localize(SEEDS_BY_ROLE[role]), [role, t]);
-  const [items, setItems] = useState<Notification[]>(initial);
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const preview = useNotificationsPreview();
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
 
-  // reset when role changes
-  const [lastRole, setLastRole] = useState<Role>(role);
-  if (lastRole !== role) {
-    setLastRole(role);
-    setItems(localize(SEEDS_BY_ROLE[role]));
+  const items = preview.data?.data ?? [];
+  const unreadCount = preview.data?.meta.unread ?? 0;
+  const onError = (err: unknown) => toast.error(apiErrorMessage(err, t));
+
+  const handleClick = (n: AppNotification) => {
+    if (n.readAt === null) markRead.mutate(n.id, { onError });
+    const href = notificationHref(n, role);
+    if (href) {
+      setOpen(false);
+      void navigate({ to: href });
+    }
+  };
+
+  let body;
+  if (preview.isPending) {
+    body = (
+      <p className="px-4 py-6 text-center text-xs text-muted-foreground">{t("common.loading")}</p>
+    );
+  } else if (preview.isError && !preview.data) {
+    body = (
+      <div className="px-4 py-6 text-center text-xs text-muted-foreground">
+        {t("notifications.loadError")}{" "}
+        <button
+          type="button"
+          className="text-primary hover:underline"
+          onClick={() => void preview.refetch()}
+        >
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  } else if (items.length === 0) {
+    body = (
+      <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+        {t("notifications.empty")}
+      </p>
+    );
+  } else {
+    body = items.map((n) => {
+      const { title } = notificationText(n, t);
+      const read = n.readAt !== null;
+      return (
+        <button
+          key={n.id}
+          type="button"
+          onClick={() => handleClick(n)}
+          className={cn(
+            "w-full text-left flex items-start gap-3 px-4 py-3 border-b last:border-b-0 hover:bg-muted/50 transition-colors",
+            !read && "bg-blue-50/40",
+          )}
+        >
+          <span
+            className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", DOT[notificationCategory(n)])}
+          />
+          <div className="flex-1 min-w-0">
+            <div
+              className={cn(
+                "text-sm leading-snug",
+                read ? "text-muted-foreground" : "text-foreground font-medium",
+              )}
+            >
+              {title}
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">
+              {formatTimeAgo(n.created_at, t)}
+            </div>
+          </div>
+          {!read && <span className="mt-1.5 h-2 w-2 rounded-full bg-blue-600 shrink-0" />}
+        </button>
+      );
+    });
   }
 
-  const unreadCount = items.filter((n) => !n.read).length;
-
-  const markAllRead = () => {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-  };
-
-  const markOne = (id: string) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  };
-
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
@@ -136,42 +147,18 @@ export function NotificationsBell() {
             variant="ghost"
             size="sm"
             className="text-xs h-auto py-1 px-2"
-            onClick={markAllRead}
-            disabled={unreadCount === 0}
+            onClick={() => markAllRead.mutate(undefined, { onError })}
+            disabled={unreadCount === 0 || markAllRead.isPending}
           >
             {t("notifications.markAllRead")}
           </Button>
         </div>
 
-        <div className="max-h-[400px] overflow-y-auto">
-          {items.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => markOne(n.id)}
-              className={cn(
-                "w-full text-left flex items-start gap-3 px-4 py-3 border-b last:border-b-0 hover:bg-muted/50 transition-colors",
-                !n.read && "bg-blue-50/40",
-              )}
-            >
-              <span className={cn("mt-1.5 h-2 w-2 rounded-full shrink-0", DOT[n.type])} />
-              <div className="flex-1 min-w-0">
-                <div
-                  className={cn(
-                    "text-sm leading-snug",
-                    n.read ? "text-muted-foreground" : "text-foreground font-medium",
-                  )}
-                >
-                  {n.message}
-                </div>
-                <div className="text-xs text-muted-foreground mt-1">{n.timeAgo}</div>
-              </div>
-              {!n.read && <span className="mt-1.5 h-2 w-2 rounded-full bg-blue-600 shrink-0" />}
-            </button>
-          ))}
-        </div>
+        <div className="max-h-[400px] overflow-y-auto">{body}</div>
         <div className="border-t p-2">
           <Link
             to="/notifications"
+            onClick={() => setOpen(false)}
             className="block text-center text-sm text-primary hover:underline py-1.5"
           >
             {t("notifications.viewAll")}

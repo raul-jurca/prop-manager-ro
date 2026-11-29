@@ -789,7 +789,15 @@
       "November",
       "December"
     ],
-    "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "days": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
     "available": "Available",
     "blocked": "Blocked",
     "booked": "Booked",
@@ -830,7 +838,6 @@
   "notifications": {
     "title": "Notifications",
     "markAllRead": "Mark all as read",
-    "deleteRead": "Delete read",
     "allRead": "All read",
     "unreadCount_one": "{{count}} unread",
     "unreadCount_other": "{{count}} unread",
@@ -843,65 +850,8 @@
       "booking": "Booking",
       "message": "Message"
     },
-    "time": {
-      "min5": "5 min ago",
-      "min10": "10 min ago",
-      "min15": "15 min ago",
-      "min20": "20 min ago",
-      "min30": "30 min ago",
-      "hour1": "1 hour ago",
-      "hour2": "2 hours ago",
-      "hour3": "3 hours ago",
-      "hour4": "4 hours ago",
-      "hour5": "5 hours ago",
-      "hour6": "6 hours ago",
-      "yesterday": "yesterday",
-      "day2": "2 days ago",
-      "day3": "3 days ago",
-      "day4": "4 days ago"
-    },
-    "feed": {
-      "AGENT": {
-        "n1": "Your listing was returned by the manager. Reason: photos missing.",
-        "n2": "Manager Cristian commented on your Studio Herăstrău listing.",
-        "n3": "The Vila Oana listing was approved.",
-        "n4": "You've been assigned a new listing: Apartment Old Town.",
-        "n5": "Checklist incomplete for Casă Sibiu (60%)."
-      },
-      "OWNER": {
-        "n1": "Your property was published on Airbnb and Booking.com!",
-        "n2": "New booking for Vila Oana — 3 nights.",
-        "n3": "Monthly revenue report available.",
-        "n4": "Calendar out of sync for Apartment Lipscani.",
-        "n5": "Agent Maria updated the description for Studio Herăstrău."
-      },
-      "PUBLISHING_MANAGER": {
-        "n1": "3 new listings are waiting for your approval.",
-        "n2": "Agent Ion Popescu submitted Vila Oana for approval.",
-        "n3": "Sync error with Booking.com.",
-        "n4": "5 listings were published successfully.",
-        "n5": "Weekly approvals report is available."
-      },
-      "ORG_ADMIN": {
-        "n1": "New organization registered: Mountain Stays SRL.",
-        "n2": "Enterprise plan expires in 7 days for Sunset Apartments.",
-        "n3": "5 failed sign-in attempts for radu@dev.ro.",
-        "n4": "Weekly backup completed successfully.",
-        "n5": "Monthly audit log generated."
-      },
-      "DEVELOPER": {
-        "n1": "High latency detected on /listings API.",
-        "n2": "Deprecation warning: OTA v1 endpoint expires in 30 days.",
-        "n3": "Build #1247 deployed to production.",
-        "n4": "E2E tests passed (218/218).",
-        "n5": "Monthly uptime report: 99.98%."
-      },
-      "SYSTEM_ADMINISTRATOR": {
-        "n1": "Infrastructure alert: node DB-2 unavailable.",
-        "n2": "CPU usage > 85% on API cluster.",
-        "n3": "Global backup completed successfully."
-      }
-    }
+    "empty": "No notifications yet.",
+    "loadError": "Couldn't load notifications."
   },
   "admin": {
     "platform": "Platform",
@@ -2049,8 +1999,8 @@
     "deleteAllRead": "Delete read",
     "markedAllRead": "All notifications marked as read",
     "deletedRead": "Read notifications deleted",
-    "noMore": "No more notifications to load",
     "loadMore": "Load more",
+    "empty": "You have no notifications.",
     "emptyFiltered": "No notifications match the selected filters.",
     "typeLabel": "Type:",
     "actions": {
@@ -2143,14 +2093,6 @@
         "title": "Plan renewed",
         "description": "Pro subscription was renewed automatically."
       }
-    },
-    "time": {
-      "day5": "5 days ago",
-      "day6": "6 days ago",
-      "week1": "1 week ago",
-      "week2": "2 weeks ago",
-      "week3": "3 weeks ago",
-      "month1": "a month ago"
     }
   },
   "demo": {
