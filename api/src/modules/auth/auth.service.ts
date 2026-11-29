@@ -117,8 +117,13 @@ export class AuthService {
     if (!row || !(await this.crypto.compareToken(raw, row.tokenHash))) {
       throw new UnauthorizedException("Invalid refresh token");
     }
-    // Reuse of an already-revoked token ⇒ theft: revoke the whole chain.
     if (row.revokedAt) {
+      // Revoked without a successor ⇒ the session was ended on purpose (override,
+      // logout, password reset): no theft, so the user's other sessions stay alive.
+      if (!row.replacedById) {
+        throw new UnauthorizedException("SESSION_TERMINATED");
+      }
+      // Reuse of an already-rotated token ⇒ theft: revoke the whole chain.
       await this.prisma.$transaction([
         this.prisma.refreshToken.updateMany({
           where: { user_id: row.user_id, revokedAt: null },

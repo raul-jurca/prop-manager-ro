@@ -19,7 +19,7 @@ A **Property Management System (PMS) for short-term rentals** (the Romanian shor
 The platform is **multi-tenant**: each customer organization gets its own subdomain, branding, user limit, and isolated data scope.
 
 ### Current phase
-**Phase 1 — React + Vite + mock data.** There is *no* real backend yet. The UI is feature-complete and reads/writes through a thin service layer that returns hard-coded mock data after an artificial delay. A `USE_MOCKS` flag and `apiClient` are pre-wired so Phase 2 can swap to a NestJS API without touching components.
+**Phase 1 → 2 — mock data by default, real NestJS API (`../api`) behind `VITE_USE_MOCKS=false`.** The UI is feature-complete and reads/writes through a thin service layer; with `USE_MOCKS` on (the default, demo mode) every service returns hard-coded mock data after an artificial delay and auth is a demo-role switcher. With `VITE_USE_MOCKS=false` authentication is real (JWT + refresh cookie, user/org from `GET /auth/me`, see §5/§6); many routes and components still import `src/data/*` directly and are being switched over service by service.
 
 ### Tech stack (exact versions, from `package.json`)
 
@@ -359,7 +359,7 @@ interface AuthContextValue extends Omit<AuthSessionValue, "currentUser" | "role"
 ```
 - **`useAuth()`** returns `AuthContextValue` and **throws** outside an authenticated session — only use it inside `<AuthGate>` (every non-auth route). **`useAuthSession()`** returns the nullable `AuthSessionValue`; use it in code that runs before login (`login.tsx`, `unauthorized.tsx`, `use-tenant-branding.ts`, `SessionTerminatedOverlay`, `AuthGate`). `useRole()` returns `{ role, setRole, isLoading }` (authenticated).
 - **Mock mode** (`USE_MOCKS`): `status` is always `"authenticated"`; the user is `getUserByRole(demo-role)`. Storage key `"demo-role"` (`ROLE_STORAGE_KEY`), default `"OWNER"`, legacy `"SUPER_USER"` → `"ORG_ADMIN"`. `setRole` writes to localStorage and triggers an 800 ms `isLoading` window. `logout()` / `clearSession()` reset to `"OWNER"` and remove `ROLE_STORAGE_KEY`.
-- **Real mode**: `status` starts `"loading"` on server and client (no hydration mismatch). `/auth/me` failing with 401/423 ⇒ `"unauthenticated"`; any other failure (network, 5xx) ⇒ `"error"` (the session is kept; `AuthGate` offers a retry). A client effect bootstraps via `decideBootstrap()` (`src/lib/auth-routing.ts`): token stored ⇒ `GET /auth/me`; no token and no `pms.signedOut` ⇒ `authService.refreshToken()` (refresh cookie) then `/auth/me`; otherwise `"unauthenticated"`. `onUnauthenticated` (failed refresh) ⇒ local clear, `sessionLost` if the session was authenticated; `onSessionTerminated` ⇒ sets `pms.signedOut` so a reload never replays the dead refresh cookie (the API treats that as theft and revokes every session).
+- **Real mode**: `status` starts `"loading"` on server and client (no hydration mismatch). `/auth/me` failing with 401/423 ⇒ `"unauthenticated"`; any other failure (network, 5xx) ⇒ `"error"` (the session is kept; `AuthGate` offers a retry). A client effect bootstraps via `decideBootstrap()` (`src/lib/auth-routing.ts`): token stored ⇒ `GET /auth/me`; no token and no `pms.signedOut` ⇒ `authService.refreshToken()` (refresh cookie) then `/auth/me`; otherwise `"unauthenticated"`. `onUnauthenticated` (failed refresh) ⇒ local clear, `sessionLost` if the session was authenticated; `onSessionTerminated` ⇒ sets `pms.signedOut` so a reload never replays the dead refresh cookie (it can only fail).
 - `logout()` suppresses the "session lost" flag for a refresh that fails inside it. On the login page, if `/auth/me` fails right after a successful sign-in, `logout()` is called so no half-open server session is left behind.
 - `logout()` and `clearSession()` (both modes) clear the access token, set `pms.signedOut`, clear impersonation and call `queryClient.clear()` so no cached data leaks to the next user.
 
@@ -462,7 +462,7 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 - `"users-list-change"` — user CRUD (`USERS_UPDATE_EVENT` in `src/data/mockData.ts`)
 
 ### Session events (`src/lib/session-events.ts`, in-memory pub/sub — not DOM events)
-- `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere). `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
+- `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere), on a request or on the automatic refresh. `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
 - `onUnauthenticated` — the access token could not be refreshed. The auth context clears the session (`status = "unauthenticated"`, `sessionLost`), and `AuthGate` redirects to `/login?reason=session_expired`.
 
 ---
@@ -491,7 +491,7 @@ async getAll(orgId?: string) {
 
 | File | Methods |
 |---|---|
-| `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken`, `me` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult`, `AuthMe` types and the `isActiveSessionConflict()` type-guard. Real mode: `login` / `confirmSessionOverride` store the access token; `refreshToken` goes through the api-client's `refreshAccessToken()` (same single-flight/lock) and resolves to `{ token }`; `login` returns the 409 `ACTIVE_SESSION_EXISTS` body as an `ActiveSessionConflict`; `logout` calls `POST /auth/logout` (on a 401 `UNAUTHENTICATED` it refreshes once and retries so the server session really ends), swallows errors and always clears the token; `me()` → `GET /auth/me`. Mock `me()` returns the demo-role user + its organization. |
+| `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken`, `me` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult`, `AuthMe` types and the `isActiveSessionConflict()` type-guard. Real mode: `login` / `confirmSessionOverride` store the access token; `refreshToken` (page-load session restore) goes through the api-client's `refreshAccessToken(token, false)` (same single-flight/lock, never raises the terminated overlay) and resolves to `{ token }`; `login` returns the 409 `ACTIVE_SESSION_EXISTS` body as an `ActiveSessionConflict`; `logout` calls `POST /auth/logout` (on a 401 `UNAUTHENTICATED` it refreshes once — without the terminated overlay — and retries so the server session really ends), swallows errors and always clears the token; `me()` → `GET /auth/me`. Mock `me()` returns the demo-role user + its organization. |
 | `branding.service.ts` | `getByOrgId`, `update` |
 | `listings.service.ts` | `getAll`, `getById`, `create`, `update`, `transitionStatus`, `getChecklist`, `_propertyOrg` |
 | `organizations.service.ts` | `getAll`, `getById`, `create`, `update`, `upsert`, `delete` |
@@ -519,7 +519,7 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 - Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
 - Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` is the API error code (e.g. `UNAUTHENTICATED`, `ACTIVE_SESSION_EXISTS`), `body` the parsed JSON
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token, `emitSessionTerminated()`, throws with `code: "SESSION_TERMINATED"` (no refresh)
-- Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401 — unless a sign-in stored a new token meanwhile, which is kept. While `pms.signedOut` is set no refresh request is sent at all (the cookie is dead; replaying a revoked one makes the API revoke every session). Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
+- Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401 — unless a sign-in stored a new token meanwhile, which is kept. When the refresh itself answers `401 SESSION_TERMINATED` (the cookie's session was ended by a sign-in elsewhere or a password reset — typical when the displaced tab's access token has already expired) it fires `emitSessionTerminated()` instead and the request throws `ApiError` with `code: "SESSION_TERMINATED"`; callers that pass `notifyTerminated: false` (logout, page-load restore) get a plain failure, unless another caller sharing the same refresh asked for the overlay. If the refresh request itself never completes (network error, or aborted because the page reloaded mid-refresh) the session is kept — no token clear, no event — and the original 401 is thrown; signing out there would make the next page load skip the cookie restore. While `pms.signedOut` is set no refresh request is sent at all (the cookie is dead). Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
 - `SESSION_TERMINATED` on one of those auth endpoints (e.g. a deliberate logout) clears the token but does **not** emit the terminated event
 - Exposes `apiClient.{get,post,put,patch,delete}`
 - In mock mode none of this is reached — services return before calling `apiClient`
@@ -629,7 +629,7 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 
 | File | Exports |
 |---|---|
-| `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `refreshAccessToken(staleToken?)` (single-flight, cross-tab locked), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
+| `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `refreshAccessToken(staleToken?, notifyTerminated = true)` (single-flight, cross-tab locked; `notifyTerminated: false` turns a `SESSION_TERMINATED` refresh into a plain failure), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
 | `auth-context.tsx` | `AuthProvider`, `useAuth()` (non-null, authenticated only), `useAuthSession()` (nullable), `useRole()`, `AuthStatus`, `AuthSessionValue`, `AuthContextValue` |
 | `auth-routing.ts` | `resolveDashboardPath(role)`, `decideBootstrap({ hasToken, signedOut })` → `"fetch-me" \| "refresh-then-fetch-me" \| "unauthenticated"` (pure, unit-tested) |
 | `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()`, `SIGNED_OUT_KEY`, `isSignedOut()`, `markSignedOut()`, `clearSignedOut()` (SSR-safe) |
@@ -851,14 +851,14 @@ The `<Toaster />` is mounted once inside `AppShell`.
 
 ## 12. Current Phase and What Comes Next
 
-### Phase 1 — current (mock data, no backend)
+### Phase 1 — mock data (still the default demo mode)
 - All data lives in `src/data/*.ts` as in-memory arrays.
 - Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
 - Cross-screen updates use **browser events** (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) because there is no server source-of-truth to invalidate against.
-- Auth in **mock mode** is fake: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
+- Auth in **mock mode** is a demo: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
 - The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
 
-### Phase 2 — next (real NestJS backend)
+### Phase 2 — in progress (real NestJS backend in `../api`; auth done)
 - Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
 - Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); the auth context now reads the real user/org from `GET /auth/me` (done).
 - Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.

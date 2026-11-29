@@ -24,12 +24,11 @@ All demo users share the password **`Password123!`**:
 NestJS backend for the Property Management System (PMS). This is the **Phase 2**
 service that replaces the frontend's mock service layer.
 
-> ⚠️ **Current state: minimal scaffold only.** This package boots a NestJS app
-> with a global `/api` prefix, CORS, a validation pipe, and a single health
-> endpoint. **None** of the features/routes described in
-> [`./CLAUDE.md`](./CLAUDE.md) (auth, listings, state machine,
-> Prisma models, R2, BullMQ, WebSockets, …) are implemented yet. Build those by
-> following that document.
+> **Current state:** the modules described in [`./CLAUDE.md`](./CLAUDE.md)
+> (auth incl. `GET /api/auth/me` and the cookie-based refresh, organizations,
+> users, properties, listings + state machine, approvals, OTA, files, sessions,
+> branding, notifications, reports, audit, realtime) are implemented. That
+> document is the contract to keep in sync with any change.
 
 ## Monorepo layout
 
@@ -104,7 +103,10 @@ VITE_API_URL=http://localhost:7003/api
 ```
 
 Keep `PORT=7003` so that contract holds. To point the frontend at the real API
-instead of mocks, set `VITE_USE_MOCKS=false` in the **frontend** `.env`.
+instead of mocks, set `VITE_USE_MOCKS=false` in the **frontend** `.env`; real
+sign-in also needs `CORS_ORIGINS` to contain the UI origin and the UI and API on
+the same site (the refresh token is a `SameSite=Lax` httpOnly cookie) — see the
+root [`README.md`](../README.md) "Real-auth mode" section.
 
 ### Verify
 

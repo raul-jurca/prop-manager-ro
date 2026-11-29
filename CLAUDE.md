@@ -15,14 +15,18 @@ in **every** session. The detailed references live per-app and load on demand.
   reference (routes, state machine, services, roles, i18n, conventions). All its
   `src/...` paths are relative to `ui/`.
 - **Working in `api/`?** Claude Code auto-loads `api/CLAUDE.md` — the backend
-  contract (Prisma schema, endpoints, auth, multi-tenant rules). The backend is
-  currently a **minimal scaffold only**; no endpoints are implemented yet.
+  contract (Prisma schema, endpoints, auth, multi-tenant rules). The backend
+  modules are implemented; the UI authenticates against them when
+  `VITE_USE_MOCKS=false` (most screens still read mock data).
 
 ## Cross-app contract
 
 - Frontend `ui/.env` targets the backend at `VITE_API_URL=http://localhost:7003/api`
   → **keep the API on port 7003** (3000 is used by another local Docker stack).
 - Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of mock data.
+  Real auth also needs `CORS_ORIGINS` (in `api/.env`) to contain the UI origin and the
+  UI and API on the same site (the refresh token is a `SameSite=Lax` httpOnly cookie)
+  — see the README "Real-auth mode" section.
 - The two packages are fully isolated (separate `node_modules`, lockfiles,
   tsconfig, ESLint, Prettier). There is **no** root-level package manager or
   workspace — run each app from its own folder.

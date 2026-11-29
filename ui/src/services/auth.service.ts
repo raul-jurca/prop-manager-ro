@@ -111,7 +111,7 @@ export const authService = {
       if (
         err instanceof ApiError &&
         err.code === "UNAUTHENTICATED" &&
-        (await refreshAccessToken(sentToken))
+        (await refreshAccessToken(sentToken, false))
       ) {
         await apiClient.post<void>("/auth/logout", {}).catch(() => undefined);
       }
@@ -140,7 +140,9 @@ export const authService = {
     }
     // Same single-flight / cross-tab-locked refresh as the api-client 401 path,
     // so a manual refresh never races an automatic one with the same cookie.
-    const token = await refreshAccessToken();
+    // Used to restore a session on page load: a cookie whose session already ended
+    // just means "signed out", so it never raises the terminated overlay.
+    const token = await refreshAccessToken(getAuthToken(), false);
     if (!token) throw new ApiError(401, "Refresh failed", { code: "UNAUTHENTICATED" });
     return { token };
   },

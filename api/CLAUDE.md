@@ -628,7 +628,7 @@ Standard error envelope (see Section 9) applies to every endpoint.
 - Auth: the httpOnly `refresh_token` cookie (set by login / confirm-session-override / refresh; `path=/api/auth`, `sameSite=lax`, `secure` in production). No `Authorization` header needed.
 - Body: `{}` — the refresh token is **never** sent in the body. Browser clients must call with `credentials: "include"` so the cookie is sent (CORS allows credentials, see `src/cors.ts`).
 - Response (200): `AuthSession` + a rotated `refresh_token` cookie. Rotate: revoke old, issue new, set `replacedById`.
-- Status codes: `200` • `401` missing/revoked/expired cookie.
+- Status codes: `200` • `401` `{ message: "SESSION_TERMINATED" }` when the cookie was revoked **without** a successor (its session was ended on purpose: override, logout, password reset) — nothing else is revoked • `401` `UNAUTHENTICATED` "Refresh token reuse detected" when an already-**rotated** cookie is replayed (theft: every session and refresh token of the user is revoked; the victim's own cookie then answers `SESSION_TERMINATED`, just as its access token does on the next request) • `401` `UNAUTHENTICATED` missing/invalid/expired cookie.
 
 #### `GET /api/auth/me`
 - Description: the caller's own profile and organization (used by the UI to derive `currentUser` / `role` / `organization`).
@@ -925,7 +925,7 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 - Secret: `JWT_REFRESH_SECRET`.
 - TTL: **7 days** (`JWT_REFRESH_EXPIRES=7d`).
 - Stored hashed (bcrypt 10) in `RefreshToken.tokenHash`.
-- Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a revoked token MUST revoke the entire chain (token-theft protection) and emit `session:terminated`.
+- Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a **rotated** token (`replacedById` set) MUST revoke the entire chain (token-theft protection) and emit `session:terminated`. A token revoked without a successor (override, logout, password reset) is not theft: answer `401 { message: "SESSION_TERMINATED" }` and leave the user's other sessions alone — otherwise the tab displaced by an override would, once its access token expires, kill the session that took over.
 - Transport: the httpOnly cookie `refresh_token` (`path=/api/auth`, `sameSite=lax`, `secure` in production) — never in a request body (`POST /api/auth/refresh` takes `{}`). Clients must send `credentials: "include"`; CORS is configured with `credentials: true` via `buildCorsOptions()` in `src/cors.ts`.
 
 ### Single-session policy
@@ -1264,7 +1264,7 @@ api/                                     # backend package (repo root: /api)
 | `PORT` | yes | HTTP port (3000 is taken by another local Docker stack). | `7003` |
 | `NODE_ENV` | yes | `development` \| `production` \| `test`. | `production` |
 | `FRONTEND_URL` | yes | Used in email links and password-reset CTA. | `https://app.staymanager.app` |
-| `CORS_ORIGINS` | yes | Comma-separated allowlist. | `https://app.staymanager.app,https://*.staymanager.app` |
+| `CORS_ORIGINS` | yes | Comma-separated allowlist of exact origins (no wildcards; `buildCorsOptions` in `src/cors.ts`). Must contain the UI origin for real auth (credentials mode). | `https://app.staymanager.app,http://localhost:8080` |
 | `PASSWORD_BCRYPT_ROUNDS` | no | Default 12. | `12` |
 | `LOG_LEVEL` | no | `debug` \| `info` \| `warn` \| `error`. | `info` |
 
@@ -1303,7 +1303,7 @@ api/                                     # backend package (repo root: /api)
 ### SESSION RULES
 - One active session per user. New login with an existing active session returns **HTTP 409** + `ACTIVE_SESSION_EXISTS` body. Override requires `POST /api/auth/confirm-session-override` with the `confirmToken`.
 - `JwtAccessGuard` re-checks `UserSession.isActive` (and `terminatedAt IS NULL`) on **every** request — do not cache.
-- Refresh-token rotation: every successful refresh revokes the old row and issues a new one. Reuse of a revoked token revokes the entire chain.
+- Refresh-token rotation: every successful refresh revokes the old row and issues a new one. Reuse of a rotated token revokes the entire chain; a token revoked without a successor answers `SESSION_TERMINATED` without revoking anything else.
 - `SESSION_TERMINATED` response is exactly: **HTTP 401** with body `{ "message": "SESSION_TERMINATED" }`. No envelope, no extra fields — the frontend matches on `message === "SESSION_TERMINATED"`.
 
 ---
@@ -1335,7 +1335,7 @@ VITE_API_URL=https://api.staymanager.app/api
 - Sends every request with `credentials: "include"` so the httpOnly `refresh_token` cookie travels (done).
 - Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` / `body` expose the backend error code and the parsed JSON (e.g. the 409 `ACTIVE_SESSION_EXISTS` body).
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token and calls `emitSessionTerminated()`, no refresh (done).
-- Any other 401 ⇒ single-flight, cross-tab-locked `POST /api/auth/refresh` (body `{}`, cookie; skipped when another tab already rotated the token), stores the new token and retries the original request once; a failed refresh clears the token and calls `emitUnauthenticated()`. Auth endpoints (`login`, `refresh`, `confirm-session-override`, `logout`, `reset-password*`) never refresh (done).
+- Any other 401 ⇒ single-flight, cross-tab-locked `POST /api/auth/refresh` (body `{}`, cookie; skipped when another tab already rotated the token), stores the new token and retries the original request once; a failed refresh clears the token and calls `emitUnauthenticated()` (or `emitSessionTerminated()` when the refresh answers `SESSION_TERMINATED`). Auth endpoints (`login`, `refresh`, `confirm-session-override`, `logout`, `reset-password*`) never refresh (done).
 
 ### `src/lib/api-client.ts` — what to add when wiring real auth
 - Connect Socket.io at app boot using the access token, subscribe to `session:terminated` and call `emitSessionTerminated()`.

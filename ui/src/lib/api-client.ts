@@ -63,69 +63,101 @@ function readString(body: unknown, key: "message" | "code"): string | undefined 
 
 const REFRESH_LOCK = "pms-auth-refresh";
 
-let refreshInFlight: Promise<string | null> | null = null;
+interface RefreshOutcome {
+  token: string | null;
+  /** The API answered `401 SESSION_TERMINATED`: the cookie's session was ended on purpose. */
+  terminated: boolean;
+}
 
-async function postRefresh(staleToken: string | null): Promise<string | null> {
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
+// Whether any caller sharing the in-flight refresh is inside a live session and
+// wants a terminated session reported as such (overlay) rather than a plain failure.
+let refreshNotifiesTerminated = false;
+
+async function postRefresh(staleToken: string | null): Promise<RefreshOutcome> {
   // Another tab (or an earlier refresh in this tab) already rotated the token:
   // reuse it instead of replaying the rotated refresh cookie, which the API
   // treats as token theft and answers by revoking every session.
   const current = getAuthToken();
-  if (current && current !== staleToken) return current;
+  if (current && current !== staleToken) return { token: current, terminated: false };
   // Signed out (explicitly, or the session was terminated): the refresh cookie is
-  // dead, and replaying a revoked one makes the API revoke every session.
-  if (isSignedOut()) return failRefresh(staleToken);
+  // dead — no point replaying it.
+  if (isSignedOut()) return failRefresh(staleToken, false);
+  let response: Response;
   try {
-    const response = await fetch(`${BASE_URL}/auth/refresh`, {
+    response = await fetch(`${BASE_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: "{}",
     });
-    if (response.ok) {
-      const data = (await response.json()) as { token?: unknown };
-      if (typeof data.token === "string" && data.token) {
-        setAuthToken(data.token);
-        return data.token;
-      }
-    }
   } catch {
-    // network/parse failure ⇒ treated as a failed refresh
+    // Network failure or aborted request (e.g. the page reloaded mid-refresh):
+    // nothing says the session is dead, so keep it — signing out here would make
+    // the next page load skip the cookie restore.
+    return { token: null, terminated: false };
   }
-  return failRefresh(staleToken);
+  if (response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { token?: unknown };
+    if (typeof data.token === "string" && data.token) {
+      setAuthToken(data.token);
+      return { token: data.token, terminated: false };
+    }
+    return failRefresh(staleToken, false);
+  }
+  // The session was ended on purpose (signed in elsewhere, password reset):
+  // the API answers 401 SESSION_TERMINATED instead of UNAUTHENTICATED.
+  const body: unknown = await response.json().catch(() => undefined);
+  return failRefresh(staleToken, readString(body, "message") === SESSION_TERMINATED);
 }
 
-function failRefresh(staleToken: string | null): string | null {
+function failRefresh(staleToken: string | null, terminated: boolean): RefreshOutcome {
   // A sign-in stored a new token while the refresh was in flight: keep that session.
   const current = getAuthToken();
-  if (current && current !== staleToken) return current;
+  if (current && current !== staleToken) return { token: current, terminated: false };
   clearAuthToken();
-  emitUnauthenticated();
-  return null;
+  if (terminated && refreshNotifiesTerminated) emitSessionTerminated();
+  else emitUnauthenticated();
+  return { token: null, terminated };
+}
+
+function runRefresh(staleToken: string | null, notifyTerminated: boolean): Promise<RefreshOutcome> {
+  if (refreshInFlight) {
+    // Joining callers can only widen the notification, never silence it.
+    if (notifyTerminated) refreshNotifiesTerminated = true;
+    return refreshInFlight;
+  }
+  refreshNotifiesTerminated = notifyTerminated;
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  const run = locks
+    ? // request() resolves with the callback's own promise; then() flattens the type.
+      locks.request(REFRESH_LOCK, () => postRefresh(staleToken)).then((result) => result)
+    : postRefresh(staleToken);
+  refreshInFlight = run.finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
 /**
  * Single-flight refresh: concurrent 401s share one `POST /auth/refresh`, and a
  * Web Lock (when available) serialises refreshes across tabs. Uses raw fetch
  * (never `request`) so it cannot recurse. Resolves to the new access token, or
- * `null` after clearing the token and firing `emitUnauthenticated()` once.
+ * `null` after clearing the token and firing `emitUnauthenticated()` once — or
+ * `emitSessionTerminated()` when the API reports the session was terminated.
  *
  * @param staleToken the token the failed request was sent with; if the stored
  *   token differs by the time the refresh runs, that newer token is returned.
+ * @param notifyTerminated false when the caller is not inside a live session
+ *   (deliberate logout, page-load restore), so a terminated session is reported
+ *   as a plain failure instead of raising the "signed in elsewhere" overlay —
+ *   unless another caller sharing the same refresh asked for the overlay.
  */
-export function refreshAccessToken(
+export async function refreshAccessToken(
   staleToken: string | null = getAuthToken(),
+  notifyTerminated = true,
 ): Promise<string | null> {
-  if (!refreshInFlight) {
-    const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-    const run = locks
-      ? // request() resolves with the callback's own promise; then() flattens the type.
-        locks.request(REFRESH_LOCK, () => postRefresh(staleToken)).then((result) => result)
-      : postRefresh(staleToken);
-    refreshInFlight = run.finally(() => {
-      refreshInFlight = null;
-    });
-  }
-  return refreshInFlight;
+  return (await runRefresh(staleToken, notifyTerminated)).token;
 }
 
 async function request<T>(
@@ -154,8 +186,12 @@ async function request<T>(
       if (!authEndpoint) emitSessionTerminated();
       throw new ApiError(401, SESSION_TERMINATED, { code: SESSION_TERMINATED, body });
     }
-    if (!retried && !authEndpoint && (await refreshAccessToken(sentToken))) {
-      return request<T>(endpoint, options, true);
+    if (!retried && !authEndpoint) {
+      const refreshed = await runRefresh(sentToken, true);
+      if (refreshed.token) return request<T>(endpoint, options, true);
+      if (refreshed.terminated) {
+        throw new ApiError(401, SESSION_TERMINATED, { code: SESSION_TERMINATED, body });
+      }
     }
   }
 
