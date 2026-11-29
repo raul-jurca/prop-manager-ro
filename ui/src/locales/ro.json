@@ -314,7 +314,8 @@
       "colDevice": "Dispozitiv",
       "colLocation": "Locație",
       "colLoginTime": "Autentificare",
-      "colLastActivity": "Ultima activitate"
+      "colLastActivity": "Ultima activitate",
+      "currentSessionHint": "Aceasta este sesiunea ta curentă"
     },
     "platformSettings": "Setări platformă",
     "auditTrail": "Jurnal audit",
@@ -650,7 +651,8 @@
         "bathrooms": "Băi",
         "guests": "Oaspeți max.",
         "area": "Suprafață"
-      }
+      },
+      "saveFailed": "Proprietatea nu a putut fi salvată"
     }
   },
   "dashboard": {
@@ -659,14 +661,14 @@
       "welcome": "Bine ai venit, {{name}}",
       "welcomeSubtitle": "Vizualizezi panoul de proprietar.",
       "totalProperties": "Total proprietăți",
-      "totalPropertiesHint": "În București și Brașov",
       "revenueThisMonth": "Venituri luna aceasta",
       "revenueChange": "+8,2% vs luna trecută",
       "occupancyRate": "Grad ocupare",
       "activeListings": "Listing-uri active",
       "activeListingsHint": "Publicate pe OTA",
       "myProperties": "Proprietățile mele",
-      "recentActivity": "Activitate recentă"
+      "recentActivity": "Activitate recentă",
+      "inCities": "În {{cities}}"
     },
     "agent": {
       "title": "Panou Agent",
@@ -1322,7 +1324,8 @@
       "colProperty": "Proprietate",
       "colChecklist": "Progres checklist",
       "colLastUpdated": "Ultima actualizare",
-      "send": "Trimite spre aprobare"
+      "send": "Trimite spre aprobare",
+      "sent": "Anunțul a fost trimis spre aprobare"
     },
     "properties": {
       "title": "Proprietăți",

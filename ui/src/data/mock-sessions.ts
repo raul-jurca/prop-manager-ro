@@ -335,6 +335,3 @@ export function buildMockSessions(): UserSession[] {
 
   return all;
 }
-
-export const TOTAL_ACTIVE_SESSIONS = 143;
-export const USERS_ONLINE_NOW = 89;

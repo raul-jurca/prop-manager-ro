@@ -2,45 +2,45 @@ import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
 import { buildMockSessions } from "@/data/mock-sessions";
+import { SIMULATION_TICK_MS, simulateSessionTicks } from "@/lib/session-simulation";
+import { groupSessionsByUser } from "@/lib/session-list";
 import type { ConcurrentSessionGroup, UserSession } from "@/types/session.types";
 
 // Keep one in-memory snapshot so mutations (terminate) persist across calls.
 let _cache: UserSession[] | null = null;
+// When the demo simulation last advanced (ms epoch).
+let _lastTickAt = 0;
+
+/** Test hook: forget the demo snapshot so the next `getAll` starts from the seed again. */
+export function resetMockSessions(): void {
+  _cache = null;
+  _lastTickAt = 0;
+}
 
 function snapshot(): UserSession[] {
   if (_cache === null) _cache = buildMockSessions();
   return _cache;
 }
 
-function groupConcurrent(list: UserSession[]): ConcurrentSessionGroup[] {
-  const byUser = new Map<string, UserSession[]>();
-  for (const s of list) {
-    const arr = byUser.get(s.userId) ?? [];
-    arr.push(s);
-    byUser.set(s.userId, arr);
-  }
-  return Array.from(byUser.entries())
-    .filter(([, arr]) => arr.length >= 2)
-    .map(([userId, arr]) => {
-      const first = arr[0];
-      return {
-        userId,
-        userEmail: first.userEmail,
-        userName: first.userName,
-        userRole: first.userRole,
-        organizationName: first.organizationName,
-        sessionCount: arr.length,
-        sessions: arr,
-        isFlagged: arr.some((s) => s.isSuspicious),
-      };
-    });
-}
-
 export const sessionsService = {
   async getAll(): Promise<UserSession[]> {
     if (USE_MOCKS) {
       await delay(200);
-      return [...snapshot()];
+      // The first read returns the seed; later reads advance the demo by one
+      // simulated tick per 30 s elapsed, so the list "breathes" on the page's
+      // poll but not on an invalidation refetch or a quick Refresh.
+      const now = Date.now();
+      if (_cache === null) {
+        _cache = buildMockSessions();
+        _lastTickAt = now;
+      } else {
+        const ticks = Math.floor((now - _lastTickAt) / SIMULATION_TICK_MS);
+        if (ticks > 0) {
+          _cache = simulateSessionTicks(_cache, ticks, Math.random, new Date(now));
+          _lastTickAt += ticks * SIMULATION_TICK_MS;
+        }
+      }
+      return [..._cache];
     }
     return apiClient.get<UserSession[]>("/sessions");
   },
@@ -48,7 +48,7 @@ export const sessionsService = {
   async getConcurrent(): Promise<ConcurrentSessionGroup[]> {
     if (USE_MOCKS) {
       await delay(200);
-      return groupConcurrent(snapshot());
+      return groupSessionsByUser(snapshot()).filter((g) => g.sessionCount >= 2);
     }
     return apiClient.get<ConcurrentSessionGroup[]>("/sessions/concurrent");
   },

@@ -163,9 +163,10 @@ review page (approve / return / suspend / publish), the agent listings table
 > users, properties, listings + state machine, approvals, OTA, files, sessions,
 > branding, notifications, reports, audit, realtime). In the UI, authentication
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
-> users, organizations and branding; the other screens (dashboards, sessions,
-> calendar, messages, …) still
-> read mock data and are being switched over service by service.
+> users, organizations, branding, `/system/sessions` (polled every 30 s), the
+> add-property dialog and the owner / agent dashboards; the other screens
+> (manager and org-admin dashboards, calendar, messages, …) still read mock data
+> and are being switched over service by service.
 
 ## Documentation
 

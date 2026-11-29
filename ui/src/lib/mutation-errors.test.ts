@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api-client";
 import {
   apiErrorMessage,
   brandingSaveErrorMessage,
+  listingSubmitErrorToast,
   organizationSaveErrorMessage,
 } from "@/lib/mutation-errors";
 
@@ -33,5 +34,28 @@ describe("mutation-errors", () => {
     });
     expect(organizationSaveErrorMessage(err, t)).toBe('errors.lockedFields {"fields":"cui, plan"}');
     expect(organizationSaveErrorMessage(new ApiError(403, "Forbidden"), t)).toBe("Forbidden");
+  });
+
+  it("listingSubmitErrorToast names the failing checklist sections on a 422", () => {
+    const err = new ApiError(422, "Checklist incomplete", {
+      code: "CHECKLIST_INCOMPLETE",
+      body: {
+        items: [
+          { id: "photos", label: "Photos" },
+          { id: "custom", label: "Custom item" },
+        ],
+      },
+    });
+    expect(listingSubmitErrorToast(err, t)).toEqual({
+      title: "agent.editor.checklistIncomplete",
+      description: "agent.editor.sections.photos, Custom item",
+    });
+  });
+
+  it("listingSubmitErrorToast falls back to the API message", () => {
+    expect(listingSubmitErrorToast(new ApiError(409, "Invalid transition"), t)).toEqual({
+      title: "agent.editor.submitFailed",
+      description: "Invalid transition",
+    });
   });
 });

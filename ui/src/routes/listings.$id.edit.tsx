@@ -60,10 +60,8 @@ import { ApiError } from "@/lib/api-client";
 import {
   REQUIRED_DOCS,
   WEEKDAYS,
-  checklistFailures,
   checklistToSections,
   demoFormState,
-  isSectionKey,
   formStateFromDetail,
   isKnownAmenity,
   toUpdateListingDto,
@@ -71,6 +69,7 @@ import {
   type FormState,
   type SectionKey,
 } from "@/lib/listing-form";
+import { listingSubmitErrorToast } from "@/lib/mutation-errors";
 import {
   useListing,
   useListingChecklist,
@@ -370,18 +369,8 @@ function ListingEditor({ listing, property }: { listing: ListingDetail; property
       setSubmitPhase("success");
     } catch (error) {
       setSubmitPhase("confirm");
-      const failing = checklistFailures(error);
-      if (failing) {
-        toast.error(t("agent.editor.checklistIncomplete"), {
-          description: failing
-            .map((item) =>
-              isSectionKey(item.id) ? t(`agent.editor.sections.${item.id}`) : item.label,
-            )
-            .join(", "),
-        });
-      } else {
-        toast.error(t("agent.editor.submitFailed"), { description: errorMessage(error) });
-      }
+      const { title, description } = listingSubmitErrorToast(error, t);
+      toast.error(title, { description });
     }
   }
 

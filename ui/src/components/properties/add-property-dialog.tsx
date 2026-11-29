@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addProperty, type PropertyType } from "@/data/mockData";
+import { useCreateProperty } from "@/hooks/queries/use-properties";
+import { apiErrorMessage } from "@/lib/mutation-errors";
+import type { PropertyType } from "@/types/property.types";
 import { Check, ChevronRight, Home, MapPin, Save } from "lucide-react";
 
 interface AddPropertyDialogProps {
@@ -67,6 +70,15 @@ export function AddPropertyDialog({
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<FormData>(initialForm);
   const [saved, setSaved] = useState(false);
+  const createProperty = useCreateProperty();
+  // The success state closes the dialog after a short pause; cleared on close/unmount
+  // so a stale timer never closes (and wipes) a reopened dialog.
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+  };
+  useEffect(() => clearCloseTimer, []);
 
   const STEPS = [
     { num: 1 as const, label: t("property.wizard.step1") },
@@ -108,31 +120,44 @@ export function AddPropertyDialog({
   };
 
   const handleSave = () => {
-    if (!form.property_type) return;
-    addProperty({
-      name: form.name,
-      address: form.address,
-      city: form.city,
-      county: form.county,
-      owner_id: ownerId,
-      organization_id: organizationId,
-      property_type: form.property_type,
-      rooms: Number(form.rooms) || 0,
-      bathrooms: Number(form.bathrooms) || 0,
-      max_guests: Number(form.max_guests) || 0,
-      floor_area: Number(form.floor_area) || 0,
-    });
-    setSaved(true);
-    setTimeout(() => {
-      setSaved(false);
-      setForm(initialForm);
-      setStep(1);
-      onOpenChange(false);
-    }, 1200);
+    if (!form.property_type || createProperty.isPending) return;
+    createProperty.mutate(
+      {
+        name: form.name,
+        address: form.address,
+        city: form.city,
+        county: form.county,
+        owner_id: ownerId,
+        organization_id: organizationId,
+        property_type: form.property_type,
+        rooms: Number(form.rooms) || 0,
+        bathrooms: Number(form.bathrooms) || 0,
+        max_guests: Number(form.max_guests) || 0,
+        floor_area: Number(form.floor_area) || 0,
+      },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          clearCloseTimer();
+          closeTimerRef.current = setTimeout(() => {
+            closeTimerRef.current = null;
+            setSaved(false);
+            setForm(initialForm);
+            setStep(1);
+            onOpenChange(false);
+          }, 1200);
+        },
+        onError: (err) =>
+          toast.error(t("property.wizard.saveFailed"), {
+            description: apiErrorMessage(err, t),
+          }),
+      },
+    );
   };
 
   const handleOpenChange = (value: boolean) => {
     if (!value) {
+      clearCloseTimer();
       setStep(1);
       setForm(initialForm);
       setSaved(false);
@@ -336,7 +361,11 @@ export function AddPropertyDialog({
               <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
-            <Button onClick={handleSave} disabled={saved} className="gap-2">
+            <Button
+              onClick={handleSave}
+              disabled={saved || createProperty.isPending}
+              className="gap-2"
+            >
               {saved ? (
                 <>
                   <Check className="h-4 w-4" />
