@@ -56,7 +56,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/tenant-branding.test.ts`, `src/lib/mutation-errors.test.ts`, `src/lib/admin-organizations.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -233,6 +233,8 @@ All routes are file-based under `src/routes/`. Filenames use dot-separated segme
 | `/admin/settings/branding` | `admin.settings.branding.tsx` |
 | `/admin/settings/commissions` | `admin.settings.commissions.tsx` |
 
+> **Organization screens (task 3.4):** `/org/details` loads the org with `useOrganization(organization.id)` (→ `SystemOrganization`; mock resolves `org-1` → `sysorg-1`). The ORG_ADMIN-editable fields (`ORG_ADMIN_EDITABLE_FIELDS`: name, address, city, county, contact email / phone, website) are inputs; CUI, plan, subdomain and `maxUsers` are read-only. Save sends `toOrgAdminPatch(draft, saved)` (only changed fields) through `useUpdateOrganization`, toasts `organizationSaveErrorMessage` on failure (`403 LOCKED_FIELD` → `errors.lockedFields`) and calls `refreshSession()` so the shell shows the new name. Below it `OrgBrandingSection` edits the branding. `/admin/organizations` (SYSADMIN) lists `useOrganizations()` rows (status `ACTIVE\|SUSPENDED\|PENDING`, billing `UP_TO_DATE\|OVERDUE\|SUSPENDED`, users = `totalUsers`, owners = `totalOwners`; filter `filterAdminOrganizations` in `src/lib/admin-organizations.ts`), adds / edits through the shared `OrganizationFormDrawer` + `useSaveOrganization`, suspends / activates with `useUpdateOrganization({ status })`, and keeps impersonation (`startImpersonation`). `/system/organizations` saves with `useSaveOrganization` and suspends with `useUpdateOrganization({ status: "SUSPENDED" })`. `/admin/settings/branding` (SYSADMIN) shows one tab per `useOrganizations()` org and renders `OrgBrandingSection` for the active one.
+
 ### Legacy Romanian-named routes
 These exist because the original prototype used Romanian URLs. Some are now functional (they share content with the role-prefixed routes), others are placeholders kept so the sidebar's `to:` entries do not 404. **Do not delete them without first updating `ROLE_NAV` in `src/lib/roles.ts`.**
 
@@ -330,12 +332,12 @@ Manager-side checklist (display only — uses the same 7 keys) lives in `CHECKLI
 ## 5. Multi-Tenant Architecture
 
 ### Tenant context resolution
-The active tenant (branding + scope) is resolved by `useTenantBranding()` in **`src/hooks/use-tenant-branding.ts`** with this priority:
+The active tenant branding is resolved by `useTenantBranding()` in **`src/hooks/use-tenant-branding.ts`** (same signature: returns a `TenantBranding`). The pure `resolveBrandingSource({ hostSlug, orgId, demoOrgId, useMocks })` in `src/lib/tenant-branding.ts` picks the source (`{ kind: "slug" | "org" | "default", key }`, unit-tested), highest priority first:
 
-1. **Hostname subdomain** — e.g. `vila-oana.localhost` → looked up in `BRANDING_BY_SLUG` (`src/data/mock-branding.ts`). Resolver: `getTenantSlugFromHost(host)` in `src/lib/tenant-host.ts`.
-2. **Logged-in user's `organization_id`** — read as `useAuth().currentUser?.organization_id` (the raw field on the user, not the resolved `organization` object).
-3. **`localStorage["demo-org-id"]`** (key constant `DEMO_KEY` in `use-tenant-branding.ts`). Set via `setDemoOrgId(orgId | null)`; fires browser event `"demo-org-id-change"`.
-4. **`DEFAULT_BRANDING`** — fallback with `organizationId: "default"` and `primaryColor: "#4F46E5"`.
+1. **Hostname subdomain** — e.g. `vila-oana.localhost` / `demo.localhost` → `useBrandingBySlug(slug)` = the public `GET /branding/by-slug/:slug` (works before login; an unknown slug gets the API's default branding; mock `BRANDING_BY_SLUG[slug] ?? DEFAULT_BRANDING`). Resolver: `getTenantSlugFromHost(host)` in `src/lib/tenant-host.ts`.
+2. **Logged-in user's `organization_id`** — `useAuthSession().currentUser?.organization_id` → `useBranding(orgId)` (`GET /branding/:orgId`).
+3. **`localStorage["demo-org-id"]`** — **mock mode only** (`DEMO_ORG_KEY` in `src/lib/demo-org.ts`). Set via `setDemoOrgId(orgId | null)` (same file, used by the demo panel); fires browser event `"demo-org-id-change"`, which the hook listens to only when `USE_MOCKS`.
+4. **`DEFAULT_BRANDING`** (`src/lib/tenant-branding.ts`) — `organizationId: "default"`, `primaryColor: "#4F46E5"`. It is also returned while a query has no data yet, so the login screen never blanks.
 
 ### Auth-context state (`src/lib/auth-context.tsx`)
 ```ts
@@ -383,7 +385,7 @@ interface Organization {
 }
 ```
 
-**Full `SystemOrganization`** — `src/data/mock-system-organizations.ts:17-46` (used by System Admin screens):
+**Full `SystemOrganization`** — `src/data/mock-system-organizations.ts:17-46` (the API wire shape of `GET /organizations[/:id]`; used by the System Admin screens, `/admin/organizations` and `/org/details`):
 ```ts
 interface SystemOrganization {
   id: string; name: string; cui: string; legalForm: LegalForm;
@@ -403,6 +405,8 @@ interface SystemOrganization {
   branding: TenantBranding;
 }
 ```
+
+**Editable vs locked.** An ORG_ADMIN may change only `ORG_ADMIN_EDITABLE_FIELDS` (`src/lib/organization-payload.ts`: name, address, city, county, contactEmail, contactPhone, website) of their own org; everything else (CUI, plan, subdomain, `maxUsers`, status, billing, …) is locked — the API answers `403 { code: "LOCKED_FIELD", fields }`, mapped by `organizationSaveErrorMessage` (`src/lib/mutation-errors.ts`) to `errors.lockedFields`. System-admin saves send `toOrganizationPayload(org)` (`POST` new / `PUT` existing via `useSaveOrganization`); status changes use `PATCH { status }` (`useUpdateOrganization`).
 
 Seeded orgs: `sysorg-1` Vila Oana SRL (Pro, 287/300) … `sysorg-6` Transylvania Hosts SRL (Pro, 201/300). Plan defaults: `Basic=100`, `Pro=300`, `Enterprise=1000` (`PLAN_DEFAULT_USERS`).
 
@@ -444,17 +448,18 @@ The limits come from the API (mock: the in-memory system orgs) and stay fresh th
     faviconUrl: string | null;
   }
   ```
-- **Mock store:** `MOCK_BRANDING` (keyed by org id) + `BRANDING_BY_SLUG` in `src/data/mock-branding.ts`. Per-org overrides persist to `localStorage["branding-{orgId}"]` (module-private constant `LS_PREFIX = "branding-"`, not exported) via `saveBranding(orgId, data)`, which fires `BRANDING_UPDATE_EVENT = "branding-update"`.
+- **API sources:** before login `GET /branding/by-slug/:slug` (public); after login `GET /branding/:orgId`; saves `PATCH /branding/:orgId` with `toBrandingPatch(data)` (no `organizationId`; URLs must be real URLs — the API rejects `blob:`; a slug owned by another org → `409`, shown as `errors.slugTaken` via `brandingSaveErrorMessage`; other validation errors toast the API message).
+- **Mock store:** `MOCK_BRANDING` (keyed by org id) + `BRANDING_BY_SLUG` in `src/data/mock-branding.ts`. Per-org overrides persist to `localStorage["branding-{orgId}"]` (module-private constant `LS_PREFIX = "branding-"`, not exported) via `saveBranding(orgId, data)` — no event. The mock service maps a system org id to its auth org (`mockUserOrgId`: `sysorg-1` → `org-1`) so `/admin/settings/branding` and `/org/details` edit the same entry the login screen reads; an org without a `MOCK_BRANDING` entry falls back to its `SystemOrganization.branding`.
 - **Service:** `brandingService.getByOrgId(orgId)` / `getBySlug(slug)` / `update(orgId, data)` in `src/services/branding.service.ts`.
-- **Query hooks:** `useBranding(orgId)`, `useBrandingBySlug(slug)` and `useUpdateBranding()` in `src/hooks/queries/use-branding.ts` (staleTime 5 min, keys `["branding", "org", orgId]` / `["branding", "slug", slug]`; the update invalidates `["branding"]`).
-- **Live UI:** `useTenantBranding()` is the canonical read in components; `<LogoBrand />` renders the logo with text fallback; `OrgBrandingSection` edits it.
+- **Query hooks:** `useBranding(orgId)`, `useBrandingBySlug(slug)` and `useUpdateBranding()` in `src/hooks/queries/use-branding.ts` (staleTime 5 min, keys `["branding", "org", orgId]` / `["branding", "slug", slug]`; the update invalidates `["branding"]` **and** `["organizations"]` (`SystemOrganization.branding`), and every organization mutation also invalidates `["branding"]` — that is how the login screen picks up a save without a reload; there are no branding browser events).
+- **Live UI:** `useTenantBranding()` is the canonical read in components; `<LogoBrand />` renders the logo with text fallback; `OrgBrandingSection` (`orgId`, `orgName`, `showHeader?`, `showIdentity?`) is the one branding editor, used by `/org/details` and `/admin/settings/branding`. Logo / login-image file pickers are a local `blob:` preview in mock mode only; real mode offers URL inputs (uploads arrive with the files step).
 
 ### LocalStorage keys reference
 
 | Key | Owner | Purpose |
 |---|---|---|
 | `demo-role` | `src/lib/demo-role.ts` (`ROLE_STORAGE_KEY`, `readStoredRole()`) | Active demo role (mock mode) |
-| `demo-org-id` | `src/hooks/use-tenant-branding.ts` | Demo org override |
+| `demo-org-id` | `src/lib/demo-org.ts` (`DEMO_ORG_KEY`) | Demo org override (mock mode only) |
 | `app-language` | `src/lib/i18n.ts` (`LANGUAGE_STORAGE_KEY`) | i18n language |
 | `app-theme` | `src/lib/theme-context.tsx` | Theme |
 | `pms.signedOut` | `src/lib/auth-token.ts` (`SIGNED_OUT_KEY`, `isSignedOut` / `markSignedOut` / `clearSignedOut`) | `"true"` after an explicit sign-out or a terminated session: the next page load stays signed out instead of trying the refresh cookie. Cleared on a successful sign-in. |
@@ -464,10 +469,9 @@ The limits come from the API (mock: the in-memory system orgs) and stay fresh th
 ### Browser events
 | Event | Fired by | Listened by |
 |---|---|---|
-| `"demo-org-id-change"` | `setDemoOrgId()` | `useTenantBranding`, `DemoConfigPanel` |
-| `"branding-update"` | `saveBranding()` (mock) | `useTenantBranding` (removed in task 3.4) |
+| `"demo-org-id-change"` (`DEMO_ORG_EVENT`) | `setDemoOrgId()` | `useTenantBranding` (mock mode only), `DemoConfigPanel` |
 
-User lists and user limits have **no** events: they refresh through query invalidation (`["users"]`, `["organizations"]`).
+User lists, user limits and branding have **no** events: they refresh through query invalidation (`["users"]`, `["organizations"]`, `["branding"]`).
 
 ### Session events (`src/lib/session-events.ts`, in-memory pub/sub — not DOM events)
 - `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere), on a request or on the automatic refresh. `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
@@ -482,7 +486,7 @@ User lists and user limits have **no** events: they refresh through query invali
 |---|---|
 | `mockData.ts` | Core types (`ListingStatus`, `PropertyStatus`, `PropertyType`, `Organization`, `User`, `Property`, `Listing`, `PropertyMessage`); seeded arrays (`organizations`, `users`, `properties`, `listings`, `propertyMessages`); `listingDefaultPrices` (demo nightly price → mock `getById` pricing); mutators (`addProperty`, `addPropertyMessage`, `addUserToMock`, `removeUserFromMock`, `updateUserInMock`) |
 | `mock-system-organizations.ts` | `SystemOrganization` + status/plan enums, `ROMANIAN_COUNTIES`, `PLAN_DEFAULT_USERS`, `BRAND_COLOR_PRESETS`; CRUD (`getSystemOrganizations`, `findSystemOrgForOrgId(orgId)` — exact id, else the mock auth org matched by name: `org-1` → `sysorg-1`, `mockUserOrgId(orgId)` — the reverse: a system org id → the mock auth org id its users carry (`sysorg-1` → `org-1`), `upsertSystemOrganization`, `deleteSystemOrganization`); limit mutators (`setOrgMaxUsers`, `setOrgCurrentUserCount`, `incrementOrgUserCount`, `decrementOrgUserCount`) — plain in-memory writes, callers invalidate the queries |
-| `mock-branding.ts` | `DEFAULT_BRANDING`, `MOCK_BRANDING`, `BRANDING_BY_SLUG`, `hydrateBrandingFromStorage()`, `saveBranding()`; `BRANDING_UPDATE_EVENT` |
+| `mock-branding.ts` | `MOCK_BRANDING`, `BRANDING_BY_SLUG`, `hydrateBrandingFromStorage()`, `saveBranding()` |
 | `mock-sessions.ts` | `buildMockSessions()` → seeded `UserSession[]` |
 | `mock-ota.ts` | `buildMockOtaGroups()` → seeded `OtaChannelGroup[]` (the demo `/manager/ota` grid: on → `SYNCED`, error → `FAILED` with `lastError`, off → no row), `buildMockOtaChannel(listingId, platform, state, now?)`, `mockListingTitle(id)`, `MOCK_OTA_ERROR` |
 
@@ -501,11 +505,11 @@ async getAll(orgId?: string) {
 | File | Methods |
 |---|---|
 | `auth.service.ts` | `login`, `confirmSessionOverride`, `logout`, `resetPassword`, `refreshToken`, `me` + `AuthSession`, `ActiveSessionInfo`, `ActiveSessionConflict`, `LoginResult`, `AuthMe` types and the `isActiveSessionConflict()` type-guard. Real mode: `login` / `confirmSessionOverride` store the access token; `refreshToken` (page-load session restore) goes through the api-client's `refreshAccessToken(token, false)` (same single-flight/lock, never raises the terminated overlay) and resolves to `{ token }`; `login` returns the 409 `ACTIVE_SESSION_EXISTS` body as an `ActiveSessionConflict`; `logout` calls `POST /auth/logout` (on a 401 `UNAUTHENTICATED` it refreshes once — without the terminated overlay — and retries so the server session really ends), swallows errors and always clears the token; `me()` → `GET /auth/me`. Mock `me()` returns the demo-role user + its organization. |
-| `branding.service.ts` | `getByOrgId`, `getBySlug(slug)` (public pre-login `GET /branding/by-slug/:slug`; mock `BRANDING_BY_SLUG[slug] ?? DEFAULT_BRANDING`), `update` (real `PATCH /branding/:orgId` with `toBrandingPatch(data)` — no `organizationId`; mock `saveBranding`) |
+| `branding.service.ts` | `getByOrgId` (mock: `MOCK_BRANDING[mockUserOrgId(id)]`, else the system org's `branding`, else the default), `getBySlug(slug)` (public pre-login `GET /branding/by-slug/:slug`; mock `BRANDING_BY_SLUG[slug] ?? DEFAULT_BRANDING`), `update` (real `PATCH /branding/:orgId` with `toBrandingPatch(data)` — no `organizationId`; mock `saveBranding(mockUserOrgId(orgId), data)`) |
 | `listings.service.ts` | `getAll` (`GET /listings` items carry `assigned_agent_name` / `owner_name`; the mock enriches both from mock users), `getById` (→ `ListingDetail`: description, houseRules, defaultAvailability, checkinInfo, checkinDays, photos, documents, amenities, pricing, calendarBlocks, `assigned_agent_name`; mock adds empty detail fields, demo pricing from `listingDefaultPrices` (else `null`) + the mock agent's name), `create`, `update` (`UpdateListingDto` = listing fields + the `ListingContentInput` content patch; real `PATCH /listings/:id`), `transitionStatus(id, status, reason?)` (real `POST /listings/:id/transition { status, reason? }`; mock = `update`, storing `return_reason` on `RETURNED_TO_AGENT`), `submitForApproval(id)` (real: reads the listing and walks `DRAFT\|RETURNED_TO_AGENT → IN_PROGRESS → READY_FOR_APPROVAL → PENDING_APPROVAL`, skipping steps already done; before the first transition it checks `GET /listings/:id/checklist` and rejects with a 422 `CHECKLIST_INCOMPLETE` `ApiError` (`body.items`) without changing the status — the API's own 422 surfaces the same way; other statuses reject `INVALID_TRANSITION`; mock sets `PENDING_APPROVAL`), `getChecklist` (mock returns the 7 server ids `general, photos, amenities, pricing, rules, calendar, documents`, only `general` done when the title is set), `_propertyOrg` |
 | `approvals.service.ts` | `getQueue()` (→ `ApprovalQueueItem[]`, `GET /approvals/queue`; mock = `READY_FOR_APPROVAL\|PENDING_APPROVAL` listings with mock property + agent name), `approve(id)`, `returnToAgent(id, reason)`, `suspend(id, reason)`, `publish(id)` (real `POST /approvals/:id/{approve,return,suspend,publish}`; mock goes through `listingsService.transitionStatus`) |
 | `ota.service.ts` | `getChannels()` (unwraps `{ data }` of `GET /ota/channels` → `OtaChannelGroup[]`), `connect(listingId, platform, credentials)`, `resync(listingId, platform)` (both unwrap `{ data }` → `OtaChannel`), `disconnect(listingId, platform)` (`DELETE /ota/listings/:id/:platform`). Mock: in-memory store seeded from `mock-ota.ts`; connect/resync set `SYNCED` after a delay (404 for an unknown listing), disconnect removes the row (404 when not connected); `resetMockOta()` for tests |
-| `organizations.service.ts` | `getAll`, `getById`, `getLimitsSource(orgId)` (the `SystemOrganization` behind the user-limit UI = `getById`), `create`, `update` (`PATCH`), `save(org, isNew)` (real `POST /organizations` or `PUT /organizations/:id` with `toOrganizationPayload(org)`; mock upserts), `upsert` (deprecated — sends the whole object, a 400 on the real API; removed in task 3.4), `delete`. Mock `getById` / `update` resolve auth org ids (`org-1`) through `findSystemOrgForOrgId`, and `update` / `save` / `upsert` mirror `name` / `city` into `mockData.organizations` (the auth ↔ system org link is by name) |
+| `organizations.service.ts` | `getAll`, `getById`, `getLimitsSource(orgId)` (the `SystemOrganization` behind the user-limit UI = `getById`), `create`, `update` (`PATCH`), `save(org, isNew)` (real `POST /organizations` or `PUT /organizations/:id` with `toOrganizationPayload(org)`; mock upserts), `delete`. Mock `getById` / `update` resolve auth org ids (`org-1`) through `findSystemOrgForOrgId`, and `update` / `save` mirror `name` / `city` into `mockData.organizations` (the auth ↔ system org link is by name) |
 | `properties.service.ts` | `getAll`, `getById`, `create`, `update` |
 | `reports.service.ts` | `getRevenue(orgId, range)`, `getOccupancy(orgId, range)` (real calls send `organizationId`, `from`, `to`) |
 | `sessions.service.ts` | `getAll`, `getConcurrent`, `terminate`, `terminateAll`, `notifyUser` |
@@ -579,12 +583,12 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 | File | Component | Purpose |
 |---|---|---|
 | `add-user-modal.tsx` | `AddUserModal` | Invite / edit a user — RHF + Zod, through `useInviteUser` / `useUpdateUser` / `useUpdateUserRole` / `useDeactivateUser` (see §5 User-limit system) |
-| `org-branding-section.tsx` | `OrgBrandingSection` | Branding editor (logo, primary color, tagline) — calls `useUpdateBranding` |
+| `org-branding-section.tsx` | `OrgBrandingSection` | Branding editor for one org (props `orgId`, `orgName`, `showHeader?`, `showIdentity?`): logo, login image, tagline, primary color + live preview; `useBranding` / `useUpdateBranding`; uploads mock-only, URL entry in real mode (§5 Branding system) |
 
 ### System (`src/components/system/`)
 | File | Component | Purpose |
 |---|---|---|
-| `organization-form-drawer.tsx` | `OrganizationFormDrawer` | Create/edit `SystemOrganization` (RHF + Zod). Props: `open`, `onOpenChange`, `organization` (`SystemOrganization \| null` — `null` = create mode; edit is derived via `isEdit = !!organization`), `allSubdomains`, `onSave`. There is no `mode` prop. |
+| `organization-form-drawer.tsx` | `OrganizationFormDrawer` | Create/edit `SystemOrganization` (RHF + Zod); shared by `/system/organizations` and `/admin/organizations` (both save through `useSaveOrganization`). `onSave` returns `Promise<boolean>`; the drawer closes only on `true`, so a rejected save keeps the input. Props: `open`, `onOpenChange`, `organization` (`SystemOrganization \| null` — `null` = create mode; edit is derived via `isEdit = !!organization`), `allSubdomains`, `onSave`. There is no `mode` prop. |
 
 ### Admin / Properties / Listings / Shared
 | File | Component | Purpose |
@@ -620,7 +624,7 @@ validated-input
 | `use-language.ts` | `{ currentLanguage, supportedLanguages, changeLanguage, isEnglish, isRomanian }` | Language switchers, conditional copy |
 | `use-mobile.tsx` | `boolean` (true when viewport < 768 px) | Responsive branches |
 | `use-organization-limits.ts` | `OrganizationLimits & { isLoading }` — `{ organizationId, organizationName, maxUsers, currentUserCount, remainingSlots, usagePercent, isAtLimit, isNearLimit, canAddUser, limitStatus, isLoading }` (from `useOrganizationLimitsQuery` + `deriveOrganizationLimits`) | User-limit UI, gate invite buttons |
-| `use-tenant-branding.ts` | `TenantBranding` (+ named exports `setDemoOrgId`, `getDemoOrgId`) | Anywhere branding is rendered |
+| `use-tenant-branding.ts` | `TenantBranding` (through `useBrandingBySlug` / `useBranding`, source from `resolveBrandingSource`) | Anywhere branding is rendered (login / reset-password screens) |
 
 ### Query hooks (`src/hooks/queries/`)
 Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mutations invalidate the relevant keys on success.
@@ -632,7 +636,7 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `use-listings.ts` | `useListings(orgId?)`, `useListing(id)` (→ `ListingDetail`), `useListingChecklist(id)` | `useCreateListing`, `useUpdateListing`, `useTransitionListingStatus` (`{ id, status, reason? }`; a transition to `LIVE` also invalidates `["ota"]`), `useSubmitListingForApproval` (id; invalidates on settled — a later step can fail after earlier ones changed the status) | `listingKeys` (transition/submit also invalidate `["approvals"]`) |
 | `use-approvals.ts` | `useApprovalQueue()` | `useApproveListing`, `useReturnListing`, `useSuspendListing` (`{ id, reason }`), `usePublishListing` — each invalidates `["approvals"]` + `["listings"]`, publish also `["ota"]` | `approvalKeys` |
 | `use-ota.ts` | `useOtaChannels()` (polls every `OTA_POLL_INTERVAL_MS` = 3 s while `shouldPollOta(groups)` — any channel `PENDING\|SYNCING` — else stops; pure helper unit-tested) | `useConnectOta` (`{ listingId, platform, credentials }`), `useResyncOta`, `useDisconnectOta` — invalidate `["ota"]` | `otaKeys` |
-| `use-organizations.ts` | `useOrganizations({ enabled? })`, `useOrganization(id)`, `useOrganizationLimitsQuery(orgId)` (→ `SystemOrganization`; derive with `deriveOrganizationLimits`) | `useCreateOrganization`, `useUpdateOrganization`, `useSaveOrganization` (`{ org, isNew }`), `useUpsertOrganization` (deprecated, removed in 3.4), `useDeleteOrganization` — all invalidate `["organizations"]` | `orgKeys` (`all`, `detail(id)`, `limits(id)` = `["organizations", "limits", id]` — every key starts with `"organizations"`) |
+| `use-organizations.ts` | `useOrganizations({ enabled? })`, `useOrganization(id)`, `useOrganizationLimitsQuery(orgId)` (→ `SystemOrganization`; derive with `deriveOrganizationLimits`) | `useCreateOrganization`, `useUpdateOrganization`, `useSaveOrganization` (`{ org, isNew }`), `useDeleteOrganization` — all invalidate `["organizations"]` and `["branding"]` | `orgKeys` (`all`, `detail(id)`, `limits(id)` = `["organizations", "limits", id]` — every key starts with `"organizations"`) |
 | `use-properties.ts` | `useProperties(orgId?)`, `useProperty(id)` | `useCreateProperty`, `useUpdateProperty` | `propertyKeys` |
 | `use-reports.ts` | `useRevenueReport(orgId, range)`, `useOccupancyReport(orgId, range)` | — | `reportKeys` |
 | `use-sessions.ts` | `useSessions`, `useConcurrentSessions` | `useTerminateSession`, `useTerminateAllSessions`, `useNotifyUser` | `sessionKeys` |
@@ -643,6 +647,10 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | File | Exports |
 |---|---|
 | `user-list.ts` | `sortUsersInvitedFirst(list)` (`/org/users` order), `visibleAdminUsers(list)` (drops `REMOVED`), `filterAdminUsers(list, { search, orgId, role, status })` (`/admin/users` filter bar), `userMutationErrorMessage(err, t)` (`errors.userLimitReached` for `USER_LIMIT_REACHED`, else the API message, else `errors.tryAgain`) — pure, unit-tested |
+| `tenant-branding.ts` | `DEFAULT_BRANDING`, `BrandingSource`, `resolveBrandingSource({ hostSlug, orgId, demoOrgId, useMocks })` (host slug → user org → demo org (mock only) → default) — pure, unit-tested |
+| `demo-org.ts` | `DEMO_ORG_KEY`, `DEMO_ORG_EVENT`, `setDemoOrgId(id \| null)`, `getDemoOrgId()` (mock-mode demo branding org) |
+| `mutation-errors.ts` | `apiErrorMessage(err, t)` (API message, else `errors.tryAgain`), `brandingSaveErrorMessage` (`409` → `errors.slugTaken`), `organizationSaveErrorMessage` (`403 LOCKED_FIELD` → `errors.lockedFields`) — pure, unit-tested |
+| `admin-organizations.ts` | `AdminOrganizationFilter`, `filterAdminOrganizations(list, { search, status, plan })` (`/admin/organizations` filter bar) — pure, unit-tested |
 | `api-errors.ts` | `apiErrorCode(err)`, `userLimitError(err)` → `{ maxUsers, currentCount } \| null` (403 `USER_LIMIT_REACHED`), `lockedFieldsError(err)` → `string[] \| null` (403 `LOCKED_FIELD`, `body.fields`), `isConflict(err)` (409) — pure, unit-tested |
 | `organization-limits.ts` | `OrganizationLimits`, `NEAR_LIMIT_PERCENT` (90), `deriveOrganizationLimits(org \| null, fallbackName)` (near ≥ 90 % and below the limit, full at `current >= max`, missing org ⇒ full / `canAddUser: false`) — pure, unit-tested |
 | `organization-payload.ts` | `toOrganizationPayload(org)` (drops `id`, `createdAt`, `totalUsers`, `totalOwners`, `superUser`, `currentUserCount`, `branding.organizationId` — the API rejects them), `toBrandingPatch(branding)` (drops `organizationId`), `ORG_ADMIN_EDITABLE_FIELDS`, `toOrgAdminPatch(draft, original)` (only changed name/address/city/county/contactEmail/contactPhone/website) — pure, unit-tested |
@@ -805,7 +813,7 @@ Render fields with `<Form>` / `<FormField>` from `src/components/ui/form.tsx`.
 | `useState` | Local UI state contained in one component (open/closed, current tab, controlled input mirror) |
 | **React Context** (`AuthProvider`, `ThemeProvider`, `LoadingProvider`) | Cross-cutting app-wide state. **Add new Context sparingly.** |
 | **TanStack Query** (`useQuery`, `useMutation`) | Anything that originates from a service (`src/services/*`). Always go through the matching `src/hooks/queries/*` hook — do not call services directly from components. |
-| Browser events (`window.addEventListener`) | Only `branding-update` (until task 3.4) and the mock-only `demo-org-id-change`. Users and user limits refresh through query invalidation instead. |
+| Browser events (`window.addEventListener`) | Only the mock-only `demo-org-id-change`. Users, user limits and branding refresh through query invalidation instead. |
 | **Zustand** | **Not used.** Do not introduce it without a strong reason. |
 
 ### Toasts (sonner)
@@ -876,7 +884,7 @@ The `<Toaster />` is mounted once inside `AppShell`.
 ### Phase 1 — mock data (still the default demo mode)
 - All data lives in `src/data/*.ts` as in-memory arrays.
 - Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
-- Cross-screen updates go through **query invalidation** (users and limits); `branding-update` (until task 3.4) and `demo-org-id-change` are the remaining browser events.
+- Cross-screen updates go through **query invalidation** (users, limits, organizations, branding); the mock-only `demo-org-id-change` is the remaining browser event.
 - Auth in **mock mode** is a demo: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
 - The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
 

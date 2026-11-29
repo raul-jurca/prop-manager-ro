@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/lib/auth-context";
-import { organizations } from "@/data/mockData";
-import type { Organization } from "@/types/organization.types";
+import { organizationSaveErrorMessage } from "@/lib/mutation-errors";
+import {
+  ORG_ADMIN_EDITABLE_FIELDS,
+  toOrgAdminPatch,
+  type OrgAdminEditableField,
+} from "@/lib/organization-payload";
+import { useOrganization, useUpdateOrganization } from "@/hooks/queries/use-organizations";
+import type { SystemOrganization } from "@/types/organization.types";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,31 +21,80 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrgBrandingSection } from "@/components/org/org-branding-section";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 
 export const Route = createFileRoute("/org/details")({
   component: OrgDetailsPage,
 });
 
+type EditableValues = Pick<SystemOrganization, OrgAdminEditableField>;
+
+/** i18n label key per ORG_ADMIN-editable field. */
+const FIELD_LABEL: Record<OrgAdminEditableField, string> = {
+  name: "orgAdmin.details.name",
+  address: "orgAdmin.details.address",
+  city: "orgAdmin.details.city",
+  county: "orgAdmin.details.county",
+  contactEmail: "orgAdmin.details.contactEmail",
+  contactPhone: "orgAdmin.details.contactPhone",
+  website: "orgAdmin.details.website",
+};
+
+const FIELD_INPUT_TYPE: Partial<Record<OrgAdminEditableField, string>> = {
+  contactEmail: "email",
+  contactPhone: "tel",
+  website: "url",
+};
+
+function editableValues(org: SystemOrganization): EditableValues {
+  const values = {} as EditableValues;
+  for (const key of ORG_ADMIN_EDITABLE_FIELDS) values[key] = org[key];
+  return values;
+}
+
 function OrgDetailsPage() {
-  const { t } = useTranslation();
   const { organization } = useAuth();
-  const org = organization!;
+  const orgQuery = useOrganization(organization?.id ?? "");
 
-  const [draft, setDraft] = useState<Organization>({ ...org });
-  const [isLoading, setIsLoading] = useState(true);
+  if (orgQuery.isError) return <QueryErrorState onRetry={() => void orgQuery.refetch()} />;
+  if (!orgQuery.data) return <OrgDetailsSkeleton />;
+  return <OrgDetailsContent key={orgQuery.data.id} org={orgQuery.data} />;
+}
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 250);
-    return () => clearTimeout(timer);
-  }, []);
+function OrgDetailsContent({ org }: { org: SystemOrganization }) {
+  const { t } = useTranslation();
+  const { refreshSession } = useAuth();
+  const updateOrg = useUpdateOrganization();
 
-  const save = () => {
-    const idx = organizations.findIndex((o) => o.id === org.id);
-    if (idx >= 0) organizations[idx] = { ...draft };
-    toast.success(t("orgAdmin.details.saved"));
+  // `saved` is the baseline the patch is computed against (the last saved values).
+  const [saved, setSaved] = useState<EditableValues>(() => editableValues(org));
+  const [draft, setDraft] = useState<EditableValues>(saved);
+
+  const save = async () => {
+    const patch = toOrgAdminPatch(draft, saved);
+    if (Object.keys(patch).length === 0) {
+      toast.info(t("orgAdmin.details.noChanges"));
+      return;
+    }
+    try {
+      const updated = await updateOrg.mutateAsync({ id: org.id, data: patch });
+      const next = editableValues(updated);
+      setSaved(next);
+      setDraft(next);
+      toast.success(t("orgAdmin.details.saved"));
+      // The shell reads the org name from the session (`/auth/me`).
+      await refreshSession();
+    } catch (err) {
+      toast.error(organizationSaveErrorMessage(err, t));
+    }
   };
 
-  if (isLoading) return <OrgDetailsSkeleton />;
+  const lockedFields: { label: string; value: string }[] = [
+    { label: t("orgAdmin.details.cui"), value: org.cui },
+    { label: t("orgAdmin.details.plan"), value: org.plan },
+    { label: t("orgAdmin.details.subdomain"), value: org.subdomain },
+    { label: t("orgAdmin.details.maxUsers"), value: String(org.maxUsers) },
+  ];
 
   return (
     <div className="space-y-8">
@@ -49,7 +104,7 @@ function OrgDetailsPage() {
           <p className="text-sm text-muted-foreground mt-1">{t("orgAdmin.details.subtitle")}</p>
         </div>
         <Badge variant="outline">
-          {draft.status === "SUSPENDED"
+          {org.status === "SUSPENDED"
             ? t("orgAdmin.details.statusSuspended")
             : t("orgAdmin.details.statusActive")}
         </Badge>
@@ -61,33 +116,38 @@ function OrgDetailsPage() {
             <CardTitle className="text-base">{t("orgAdmin.details.cardTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <Field label={t("orgAdmin.details.name")}>
-              <Input
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              />
-            </Field>
-            <Field label={t("orgAdmin.details.cui")}>
-              <Input
-                value={draft.cui}
-                onChange={(e) => setDraft({ ...draft, cui: e.target.value })}
-              />
-            </Field>
-            <Field label={t("orgAdmin.details.city")}>
-              <Input
-                value={draft.city}
-                onChange={(e) => setDraft({ ...draft, city: e.target.value })}
-              />
-            </Field>
-            <Field label={t("orgAdmin.details.plan")}>
-              <Input value={draft.plan ?? "Starter"} readOnly className="bg-muted" />
-              <p className="text-xs text-muted-foreground mt-1">{t("orgAdmin.details.planHint")}</p>
-            </Field>
+            {ORG_ADMIN_EDITABLE_FIELDS.map((key) => (
+              <Field key={key} label={t(FIELD_LABEL[key])}>
+                <Input
+                  type={FIELD_INPUT_TYPE[key] ?? "text"}
+                  value={draft[key]}
+                  onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                />
+              </Field>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("orgAdmin.details.lockedTitle")}</CardTitle>
+            <p className="text-xs text-muted-foreground">{t("orgAdmin.details.planHint")}</p>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-2">
+            {lockedFields.map((f) => (
+              <Field key={f.label} label={f.label}>
+                <Input value={f.value} readOnly className="bg-muted cursor-not-allowed" />
+              </Field>
+            ))}
           </CardContent>
         </Card>
 
         <div className="flex justify-end">
-          <Button onClick={save} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button
+            onClick={save}
+            disabled={updateOrg.isPending}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white"
+          >
             {t("orgAdmin.details.save")}
           </Button>
         </div>
@@ -95,7 +155,7 @@ function OrgDetailsPage() {
 
       <Separator />
 
-      <OrgBrandingSection />
+      <OrgBrandingSection orgId={org.id} orgName={org.name} />
     </div>
   );
 }

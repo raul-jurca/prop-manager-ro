@@ -2,19 +2,21 @@ import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
 import { toBrandingPatch } from "@/lib/organization-payload";
-import {
-  BRANDING_BY_SLUG,
-  DEFAULT_BRANDING,
-  MOCK_BRANDING,
-  saveBranding,
-} from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/lib/tenant-branding";
+import { BRANDING_BY_SLUG, MOCK_BRANDING, saveBranding } from "@/data/mock-branding";
+import { findSystemOrgForOrgId, mockUserOrgId } from "@/data/mock-system-organizations";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
 export const brandingService = {
   async getByOrgId(orgId: string): Promise<TenantBranding> {
     if (USE_MOCKS) {
       await delay(120);
-      return MOCK_BRANDING[orgId] ?? { ...DEFAULT_BRANDING, organizationId: orgId };
+      // A system org id (`sysorg-1`) reads the branding of its mock auth org (`org-1`).
+      return (
+        MOCK_BRANDING[mockUserOrgId(orgId)] ??
+        MOCK_BRANDING[orgId] ??
+        findSystemOrgForOrgId(orgId)?.branding ?? { ...DEFAULT_BRANDING, organizationId: orgId }
+      );
     }
     return apiClient.get<TenantBranding>(`/branding/${orgId}`);
   },
@@ -31,7 +33,7 @@ export const brandingService = {
   async update(orgId: string, data: TenantBranding): Promise<TenantBranding> {
     if (USE_MOCKS) {
       await delay(300);
-      saveBranding(orgId, data);
+      saveBranding(mockUserOrgId(orgId), data);
       return data;
     }
     return apiClient.patch<TenantBranding>(`/branding/${orgId}`, toBrandingPatch(data));

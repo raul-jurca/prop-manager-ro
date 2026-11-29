@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchCall, jsonResponse, stubLocalStorage } from "@/test/memory-storage";
-import { DEFAULT_BRANDING } from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/lib/tenant-branding";
 
 // Force the real-API code paths.
 vi.mock("@/lib/use-mocks", () => ({ USE_MOCKS: false }));

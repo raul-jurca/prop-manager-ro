@@ -170,7 +170,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   organization: SystemOrganization | null;
   allSubdomains: string[];
-  onSave: (org: SystemOrganization, isNew: boolean, superUserEmail?: string) => void;
+  /** Resolves `true` when the save succeeded; the drawer stays open (keeping the input) otherwise. */
+  onSave: (org: SystemOrganization, isNew: boolean, superUserEmail?: string) => Promise<boolean>;
 }
 
 function defaultValues(org: SystemOrganization | null): OrgFormValues {
@@ -297,7 +298,7 @@ export function OrganizationFormDrawer({
     TAB_FIELDS[key].filter((f) => (errors as Record<string, unknown>)[f]).length;
 
   const handleSubmit = form.handleSubmit(
-    (data) => {
+    async (data) => {
       if (subdomainTaken) {
         setTab("details");
         toast.error(t("system.organizations.toastSubdomainTaken"));
@@ -381,8 +382,7 @@ export function OrganizationFormDrawer({
           faviconUrl: null,
         },
       };
-      onSave(out, !organization, invitedEmail);
-      onOpenChange(false);
+      if (await onSave(out, !organization, invitedEmail)) onOpenChange(false);
     },
     () => {
       const order: (keyof typeof TAB_FIELDS)[] = ["details", "branding", "superUser", "limits"];

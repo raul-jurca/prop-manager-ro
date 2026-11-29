@@ -1,18 +1,5 @@
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
-export const DEFAULT_BRANDING: TenantBranding = {
-  organizationId: "default",
-  slug: "default",
-  organizationName: "PMS Platform",
-  logoUrl: null,
-  logoAltText: "PMS Platform",
-  loginImageUrl: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&q=80",
-  loginImageAlt: "Property management",
-  tagline: "Your properties, managed with excellence.",
-  primaryColor: "#4F46E5",
-  faviconUrl: null,
-};
-
 const vilaOana: TenantBranding = {
   organizationId: "org_001",
   slug: "vila-oana",
@@ -55,12 +42,17 @@ export const BRANDING_BY_SLUG: Record<string, TenantBranding> = {
 };
 
 const LS_PREFIX = "branding-";
-export const BRANDING_UPDATE_EVENT = "branding-update";
 
 /** Hydrate any previously-saved overrides from localStorage. */
 export function hydrateBrandingFromStorage() {
   if (typeof window === "undefined") return;
-  for (const orgId of Object.keys(MOCK_BRANDING)) {
+  const orgIds = new Set(Object.keys(MOCK_BRANDING));
+  // Also orgs saved later that have no seeded entry (e.g. a system org `sysorg-3`).
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(LS_PREFIX)) orgIds.add(key.slice(LS_PREFIX.length));
+  }
+  for (const orgId of orgIds) {
     const raw = localStorage.getItem(LS_PREFIX + orgId);
     if (!raw) continue;
     try {
@@ -75,7 +67,7 @@ export function hydrateBrandingFromStorage() {
   }
 }
 
-/** Persist branding for one org and broadcast an update event. */
+/** Persist branding for one org (readers refresh through the `["branding"]` query invalidation). */
 export function saveBranding(orgId: string, branding: TenantBranding) {
   MOCK_BRANDING[orgId] = branding;
   if (orgId === "org-1") MOCK_BRANDING["org_001"] = branding;
@@ -85,7 +77,6 @@ export function saveBranding(orgId: string, branding: TenantBranding) {
   if (branding.slug) BRANDING_BY_SLUG[branding.slug] = branding;
   if (typeof window !== "undefined") {
     localStorage.setItem(LS_PREFIX + orgId, JSON.stringify(branding));
-    window.dispatchEvent(new Event(BRANDING_UPDATE_EVENT));
   }
 }
 

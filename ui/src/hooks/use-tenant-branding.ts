@@ -1,64 +1,43 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  MOCK_BRANDING,
-  BRANDING_BY_SLUG,
-  DEFAULT_BRANDING,
-  BRANDING_UPDATE_EVENT,
-} from "@/data/mock-branding";
+import { useEffect, useState } from "react";
 import { useAuthSession } from "@/lib/auth-context";
+import { DEMO_ORG_EVENT, getDemoOrgId } from "@/lib/demo-org";
 import { getTenantSlugFromHost } from "@/lib/tenant-host";
+import { DEFAULT_BRANDING, resolveBrandingSource } from "@/lib/tenant-branding";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import { useBranding, useBrandingBySlug } from "@/hooks/queries/use-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
-const DEMO_KEY = "demo-org-id";
-const EVENT = "demo-org-id-change";
-
-export function setDemoOrgId(orgId: string | null) {
-  if (typeof window === "undefined") return;
-  if (orgId) localStorage.setItem(DEMO_KEY, orgId);
-  else localStorage.removeItem(DEMO_KEY);
-  window.dispatchEvent(new Event(EVENT));
-}
-
-export function getDemoOrgId(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(DEMO_KEY);
-}
-
 /**
- * Resolution priority (highest first):
- *   1. Hostname subdomain (e.g. vila-oana.localhost)
- *   2. Logged-in user's organization_id
- *   3. Demo override in localStorage
- *   4. Default platform branding
+ * The branding of the current tenant (login / reset-password screens). Source
+ * priority: host subdomain → signed-in user's org → demo org (mock only) →
+ * default — see `resolveBrandingSource`. Saves refresh it through the
+ * `["branding"]` query invalidation; until a query has data the default
+ * branding is shown, so the screen never blanks.
  */
 export function useTenantBranding(): TenantBranding {
   const { currentUser } = useAuthSession();
-  const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() => getDemoOrgId());
-  const [hostSlug, setHostSlug] = useState<string | null>(() => getTenantSlugFromHost());
-
-  const [, forceRerender] = useState(0);
+  const [hostSlug] = useState<string | null>(() => getTenantSlugFromHost());
+  const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() =>
+    USE_MOCKS ? getDemoOrgId() : null,
+  );
 
   useEffect(() => {
-    const sync = () => {
-      setDemoOrgIdState(getDemoOrgId());
-      setHostSlug(getTenantSlugFromHost());
-    };
-    const refresh = () => forceRerender((n) => n + 1);
-    window.addEventListener(EVENT, sync);
-    window.addEventListener("storage", sync);
-    window.addEventListener(BRANDING_UPDATE_EVENT, refresh);
-    return () => {
-      window.removeEventListener(EVENT, sync);
-      window.removeEventListener("storage", sync);
-      window.removeEventListener(BRANDING_UPDATE_EVENT, refresh);
-    };
+    if (!USE_MOCKS) return;
+    const sync = () => setDemoOrgIdState(getDemoOrgId());
+    window.addEventListener(DEMO_ORG_EVENT, sync);
+    return () => window.removeEventListener(DEMO_ORG_EVENT, sync);
   }, []);
 
-  return useMemo(() => {
-    if (hostSlug && BRANDING_BY_SLUG[hostSlug]) {
-      return BRANDING_BY_SLUG[hostSlug];
-    }
-    const orgId = currentUser?.organization_id ?? demoOrgId ?? "default";
-    return MOCK_BRANDING[orgId] ?? DEFAULT_BRANDING;
-  }, [currentUser, demoOrgId, hostSlug]);
+  const source = resolveBrandingSource({
+    hostSlug,
+    orgId: currentUser?.organization_id,
+    demoOrgId,
+    useMocks: USE_MOCKS,
+  });
+  const bySlug = useBrandingBySlug(source.kind === "slug" ? source.key : null);
+  const byOrg = useBranding(source.kind === "org" ? source.key : "");
+
+  if (source.kind === "slug") return bySlug.data ?? DEFAULT_BRANDING;
+  if (source.kind === "org") return byOrg.data ?? DEFAULT_BRANDING;
+  return DEFAULT_BRANDING;
 }
