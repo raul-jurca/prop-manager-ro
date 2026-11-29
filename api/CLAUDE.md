@@ -104,6 +104,7 @@ enum ListingStatus {
 }
 
 enum OtaPlatform   { Booking  Airbnb  VRBO  Expedia }
+enum BookingStatus { CONFIRMED  CANCELLED }
 enum OtaSyncState  { PENDING  SYNCING  SYNCED  FAILED }
 
 enum DeviceType    { desktop  tablet  mobile }
@@ -455,10 +456,14 @@ model Booking {
   currency        String   @default("RON")
   source          OtaPlatform?
   externalRef     String?
+  status          BookingStatus @default(CONFIRMED) // cancel = status change, never a delete
+  cancelledAt     DateTime?
+  cancelReason    String?
   created_at      DateTime @default(now())
   updated_at      DateTime @updatedAt
   @@index([organization_id])
   @@index([property_id, checkIn])
+  @@index([organization_id, status])
 }
 
 model OtaSync {
@@ -575,7 +580,7 @@ model AuditLog {
 | `REQUIRED_DOCS` (`src/routes/listings.$id.edit.tsx`) | `ListingDocument` (`kind`) |
 | `ChecklistItem` (`src/types/listing.types.ts`) | derived from `Listing` + children (NOT stored) |
 | `PropertyMessage` (`src/data/mockData.ts`) | `Message` / `MessageThread` |
-| `RevenueReport`, `OccupancyReport` (`src/types/report.types.ts`) | derived from `Booking` (NOT stored) |
+| `RevenueReport`, `OccupancyReport` (`src/types/report.types.ts`) | derived from `CONFIRMED` `Booking` rows (NOT stored) |
 
 ---
 
@@ -832,6 +837,39 @@ Used by `NotificationsBell` and `/notifications`.
 
 Both response shapes must match `src/types/report.types.ts` exactly (incl. `currency: "RON"`, `series: { date: "YYYY-MM-DD"; value: number }[]`).
 
+Only **`CONFIRMED`** bookings count (`ReportsRepository.findBookingsOverlappingRange` filters `status: "CONFIRMED"`) — a cancelled booking adds neither revenue nor occupancy. Revenue is attributed to the check-in day; occupancy on day D = properties with a stay `checkIn ≤ D < checkOut` / property count (OWNER: own properties only). `from` / `to` default to the trailing 30 days; `from > to` or a span > 366 days → **400** `VALIDATION_ERROR`. Covered by `test/reports.e2e-spec.ts`.
+
+---
+
+### BOOKINGS MODULE — `/api/bookings/*`
+*Planned frontend caller: `ui/src/services/bookings.service.ts` (step 5.3).* Every route resolves `@OrganizationId()` (SYSTEM_ADMINISTRATOR must pass `?organizationId=`, **400** otherwise). **Reads** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@CheckAbilities read Booking`; an `OWNER` only sees bookings of properties they own — anything else is **404**). **Writes** = `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER` (`create` / `update Booking`); AGENT / OWNER → **403**. Handlers return their own envelope (no `@UseEnvelope`).
+
+| Method | Path | Roles | Response |
+| --- | --- | --- | --- |
+| GET | `/api/bookings?propertyId&listingId&from&to&status&page&limit&organizationId` | reads | `{ data: BookingResponse[], meta: { total, page, limit } }`, ordered `checkIn` asc, then `created_at`. `from` / `to` (date-only or ISO, UTC day) select stays **overlapping** `[from, to]`; `from > to` → 400; `status` = `CONFIRMED` \| `CANCELLED`. |
+| GET | `/api/bookings/calendar?from&to&propertyId&organizationId` | reads | `{ data: { bookings: BookingResponse[] /* CONFIRMED only, unpaginated */, blocks: CalendarBlockResponse[] /* blocks of listings of the in-scope properties overlapping the range */ } }`. `from` / `to` required, `from ≤ to`, span ≤ 366 days, else **400** `VALIDATION_ERROR`. Declared before `/:id`. |
+| GET | `/api/bookings/:id` | reads | `{ data: BookingResponse }`; 404 outside the tenant / not the OWNER's. |
+| POST | `/api/bookings` | writes | **201** `{ data: BookingResponse }`. Body `{ propertyId, listingId?, guestName (1..200, trimmed), guestEmail?, checkIn, checkOut, totalAmount (int ≥ 0), currency? (^[A-Z]{3}$, default RON), source? (OtaPlatform), externalRef? (≤ 200) }`. Property not in the tenant → **404**; `listingId` not on that property → **400** `VALIDATION_ERROR` (field `listingId`); overlap → **409** `{ code: "BOOKING_OVERLAP", message, conflictingBookingId }`. Audit `booking.create` (entityId = the new id). |
+| PATCH | `/api/bookings/:id` | writes | `{ data }`. Body = the create fields minus `propertyId`, all optional; `listingId` / `guestEmail` / `source` / `externalRef` accept `null` to clear. A partial stay is merged with the stored one inside the property-locked transaction (after re-reading the row) and re-validated; when the days move, the overlap is re-checked excluding the booking itself (editing other fields never re-checks overlap). A `CANCELLED` booking → **409** `CONFLICT`. Audit `booking.update`. |
+| POST | `/api/bookings/:id/cancel` | writes | **200** `{ data }`, body `{ reason?: string ≤ 500 }`. `updateMany where { id, status: CONFIRMED }` → sets `status`, `cancelledAt`, `cancelReason`; an already cancelled booking → **409** `CONFLICT`, unknown → 404. Audit `booking.cancel`. |
+
+**Dates.** `checkIn` / `checkOut` are stored as UTC midnight of the calendar day; on the wire they are date-only `"YYYY-MM-DD"` (`check_in`, `check_out`), `check_out` **exclusive** (the departure day). Bodies accept only strict `YYYY-MM-DD` real dates with `checkOut > checkIn` and at most 365 nights. Calendar blocks are date-only too, `end_date` **inclusive** (listing-editor semantics).
+
+**Overlap rule.** A `CONFIRMED` stay may not overlap another `CONFIRMED` stay of the same property (`a.checkIn < b.checkOut AND a.checkOut > b.checkIn`; back-to-back stays are fine). `BookingsRepository.createChecked` / `updateChecked` run the check and the write in one `$transaction` that first locks the property row (`SELECT id FROM "Property" WHERE id = $1 AND organization_id = $2 FOR UPDATE`), so concurrent writes for one property serialise. Cancelled bookings never block; calendar blocks are shown, not enforced.
+
+**Wire shapes** (`bookings/booking.mapper.ts`):
+```ts
+BookingResponse = { id, organization_id, property_id, property_name, listing_id: string | null,
+  guest_name, guest_email: string | null, check_in, check_out, nights,
+  total_amount /* integer, whole currency units */, currency, source: OtaPlatform | null,
+  external_ref: string | null, status: "CONFIRMED" | "CANCELLED", cancelled_at: string | null,
+  cancel_reason: string | null, created_at, updated_at }
+CalendarBlockResponse = { id, listing_id, listing_title, property_id, start_date, end_date,
+  reason: string | null }
+```
+
+Every successful create / update / cancel emits `booking:changed` (§8). Covered by `test/bookings.e2e-spec.ts`.
+
 ---
 
 ### AUDIT MODULE — `/api/audit/*`
@@ -847,7 +885,7 @@ Backs `/admin/audit-log` and `/system/audit` (UI: `ui/src/services/audit.service
 Filters: `entity` (exact), `actor` (user id), `action` (exact action string), `role` (a `Role` value → the actor's **current** `User.role` — the role is not stored on the row, so a user's older rows follow a role change; or `SYSTEM` → rows without an actor, `actor_id IS NULL`, which also covers anonymous actions such as `auth.password_reset_requested`; unknown → 400), `from` / `to` (ISO, inclusive on `created_at`). A non-sysadmin token without an `organization_id` gets **403** (never an unscoped list).
 
 Action strings written today:
-- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id`, else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`. The decorator values in each controller are the source of truth.
+- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id` — top-level `result.id`, or `result.data.id` for routes that opt in with `@Audit({ …, enveloped: true })` because they return their own `{ data: row }` envelope (bookings) — else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`, `booking.create|update|cancel`. The decorator values in each controller are the source of truth.
 - `ListingsRepository.applyTransition` (inside the transition's transaction, with `before`/`after` `{ status }`): `listing.transition` — for **every** status change, whichever endpoint caused it (generic transition, approvals, the derived `DRAFT → IN_PROGRESS` on the first PATCH). The `POST /api/listings/:id/transition` handler therefore has no `@Audit` (it would write a second, empty row).
 
 ---
@@ -931,6 +969,8 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 | `seed-listing-approved` | `APPROVED` | complete, `otaPlatforms: [Booking, Airbnb]` — `POST /api/approvals/seed-listing-approved/publish` as `manager@demo.ro` creates two `OtaSync` rows that reach `SYNCED` (Redis required) |
 
 Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
+
+**Seed bookings** (dates **relative to the seed run**; stable ids upserted with an `update` that refreshes dates / status, so re-seeding keeps the demo current): a second owner property `seed-property-2` ("Vilă Brașov", no listing); `seed-booking-1..42` = 3 `CONFIRMED` stays per property and month (days 2–5, 15–19, 23–26) from month −5 to month +1 (the first stay of each `seed-property-1` month on `seed-listing-approved`); `seed-booking-cancelled` (`seed-property-1`, days 7–10 of the current month, `CANCELLED`); calendar block `seed-block-1` on `seed-listing-approved` (days 12–13 of the current month, reason "Maintenance"). None overlap.
 
 ---
 
@@ -1039,11 +1079,11 @@ Define abilities in `CaslAbilityFactory.createForUser(user)`:
 | Role | Can |
 | --- | --- |
 | `SYSTEM_ADMINISTRATOR` | `manage` `all` (no tenant filter). |
-| `ORG_ADMIN` | `manage` `Organization` (own, locked fields excluded), `manage` `User` (own org), `manage` `Property`, `manage` `Listing`, `manage` `TenantBranding`, `read` `AuditLog`, `read` `Report`. Cannot `manage` `UserSession` of others. |
-| `PUBLISHING_MANAGER` | `read,update` `Listing` where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL, APPROVED, LIVE, SUSPENDED}`. `manage` `OtaSync`. Cannot edit listing content fields (use field-level conditions). |
-| `AGENT` | `read,update` `Listing` where `assigned_agent_id = user.id`, status NOT in `{APPROVED, LIVE, SUSPENDED, ARCHIVED}`. `manage` `ListingPhoto/Document/Amenity/Pricing/CalendarBlock` for those listings. `read` `Property` (own org). |
-| `OWNER`  | `read` `Property` where `owner_id = user.id`. `read` `Listing` for own properties. `read` `Booking`, `Report`, `Message` for own properties. |
-| `DEVELOPER` | `read` `AuditLog`, system logs. No business mutations. |
+| `ORG_ADMIN` | `manage` `Organization` (own, locked fields excluded), `manage` `User` (own org), `manage` `Property`, `manage` `Listing`, `manage` `TenantBranding`, `read` `AuditLog`, `read` `Report`, `manage` `Booking`, `manage` `MessageThread`. Cannot `manage` `UserSession` of others. |
+| `PUBLISHING_MANAGER` | `read,update` `Listing` where `status ∈ {READY_FOR_APPROVAL, PENDING_APPROVAL, APPROVED, LIVE, SUSPENDED}`. `manage` `OtaSync`. `manage` `Booking`, `manage` `MessageThread`. Cannot edit listing content fields (use field-level conditions). |
+| `AGENT` | `read,update` `Listing` where `assigned_agent_id = user.id`, status NOT in `{APPROVED, LIVE, SUSPENDED, ARCHIVED}`. `manage` `ListingPhoto/Document/Amenity/Pricing/CalendarBlock` for those listings. `read` `Property` (own org). `read` `Booking`, `manage` `MessageThread`. |
+| `OWNER`  | `read` `Property` where `owner_id = user.id`. `read` `Listing` for own properties. `read` `Booking` (service narrows to own properties), `read` `Report`, `manage` `MessageThread` (own threads). |
+| `DEVELOPER` | `read` `AuditLog`, system logs. No business mutations. No `Booking` / `MessageThread`. |
 
 Apply via `@CheckAbilities({ action: 'update', subject: 'Listing' })` decorator + `AbilityGuard`.
 
@@ -1110,6 +1150,7 @@ Mount Socket.io under `/ws`. Authenticate the connection with the same access to
 | `session:updated` | server → client | `SessionUpdatedPayload` = `{ sessionId: string; userId: string; organizationId: string \| null; isActive: boolean }` (clients only re-fetch) | `system` (every SYSTEM_ADMINISTRATOR socket) | login + override (`isActive: true` for the new session), every `session:terminated` above (`isActive: false`) | `realtime-events.ts`: invalidates `["sessions"]` (`/system/sessions`) |
 | `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete (when a seat is freed) / restore | `realtime-events.ts`: patches `orgKeys.limits(organizationId)`, invalidates `["organizations"]`, `["users"]` (`useOrganizationLimits` / `<UserLimitBar />`) |
 | `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `realtime-events.ts`: invalidates `["ota"]` (`/manager/ota`) |
+| `booking:changed` | server → client | `BookingChangedPayload` = `{ bookingId: string; propertyId: string; action: "created" \| "updated" \| "cancelled" }` (ids only — clients refetch) | `org:{organizationId}` | `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` — after the write succeeded (`RealtimeService.emitBookingChanged`) | planned (step 5.3): invalidate `["bookings"]`, `["reports"]` |
 
 Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).
 
@@ -1172,7 +1213,7 @@ api/                                     # backend package (repo root: /api)
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
-│   └── seed.ts                          # demo org, 5 users (Password123!), seed-property-1, listings below
+│   └── seed.ts                          # demo org, 5 users (Password123!), seed-property-1/2, listings, bookings + block below
 ├── src/
 │   ├── main.ts                          # bootstrap, CORS, global pipes/filters
 │   ├── cors.ts                          # buildCorsOptions(CORS_ORIGINS) — allowlist + credentials
@@ -1210,9 +1251,11 @@ api/                                     # backend package (repo root: /api)
 │   │   │   └── ability.types.ts
 │   │   ├── pipes/
 │   │   │   └── validation.pipe.ts        # class-validator wrapper
-│   │   └── services/
-│   │       ├── crypto.service.ts         # bcrypt, signed tokens, password rules
-│   │       └── storage.service.ts        # R2 presign + key naming
+│   │   ├── services/
+│   │   │   ├── crypto.service.ts         # bcrypt, signed tokens, password rules
+│   │   │   └── storage.service.ts        # R2 presign + key naming
+│   │   └── utils/
+│   │       └── date-only.ts              # UTC-day parse/format, addDays, assertDateRange (reports + bookings)
 │   │
 │   ├── modules/
 │   │   ├── auth/
@@ -1262,6 +1305,7 @@ api/                                     # backend package (repo root: /api)
 │   │   ├── branding/     { controller, service, repository, dto/ }
 │   │   ├── notifications/{ controller, service, repository, dto/ }
 │   │   ├── reports/      { controller, service, repository, dto/ }
+│   │   ├── bookings/     { controller, service, repository, booking.mapper, bookings.util, dto/ }
 │   │   ├── audit/        { controller, service, repository, dto/ }
 │   │   │
 │   │   └── realtime/
@@ -1350,9 +1394,10 @@ api/                                     # backend package (repo root: /api)
 - Every path that ends a session (override, logout, password reset, admin terminate, refresh-token reuse) emits `session:terminated` + `session:updated` **after** its transaction commits, never inside it (a rolled-back change must not be announced). The socket handshake re-checks the session like `JwtAccessGuard`.
 
 ### E2E SUITE
-- `npm run test:e2e` needs Postgres + Redis (`npm run db:up`) and is **not** run in CI. Specs in `test/`: `app, approvals, audit, auth, branding, files, listings, notifications, organizations, ota-publish, password-reset, properties, realtime, sessions, users`. Each spec uses its own org subdomain / email suffix.
+- `npm run test:e2e` needs Postgres + Redis (`npm run db:up`) and is **not** run in CI. Specs in `test/`: `app, approvals, audit, auth, bookings, branding, files, listings, notifications, organizations, ota-publish, password-reset, properties, realtime, reports, sessions, users`. Each spec uses its own org subdomain / email suffix.
 - `realtime.e2e-spec.ts` starts the app with `app.listen(0)` and connects with `socket.io-client` (devDependency) through `test/realtime-helpers.ts` (`connectAuthed` waits until the gateway joined the socket's rooms). It covers handshake rejection (no / bad token, logged-out and overridden sessions → `SESSION_TERMINATED`), the override push (`OVERRIDDEN` + server disconnect), `session:updated` to the `system` room only, `notification:new`, `org:user-count-changed` and `listing:status-changed`.
 - `password-reset.e2e-spec.ts` spies on `MailService.sendPasswordReset` to capture the link: unknown email (204, no mail), weak password (400, token kept), confirm (204) ends the old access token / refresh cookie (`SESSION_TERMINATED`) and pushes `PASSWORD_RESET` to a connected socket, new password logs in and the old one does not, token reuse → 401.
+- `bookings.e2e-spec.ts` (org `e2e-bookings` + `e2e-bookings-other`): create + `booking.create` audit row with the new id, `BOOKING_OVERLAP` 409, back-to-back stay, list filters / pagination, OWNER scoping (404 for another owner's booking), AGENT / OWNER writes 403, other org 404, PATCH, cancel 200 then 409, a cancelled stay no longer blocks, calendar (bookings + blocks, validation), sysadmin `?organizationId=`, `booking:changed` on an org member's socket. `reports.e2e-spec.ts` (org `e2e-reports`): revenue total + per-day series, occupancy, OWNER vs ORG_ADMIN scope, cancelled bookings excluded, 400 for `from > to` / > 366 days, AGENT 403, sysadmin `?organizationId=`.
 - Known flake: a full e2e run can 401 intermittently (single-session policy across specs) — re-run the single spec before treating it as a regression.
 
 ---

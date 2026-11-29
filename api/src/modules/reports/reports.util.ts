@@ -1,6 +1,13 @@
-import { BadRequestException } from "@nestjs/common";
+import {
+  DAY_MS,
+  addDays,
+  assertDateRange,
+  parseDateOnly,
+  parseDateParam,
+  toDateKey,
+} from "../../common/utils/date-only";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Longest report window, in days (inclusive). */
 const MAX_RANGE_DAYS = 366;
 const DEFAULT_WINDOW_DAYS = 30;
 
@@ -20,17 +27,6 @@ export interface BookingOccupancyInput {
   checkOut: Date;
 }
 
-/** Normalizes a "YYYY-MM-DD" or full ISO string to a UTC-midnight Date for that calendar date. */
-function parseDateOnly(value: string): Date {
-  const datePart = value.slice(0, 10);
-  const [year, month, day] = datePart.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
 /**
  * Resolves the [from, to] window for a report request.
  * Defaults to a trailing 30-day window ending "now" when both are omitted
@@ -42,28 +38,11 @@ export function resolveDateRange(
   to: string | undefined,
   now: Date = new Date(),
 ): { from: Date; to: Date } {
-  const toDate = to ? parseDateOnly(to) : parseDateOnly(now.toISOString());
+  const toDate = to ? parseDateParam(to, "to") : parseDateOnly(now.toISOString());
   const fromDate = from
-    ? parseDateOnly(from)
-    : new Date(toDate.getTime() - (DEFAULT_WINDOW_DAYS - 1) * DAY_MS);
-
-  if (fromDate.getTime() > toDate.getTime()) {
-    throw new BadRequestException({
-      code: "VALIDATION_ERROR",
-      message: "`from` must be on or before `to`.",
-      errors: [{ field: "from", message: "must not be after `to`" }],
-    });
-  }
-
-  const spanDays = Math.round((toDate.getTime() - fromDate.getTime()) / DAY_MS) + 1;
-  if (spanDays > MAX_RANGE_DAYS) {
-    throw new BadRequestException({
-      code: "VALIDATION_ERROR",
-      message: `Date range must not exceed ${MAX_RANGE_DAYS} days.`,
-      errors: [{ field: "to", message: `range too large (max ${MAX_RANGE_DAYS} days)` }],
-    });
-  }
-
+    ? parseDateParam(from, "from")
+    : addDays(toDate, -(DEFAULT_WINDOW_DAYS - 1));
+  assertDateRange(fromDate, toDate, MAX_RANGE_DAYS);
   return { from: fromDate, to: toDate };
 }
 

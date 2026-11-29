@@ -19,7 +19,7 @@ describe("ReportsRepository", () => {
     repository = new ReportsRepository(prisma);
   });
 
-  it("queries bookings overlapping the range without an owner filter", async () => {
+  it("queries CONFIRMED bookings overlapping the range without an owner filter", async () => {
     bookingFindMany.mockResolvedValue([
       {
         property_id: "p1",
@@ -35,6 +35,7 @@ describe("ReportsRepository", () => {
 
     expect(bookingFindMany).toHaveBeenCalledWith({
       where: {
+        status: "CONFIRMED",
         checkIn: { lt: new Date("2026-07-06T00:00:00.000Z") },
         checkOut: { gt: from },
       },
@@ -59,6 +60,7 @@ describe("ReportsRepository", () => {
 
     expect(bookingFindMany).toHaveBeenCalledWith({
       where: {
+        status: "CONFIRMED",
         checkIn: { lt: new Date("2026-07-06T00:00:00.000Z") },
         checkOut: { gt: from },
         property: { owner_id: "owner-1" },

@@ -16,6 +16,12 @@ export const AUDIT_KEY = "audit";
 export interface AuditMeta {
   action: string;
   entity: string;
+  /**
+   * Opt-in: the handler returns its own `{ data: row }` envelope and that row is the audited
+   * entity, so its id wins over the `:id` route param. Off by default so routes whose envelope
+   * holds a different entity (e.g. OTA connect → OtaSync for listing `:id`) keep the route id.
+   */
+  enveloped?: boolean;
 }
 export const Audit = (meta: AuditMeta): MethodDecorator & ClassDecorator =>
   SetMetadata(AUDIT_KEY, meta);
@@ -52,7 +58,7 @@ export class AuditInterceptor implements NestInterceptor {
               actor_id: user?.sub ?? null,
               action: meta.action,
               entity: meta.entity,
-              entityId: this.extractId(result) ?? this.routeId(request),
+              entityId: this.extractId(result, meta) ?? this.routeId(request),
               ipAddress: request.ip ?? null,
               userAgent: request.headers["user-agent"] ?? null,
             },
@@ -70,11 +76,26 @@ export class AuditInterceptor implements NestInterceptor {
     return typeof id === "string" ? id : null;
   }
 
-  private extractId(result: unknown): string | null {
-    if (typeof result === "object" && result !== null && "id" in result) {
-      const id = result.id;
-      return typeof id === "string" ? id : null;
+  /**
+   * The acted-on entity's id: a top-level `result.id`, or — for `enveloped` routes, which return
+   * their own `{ data: row }` (this interceptor runs before EnvelopeInterceptor) — `result.data.id`.
+   * A list payload (`{ data: [...] }`) carries no single id → null (the route id is used).
+   */
+  private extractId(result: unknown, meta: AuditMeta): string | null {
+    const own = idOf(result);
+    if (own !== null) {
+      return own;
+    }
+    if (meta.enveloped && typeof result === "object" && result !== null && "data" in result) {
+      return idOf(result.data);
     }
     return null;
   }
+}
+
+function idOf(value: unknown): string | null {
+  if (typeof value === "object" && value !== null && "id" in value) {
+    return typeof value.id === "string" ? value.id : null;
+  }
+  return null;
 }

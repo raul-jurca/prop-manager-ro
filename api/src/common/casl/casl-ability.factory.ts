@@ -15,6 +15,9 @@ export class CaslAbilityFactory {
     // AGENT and OWNER POST/PATCH properties and lets all authenticated roles GET
     // properties/listings/branding, so those reads/writes are granted here even though
     // §6's prose calls OWNER "read-only". Module code MUST NOT re-edit this factory.
+    // Deliberate extension (step 5, docs/plans/2026-11-29-step-5-bookings-messages.md
+    // decision 3): Booking (staff manage, AGENT/OWNER read) and MessageThread (every
+    // org role except DEVELOPER manages its own threads) were added here.
     switch (user.role) {
       case "SYSTEM_ADMINISTRATOR":
         can("manage", "all");
@@ -29,6 +32,8 @@ export class CaslAbilityFactory {
         can("read", "AuditLog");
         can("read", "Report");
         can("read", "Notification");
+        can("manage", "Booking");
+        can("manage", "MessageThread");
         break;
 
       case "PUBLISHING_MANAGER":
@@ -38,6 +43,8 @@ export class CaslAbilityFactory {
         can("manage", "OtaSync");
         can("read", "TenantBranding");
         can("read", "Notification");
+        can("manage", "Booking");
+        can("manage", "MessageThread");
         break;
 
       case "AGENT":
@@ -49,6 +56,8 @@ export class CaslAbilityFactory {
         can("update", "Listing");
         can("read", "TenantBranding");
         can("read", "Notification");
+        can("read", "Booking");
+        can("manage", "MessageThread");
         break;
 
       case "OWNER":
@@ -59,6 +68,8 @@ export class CaslAbilityFactory {
         can("read", "Report");
         can("read", "TenantBranding");
         can("read", "Notification");
+        can("read", "Booking");
+        can("manage", "MessageThread");
         break;
 
       case "DEVELOPER":

@@ -14,6 +14,7 @@ import { validateEnv } from "./config/env.validation";
 import { ApprovalsModule } from "./modules/approvals/approvals.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { BookingsModule } from "./modules/bookings/bookings.module";
 import { BrandingModule } from "./modules/branding/branding.module";
 import { FilesModule } from "./modules/files/files.module";
 import { JwtAccessGuard } from "./modules/auth/guards/jwt-access.guard";
@@ -45,6 +46,7 @@ import { PrismaModule } from "./prisma/prisma.module";
     BrandingModule,
     SessionsModule,
     ReportsModule,
+    BookingsModule,
     AuditModule,
   ],
   controllers: [AppController],

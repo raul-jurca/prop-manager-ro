@@ -31,6 +31,13 @@ describe("RealtimeService", () => {
     expect(emit).toHaveBeenCalledWith("custom:event", { b: 2 });
   });
 
+  it("emitBookingChanged emits booking:changed to the org room", () => {
+    const payload = { bookingId: "b1", propertyId: "p1", action: "created" as const };
+    service.emitBookingChanged("org1", payload);
+    expect(to).toHaveBeenCalledWith("org:org1");
+    expect(emit).toHaveBeenCalledWith("booking:changed", payload);
+  });
+
   it("emitToSystem targets the system room", () => {
     service.emitToSystem("custom:event", { c: 3 });
     expect(to).toHaveBeenCalledWith("system");
