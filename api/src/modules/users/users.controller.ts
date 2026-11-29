@@ -8,6 +8,7 @@ import { AccessTokenPayload } from "../auth/auth.types";
 import { InviteUserDto } from "./dto/invite-user.dto";
 import { ListUsersQueryDto } from "./dto/list-users-query.dto";
 import { UpdateRoleDto } from "./dto/update-role.dto";
+import { UpdateUserDto } from "./dto/update-user.dto";
 import { UserResponseDto } from "./users.mapper";
 import { UsersService } from "./users.service";
 
@@ -44,6 +45,42 @@ export class UsersController {
     @Body() dto: InviteUserDto,
   ): Promise<UserResponseDto> {
     return this.usersService.invite(user, dto);
+  }
+
+  @Patch(":id")
+  @Roles(Role.ORG_ADMIN)
+  @CheckAbilities({ action: "update", subject: "User" })
+  @Audit({ action: "user.update", entity: "User" })
+  update(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id") id: string,
+    @Body() dto: UpdateUserDto,
+  ): Promise<UserResponseDto> {
+    return this.usersService.update(user, id, dto);
+  }
+
+  @Post(":id/resend-invite")
+  @HttpCode(200)
+  @Roles(Role.ORG_ADMIN)
+  @CheckAbilities({ action: "update", subject: "User" })
+  @Audit({ action: "user.resend-invite", entity: "User" })
+  resendInvite(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id") id: string,
+  ): Promise<{ ok: true }> {
+    return this.usersService.resendInvite(user, id);
+  }
+
+  @Post(":id/restore")
+  @HttpCode(200)
+  @Roles(Role.ORG_ADMIN)
+  @CheckAbilities({ action: "update", subject: "User" })
+  @Audit({ action: "user.restore", entity: "User" })
+  restore(
+    @CurrentUser() user: AccessTokenPayload,
+    @Param("id") id: string,
+  ): Promise<UserResponseDto> {
+    return this.usersService.restore(user, id);
   }
 
   @Patch(":id/role")

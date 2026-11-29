@@ -9,7 +9,7 @@ import { AccessTokenPayload } from "../auth/auth.types";
 import { CreateListingDto } from "./dto/create-listing.dto";
 import { TransitionListingDto } from "./dto/transition-listing.dto";
 import { UpdateListingDto } from "./dto/update-listing.dto";
-import { ListingDetailResponse, ListingResponse } from "./listing.mapper";
+import { ListingDetailResponse, ListingListItem, ListingResponse } from "./listing.mapper";
 import { ListingsService } from "./listings.service";
 import { ChecklistItem } from "./state-machine/checklist.evaluator";
 
@@ -29,7 +29,7 @@ export class ListingsController {
   @Get()
   @Roles(...READ_ROLES)
   @CheckAbilities({ action: "read", subject: "Listing" })
-  getAll(@CurrentUser() user: AccessTokenPayload): Promise<ListingResponse[]> {
+  getAll(@CurrentUser() user: AccessTokenPayload): Promise<ListingListItem[]> {
     return this.listings.getAll(user);
   }
 

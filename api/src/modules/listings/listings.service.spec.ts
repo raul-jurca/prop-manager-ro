@@ -16,7 +16,13 @@ const flat = (o: Record<string, unknown> = {}) => ({
 
 function make() {
   const repo = {
-    findAll: jest.fn().mockResolvedValue([flat()]),
+    findAll: jest.fn().mockResolvedValue([
+      {
+        ...flat(),
+        assignedAgent: { firstName: "Aria", lastName: "Agent" },
+        property: { owner: { firstName: "Otto", lastName: "Owner" } },
+      },
+    ]),
     findFlatById: jest.fn().mockResolvedValue(flat()),
     findDetailById: jest.fn().mockResolvedValue({
       ...flat(),
@@ -64,8 +70,9 @@ const admin = { sub: "admin_1", role: "ORG_ADMIN" as const, organization_id: "or
 describe("ListingsService", () => {
   it("getAll filters by owner for OWNER role", async () => {
     const { service, repo } = make();
-    await service.getAll(owner as never);
+    const items = await service.getAll(owner as never);
     expect(repo.findAll).toHaveBeenCalledWith("owner_1");
+    expect(items[0]).toMatchObject({ assigned_agent_name: "Aria Agent", owner_name: "Otto Owner" });
     await service.getAll(agent as never);
     expect(repo.findAll).toHaveBeenLastCalledWith(undefined);
   });

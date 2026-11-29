@@ -17,20 +17,26 @@ function mockPrisma() {
 }
 
 describe("ListingsRepository", () => {
-  it("findAll applies an owner filter only when ownerId is provided", async () => {
+  it("findAll applies an owner filter only when ownerId is provided and includes agent/owner names", async () => {
     const { prisma, spies } = mockPrisma();
     const repo = new ListingsRepository(prisma as never);
 
     await repo.findAll();
+    const include = {
+      assignedAgent: { select: { firstName: true, lastName: true } },
+      property: { select: { owner: { select: { firstName: true, lastName: true } } } },
+    };
     expect(spies.listingFindMany).toHaveBeenCalledWith({
       where: {},
       orderBy: { updated_at: "desc" },
+      include,
     });
 
     await repo.findAll("owner_1");
     expect(spies.listingFindMany).toHaveBeenLastCalledWith({
       where: { property: { owner_id: "owner_1" } },
       orderBy: { updated_at: "desc" },
+      include,
     });
   });
 

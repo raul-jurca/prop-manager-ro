@@ -43,6 +43,25 @@ export function toListingResponse(row: ListingFlatRow): ListingResponse {
   return response;
 }
 
+/** `GET /listings` item: the flat shape plus the names dashboards show. */
+export type ListingListItem = ListingResponse & {
+  assigned_agent_name: string;
+  owner_name: string;
+};
+
+interface ListingListRow extends ListingFlatRow {
+  assignedAgent: { firstName: string; lastName: string };
+  property: { owner: { firstName: string; lastName: string } };
+}
+
+export function toListingListItem(row: ListingListRow): ListingListItem {
+  return {
+    ...toListingResponse(row),
+    assigned_agent_name: toPersonName(row.assignedAgent),
+    owner_name: toPersonName(row.property.owner),
+  };
+}
+
 export interface ListingPhotoResponse {
   id: string;
   url: string;

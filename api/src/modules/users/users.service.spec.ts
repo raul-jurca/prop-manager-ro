@@ -1,4 +1,9 @@
-import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { InviteUserDto } from "./dto/invite-user.dto";
 import { UsersRepository } from "./users.repository";
@@ -12,7 +17,11 @@ function makeRepoMock() {
     createWithLimitCheck: jest.fn(),
     toggleStatus: jest.fn(),
     remove: jest.fn(),
+    restore: jest.fn(),
     updateRole: jest.fn(),
+    updateProfile: jest.fn(),
+    replaceInviteToken: jest.fn(),
+    findOrganizationName: jest.fn(),
   } as unknown as jest.Mocked<UsersRepository>;
 }
 
@@ -32,6 +41,15 @@ function makeRealtimeMock() {
 }
 function makeConfigMock(frontendUrl = "http://localhost:8080") {
   return { getOrThrow: jest.fn().mockReturnValue(frontendUrl), get: jest.fn() };
+}
+
+const SIGNED_EXPIRES_AT = new Date("2026-12-06T12:00:00.000Z");
+function makeTokensMock() {
+  return {
+    signPasswordReset: jest
+      .fn()
+      .mockResolvedValue({ token: "signed-reset-jwt", expiresAt: SIGNED_EXPIRES_AT }),
+  };
 }
 
 function sysadmin(): AccessTokenPayload {
@@ -66,6 +84,7 @@ function makeService(repo: jest.Mocked<UsersRepository>) {
     makeMailMock() as never,
     makeRealtimeMock() as never,
     makeConfigMock() as never,
+    makeTokensMock() as never,
   );
 }
 
@@ -208,15 +227,22 @@ describe("UsersService.invite", () => {
     crypto.hashToken.mockResolvedValue("hashed-token");
     const mail = makeMailMock();
     const realtime = makeRealtimeMock();
+    const tokens = makeTokensMock();
     const service = new UsersService(
       repo,
       crypto,
       mail as never,
       realtime as never,
       makeConfigMock("http://localhost:8080") as never,
+      tokens as never,
     );
 
     const result = await service.invite(orgAdmin("org_1"), dto);
+    expect(tokens.signPasswordReset).toHaveBeenCalledWith(
+      { sub: expect.any(String) as string, jti: expect.any(String) as string },
+      "7d",
+    );
+    const [[signInput]] = tokens.signPasswordReset.mock.calls as [[{ sub: string; jti: string }]];
 
     expect(repo.createWithLimitCheck).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -227,9 +253,17 @@ describe("UsersService.invite", () => {
         avatarInitials: "NA",
         role: "AGENT",
         passwordHash: "hashed-password",
-        resetTokenHash: "hashed-token",
+        inviteToken: {
+          id: expect.any(String) as string,
+          tokenHash: "hashed-token",
+          expiresAt: SIGNED_EXPIRES_AT,
+        },
       }),
     );
+    const { userId, inviteToken } = repo.createWithLimitCheck.mock.calls[0][0];
+    // The token's sub is the created user's id and its jti is the stored row id.
+    expect(signInput).toEqual({ sub: userId, jti: inviteToken.id });
+    expect(crypto.hashToken).toHaveBeenCalledWith("signed-reset-jwt");
     expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
       organizationId: "org_1",
       currentUserCount: 3,
@@ -239,8 +273,8 @@ describe("UsersService.invite", () => {
       dto.email,
       expect.objectContaining({ organizationName: "Acme SRL" }),
     );
-    expect((mail.sendInvite.mock.calls[0][1] as { inviteUrl: string }).inviteUrl).toContain(
-      "http://localhost:8080/reset-password?token=",
+    expect((mail.sendInvite.mock.calls[0][1] as { inviteUrl: string }).inviteUrl).toBe(
+      "http://localhost:8080/reset-password?token=signed-reset-jwt",
     );
     expect(result.id).toBe("user_new");
   });
@@ -265,6 +299,7 @@ describe("UsersService.invite", () => {
       mail as never,
       realtime as never,
       makeConfigMock() as never,
+      makeTokensMock() as never,
     );
 
     await expect(service.invite(orgAdmin("org_1"), dto)).rejects.toThrow(ForbiddenException);
@@ -416,6 +451,7 @@ describe("UsersService.toggleStatus", () => {
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,
+      makeTokensMock() as never,
     );
 
     const result = await service.toggleStatus(orgAdmin("org_1"), "u1");
@@ -460,6 +496,7 @@ describe("UsersService.toggleStatus", () => {
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,
+      makeTokensMock() as never,
     );
 
     await service.toggleStatus(sysadmin(), "u1");
@@ -500,16 +537,241 @@ describe("UsersService.remove", () => {
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,
+      makeTokensMock() as never,
     );
 
     const result = await service.remove(orgAdmin("org_1"), "u1");
 
-    expect(repo.remove).toHaveBeenCalledWith("u1", "org_1");
+    expect(repo.remove).toHaveBeenCalledWith("u1", "org_1", "ACTIVE");
     expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
       organizationId: "org_1",
       currentUserCount: 1,
       maxUsers: 5,
     });
     expect(result.status).toBe("REMOVED");
+  });
+});
+
+describe("UsersService.update", () => {
+  it("throws 404 when an ORG_ADMIN targets a user in another org", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ organization_id: "org_2" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.update(orgAdmin("org_1"), "u1", { name: "X Y" })).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(repo.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("splits the name, recomputes initials and passes phone / mfaMethod through", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow() as never);
+    repo.updateProfile.mockResolvedValue(
+      makeUserRow({
+        firstName: "Maria",
+        lastName: "Elena Ionescu",
+        avatarInitials: "ME",
+        phone: "+40711",
+        mfaMethod: "phone",
+      }) as never,
+    );
+    const service = makeService(repo);
+
+    const result = await service.update(orgAdmin("org_1"), "u1", {
+      name: "Maria Elena Ionescu",
+      phone: "+40711",
+      mfaMethod: "phone",
+    });
+
+    expect(repo.updateProfile).toHaveBeenCalledWith("u1", {
+      firstName: "Maria",
+      lastName: "Elena Ionescu",
+      avatarInitials: "ME",
+      phone: "+40711",
+      mfaMethod: "phone",
+    });
+    expect(result.name).toBe("Maria Elena Ionescu");
+    expect(result.mfaMethod).toBe("phone");
+  });
+
+  it("only writes the fields that were sent", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow() as never);
+    repo.updateProfile.mockResolvedValue(makeUserRow({ phone: "+40700" }) as never);
+    const service = makeService(repo);
+
+    await service.update(orgAdmin("org_1"), "u1", { phone: "+40700" });
+
+    expect(repo.updateProfile).toHaveBeenCalledWith("u1", { phone: "+40700" });
+  });
+});
+
+describe("UsersService.update phone / MFA consistency", () => {
+  it("rejects mfaMethod phone for a user without a phone (400)", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ phone: null }) as never);
+    const service = makeService(repo);
+
+    await expect(service.update(orgAdmin("org_1"), "u1", { mfaMethod: "phone" })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(repo.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("rejects clearing the phone while MFA stays on phone (400)", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ phone: "+40700", mfaMethod: "phone" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.update(orgAdmin("org_1"), "u1", { phone: null })).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
+  it("allows clearing the phone together with switching MFA back to email", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ phone: "+40700", mfaMethod: "phone" }) as never);
+    repo.updateProfile.mockResolvedValue(makeUserRow() as never);
+    const service = makeService(repo);
+
+    await service.update(orgAdmin("org_1"), "u1", { phone: null, mfaMethod: "email" });
+
+    expect(repo.updateProfile).toHaveBeenCalledWith("u1", { phone: null, mfaMethod: "email" });
+  });
+});
+
+describe("UsersService.resendInvite", () => {
+  it("throws 409 CONFLICT for a user who is not INVITED", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "ACTIVE" }) as never);
+    const mail = makeMailMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock(),
+      mail as never,
+      makeRealtimeMock() as never,
+      makeConfigMock() as never,
+      makeTokensMock() as never,
+    );
+
+    await expect(service.resendInvite(orgAdmin("org_1"), "u1")).rejects.toThrow(ConflictException);
+    expect(repo.replaceInviteToken).not.toHaveBeenCalled();
+    expect(mail.sendInvite).not.toHaveBeenCalled();
+  });
+
+  it("throws 404 for a cross-tenant target", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(
+      makeUserRow({ status: "INVITED", organization_id: "org_2" }) as never,
+    );
+    const service = makeService(repo);
+
+    await expect(service.resendInvite(orgAdmin("org_1"), "u1")).rejects.toThrow(NotFoundException);
+  });
+
+  it("replaces the invite token with a fresh 7-day one and re-sends the invite email", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "INVITED" }) as never);
+    repo.findOrganizationName.mockResolvedValue("Acme SRL");
+    const crypto = makeCryptoMock();
+    crypto.hashToken.mockResolvedValue("hashed-token");
+    const mail = makeMailMock();
+    const tokens = makeTokensMock();
+    const service = new UsersService(
+      repo,
+      crypto,
+      mail as never,
+      makeRealtimeMock() as never,
+      makeConfigMock("http://localhost:8080") as never,
+      tokens as never,
+    );
+
+    const result = await service.resendInvite(orgAdmin("org_1"), "u1");
+
+    expect(result).toEqual({ ok: true });
+    expect(tokens.signPasswordReset).toHaveBeenCalledWith(
+      { sub: "u1", jti: expect.any(String) as string },
+      "7d",
+    );
+    const [[{ jti }]] = tokens.signPasswordReset.mock.calls as [[{ sub: string; jti: string }]];
+    expect(repo.replaceInviteToken).toHaveBeenCalledWith("u1", {
+      id: jti,
+      tokenHash: "hashed-token",
+      expiresAt: SIGNED_EXPIRES_AT,
+    });
+    expect(mail.sendInvite).toHaveBeenCalledWith(
+      "a@b.ro",
+      expect.objectContaining({ organizationName: "Acme SRL" }),
+    );
+    const { inviteUrl } = mail.sendInvite.mock.calls[0][1] as { inviteUrl: string };
+    expect(inviteUrl).toBe("http://localhost:8080/reset-password?token=signed-reset-jwt");
+  });
+});
+
+describe("UsersService.restore", () => {
+  it("throws 409 CONFLICT for a user who is not REMOVED", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "ACTIVE" }) as never);
+    const service = makeService(repo);
+
+    await expect(service.restore(orgAdmin("org_1"), "u1")).rejects.toThrow(ConflictException);
+    expect(repo.restore).not.toHaveBeenCalled();
+  });
+
+  it("propagates 403 USER_LIMIT_REACHED without emitting", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "REMOVED" }) as never);
+    repo.restore.mockRejectedValue(
+      new ForbiddenException({
+        statusCode: 403,
+        code: "USER_LIMIT_REACHED",
+        message: "Organization has reached its user limit.",
+        maxUsers: 5,
+        currentCount: 5,
+      }),
+    );
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock(),
+      makeMailMock() as never,
+      realtime as never,
+      makeConfigMock() as never,
+      makeTokensMock() as never,
+    );
+
+    await expect(service.restore(orgAdmin("org_1"), "u1")).rejects.toMatchObject({
+      response: { code: "USER_LIMIT_REACHED", maxUsers: 5, currentCount: 5 },
+    });
+    expect(realtime.emitUserCountChanged).not.toHaveBeenCalled();
+  });
+
+  it("restores a REMOVED user to ACTIVE and emits org:user-count-changed", async () => {
+    const repo = makeRepoMock();
+    repo.findById.mockResolvedValue(makeUserRow({ status: "REMOVED" }) as never);
+    repo.restore.mockResolvedValue({
+      user: makeUserRow({ status: "ACTIVE" }) as never,
+      organization: { maxUsers: 5, currentUserCount: 4 },
+    });
+    const realtime = makeRealtimeMock();
+    const service = new UsersService(
+      repo,
+      makeCryptoMock(),
+      makeMailMock() as never,
+      realtime as never,
+      makeConfigMock() as never,
+      makeTokensMock() as never,
+    );
+
+    const result = await service.restore(orgAdmin("org_1"), "u1");
+
+    expect(repo.restore).toHaveBeenCalledWith("u1", "org_1");
+    expect(realtime.emitUserCountChanged).toHaveBeenCalledWith("org_1", {
+      organizationId: "org_1",
+      currentUserCount: 4,
+      maxUsers: 5,
+    });
+    expect(result.status).toBe("ACTIVE");
   });
 });
