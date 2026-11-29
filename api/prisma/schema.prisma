@@ -523,6 +523,7 @@ model MessageThreadParticipant {
   lastReadAt DateTime?
 
   @@unique([thread_id, user_id])
+  @@index([user_id])
 }
 
 model Message {

@@ -128,6 +128,11 @@ review page (approve / return / suspend / publish), the agent listings table
   relative to the seed run and refreshed on every re-run. Served by
   `GET /api/bookings` / `GET /api/bookings/calendar`; reports count confirmed
   bookings only.
+- **Seed message threads**: `seed-thread-1` (`owner@demo.ro` ↔ `agent@demo.ro`
+  on `seed-property-1`, 5 messages over the last 2 days, the last one from the
+  agent still unread by the owner) and `seed-thread-2` (`owner@demo.ro` ↔
+  `admin@demo.ro` on `seed-property-2`, 2 messages, all read). Served by
+  `GET /api/messages/threads` (`meta.unread` = threads with unread messages).
 - **How to verify end to end:**
   1. As `agent@demo.ro`, open `/listings/seed-listing-ready/edit` — the
      checklist is 100 %; **Submit for approval** → `PENDING_APPROVAL`.
@@ -205,7 +210,7 @@ review page (approve / return / suspend / publish), the agent listings table
 
 > **Status.** The backend implements the full Phase 2 API (auth, organizations,
 > users, properties, listings + state machine, approvals, OTA, files, sessions,
-> branding, notifications, reports, audit, realtime). In the UI, authentication
+> branding, notifications, reports, bookings, messages, audit, realtime). In the UI, authentication
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
 > users, organizations, branding, `/system/sessions` (polled every 30 s), the
 > add-property dialog, all four role dashboards, the notifications bell +

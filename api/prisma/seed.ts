@@ -250,10 +250,105 @@ async function main(): Promise<void> {
     { id: property2.id, nightlyRate: 450, listingId: null },
   ]);
 
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: "admin@demo.ro" } });
+  const messageCount = await seedThreads(org.id, [
+    {
+      id: "seed-thread-1",
+      property: property,
+      ownerId: owner.id,
+      otherId: agent.id,
+      // [from owner?, hours ago, body] — the last one, from the agent, stays unread by the owner.
+      messages: [
+        [true, 47, "Bună! Când putem programa ședința foto pentru apartament?"],
+        [false, 46, "Bună ziua! Joi la ora 11 ar fi perfect pentru fotograf."],
+        [true, 30, "Joi e în regulă. Las cheile la recepție."],
+        [false, 26, "Mulțumesc! Am primit cheile, totul e pregătit."],
+        [false, 2, "Pozele sunt gata, le-am încărcat în anunț. Vă rog să le verificați."],
+      ],
+    },
+    {
+      id: "seed-thread-2",
+      property: property2,
+      ownerId: owner.id,
+      otherId: admin.id,
+      messages: [
+        [false, 20, "Am adăugat Vila Brașov în portofoliu. Mai aveți nevoie de ceva?"],
+        [true, 18, "Totul e în regulă, mulțumesc!"],
+      ],
+    },
+  ]);
+
   console.log(
     `Seeded org ${org.id}, ${users.length} users, 2 properties, ${bookingCount} bookings ` +
-      `(1 cancelled) and 1 calendar block. Dev password: ${DEV_PASSWORD}`,
+      `(1 cancelled), 1 calendar block and 2 message threads (${messageCount} messages). ` +
+      `Dev password: ${DEV_PASSWORD}`,
   );
+}
+
+/**
+ * Demo owner threads (`seed-thread-<n>`, messages `seed-message-<n>`), dates relative to the
+ * run. Both participants have read everything except the last message of a thread when it
+ * came from the other side, which stays unread by the owner. Returns the number of messages.
+ */
+async function seedThreads(
+  organizationId: string,
+  threads: Array<{
+    id: string;
+    property: { id: string; name: string };
+    ownerId: string;
+    otherId: string;
+    messages: Array<[fromOwner: boolean, hoursAgo: number, body: string]>;
+  }>,
+): Promise<number> {
+  const now = Date.now();
+  const hoursAgo = (hours: number): Date => new Date(now - hours * 3_600_000);
+  let n = 0;
+  for (const thread of threads) {
+    const times = thread.messages.map(([, hours]) => hoursAgo(hours));
+    const lastMessageAt = times[times.length - 1];
+    const data = {
+      organization_id: organizationId,
+      property_id: thread.property.id,
+      subject: thread.property.name,
+      lastMessageAt,
+      created_at: times[0],
+    };
+    await prisma.messageThread.upsert({
+      where: { id: thread.id },
+      update: data,
+      create: { id: thread.id, ...data },
+    });
+
+    for (const [k, [fromOwner, , body]] of thread.messages.entries()) {
+      n += 1;
+      const message = {
+        organization_id: organizationId,
+        thread_id: thread.id,
+        from_user_id: fromOwner ? thread.ownerId : thread.otherId,
+        body,
+        created_at: times[k],
+      };
+      await prisma.message.upsert({
+        where: { id: `seed-message-${n}` },
+        update: message,
+        create: { id: `seed-message-${n}`, ...message },
+      });
+    }
+
+    const [lastFromOwner] = thread.messages[thread.messages.length - 1];
+    const ownerReadAt = lastFromOwner ? lastMessageAt : times[times.length - 2];
+    for (const [userId, lastReadAt] of [
+      [thread.ownerId, ownerReadAt],
+      [thread.otherId, lastMessageAt],
+    ] as const) {
+      await prisma.messageThreadParticipant.upsert({
+        where: { thread_id_user_id: { thread_id: thread.id, user_id: userId } },
+        update: { lastReadAt },
+        create: { thread_id: thread.id, user_id: userId, lastReadAt },
+      });
+    }
+  }
+  return n;
 }
 
 const GUESTS = [

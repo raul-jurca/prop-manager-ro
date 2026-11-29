@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { Server } from "socket.io";
+import type { MessageResponse } from "../messages/messages.mapper";
 
 /** Why a session ended — the `reason` of `session:terminated` (api/CLAUDE.md §8). */
 export type SessionTerminatedReason =
@@ -21,6 +22,19 @@ export interface BookingChangedPayload {
   bookingId: string;
   propertyId: string;
   action: "created" | "updated" | "cancelled";
+}
+
+/** `message:new` payload — the full message, sent to every participant of the thread. */
+export interface MessageNewPayload {
+  threadId: string;
+  message: MessageResponse;
+}
+
+/** `message:read` payload — sent to the reader's own sockets (other tabs, unread badge). */
+export interface MessageReadPayload {
+  threadId: string;
+  userId: string;
+  lastReadAt: string;
 }
 
 /** Room every SYSTEM_ADMINISTRATOR socket joins (global session monitoring). */
@@ -127,6 +141,18 @@ export class RealtimeService {
   /** A booking was created / updated / cancelled: `booking:changed` to the org room. */
   emitBookingChanged(organizationId: string, payload: BookingChangedPayload): void {
     this.emitToOrg(organizationId, "booking:changed", payload);
+  }
+
+  /** A message was sent: `message:new` to `user:{id}` of every participant (sender included). */
+  emitMessageNew(participantIds: readonly string[], payload: MessageNewPayload): void {
+    for (const userId of new Set(participantIds)) {
+      this.emitToUser(userId, "message:new", payload);
+    }
+  }
+
+  /** A thread was marked read: `message:read` to the reader's own sockets only. */
+  emitMessageRead(userId: string, payload: MessageReadPayload): void {
+    this.emitToUser(userId, "message:read", payload);
   }
 
   private emitToRoom(room: string, event: string, payload: unknown): void {

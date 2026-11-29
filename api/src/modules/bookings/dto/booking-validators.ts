@@ -2,10 +2,6 @@ import { ValidationArguments, registerDecorator } from "class-validator";
 import { parseDateOnly } from "../../../common/utils/date-only";
 import { isDateOnly, stayError } from "../bookings.util";
 
-/** class-transformer `@Transform` that trims string input (other types pass through). */
-export const trim = ({ value }: { value: unknown }): unknown =>
-  typeof value === "string" ? value.trim() : value;
-
 /** A strict "YYYY-MM-DD" calendar day. */
 export function IsDateOnly(): PropertyDecorator {
   return (target: object, propertyName: string | symbol) => {

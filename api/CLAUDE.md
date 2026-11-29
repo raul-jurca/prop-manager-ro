@@ -512,6 +512,7 @@ model MessageThreadParticipant {
   user        User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   lastReadAt  DateTime?
   @@unique([thread_id, user_id])
+  @@index([user_id])        // thread lists filter by participant
 }
 
 model Message {
@@ -579,7 +580,7 @@ model AuditLog {
 | `Listing`, `ListingStatus` (`src/data/mockData.ts`) | `Listing` + child tables |
 | `REQUIRED_DOCS` (`src/routes/listings.$id.edit.tsx`) | `ListingDocument` (`kind`) |
 | `ChecklistItem` (`src/types/listing.types.ts`) | derived from `Listing` + children (NOT stored) |
-| `PropertyMessage` (`src/data/mockData.ts`) | `Message` / `MessageThread` |
+| `PropertyMessage` (`src/data/mockData.ts`) | replaced by `MessageThread` / `MessageThreadParticipant` / `Message` (Messages module), consumed via `ui/src/services/messages.service.ts` (planned, step 5.3) |
 | `RevenueReport`, `OccupancyReport` (`src/types/report.types.ts`) | derived from `CONFIRMED` `Booking` rows (NOT stored) |
 
 ---
@@ -872,6 +873,35 @@ Every successful create / update / cancel emits `booking:changed` (§8). Covered
 
 ---
 
+### MESSAGES MODULE — `/api/messages/*`
+*Planned frontend caller: `ui/src/services/messages.service.ts` (step 5.3).* Two-party threads about a property. **Roles** = `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`@Roles` on the controller + `@CheckAbilities read|create|update MessageThread` per route). Messaging always runs in the **JWT's** organization — the routes do not resolve `@OrganizationId()`, and a `SYSTEM_ADMINISTRATOR` (who passes `RolesGuard` everywhere) gets **403** `FORBIDDEN` from the service, even with `?organizationId=` (on the two GET list routes, whose query DTOs do not declare `organizationId`, that parameter is rejected first with **400**). A thread is visible **only to its participants**: everyone else (org admins included, other orgs) gets **404**. Handlers return their own envelope.
+
+| Method | Path | Ability | Response |
+| --- | --- | --- | --- |
+| GET | `/api/messages/threads?propertyId&page&limit` | read | `{ data: ThreadSummary[], meta: { total, page, limit, unread } }` — the caller's threads, `lastMessageAt` desc. `meta.unread` = number of the caller's threads with `unread_count > 0`, **independent of filters / paging** (feeds the nav badge). |
+| POST | `/api/messages/threads` | create | **201** `{ data: ThreadSummary }`. Body `{ propertyId, recipientId?, subject? (trimmed 1..200, default = property name; only used when a thread is created), body (trimmed 1..4000) }`. **Finds or creates** the property's thread whose participants are exactly `{ caller, recipient }`, then appends `body` — one transaction that first locks the property row `FOR UPDATE` (concurrent starts for one pair never create two threads). Property not in the tenant, or an `OWNER` on a property they do not own → **404**. Audit `message.thread_start` (entityId = thread id) — written for every successful call, also when an existing thread was reused. |
+| GET | `/api/messages/threads/:id` | read | `{ data: ThreadSummary }`; 404 for non-participants / other org. |
+| GET | `/api/messages/threads/:id/messages?page&limit` | read | `{ data: MessageResponse[] /* newest first */, meta: { total, page, limit } }`, default `limit` 50 (max 100). |
+| POST | `/api/messages/threads/:id/messages` | update | **201** `{ data: MessageResponse }`, body `{ body }` (trimmed 1..4000). Transaction: create the message, move the thread's `lastMessageAt` and the **sender's** `lastReadAt` forward to its `created_at` (never backwards — concurrent sends; own messages never count as unread). Audit `message.send` (entityId = message id). |
+| POST | `/api/messages/threads/:id/read` | update | **200** `{ data: { threadId, lastReadAt } }` — sets the caller's `lastReadAt` to `max(now, newest message created_at)`. Audit `message.mark_read` (entityId = thread id). |
+
+**Recipient rules.** An explicit `recipientId` must be an `ACTIVE` user of the caller's organization, not the caller, and related to the property — its owner, the assigned agent of one of its listings, or an `ORG_ADMIN` / `PUBLISHING_MANAGER` — else **400** `VALIDATION_ERROR` (field `recipientId`). Without `recipientId`: an `OWNER` caller writes to the assigned agent of the property's most recently updated listing whose agent is `ACTIVE`, anyone else to the property owner when `ACTIVE`; nobody found (or it would be the caller) → **422** `{ code: "NO_RECIPIENT" }`.
+
+**Unread.** `unread_count` = messages of the thread with `from_user_id ≠ caller` and `created_at > coalesce(caller.lastReadAt, -∞)`. `MessagesRepository.countUnreadByThread` / `countUnreadThreads` compute it with `$queryRaw` (the participant table is not tenant scoped, so the SQL passes `organization_id` explicitly); every other participant query goes through a tenant-filtered thread.
+
+**Wire shapes** (`messages/messages.mapper.ts`):
+```ts
+MessageParticipant = { id, name /* "First Last", trimmed */, initials /* User.avatarInitials */, role }
+MessageResponse = { id, thread_id, from_user: MessageParticipant, body, created_at }
+ThreadSummary = { id, subject, property: { id, name } | null,
+  participants: MessageParticipant[] /* both, incl. the caller */, last_message: MessageResponse | null,
+  last_message_at, unread_count, created_at }
+```
+
+Sends emit `message:new`, mark read emits `message:read` (§8), after the transaction commits. No `Notification` row per message. Covered by `test/messages.e2e-spec.ts`.
+
+---
+
 ### AUDIT MODULE — `/api/audit/*`
 Backs `/admin/audit-log` and `/system/audit` (UI: `ui/src/services/audit.service.ts` → `useAuditLog`; it sends `page`, `limit=20`, `action`, `role`, `from` = the picked day's local midnight and `to` = the end of the picked local day as ISO, and `organizationId` from the `/system/audit` organization filter).
 
@@ -885,7 +915,7 @@ Backs `/admin/audit-log` and `/system/audit` (UI: `ui/src/services/audit.service
 Filters: `entity` (exact), `actor` (user id), `action` (exact action string), `role` (a `Role` value → the actor's **current** `User.role` — the role is not stored on the row, so a user's older rows follow a role change; or `SYSTEM` → rows without an actor, `actor_id IS NULL`, which also covers anonymous actions such as `auth.password_reset_requested`; unknown → 400), `from` / `to` (ISO, inclusive on `created_at`). A non-sysadmin token without an `organization_id` gets **403** (never an unscoped list).
 
 Action strings written today:
-- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id` — top-level `result.id`, or `result.data.id` for routes that opt in with `@Audit({ …, enveloped: true })` because they return their own `{ data: row }` envelope (bookings) — else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`, `booking.create|update|cancel`. The decorator values in each controller are the source of truth.
+- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id` — top-level `result.id`, or `result.data.id` for routes that opt in with `@Audit({ …, enveloped: true })` because they return their own `{ data: row }` envelope (bookings, messages) — else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`, `booking.create|update|cancel`, `message.thread_start` (entity `MessageThread`), `message.send` (entity `Message`), `message.mark_read` (entity `MessageThread`, route id). The decorator values in each controller are the source of truth.
 - `ListingsRepository.applyTransition` (inside the transition's transaction, with `before`/`after` `{ status }`): `listing.transition` — for **every** status change, whichever endpoint caused it (generic transition, approvals, the derived `DRAFT → IN_PROGRESS` on the first PATCH). The `POST /api/listings/:id/transition` handler therefore has no `@Audit` (it would write a second, empty row).
 
 ---
@@ -971,6 +1001,8 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
 
 **Seed bookings** (dates **relative to the seed run**; stable ids upserted with an `update` that refreshes dates / status, so re-seeding keeps the demo current): a second owner property `seed-property-2` ("Vilă Brașov", no listing); `seed-booking-1..42` = 3 `CONFIRMED` stays per property and month (days 2–5, 15–19, 23–26) from month −5 to month +1 (the first stay of each `seed-property-1` month on `seed-listing-approved`); `seed-booking-cancelled` (`seed-property-1`, days 7–10 of the current month, `CANCELLED`); calendar block `seed-block-1` on `seed-listing-approved` (days 12–13 of the current month, reason "Maintenance"). None overlap.
+
+**Seed message threads** (stable ids `seed-thread-<n>` / `seed-message-<n>`, times relative to the run and refreshed on re-seed): `seed-thread-1` `owner@demo.ro` ↔ `agent@demo.ro` on `seed-property-1` (subject = property name, 5 messages over the last 2 days, the last one from the agent and unread by the owner); `seed-thread-2` `owner@demo.ro` ↔ `admin@demo.ro` on `seed-property-2` (2 messages, all read).
 
 ---
 
@@ -1151,6 +1183,8 @@ Mount Socket.io under `/ws`. Authenticate the connection with the same access to
 | `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete (when a seat is freed) / restore | `realtime-events.ts`: patches `orgKeys.limits(organizationId)`, invalidates `["organizations"]`, `["users"]` (`useOrganizationLimits` / `<UserLimitBar />`) |
 | `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `realtime-events.ts`: invalidates `["ota"]` (`/manager/ota`) |
 | `booking:changed` | server → client | `BookingChangedPayload` = `{ bookingId: string; propertyId: string; action: "created" \| "updated" \| "cancelled" }` (ids only — clients refetch) | `org:{organizationId}` | `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` — after the write succeeded (`RealtimeService.emitBookingChanged`) | planned (step 5.3): invalidate `["bookings"]`, `["reports"]` |
+| `message:new` | server → client | `MessageNewPayload` = `{ threadId: string; message: MessageResponse }` | `user:{id}` of **every** participant (the sender's other tabs too) | `POST /api/messages/threads`, `POST /api/messages/threads/:id/messages` — after the transaction committed (`RealtimeService.emitMessageNew`) | planned (step 5.3): invalidate `["messages"]` |
+| `message:read` | server → client | `MessageReadPayload` = `{ threadId: string; userId: string; lastReadAt: string }` | `user:{caller}` only (syncs the reader's other tabs / badge) | `POST /api/messages/threads/:id/read` (`RealtimeService.emitMessageRead`) | planned (step 5.3): invalidate `["messages"]` |
 
 Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).
 
@@ -1187,7 +1221,7 @@ Emit helpers live in `realtime/realtime.service.ts` (`emitToUser`, `emitToOrg`, 
 ```
 ?page=1&limit=20&sort=created_at&order=desc
 ```
-Backend MUST clamp: `1 ≤ page`, `1 ≤ limit ≤ 100`.
+Backend MUST clamp: `1 ≤ page`, `1 ≤ limit ≤ 100`. `PaginationQueryDto` (`common/dto/pagination-query.dto.ts`) does this; its default `limit` is the static `DEFAULT_LIMIT` (20; `MessagesQueryDto` overrides it to 50), and its derived getters (`pageValue`, `limitValue`, `skip`, `wantsEnvelope`) are `@Exclude`d from transformation, so a query key with one of those names is ignored instead of crashing the pipe.
 
 ### Endpoints that deviate from the envelope
 The following return the bare object/array (no `data:` wrapper) because the frontend services consume them directly today. Keep this shape:
@@ -1202,7 +1236,7 @@ The following return the bare object/array (no `data:` wrapper) because the fron
 - All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
 - All `properties.service.ts`, `listings.service.ts`, `organizations.service.ts`, `users.service.ts` collection getters today return arrays directly (no envelope). Phase 2: keep arrays for backward compat, OR add envelope and update the service files in the same PR. **Default: keep arrays, add `?envelope=1` for opt-in paginated calls.**
 
-Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `SESSION_TERMINATED`, `INTERNAL_ERROR`.
+Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `BOOKING_OVERLAP` (409), `NO_RECIPIENT` (422, messages), `SESSION_TERMINATED`, `INTERNAL_ERROR`.
 
 ---
 
@@ -1213,7 +1247,7 @@ api/                                     # backend package (repo root: /api)
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
-│   └── seed.ts                          # demo org, 5 users (Password123!), seed-property-1/2, listings, bookings + block below
+│   └── seed.ts                          # demo org, 5 users (Password123!), seed-property-1/2, listings, bookings + block, message threads
 ├── src/
 │   ├── main.ts                          # bootstrap, CORS, global pipes/filters
 │   ├── cors.ts                          # buildCorsOptions(CORS_ORIGINS) — allowlist + credentials
@@ -1225,7 +1259,8 @@ api/                                     # backend package (repo root: /api)
 │   ├── prisma/
 │   │   ├── prisma.module.ts
 │   │   ├── prisma.service.ts            # extends PrismaClient
-│   │   └── prisma-tenant.extension.ts   # auto-injects organization_id where clause
+│   │   ├── prisma-tenant.extension.ts   # auto-injects organization_id where clause
+│   │   └── lock-tenant-property.ts      # SELECT … FOR UPDATE on a tenant property (bookings, messages)
 │   │
 │   ├── common/
 │   │   ├── decorators/
@@ -1255,7 +1290,8 @@ api/                                     # backend package (repo root: /api)
 │   │   │   ├── crypto.service.ts         # bcrypt, signed tokens, password rules
 │   │   │   └── storage.service.ts        # R2 presign + key naming
 │   │   └── utils/
-│   │       └── date-only.ts              # UTC-day parse/format, addDays, assertDateRange (reports + bookings)
+│   │       ├── date-only.ts              # UTC-day parse/format, addDays, assertDateRange (reports + bookings)
+│   │       └── trim.ts                   # @Transform(trim) for DTO strings (bookings + messages)
 │   │
 │   ├── modules/
 │   │   ├── auth/
@@ -1306,6 +1342,7 @@ api/                                     # backend package (repo root: /api)
 │   │   ├── notifications/{ controller, service, repository, dto/ }
 │   │   ├── reports/      { controller, service, repository, dto/ }
 │   │   ├── bookings/     { controller, service, repository, booking.mapper, bookings.util, dto/ }
+│   │   ├── messages/     { controller, service, repository, messages.mapper, dto/ }
 │   │   ├── audit/        { controller, service, repository, dto/ }
 │   │   │
 │   │   └── realtime/
@@ -1394,10 +1431,11 @@ api/                                     # backend package (repo root: /api)
 - Every path that ends a session (override, logout, password reset, admin terminate, refresh-token reuse) emits `session:terminated` + `session:updated` **after** its transaction commits, never inside it (a rolled-back change must not be announced). The socket handshake re-checks the session like `JwtAccessGuard`.
 
 ### E2E SUITE
-- `npm run test:e2e` needs Postgres + Redis (`npm run db:up`) and is **not** run in CI. Specs in `test/`: `app, approvals, audit, auth, bookings, branding, files, listings, notifications, organizations, ota-publish, password-reset, properties, realtime, reports, sessions, users`. Each spec uses its own org subdomain / email suffix.
+- `npm run test:e2e` needs Postgres + Redis (`npm run db:up`) and is **not** run in CI. Specs in `test/`: `app, approvals, audit, auth, bookings, branding, files, listings, messages, notifications, organizations, ota-publish, password-reset, properties, realtime, reports, sessions, users`. Each spec uses its own org subdomain / email suffix.
 - `realtime.e2e-spec.ts` starts the app with `app.listen(0)` and connects with `socket.io-client` (devDependency) through `test/realtime-helpers.ts` (`connectAuthed` waits until the gateway joined the socket's rooms). It covers handshake rejection (no / bad token, logged-out and overridden sessions → `SESSION_TERMINATED`), the override push (`OVERRIDDEN` + server disconnect), `session:updated` to the `system` room only, `notification:new`, `org:user-count-changed` and `listing:status-changed`.
 - `password-reset.e2e-spec.ts` spies on `MailService.sendPasswordReset` to capture the link: unknown email (204, no mail), weak password (400, token kept), confirm (204) ends the old access token / refresh cookie (`SESSION_TERMINATED`) and pushes `PASSWORD_RESET` to a connected socket, new password logs in and the old one does not, token reuse → 401.
 - `bookings.e2e-spec.ts` (org `e2e-bookings` + `e2e-bookings-other`): create + `booking.create` audit row with the new id, `BOOKING_OVERLAP` 409, back-to-back stay, list filters / pagination, OWNER scoping (404 for another owner's booking), AGENT / OWNER writes 403, other org 404, PATCH, cancel 200 then 409, a cancelled stay no longer blocks, calendar (bookings + blocks, validation), sysadmin `?organizationId=`, `booking:changed` on an org member's socket. `reports.e2e-spec.ts` (org `e2e-reports`): revenue total + per-day series, occupancy, OWNER vs ORG_ADMIN scope, cancelled bookings excluded, 400 for `from > to` / > 366 days, AGENT 403, sysadmin `?organizationId=`.
+- `messages.e2e-spec.ts` (org `e2e-messages` + `e2e-messages-other`): an agent starts without `recipientId` → the owner (`message.thread_start` audit row with the thread id, `message:new` on the owner's socket, nothing on a non-participant's); the owner's `unread_count` / `meta.unread`; a second start by the same pair → same thread; mark read → 0 + `message:read` + `message.mark_read` audit; the owner starts without `recipientId` → the assigned agent's (same) thread; reply → `message:new` to the agent + `message.send` audit with the message id; messages paged newest first; non-participants (unassigned agent, org admin, other org) 404 on get / messages / send / read; OWNER on another owner's property 404; unrelated / other-org `recipientId` 400, org admin recipient → new thread, no recipient 422 `NO_RECIPIENT`; blank body / unknown field 400; `propertyId` filter; sysadmin 403 (also with `?organizationId=`).
 - Known flake: a full e2e run can 401 intermittently (single-session policy across specs) — re-run the single spec before treating it as a regression.
 
 ---
@@ -1416,6 +1454,8 @@ api/                                     # backend package (repo root: /api)
 | `src/services/branding.service.ts` | localStorage + `BRANDING_UPDATE_EVENT` | none | `GET/PATCH /api/branding/:orgId` |
 | `src/services/sessions.service.ts` | `buildMockSessions()` cache | none | `GET /api/sessions`, `GET /api/sessions/concurrent`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id`, `POST /api/sessions/user/:id/notify` |
 | `src/services/reports.service.ts` | deterministic `Math.sin` series | none | `GET /api/reports/revenue`, `GET /api/reports/occupancy` |
+| `src/services/bookings.service.ts` (planned, step 5.3) | in-memory store from `data/mock-bookings.ts` | new service + hooks | `GET /api/bookings`, `GET /api/bookings/calendar`, `GET /api/bookings/:id`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
+| `src/services/messages.service.ts` (planned, step 5.3) | in-memory store from `data/mock-messages.ts` (replaces `addPropertyMessage` / `propertyMessages`) | new service + hooks | `GET/POST /api/messages/threads`, `GET /api/messages/threads/:id`, `GET/POST /api/messages/threads/:id/messages`, `POST /api/messages/threads/:id/read` |
 
 To flip the entire app to the real backend: set in the frontend `.env`:
 ```

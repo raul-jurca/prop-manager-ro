@@ -13,7 +13,8 @@ import {
   Min,
   ValidateIf,
 } from "class-validator";
-import { IsDateOnly, IsStayEnd, trim } from "./booking-validators";
+import { trim } from "../../../common/utils/trim";
+import { IsDateOnly, IsStayEnd } from "./booking-validators";
 
 /**
  * Every field optional. Nullable columns (`listingId`, `guestEmail`, `source`, `externalRef`)
