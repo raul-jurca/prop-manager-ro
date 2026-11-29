@@ -1,5 +1,6 @@
 # One-command local stack for the whole Property Management System —
-# frontend (ui), backend (api), Postgres, and Redis — under the `prop-manager`
+# frontend (ui), backend (api), Postgres, Redis and MinIO (S3-compatible object
+# storage standing in for Cloudflare R2) — under the `prop-manager`
 # Compose project. Run from the repo root:
 #
 #   docker compose up -d                 # start everything
@@ -14,6 +15,12 @@
 # Host ports (chosen to avoid a conflicting local Docker stack on 3000/6379):
 #   UI  http://localhost:8080      API  http://localhost:7003
 #   Postgres  localhost:7001       Redis  localhost:7002
+#   MinIO S3 API  http://localhost:7004   MinIO console  http://localhost:7005
+#
+# MinIO dev credentials (DEV ONLY — never reuse anywhere real):
+#   user `pms-dev`, password `pms-dev-secret`, bucket `pms-assets`.
+# `minio-init` creates the bucket and applies docker/minio/bucket-policy.json
+# (anonymous read of everything except listing documents), then exits 0.
 name: prop-manager
 
 services:
@@ -48,6 +55,46 @@ services:
       timeout: 3s
       retries: 5
 
+  minio:
+    # The official minio/minio + minio/mc images are no longer published (MinIO
+    # stopped distributing community images in 2025); pgsty/minio + pgsty/mc are
+    # the maintained community builds of the same server / client. Pinned tags.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: prop-manager-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: pms-dev
+      MINIO_ROOT_PASSWORD: pms-dev-secret
+      # Browser PUT (presigned upload) / GET come straight from the UI origins.
+      MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:8080,http://demo.localhost:8080,http://localhost:5173
+    # Host 7004 = S3 API (R2_ENDPOINT / R2_PRESIGN_ENDPOINT), 7005 = web console.
+    ports:
+      - "7004:9000"
+      - "7005:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio-init:
+    # One-shot: wait for MinIO, create the bucket (idempotent), apply the policy.
+    image: pgsty/mc:RELEASE.2026-10-26T00-00-00Z
+    container_name: prop-manager-minio-init
+    restart: "no"
+    entrypoint: >
+      sh -c "until mc alias set local http://minio:9000 pms-dev pms-dev-secret >/dev/null; do sleep 1; done &&
+             mc mb --ignore-existing local/pms-assets &&
+             mc anonymous set-json /policy/bucket-policy.json local/pms-assets"
+    volumes:
+      - ./docker/minio/bucket-policy.json:/policy/bucket-policy.json:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+
   api:
     # Full node image (not -slim): ships the build toolchain that native deps
     # (bcrypt) and the Prisma engines need to install for linux.
@@ -56,7 +103,8 @@ services:
     restart: unless-stopped
     working_dir: /app
     # .env carries app config/secrets + host defaults; .env.docker overrides
-    # DATABASE_URL/REDIS_URL so the container reaches siblings by name. Last wins.
+    # DATABASE_URL/REDIS_URL/R2_ENDPOINT so the container reaches siblings by
+    # name. Last wins.
     env_file:
       - api/.env
       - api/.env.docker
@@ -104,6 +152,8 @@ services:
 volumes:
   pgdata:
     name: prop-manager-pgdata
+  miniodata:
+    name: prop-manager-miniodata
   api_node_modules:
     name: prop-manager-api-node-modules
   ui_node_modules:

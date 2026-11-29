@@ -7,6 +7,7 @@ import {
 import { DocumentKind } from "@prisma/client";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { StorageService } from "../../common/services/storage.service";
+import { MIME_EXT } from "./file-keys";
 import { FilesRepository } from "./files.repository";
 import { CommitDto } from "./dto/commit.dto";
 import { PresignDownloadDto } from "./dto/presign-download.dto";
@@ -39,14 +40,6 @@ export const UPLOAD_RULES: Record<UploadKind, UploadRule> = {
     public: true,
   },
   avatar: { mimeTypes: ["image/jpeg", "image/png", "image/webp"], maxBytes: 2 * MB, public: true },
-};
-
-const MIME_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/svg+xml": "svg",
-  "application/pdf": "pdf",
 };
 
 const MAX_PHOTOS_PER_LISTING = 50;
@@ -88,6 +81,7 @@ export class FilesService {
     organizationId: string,
     dto: PresignUploadDto,
   ): Promise<PresignUploadResponse> {
+    this.storage.assertConfigured();
     const rule = UPLOAD_RULES[dto.kind];
     const errors: FieldError[] = [];
 
@@ -163,6 +157,7 @@ export class FilesService {
     organizationId: string,
     dto: PresignDownloadDto,
   ): Promise<PresignDownloadResponse> {
+    this.storage.assertConfigured();
     if (!dto.key.includes("/documents/")) {
       throw new BadRequestException({
         code: "VALIDATION_ERROR",
@@ -184,6 +179,7 @@ export class FilesService {
     organizationId: string,
     dto: CommitDto,
   ): Promise<CommitResponse> {
+    this.storage.assertConfigured();
     switch (dto.entity) {
       case "listing-photo":
         return this.commitListingPhoto(dto);

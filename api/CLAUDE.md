@@ -768,7 +768,7 @@ The frontend currently does not have a dedicated `files.service.ts`; uploads hap
 | POST | `/api/files/presign-download` | authenticated | `{ key: string }` | `{ url: string; expiresAt: string }` (private documents only). |
 | POST | `/api/files/commit` | authenticated | `{ key: string; entity: "listing-photo"\|"listing-document"\|"branding-logo"\|"avatar"; entityId: string; meta?: object }` | `{ key: string; url: string }` — backend writes the DB row. |
 
-R2 path convention: `${organizationId}/${kind}/${uuid}.${ext}`. See Section 7 for size/format rules.
+Object keys: see the Section 7 table (every key carries a uuid; `parseKey` in `modules/files/file-keys.ts` is the inverse of `StorageService.buildKey`). See Section 7 for size/format rules. When object storage is not configured (no `R2_*` credentials) all three routes answer **503** `{ statusCode: 503, code: "STORAGE_NOT_CONFIGURED", message }` before any validation or DB access.
 
 ---
 
@@ -998,7 +998,7 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 | `seed-listing-pending` | `PENDING_APPROVAL` | complete — manager review / approve / return |
 | `seed-listing-approved` | `APPROVED` | complete, `otaPlatforms: [Booking, Airbnb]` — `POST /api/approvals/seed-listing-approved/publish` as `manager@demo.ro` creates two `OtaSync` rows that reach `SYNCED` (Redis required) |
 
-Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
+Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them; the seeded keys predate the §7 shapes and `parseKey` rejects them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
 
 **Seed bookings** (dates **relative to the seed run**; stable ids upserted with an `update` that refreshes dates / status, so re-seeding keeps the demo current): a second owner property `seed-property-2` ("Vilă Brașov", no listing); `seed-booking-1..42` = 3 `CONFIRMED` stays per property and month (days 2–5, 15–19, 23–26) from month −5 to month +1 (the first stay of each `seed-property-1` month on `seed-listing-approved`); `seed-booking-cancelled` (`seed-property-1`, days 7–10 of the current month, `CANCELLED`); calendar block `seed-block-1` on `seed-listing-approved` (days 12–13 of the current month, reason "Maintenance"). None overlap.
 
@@ -1156,11 +1156,19 @@ All uploads go through R2 via presigned PUT URLs. Frontend pattern:
 | --- | --- | --- | --- | --- | --- | --- |
 | **Listing photo** | `image/jpeg`, `image/png`, `image/webp` | **10 MB** | min **10** for submission, max 50 per listing | `{orgId}/listings/{listingId}/photos/{uuid}.{ext}` | **public** (CDN URL) | 5 min upload |
 | **Listing document** | `application/pdf`, `image/jpeg`, `image/png` | **20 MB** | per `DocumentKind` (5 required + 2 optional) | `{orgId}/listings/{listingId}/documents/{kind}/{uuid}.{ext}` | **private** | 5 min upload / 5 min download |
-| **Branding logo** | `image/svg+xml`, `image/png`, `image/webp` | **2 MB** | 1 per org | `{orgId}/branding/logo.{ext}` | public | 5 min |
-| **Branding login image** | `image/jpeg`, `image/png`, `image/webp` | **5 MB** | 1 per org | `{orgId}/branding/login.{ext}` | public | 5 min |
-| **Avatar** | `image/jpeg`, `image/png`, `image/webp` | **2 MB** | 1 per user | `{orgId|"_user"}/avatars/{userId}.{ext}` | public | 5 min |
+| **Branding logo** | `image/svg+xml`, `image/png`, `image/webp` | **2 MB** | 1 per org | `{orgId}/branding/logo-{uuid}.{ext}` | public | 5 min |
+| **Branding login image** | `image/jpeg`, `image/png`, `image/webp` | **5 MB** | 1 per org | `{orgId}/branding/login-{uuid}.{ext}` | public | 5 min |
+| **Avatar** | `image/jpeg`, `image/png`, `image/webp` | **2 MB** | 1 per user | `{orgId|"_user"}/avatars/{userId}-{uuid}.{ext}` | public | 5 min |
+
+Every key carries a uuid, so a re-upload never overwrites the live object and CDN / browser caches stay correct. `_user` is the org segment for an avatar of a user without an organization (a `SYSTEM_ADMINISTRATOR`); it is not valid for any other kind. `StorageService.buildKey` issues keys; `parseKey(key)` (`modules/files/file-keys.ts`) parses them back to `{ orgSegment, kind, listingId?, documentKind?, userId? }` and returns `null` for anything else (unknown shape, `..` / empty segments, ids outside `[A-Za-z0-9_-]`, unknown extension or `DocumentKind`, legacy fixed keys) — use it instead of substring checks (`presignDownload` still uses the older `/documents/` + org-prefix substring check and `commit` does not verify keys yet; both move to `parseKey` + `headObject` in step 6.2).
 
 `R2_PUBLIC_URL` (e.g. `https://cdn.staymanager.app`) is prepended to public keys when forming the URL returned to the client.
+
+**Storage configuration** (`common/services/storage.service.ts`). One S3 client talks to storage from the API (`headObject` → `{ contentType, contentLength } | null` on 404, other errors rethrown; `deleteObject` — best effort, logs and never throws, skipped with a warning when storage is off), a second one only signs browser URLs (`R2_PRESIGN_ENDPOINT`, no network). Both send body checksums only when an operation requires them (`requestChecksumCalculation: "WHEN_REQUIRED"`) — the SDK default would sign a CRC32 into presigned PUT URLs that a browser upload cannot match. `isConfigured()` = access key, secret, bucket and an endpoint (`R2_ENDPOINT`, or derived from a non-empty `R2_ACCOUNT_ID`) are all set; `assertConfigured()` throws the 503 `STORAGE_NOT_CONFIGURED`. Boot never fails on missing storage — the service logs one warning and the files endpoints answer 503 (CI runs without storage).
+
+**Local dev = MinIO** (`docker-compose.yml` `minio` + one-shot `minio-init`, started by `npm run db:up`; S3 API `localhost:7004`, console `localhost:7005`, dev-only credentials `pms-dev` / `pms-dev-secret`, images `pgsty/minio` / `pgsty/mc` pinned — the official `minio/*` images are no longer published). `minio-init` creates bucket `pms-assets` and applies `docker/minio/bucket-policy.json`: anonymous `s3:GetObject` on `pms-assets/*` with an explicit **Deny** on `pms-assets/*/listings/*/documents/*`, so documents stay private (presigned download only). CORS for the UI origins comes from `MINIO_API_CORS_ALLOW_ORIGIN`. Use the commented "Local MinIO" block of `.env.example`; a containerised API gets `R2_ENDPOINT=http://minio:9000`, `R2_PRESIGN_ENDPOINT=http://localhost:7004` and `R2_FORCE_PATH_STYLE=true` from `.env.docker`.
+
+**Production R2** (not automated): the bucket needs a CORS rule allowing `PUT` and `GET` from the UI origins with header `Content-Type`. **Documents are private only by convention on R2**: visibility is bucket-level, so if `R2_PUBLIC_URL` is a public custom domain on the same bucket a document is reachable by anyone who knows its uuid key — block `/*/listings/*/documents/*` on that domain (Cloudflare WAF / transform rule) or move documents to a separate private bucket.
 
 Frontend always expects responses of the shape `{ key: string; url: string }` after commit.
 
@@ -1236,7 +1244,7 @@ The following return the bare object/array (no `data:` wrapper) because the fron
 - All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
 - All `properties.service.ts`, `listings.service.ts`, `organizations.service.ts`, `users.service.ts` collection getters today return arrays directly (no envelope). Phase 2: keep arrays for backward compat, OR add envelope and update the service files in the same PR. **Default: keep arrays, add `?envelope=1` for opt-in paginated calls.**
 
-Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `BOOKING_OVERLAP` (409), `NO_RECIPIENT` (422, messages), `SESSION_TERMINATED`, `INTERNAL_ERROR`.
+Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `BOOKING_OVERLAP` (409), `NO_RECIPIENT` (422, messages), `STORAGE_NOT_CONFIGURED` (503, files — no object storage configured), `SESSION_TERMINATED`, `INTERNAL_ERROR`.
 
 ---
 
@@ -1288,7 +1296,7 @@ api/                                     # backend package (repo root: /api)
 │   │   │   └── validation.pipe.ts        # class-validator wrapper
 │   │   ├── services/
 │   │   │   ├── crypto.service.ts         # bcrypt, signed tokens, password rules
-│   │   │   └── storage.service.ts        # R2 presign + key naming
+│   │   │   └── storage.service.ts        # R2 / S3 (MinIO) presign, head, delete, key naming, isConfigured
 │   │   └── utils/
 │   │       ├── date-only.ts              # UTC-day parse/format, addDays, assertDateRange (reports + bookings)
 │   │       └── trim.ts                   # @Transform(trim) for DTO strings (bookings + messages)
@@ -1335,7 +1343,7 @@ api/                                     # backend package (repo root: /api)
 │   │   │
 │   │   ├── checklist/    { controller, service }
 │   │   ├── approvals/    { controller, service }   # thin wrapper on state machine
-│   │   ├── files/        { controller, service, dto/ }   # uses common StorageService
+│   │   ├── files/        { controller, service, repository, file-keys (parseKey), dto/ }   # uses common StorageService
 │   │   ├── ota/          { controller, service, repository, queue/, dto/ }
 │   │   ├── sessions/     { controller, service, repository, dto/ }
 │   │   ├── branding/     { controller, service, repository, dto/ }
@@ -1376,11 +1384,14 @@ api/                                     # backend package (repo root: /api)
 | `JWT_REFRESH_SECRET` | yes | HMAC secret for refresh tokens (≥64 chars, ≠ access). | `another-long-string` |
 | `JWT_ACCESS_EXPIRES` | yes | TTL string. | `15m` |
 | `JWT_REFRESH_EXPIRES` | yes | TTL string. | `7d` |
-| `R2_ACCOUNT_ID` | yes | Cloudflare account id. | `abc123...` |
-| `R2_ACCESS_KEY_ID` | yes | R2 S3 access key. | `aaa...` |
-| `R2_SECRET_ACCESS_KEY` | yes | R2 S3 secret. | `sss...` |
-| `R2_BUCKET_NAME` | yes | Bucket name. | `pms-assets` |
-| `R2_PUBLIC_URL` | yes | CDN base URL for public objects. | `https://cdn.staymanager.app` |
+| `R2_ACCOUNT_ID` | for uploads (R2) | Cloudflare account id; derives the default endpoint. Not needed when `R2_ENDPOINT` is set. | `abc123...` |
+| `R2_ACCESS_KEY_ID` | for uploads | R2 / S3 access key (MinIO: `pms-dev`). | `aaa...` |
+| `R2_SECRET_ACCESS_KEY` | for uploads | R2 / S3 secret (MinIO: `pms-dev-secret`). | `sss...` |
+| `R2_BUCKET_NAME` | for uploads | Bucket name. | `pms-assets` |
+| `R2_PUBLIC_URL` | for uploads | CDN base URL for public objects (MinIO: `http://localhost:7004/pms-assets`). | `https://cdn.staymanager.app` |
+| `R2_ENDPOINT` | no | S3 endpoint the API talks to. Default `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`. | `http://localhost:7004` |
+| `R2_PRESIGN_ENDPOINT` | no | Endpoint used only to sign browser URLs. Default = `R2_ENDPOINT`. | `http://localhost:7004` |
+| `R2_FORCE_PATH_STYLE` | no | `"true"` for MinIO (path-style URLs). Default `false`. | `true` |
 | `REDIS_URL` | yes | Redis for BullMQ. | `redis://default:pass@redis.internal:6379` |
 | `RESEND_API_KEY` | yes | Resend API key. | `re_xxx...` |
 | `RESEND_FROM_EMAIL` | yes | Verified sender. | `StayManager <no-reply@staymanager.app>` |
@@ -1390,6 +1401,8 @@ api/                                     # backend package (repo root: /api)
 | `CORS_ORIGINS` | yes | Comma-separated allowlist of exact origins (no wildcards; `buildCorsOptions` in `src/cors.ts`). Must contain the UI origin for real auth (credentials mode). | `https://app.staymanager.app,http://localhost:8080` |
 | `PASSWORD_BCRYPT_ROUNDS` | no | Default 12. | `12` |
 | `LOG_LEVEL` | no | `debug` \| `info` \| `warn` \| `error`. | `info` |
+
+None of the `R2_*` variables is validated at boot (`env.validation.ts`): without storage the API starts, logs a warning and the files endpoints answer 503 `STORAGE_NOT_CONFIGURED`.
 
 ---
 

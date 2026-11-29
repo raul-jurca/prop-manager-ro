@@ -1,4 +1,11 @@
-import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  Logger,
+  ServiceUnavailableException,
+} from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { StorageService } from "../../common/services/storage.service";
 import { FilesRepository } from "./files.repository";
@@ -22,6 +29,7 @@ function makeUser(overrides: Partial<AccessTokenPayload> = {}): AccessTokenPaylo
 
 function makeStorage(): jest.Mocked<StorageService> {
   return {
+    assertConfigured: jest.fn(),
     buildKey: jest.fn().mockReturnValue("org1/listings/lst1/photos/uuid.jpg"),
     presignUpload: jest.fn().mockResolvedValue({
       url: "https://signed/put",
@@ -69,6 +77,54 @@ describe("FilesService", () => {
     storage = makeStorage();
     repo = makeRepo();
     service = new FilesService(storage, repo);
+  });
+
+  describe("storage not configured", () => {
+    let notConfigured: unknown;
+
+    beforeEach(() => {
+      // Capture the exact error the real guard throws when storage is off.
+      jest.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      const unconfigured = new StorageService({ get: () => undefined } as unknown as ConfigService);
+      try {
+        unconfigured.assertConfigured();
+      } catch (err) {
+        notConfigured = err;
+      }
+      expect(notConfigured).toBeInstanceOf(ServiceUnavailableException);
+      storage.assertConfigured.mockImplementation(() => {
+        throw notConfigured;
+      });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("presignUpload answers 503 before validating or signing", async () => {
+      await expect(service.presignUpload(makeUser(), "org1", uploadDto())).rejects.toBe(
+        notConfigured,
+      );
+      expect(storage.presignUpload).not.toHaveBeenCalled();
+    });
+
+    it("presignDownload answers 503", async () => {
+      await expect(
+        service.presignDownload("org1", { key: "org1/listings/l/documents/contract/x.pdf" }),
+      ).rejects.toBe(notConfigured);
+      expect(storage.presignDownload).not.toHaveBeenCalled();
+    });
+
+    it("commit answers 503 before touching the database", async () => {
+      await expect(
+        service.commit(makeUser(), "org1", {
+          key: "org1/listings/lst1/photos/uuid.jpg",
+          entity: "listing-photo",
+          entityId: "lst1",
+        }),
+      ).rejects.toBe(notConfigured);
+      expect(repo.findListing).not.toHaveBeenCalled();
+    });
   });
 
   describe("presignUpload", () => {

@@ -49,7 +49,7 @@ package manager or workspace; run each app from its own folder.
 **Everything in Docker (one command, from the repo root):**
 
 ```bash
-docker compose up -d                          # ui + api + postgres + redis
+docker compose up -d                          # ui + api + postgres + redis + minio
 docker compose exec api npm run prisma:seed   # seed demo data (first run only)
 # UI → http://localhost:8080     API → http://localhost:7003/api
 ```
@@ -101,6 +101,30 @@ second login of the same user shows the "active session" dialog, and taking
 over shows the first browser a "session ended" overlay. To exercise the refresh
 path quickly, set `JWT_ACCESS_EXPIRES=20s` in your local `api/.env` only (never
 commit it) and restart the API.
+
+### File uploads locally (MinIO)
+
+Uploads go browser → presigned `PUT` → object storage (Cloudflare R2 in
+production). Locally, `docker-compose.yml` runs **MinIO** as the S3-compatible
+stand-in:
+
+- `cd api && npm run db:up` (or `docker compose up -d`) starts `minio` (S3 API
+  `http://localhost:7004`, console `http://localhost:7005`, user `pms-dev` /
+  password `pms-dev-secret` — **dev-only** credentials) and the one-shot
+  `minio-init`, which creates the `pms-assets` bucket and makes it publicly
+  readable **except** listing documents (`*/listings/*/documents/*` stay
+  private and are only reachable through a presigned download URL).
+  `docker compose logs minio-init` should end with "Access permission … is set".
+- Copy the commented "Local MinIO" block from `api/.env.example` into
+  `api/.env` (replacing the empty `R2_*` lines) and restart the API. A
+  containerised API reaches MinIO through `api/.env.docker`
+  (`R2_ENDPOINT=http://minio:9000`, `R2_FORCE_PATH_STYLE=true`, browser URLs
+  signed for `R2_PRESIGN_ENDPOINT=http://localhost:7004`).
+- **Without storage** the API still boots (it logs a warning) and
+  `/api/files/*` answer `503 { code: "STORAGE_NOT_CONFIGURED" }` — CI and
+  contributors without storage are unaffected.
+- The MinIO images are the community builds `pgsty/minio` / `pgsty/mc` (MinIO
+  no longer publishes `minio/minio` / `minio/mc` images); tags are pinned.
 
 ### Real-mode listing flow (agent → manager → OTA)
 

@@ -17,7 +17,7 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "db:up": "docker compose -f ../docker-compose.yml up -d db redis",
+    "db:up": "docker compose -f ../docker-compose.yml up -d db redis minio minio-init",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed"
