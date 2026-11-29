@@ -33,7 +33,7 @@ describe("OtaController", () => {
   });
 
   it("disconnect delegates to the service", async () => {
-    await controller.disconnect("l1", "Booking" as never);
+    await controller.disconnect("l1", "Booking");
     expect(ota.disconnect).toHaveBeenCalledWith("l1", "Booking");
   });
 });

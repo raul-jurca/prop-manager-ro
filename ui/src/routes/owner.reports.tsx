@@ -107,18 +107,7 @@ function ReportsPageSkeleton() {
 type TxStatus = "paid" | "pending" | "refunded";
 type TxType = "booking" | "cancellation";
 type MonthKey =
-  | "jan"
-  | "feb"
-  | "mar"
-  | "apr"
-  | "may"
-  | "jun"
-  | "jul"
-  | "aug"
-  | "sep"
-  | "oct"
-  | "nov"
-  | "dec";
+  "jan" | "feb" | "mar" | "apr" | "may" | "jun" | "jul" | "aug" | "sep" | "oct" | "nov" | "dec";
 
 interface Transaction {
   id: string;

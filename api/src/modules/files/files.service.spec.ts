@@ -57,7 +57,7 @@ function uploadDto(overrides: Partial<PresignUploadDto> = {}): PresignUploadDto 
     fileName: "a.jpg",
     listingId: "lst1",
     ...overrides,
-  } as PresignUploadDto;
+  };
 }
 
 describe("FilesService", () => {

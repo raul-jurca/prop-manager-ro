@@ -270,7 +270,7 @@ export class AuthService {
   }
 
   private readRefreshCookie(req: Request): string | undefined {
-    const cookies = (req as Request & { cookies?: Record<string, string> }).cookies;
+    const cookies = (req as { cookies?: Record<string, string> }).cookies;
     return cookies?.[REFRESH_COOKIE];
   }
 

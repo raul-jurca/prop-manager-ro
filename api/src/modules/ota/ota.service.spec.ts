@@ -71,7 +71,7 @@ describe("OtaService", () => {
   describe("resync", () => {
     it("404s when the channel is not connected", async () => {
       repo.findChannel.mockResolvedValue(null);
-      await expect(service.resync("org-1", "list-1", "Booking" as never)).rejects.toBeInstanceOf(
+      await expect(service.resync("org-1", "list-1", "Booking")).rejects.toBeInstanceOf(
         NotFoundException,
       );
       expect(queue.add).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("OtaService", () => {
     it("re-queues an existing channel with trigger=resync", async () => {
       repo.findChannel.mockResolvedValue(CHANNEL);
       repo.upsertPending.mockResolvedValue(CHANNEL);
-      await service.resync("org-1", "list-1", "Booking" as never);
+      await service.resync("org-1", "list-1", "Booking");
       expect(queue.add).toHaveBeenCalledWith(
         "sync",
         expect.objectContaining({ trigger: "resync" }),
@@ -92,14 +92,14 @@ describe("OtaService", () => {
   describe("disconnect", () => {
     it("404s when nothing was deleted", async () => {
       repo.deleteChannel.mockResolvedValue(0);
-      await expect(service.disconnect("list-1", "Booking" as never)).rejects.toBeInstanceOf(
+      await expect(service.disconnect("list-1", "Booking")).rejects.toBeInstanceOf(
         NotFoundException,
       );
     });
 
     it("resolves when a channel was deleted", async () => {
       repo.deleteChannel.mockResolvedValue(1);
-      await expect(service.disconnect("list-1", "Booking" as never)).resolves.toBeUndefined();
+      await expect(service.disconnect("list-1", "Booking")).resolves.toBeUndefined();
     });
   });
 

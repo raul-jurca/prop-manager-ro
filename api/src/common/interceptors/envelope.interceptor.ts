@@ -24,6 +24,6 @@ export class EnvelopeInterceptor implements NestInterceptor {
     if (!wrap) {
       return next.handle();
     }
-    return next.handle().pipe(map((data) => ({ data })));
+    return next.handle().pipe(map((data: unknown) => ({ data })));
   }
 }

@@ -5,7 +5,7 @@ import { OtaSyncProcessor } from "./ota-sync.processor";
 describe("OtaSyncProcessor", () => {
   const repo = { setState: jest.fn() };
   const realtime = { emitOtaSyncState: jest.fn() };
-  const processor = new OtaSyncProcessor(repo as never, realtime as never);
+  const processor = new OtaSyncProcessor(repo as never, realtime);
 
   const DATA: OtaSyncJobData = {
     otaSyncId: "ota-1",

@@ -1,7 +1,6 @@
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { InviteUserDto } from "./dto/invite-user.dto";
-import { UpdateRoleDto } from "./dto/update-role.dto";
 import { UsersRepository } from "./users.repository";
 import { UsersService } from "./users.service";
 
@@ -63,7 +62,7 @@ function orgAdmin(orgId: string): AccessTokenPayload {
 function makeService(repo: jest.Mocked<UsersRepository>) {
   return new UsersService(
     repo,
-    makeCryptoMock() as never,
+    makeCryptoMock(),
     makeMailMock() as never,
     makeRealtimeMock() as never,
     makeConfigMock() as never,
@@ -150,7 +149,7 @@ describe("UsersService.invite", () => {
   const dto: InviteUserDto = {
     name: "New Agent",
     email: "new@agent.ro",
-    role: "AGENT" as never,
+    role: "AGENT",
     organization_id: "org_1",
   };
 
@@ -167,7 +166,7 @@ describe("UsersService.invite", () => {
     const service = makeService(repo);
 
     await expect(
-      service.invite(orgAdmin("org_1"), { ...dto, role: "SYSTEM_ADMINISTRATOR" as never }),
+      service.invite(orgAdmin("org_1"), { ...dto, role: "SYSTEM_ADMINISTRATOR" }),
     ).rejects.toThrow(ForbiddenException);
     expect(repo.createWithLimitCheck).not.toHaveBeenCalled();
   });
@@ -211,7 +210,7 @@ describe("UsersService.invite", () => {
     const realtime = makeRealtimeMock();
     const service = new UsersService(
       repo,
-      crypto as never,
+      crypto,
       mail as never,
       realtime as never,
       makeConfigMock("http://localhost:8080") as never,
@@ -262,7 +261,7 @@ describe("UsersService.invite", () => {
     const realtime = makeRealtimeMock();
     const service = new UsersService(
       repo,
-      makeCryptoMock() as never,
+      makeCryptoMock(),
       mail as never,
       realtime as never,
       makeConfigMock() as never,
@@ -281,7 +280,7 @@ describe("UsersService.updateRole", () => {
     const service = makeService(repo);
 
     await expect(
-      service.updateRole(orgAdmin("org_1"), "missing", { role: "AGENT" } as UpdateRoleDto),
+      service.updateRole(orgAdmin("org_1"), "missing", { role: "AGENT" }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -290,9 +289,9 @@ describe("UsersService.updateRole", () => {
     repo.findById.mockResolvedValue({ id: "u1", organization_id: "org_2" } as never);
     const service = makeService(repo);
 
-    await expect(
-      service.updateRole(orgAdmin("org_1"), "u1", { role: "AGENT" } as UpdateRoleDto),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.updateRole(orgAdmin("org_1"), "u1", { role: "AGENT" })).rejects.toThrow(
+      NotFoundException,
+    );
     expect(repo.updateRole).not.toHaveBeenCalled();
   });
 
@@ -304,7 +303,7 @@ describe("UsersService.updateRole", () => {
     await expect(
       service.updateRole(orgAdmin("org_1"), "u1", {
         role: "SYSTEM_ADMINISTRATOR",
-      } as UpdateRoleDto),
+      }),
     ).rejects.toThrow(ForbiddenException);
     expect(repo.updateRole).not.toHaveBeenCalled();
   });
@@ -349,7 +348,7 @@ describe("UsersService.updateRole", () => {
 
     const result = await service.updateRole(orgAdmin("org_1"), "u1", {
       role: "PUBLISHING_MANAGER",
-    } as UpdateRoleDto);
+    });
 
     expect(repo.updateRole).toHaveBeenCalledWith("u1", "PUBLISHING_MANAGER");
     expect(result.role).toBe("PUBLISHING_MANAGER");
@@ -413,7 +412,7 @@ describe("UsersService.toggleStatus", () => {
     const realtime = makeRealtimeMock();
     const service = new UsersService(
       repo,
-      makeCryptoMock() as never,
+      makeCryptoMock(),
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,
@@ -457,7 +456,7 @@ describe("UsersService.toggleStatus", () => {
     const realtime = makeRealtimeMock();
     const service = new UsersService(
       repo,
-      makeCryptoMock() as never,
+      makeCryptoMock(),
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,
@@ -497,7 +496,7 @@ describe("UsersService.remove", () => {
     const realtime = makeRealtimeMock();
     const service = new UsersService(
       repo,
-      makeCryptoMock() as never,
+      makeCryptoMock(),
       makeMailMock() as never,
       realtime as never,
       makeConfigMock() as never,

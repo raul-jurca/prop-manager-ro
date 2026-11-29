@@ -20,7 +20,7 @@ describe("OtaRepository", () => {
   it("upsertPending creates a PENDING row when none exists (org injected by tenant client)", async () => {
     otaSync.findFirst.mockResolvedValue(null);
     otaSync.create.mockResolvedValue({ id: "o1", state: "PENDING" });
-    const row = await repo.upsertPending("list-1", "Booking" as never);
+    const row = await repo.upsertPending("list-1", "Booking");
     expect(otaSync.create).toHaveBeenCalledWith({
       data: { listing_id: "list-1", platform: "Booking", state: "PENDING" },
     });
@@ -30,7 +30,7 @@ describe("OtaRepository", () => {
   it("upsertPending resets an existing channel to PENDING", async () => {
     otaSync.findFirst.mockResolvedValue({ id: "o1", state: "FAILED", lastError: "boom" });
     otaSync.updateMany.mockResolvedValue({ count: 1 });
-    const row = await repo.upsertPending("list-1", "Booking" as never);
+    const row = await repo.upsertPending("list-1", "Booking");
     expect(otaSync.updateMany).toHaveBeenCalledWith({
       where: { id: "o1" },
       data: { state: "PENDING", lastError: null },
@@ -41,7 +41,7 @@ describe("OtaRepository", () => {
   it("setState uses the base client filtered by an explicit organization_id", async () => {
     prisma.otaSync.updateMany.mockResolvedValue({ count: 1 });
     prisma.otaSync.findUnique.mockResolvedValue({ id: "o1", state: "SYNCED" });
-    const row = await repo.setState("o1", "org-1", "SYNCED" as never, {
+    const row = await repo.setState("o1", "org-1", "SYNCED", {
       lastSyncAt: new Date("2026-07-09T00:00:00Z"),
       lastError: null,
     });
@@ -54,6 +54,6 @@ describe("OtaRepository", () => {
 
   it("deleteChannel returns the deleted count", async () => {
     otaSync.deleteMany.mockResolvedValue({ count: 1 });
-    expect(await repo.deleteChannel("list-1", "Booking" as never)).toBe(1);
+    expect(await repo.deleteChannel("list-1", "Booking")).toBe(1);
   });
 });

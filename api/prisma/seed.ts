@@ -37,9 +37,27 @@ async function main(): Promise<void> {
     lastName: string;
     orgId: string | null;
   }> = [
-    { email: "sysadmin@demo.ro", role: "SYSTEM_ADMINISTRATOR", firstName: "Sys", lastName: "Admin", orgId: null },
-    { email: "admin@demo.ro", role: "ORG_ADMIN", firstName: "Org", lastName: "Admin", orgId: org.id },
-    { email: "manager@demo.ro", role: "PUBLISHING_MANAGER", firstName: "Pub", lastName: "Manager", orgId: org.id },
+    {
+      email: "sysadmin@demo.ro",
+      role: "SYSTEM_ADMINISTRATOR",
+      firstName: "Sys",
+      lastName: "Admin",
+      orgId: null,
+    },
+    {
+      email: "admin@demo.ro",
+      role: "ORG_ADMIN",
+      firstName: "Org",
+      lastName: "Admin",
+      orgId: org.id,
+    },
+    {
+      email: "manager@demo.ro",
+      role: "PUBLISHING_MANAGER",
+      firstName: "Pub",
+      lastName: "Manager",
+      orgId: org.id,
+    },
     { email: "agent@demo.ro", role: "AGENT", firstName: "Aria", lastName: "Agent", orgId: org.id },
     { email: "owner@demo.ro", role: "OWNER", firstName: "Owen", lastName: "Owner", orgId: org.id },
   ];

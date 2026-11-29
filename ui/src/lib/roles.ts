@@ -17,12 +17,7 @@ import {
 } from "lucide-react";
 
 export type Role =
-  | "SYSTEM_ADMINISTRATOR"
-  | "OWNER"
-  | "AGENT"
-  | "PUBLISHING_MANAGER"
-  | "ORG_ADMIN"
-  | "DEVELOPER";
+  "SYSTEM_ADMINISTRATOR" | "OWNER" | "AGENT" | "PUBLISHING_MANAGER" | "ORG_ADMIN" | "DEVELOPER";
 
 export interface RoleMeta {
   label: string;

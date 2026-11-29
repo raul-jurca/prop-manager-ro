@@ -36,7 +36,7 @@ export class UsersService {
           : {}
         : { organization_id: caller.organization_id };
     const users = await this.repo.findMany(where);
-    return users.map(UsersMapper.toResponse);
+    return users.map((u) => UsersMapper.toResponse(u));
   }
 
   async getById(caller: AccessTokenPayload, id: string): Promise<UserResponseDto> {

@@ -56,7 +56,7 @@ export class AuditInterceptor implements NestInterceptor {
 
   private extractId(result: unknown): string | null {
     if (typeof result === "object" && result !== null && "id" in result) {
-      const id = (result as { id: unknown }).id;
+      const id = result.id;
       return typeof id === "string" ? id : null;
     }
     return null;

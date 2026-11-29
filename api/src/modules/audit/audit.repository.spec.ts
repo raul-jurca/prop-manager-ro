@@ -1,5 +1,4 @@
 import { AuditRepository, buildAuditWhere } from "./audit.repository";
-import { PrismaService } from "../../prisma/prisma.service";
 
 describe("buildAuditWhere", () => {
   it("returns an empty where when no filter fields are set", () => {

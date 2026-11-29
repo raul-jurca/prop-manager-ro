@@ -19,7 +19,6 @@ describe("Audit (e2e)", () => {
   let publishingManagerId: string;
   let sysAdminToken: string;
   let orgAAdminToken: string;
-  let orgBAdminToken: string;
   let publishingManagerToken: string;
   let logOrgA: string;
   let logOrgB: string;
@@ -166,12 +165,6 @@ describe("Audit (e2e)", () => {
       email: orgAAdmin.email,
       role: "ORG_ADMIN",
       organizationId: orgA.id,
-    });
-    orgBAdminToken = await makeSessionToken({
-      userId: orgBAdminId,
-      email: orgBAdmin.email,
-      role: "ORG_ADMIN",
-      organizationId: orgB.id,
     });
     publishingManagerToken = await makeSessionToken({
       userId: publishingManagerId,

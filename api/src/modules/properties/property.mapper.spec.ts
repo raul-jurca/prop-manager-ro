@@ -1,4 +1,4 @@
-import { Property, PropertyStatus, PropertyType } from "@prisma/client";
+import { Property } from "@prisma/client";
 import { toDbPropertyType, toPropertyResponse, toWirePropertyType } from "./property.mapper";
 
 function dbProperty(overrides: Partial<Property> = {}): Property {
@@ -10,9 +10,9 @@ function dbProperty(overrides: Partial<Property> = {}): Property {
     address: "Str. Exemplu 1",
     city: "Brasov",
     county: "Brasov",
-    status: "ACTIVE" as PropertyStatus,
+    status: "ACTIVE",
     thumbnailUrl: "https://cdn.example/1.jpg",
-    propertyType: "Vila" as PropertyType,
+    propertyType: "Vila",
     rooms: 4,
     bathrooms: 2,
     maxGuests: 8,

@@ -1,7 +1,6 @@
 import { ConfigService } from "@nestjs/config";
 import { JwtModule, JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
-import { PasswordResetTokenPayload } from "./auth.types";
 import { TokenService } from "./token.service";
 
 const CONFIG: Record<string, string> = {
@@ -29,7 +28,7 @@ describe("TokenService password-reset tokens", () => {
 
   it("signs a password-reset token with a 1-hour expiry and the contract payload shape", async () => {
     const { token, expiresAt } = await service.signPasswordReset({ sub: "u1", jti: "reset-1" });
-    const decoded = jwt.decode(token) as PasswordResetTokenPayload;
+    const decoded = jwt.decode(token);
     expect(decoded.sub).toBe("u1");
     expect(decoded.jti).toBe("reset-1");
     expect(decoded.type).toBe("password-reset");

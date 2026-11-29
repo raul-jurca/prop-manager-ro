@@ -29,7 +29,7 @@ describe("UsersRepository (reads)", () => {
 
   it("findById delegates to prisma.user.findUnique by id", async () => {
     const prisma = makePrismaMock();
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1" } as User);
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1" });
     const repo = new UsersRepository(prisma);
 
     const result = await repo.findById("u1");
@@ -283,7 +283,7 @@ describe("UsersRepository.updateRole", () => {
       .mockResolvedValue({ id: "u1", role: "PUBLISHING_MANAGER" });
     const repo = new UsersRepository(prisma);
 
-    const result = await repo.updateRole("u1", "PUBLISHING_MANAGER" as never);
+    const result = await repo.updateRole("u1", "PUBLISHING_MANAGER");
 
     expect((prisma.user as unknown as { update: jest.Mock }).update).toHaveBeenCalledWith({
       where: { id: "u1" },

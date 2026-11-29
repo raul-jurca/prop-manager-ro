@@ -29,7 +29,7 @@ function org(overrides: Partial<Organization> = {}): Organization {
     created_at: new Date("2024-01-05T10:00:00.000Z"),
     updated_at: new Date("2024-01-05T10:00:00.000Z"),
     ...overrides,
-  } as Organization;
+  };
 }
 
 function branding(overrides: Partial<TenantBranding> = {}): TenantBranding {
@@ -47,7 +47,7 @@ function branding(overrides: Partial<TenantBranding> = {}): TenantBranding {
     created_at: new Date(),
     updated_at: new Date(),
     ...overrides,
-  } as TenantBranding;
+  };
 }
 
 function user(overrides: Partial<User> = {}): User {
@@ -69,7 +69,7 @@ function user(overrides: Partial<User> = {}): User {
     created_at: new Date("2024-01-06T00:00:00.000Z"),
     updated_at: new Date(),
     ...overrides,
-  } as User;
+  };
 }
 
 describe("organizations mapper", () => {

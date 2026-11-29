@@ -14,15 +14,17 @@ describe("AuthService password reset", () => {
     $transaction: jest.fn(),
   };
   const crypto = {
-    hashToken: jest.fn(async () => "hashed-token"),
+    hashToken: jest.fn(() => Promise.resolve("hashed-token")),
     compareToken: jest.fn(),
-    hashPassword: jest.fn(async () => "hashed-password"),
+    hashPassword: jest.fn(() => Promise.resolve("hashed-password")),
   };
   const tokens = {
-    signPasswordReset: jest.fn(async () => ({
-      token: "reset-jwt",
-      expiresAt: new Date(Date.now() + 3600_000),
-    })),
+    signPasswordReset: jest.fn(() =>
+      Promise.resolve({
+        token: "reset-jwt",
+        expiresAt: new Date(Date.now() + 3600_000),
+      }),
+    ),
     verifyPasswordReset: jest.fn(),
   };
   const sessions = { deactivateAllForUser: jest.fn() };

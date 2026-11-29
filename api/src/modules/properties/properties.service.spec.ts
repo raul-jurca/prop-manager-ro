@@ -2,7 +2,6 @@ import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Property } from "@prisma/client";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { CreatePropertyDto } from "./dto/create-property.dto";
-import { UpdatePropertyDto } from "./dto/update-property.dto";
 import { PropertiesRepository } from "./properties.repository";
 import { PropertiesService } from "./properties.service";
 
@@ -38,7 +37,7 @@ function dbProperty(overrides: Partial<Property> = {}): Property {
     created_at: new Date(),
     updated_at: new Date(),
     ...overrides,
-  } as Property;
+  };
 }
 
 describe("PropertiesService", () => {
@@ -135,7 +134,7 @@ describe("PropertiesService", () => {
       repo.updateById.mockResolvedValue(dbProperty());
       await service.update(user("OWNER", "user-1"), "org-1", "prop-1", {
         rooms: 2,
-      } as UpdatePropertyDto);
+      });
       expect(repo.updateById).toHaveBeenCalledWith(
         "prop-1",
         { organization_id: "org-1", owner_id: "user-1" },
@@ -148,16 +147,16 @@ describe("PropertiesService", () => {
       await service.update(user("ORG_ADMIN"), "org-1", "prop-1", {
         name: "New name",
         organization_id: "org-evil",
-      } as UpdatePropertyDto);
+      });
       const [, , data] = repo.updateById.mock.calls[0];
       expect(data).not.toHaveProperty("organization_id");
     });
 
     it("throws NotFoundException when no row matched (wrong tenant or not owned)", async () => {
       repo.updateById.mockResolvedValue(null);
-      await expect(
-        service.update(user("OWNER", "user-1"), "org-1", "prop-1", {} as UpdatePropertyDto),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.update(user("OWNER", "user-1"), "org-1", "prop-1", {})).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

@@ -44,6 +44,7 @@ export const tenantExtension = Prisma.defineExtension({
         if (!scoped || !store || store.bypass || store.organizationId === null) {
           return query(args);
         }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- needed by tsc: Prisma's args union has no common `where`/`data`
         const a = args as UnknownRecord;
         if (READ_OPS.has(operation) || WRITE_WHERE_OPS.has(operation)) {
           a.where = buildTenantWhere(a.where as UnknownRecord | undefined);
@@ -54,7 +55,7 @@ export const tenantExtension = Prisma.defineExtension({
           }
           a.data = data;
         } else if (operation === "createMany") {
-          const data = a.data;
+          const data: unknown = a.data;
           if (Array.isArray(data)) {
             a.data = data.map((row) => {
               const r = row as UnknownRecord;

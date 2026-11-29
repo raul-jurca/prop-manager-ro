@@ -1,5 +1,4 @@
 import { ForbiddenException } from "@nestjs/common";
-import { Role } from "@prisma/client";
 import { ActiveSessionRow } from "./sessions.repository";
 import { UserSessionDto } from "./sessions.types";
 import {
@@ -24,7 +23,7 @@ function row(overrides: Partial<ActiveSessionRow> = {}): ActiveSessionRow {
     loginAt: new Date("2026-07-01T00:00:00.000Z"),
     lastActivityAt: new Date("2026-07-09T00:00:00.000Z"),
     terminatedAt: null,
-    user: { email: "a@b.ro", firstName: "Ion", lastName: "Popescu", role: "AGENT" as Role },
+    user: { email: "a@b.ro", firstName: "Ion", lastName: "Popescu", role: "AGENT" },
     ...overrides,
   };
 }

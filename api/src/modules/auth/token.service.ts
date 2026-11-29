@@ -3,7 +3,6 @@ import { ConfigService } from "@nestjs/config";
 import { JwtService, JwtSignOptions } from "@nestjs/jwt";
 import { Role } from "@prisma/client";
 import {
-  AccessTokenPayload,
   AuthSession,
   ConfirmTokenPayload,
   PasswordResetTokenPayload,
@@ -33,7 +32,7 @@ export class TokenService {
         ) as JwtSignOptions["expiresIn"],
       },
     );
-    const decoded = this.jwt.decode(token) as AccessTokenPayload;
+    const decoded = this.jwt.decode<{ exp: number }>(token);
     return { token, expiresAt: new Date(decoded.exp * 1000).toISOString() };
   }
 
@@ -51,7 +50,7 @@ export class TokenService {
         ) as JwtSignOptions["expiresIn"],
       },
     );
-    const decoded = this.jwt.decode(token) as RefreshTokenPayload;
+    const decoded = this.jwt.decode<{ exp: number }>(token);
     return { token, expiresAt: new Date(decoded.exp * 1000) };
   }
 
@@ -86,7 +85,7 @@ export class TokenService {
       { ...input, type: "password-reset" },
       { secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"), expiresIn: "1h" },
     );
-    const decoded = this.jwt.decode(token) as PasswordResetTokenPayload;
+    const decoded = this.jwt.decode<{ exp: number }>(token);
     return { token, expiresAt: new Date(decoded.exp * 1000) };
   }
 

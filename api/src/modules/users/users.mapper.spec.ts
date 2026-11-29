@@ -1,4 +1,4 @@
-import { MfaMethod, Role, User, UserStatus } from "@prisma/client";
+import { User } from "@prisma/client";
 import { buildInitials, splitName, UsersMapper } from "./users.mapper";
 
 function makeUser(overrides: Partial<User> = {}): User {
@@ -12,16 +12,16 @@ function makeUser(overrides: Partial<User> = {}): User {
     phone: null,
     avatarUrl: null,
     avatarInitials: "MI",
-    role: "AGENT" as Role,
-    status: "ACTIVE" as UserStatus,
-    mfaMethod: "email" as MfaMethod,
+    role: "AGENT",
+    status: "ACTIVE",
+    mfaMethod: "email",
     lastLoginAt: null,
     lastActivityAt: null,
     organization_id: "org_1",
     created_at: now,
     updated_at: now,
     ...overrides,
-  } as User;
+  };
 }
 
 describe("UsersMapper.toResponse", () => {
