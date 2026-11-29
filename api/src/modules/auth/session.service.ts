@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { DeviceType, Prisma, UserSession } from "@prisma/client";
 import { Request } from "express";
 import { PrismaService } from "../../prisma/prisma.service";
+import type { SessionRef } from "../realtime/realtime.service";
 
 interface DeviceInfo {
   deviceType: DeviceType;
@@ -84,11 +85,22 @@ export class SessionService {
     });
   }
 
-  deactivateAllForUser(tx: Prisma.TransactionClient, userId: string): Promise<Prisma.BatchPayload> {
-    return tx.userSession.updateMany({
+  /**
+   * Deactivates every active session of the user and returns exactly the rows it ended
+   * (one statement, so a session committed concurrently is either ended and returned, or
+   * left alone) — callers emit the realtime events for them after their transaction commits.
+   */
+  async deactivateAllForUser(tx: Prisma.TransactionClient, userId: string): Promise<SessionRef[]> {
+    const rows = await tx.userSession.updateManyAndReturn({
       where: { user_id: userId, isActive: true },
       data: { isActive: false, terminatedAt: new Date() },
+      select: { id: true, user_id: true, organization_id: true },
     });
+    return rows.map((row) => ({
+      sessionId: row.id,
+      userId: row.user_id,
+      organizationId: row.organization_id,
+    }));
   }
 
   deactivateOne(tx: Prisma.TransactionClient, sessionId: string): Promise<Prisma.BatchPayload> {

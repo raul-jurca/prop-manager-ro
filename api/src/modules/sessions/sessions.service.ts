@@ -43,10 +43,17 @@ export class SessionsService {
     }
     assertCanTerminateSession(caller, session);
 
-    await this.prisma.$transaction(async (tx) => {
-      await this.authSessions.deactivateOne(tx, sessionId);
-    });
-    this.realtime.emitSessionTerminated(session.user_id, { sessionId, reason: "ADMIN" });
+    const { count } = await this.prisma.$transaction((tx) =>
+      this.authSessions.deactivateOne(tx, sessionId),
+    );
+    if (count === 0) {
+      // Ended concurrently (logout, override, …) — that path already announced it.
+      return;
+    }
+    this.realtime.emitSessionEnded(
+      { sessionId, userId: session.user_id, organizationId: session.organization_id },
+      "ADMIN",
+    );
   }
 
   async terminateAllForUser(userId: string): Promise<void> {
@@ -54,15 +61,11 @@ export class SessionsService {
     if (!user) {
       throw new NotFoundException({ code: "NOT_FOUND", message: "User not found." });
     }
-    const sessionIds = await this.repo.findActiveIdsForUser(userId);
-    if (sessionIds.length === 0) {
-      return;
-    }
-    await this.prisma.$transaction(async (tx) => {
-      await this.authSessions.deactivateAllForUser(tx, userId);
-    });
-    for (const sessionId of sessionIds) {
-      this.realtime.emitSessionTerminated(userId, { sessionId, reason: "ADMIN" });
+    const ended = await this.prisma.$transaction((tx) =>
+      this.authSessions.deactivateAllForUser(tx, userId),
+    );
+    for (const session of ended) {
+      this.realtime.emitSessionEnded(session, "ADMIN");
     }
   }
 

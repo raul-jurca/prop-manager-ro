@@ -615,14 +615,14 @@ Standard error envelope (see Section 9) applies to every endpoint.
 - Description: take over the active session after the user confirms in `ActiveSessionDialog`.
 - Body: `{ confirmToken: string }`
 - Response (200): `AuthSession` (same shape as login).
-- Side effect: revoke all prior `UserSession` rows for that user (set `isActive=false`), emit Socket.io `session:terminated` to the displaced sessions (Section 8).
+- Side effect: revoke all prior `UserSession` rows for that user (set `isActive=false`); after the commit, emit Socket.io `session:terminated` (`OVERRIDDEN`) for each displaced session (whose sockets are then dropped) plus `session:updated` (Section 8). The HTTP body stays `AuthSession`.
 - Status codes: `200` • `400` • `401 invalid/expired confirmToken`.
 
 #### `POST /api/auth/logout`
 - Auth: yes.
 - Body: `{}`
 - Response (204): empty.
-- Side effect: deactivate current `UserSession` + revoke current refresh token.
+- Side effect: deactivate current `UserSession` + revoke current refresh token; emits `session:terminated` (`LOGOUT`) + `session:updated` when the session was still active.
 
 #### `POST /api/auth/refresh`
 - Auth: the httpOnly `refresh_token` cookie (set by login / confirm-session-override / refresh; `path=/api/auth`, `sameSite=lax`, `secure` in production). No `Authorization` header needed.
@@ -653,7 +653,7 @@ Standard error envelope (see Section 9) applies to every endpoint.
 
 #### `POST /api/auth/reset-password/confirm`
 - Body: `{ token: string; newPassword: string }`
-- Response (204). Validates token, hashes new password, invalidates all sessions for the user.
+- Response (204). Validates token, hashes new password, invalidates all sessions + refresh tokens for the user (old access tokens and refresh cookies then answer `401 SESSION_TERMINATED`); emits `session:terminated` (`PASSWORD_RESET`) + `session:updated` per ended session. Weak password → `400 VALIDATION_ERROR` (token stays unused); a used / expired token → `401`.
 
 ---
 
@@ -944,13 +944,14 @@ Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind t
 - Secret: `JWT_REFRESH_SECRET`.
 - TTL: **7 days** (`JWT_REFRESH_EXPIRES=7d`).
 - Stored hashed (bcrypt 10) in `RefreshToken.tokenHash`.
-- Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a **rotated** token (`replacedById` set) MUST revoke the entire chain (token-theft protection) and emit `session:terminated`. A token revoked without a successor (override, logout, password reset) is not theft: answer `401 { message: "SESSION_TERMINATED" }` and leave the user's other sessions alone — otherwise the tab displaced by an override would, once its access token expires, kill the session that took over.
+- Rotation: every `/api/auth/refresh` revokes the old row (`revokedAt = now`, `replacedById = newId`) and returns a new pair. Reuse of a **rotated** token (`replacedById` set) MUST revoke the entire chain (token-theft protection) and emit `session:terminated` (`TOKEN_REUSE`) + `session:updated` for every session it ended. A token revoked without a successor (override, logout, password reset) is not theft: answer `401 { message: "SESSION_TERMINATED" }` and leave the user's other sessions alone — otherwise the tab displaced by an override would, once its access token expires, kill the session that took over.
 - Transport: the httpOnly cookie `refresh_token` (`path=/api/auth`, `sameSite=lax`, `secure` in production) — never in a request body (`POST /api/auth/refresh` takes `{}`). Clients must send `credentials: "include"`; CORS is configured with `credentials: true` via `buildCorsOptions()` in `src/cors.ts`.
 
 ### Single-session policy
 - A successful login that detects an existing active `UserSession` for the user returns **HTTP 409** with the `ACTIVE_SESSION_EXISTS` body (Section 3). It does NOT log the user in yet.
 - The frontend `ActiveSessionDialog` lets the user confirm; the client then calls `POST /api/auth/confirm-session-override` with the `confirmToken`. Only then are prior sessions revoked and the new session created.
 - `JwtAccessGuard` MUST look up `UserSession` by `payload.sid` on every request. If `isActive=false`, respond **HTTP 401** with body `{ "message": "SESSION_TERMINATED" }` — the exact string the frontend's `SessionTerminatedOverlay` listens for via `session-events`.
+- The override is **pushed**, not only discovered on the next request: once the override transaction commits, `AuthService.confirmOverride` emits `session:terminated { sessionId, reason: "OVERRIDDEN" }` for every displaced session (collected before deactivating) and force-disconnects that session's sockets (Section 8). The socket handshake applies the same active-session check, so a displaced tab's still-valid access token cannot reconnect.
 
 ### Frontend HTTP-status handling (must match)
 The frontend (`src/lib/api-client.ts`) reads these response shapes. Backend MUST conform.
@@ -1082,18 +1083,24 @@ Frontend always expects responses of the shape `{ key: string; url: string }` af
 
 ## SECTION 8 — WEBSOCKET / REAL-TIME EVENTS
 
-Mount Socket.io under `/ws`. Authenticate the connection with the same access token (passed in `auth.token` on `io.connect`). Rooms: `user:{userId}`, `org:{organizationId}`.
+Mount Socket.io under `/ws`. Authenticate the connection with the same access token (passed in `auth.token` on `io.connect`; an `Authorization: Bearer` handshake header is accepted as a fallback).
+
+**Handshake** (`realtime/ws-jwt.guard.ts` + `realtime.gateway.ts`): the JWT must verify against `JWT_ACCESS_SECRET` with `type: "access"`, **and** its `sid` must be an active `UserSession` (`isActive`, `terminatedAt IS NULL` — same rule as HTTP). A rejected socket receives `error { message: "UNAUTHENTICATED" | "SESSION_TERMINATED" }` and is disconnected by the server (client `disconnect` reason `"io server disconnect"`). After joining its rooms the gateway checks the session once more, so a session ended while the handshake was in flight (its `disconnectSession` ran before the socket was in `session:{sid}`) is still dropped. Sockets are authenticated at handshake only — an open socket is not re-checked when its access token expires (out of scope for Phase 2).
+
+**Rooms** joined on a successful handshake: `user:{sub}`, `session:{sid}` (used only to force-disconnect a terminated session's sockets via `RealtimeService.disconnectSession`), `org:{organization_id}` when the token has one, and `system` for `SYSTEM_ADMINISTRATOR`.
 
 | Event | Direction | Payload | Recipients | Triggered by | Frontend handler |
 | --- | --- | --- | --- | --- | --- |
-| `session:terminated` | server → client | `{ sessionId: string; reason: "OVERRIDDEN"\|"ADMIN"\|"LOGOUT" }` | the specific `user:{userId}` of the displaced session | `confirmSessionOverride`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id` | `src/components/auth/session-terminated-overlay.tsx` via `src/lib/session-events.ts` (`emitSessionTerminated()`) |
+| `session:terminated` | server → client | `{ sessionId: string; reason: "OVERRIDDEN"\|"ADMIN"\|"LOGOUT"\|"PASSWORD_RESET"\|"TOKEN_REUSE" }` | `user:{userId}` of the ended session (a client acts only when `sessionId` is its own `sid`); right after the emit the server disconnects every socket in `session:{sessionId}` | `POST /api/auth/confirm-session-override` (`OVERRIDDEN`, per displaced session), `DELETE /api/sessions/:id` + `DELETE /api/sessions/user/:id` (`ADMIN`), `POST /api/auth/logout` (`LOGOUT`), `POST /api/auth/reset-password/confirm` (`PASSWORD_RESET`, per session), `POST /api/auth/refresh` replaying a rotated cookie (`TOKEN_REUSE`, per session — theft revokes them all) — always after the DB change committed; the ended sessions are exactly the rows `SessionService.deactivateAllForUser` deactivated (`updateManyAndReturn`), and an admin terminate that updated 0 rows (ended concurrently) emits nothing | `src/components/auth/session-terminated-overlay.tsx` via `src/lib/session-events.ts` (`emitSessionTerminated()`) |
 | `notification:new` | server → client | `Notification` row | `user:{userId}` | every `Notification` insert | `NotificationsBell` (re-fetches and bumps count) |
 | `listing:status-changed` | server → client | `{ listingId: string; from: ListingStatus; to: ListingStatus; reason?: string }` | `org:{organizationId}` | `ListingStateMachineService.transition` | Approval queue and listing pages invalidate TanStack Query keys |
-| `session:updated` | server → client | `UserSession` | `org:{organizationId}` if sysadmin viewing, else `user:{userId}` | session create / heartbeat / terminate | `/system/sessions` page |
+| `session:updated` | server → client | `SessionUpdatedPayload` = `{ sessionId: string; userId: string; organizationId: string \| null; isActive: boolean }` (clients only re-fetch) | `system` (every SYSTEM_ADMINISTRATOR socket) | login + override (`isActive: true` for the new session), every `session:terminated` above (`isActive: false`) | `/system/sessions` page |
 | `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete (when a seat is freed) / restore | `<UserLimitBar />` / `useOrganizationLimits` (replaces today's browser event) |
 | `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `/manager/ota` |
 
 Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).
+
+Emit helpers live in `realtime/realtime.service.ts` (`emitToUser`, `emitToOrg`, `emitToSystem`, `disconnectSession`, `emitSessionStarted`, `emitSessionEnded(ref, reason)` = `session:terminated` + inactive `session:updated`, …). `AuthModule` and `SessionsModule` import `RealtimeModule`; `RealtimeModule` imports only `JwtModule` (it provides its own stateless `SessionService` for the handshake check, backed by the global `PrismaService`), so there is no module cycle. Covered end to end by `test/realtime.e2e-spec.ts`.
 
 ---
 
@@ -1325,6 +1332,13 @@ api/                                     # backend package (repo root: /api)
 - `JwtAccessGuard` re-checks `UserSession.isActive` (and `terminatedAt IS NULL`) on **every** request — do not cache.
 - Refresh-token rotation: every successful refresh revokes the old row and issues a new one. Reuse of a rotated token revokes the entire chain; a token revoked without a successor answers `SESSION_TERMINATED` without revoking anything else.
 - `SESSION_TERMINATED` response is exactly: **HTTP 401** with body `{ "message": "SESSION_TERMINATED" }`. No envelope, no extra fields — the frontend matches on `message === "SESSION_TERMINATED"`.
+- Every path that ends a session (override, logout, password reset, admin terminate, refresh-token reuse) emits `session:terminated` + `session:updated` **after** its transaction commits, never inside it (a rolled-back change must not be announced). The socket handshake re-checks the session like `JwtAccessGuard`.
+
+### E2E SUITE
+- `npm run test:e2e` needs Postgres + Redis (`npm run db:up`) and is **not** run in CI. Specs in `test/`: `app, approvals, audit, auth, branding, files, listings, notifications, organizations, ota-publish, password-reset, properties, realtime, sessions, users`. Each spec uses its own org subdomain / email suffix.
+- `realtime.e2e-spec.ts` starts the app with `app.listen(0)` and connects with `socket.io-client` (devDependency) through `test/realtime-helpers.ts` (`connectAuthed` waits until the gateway joined the socket's rooms). It covers handshake rejection (no / bad token, logged-out and overridden sessions → `SESSION_TERMINATED`), the override push (`OVERRIDDEN` + server disconnect), `session:updated` to the `system` room only, `notification:new`, `org:user-count-changed` and `listing:status-changed`.
+- `password-reset.e2e-spec.ts` spies on `MailService.sendPasswordReset` to capture the link: unknown email (204, no mail), weak password (400, token kept), confirm (204) ends the old access token / refresh cookie (`SESSION_TERMINATED`) and pushes `PASSWORD_RESET` to a connected socket, new password logs in and the old one does not, token reuse → 401.
+- Known flake: a full e2e run can 401 intermittently (single-session policy across specs) — re-run the single spec before treating it as a regression.
 
 ---
 

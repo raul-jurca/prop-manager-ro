@@ -1,3 +1,4 @@
+import { WsException } from "@nestjs/websockets";
 import type { Server, Socket } from "socket.io";
 import type { AccessTokenPayload } from "../auth/auth.types";
 import { RealtimeGateway } from "./realtime.gateway";
@@ -38,11 +39,11 @@ function makeSocket(): Socket & {
 describe("RealtimeGateway", () => {
   let gateway: RealtimeGateway;
   let realtime: { setServer: jest.Mock };
-  let guard: { authenticate: jest.Mock };
+  let guard: { authenticate: jest.Mock; isSessionActive: jest.Mock };
 
   beforeEach(() => {
     realtime = { setServer: jest.fn() };
-    guard = { authenticate: jest.fn() };
+    guard = { authenticate: jest.fn(), isSessionActive: jest.fn().mockResolvedValue(true) };
     gateway = new RealtimeGateway(
       guard as unknown as WsJwtGuard,
       realtime as unknown as RealtimeService,
@@ -55,29 +56,72 @@ describe("RealtimeGateway", () => {
     expect(realtime.setServer).toHaveBeenCalledWith(server);
   });
 
-  it("joins user + org rooms on an authenticated connection", async () => {
+  it("joins the user, session and org rooms on an authenticated connection", async () => {
     guard.authenticate.mockResolvedValue(payload);
     const client = makeSocket();
     await gateway.handleConnection(client);
-    expect(client.join).toHaveBeenCalledWith("user:u1");
-    expect(client.join).toHaveBeenCalledWith("org:org1");
+    expect(client.join).toHaveBeenCalledTimes(1);
+    expect(client.join).toHaveBeenCalledWith(["user:u1", "session:s1", "org:org1"]);
     expect(client.disconnect).not.toHaveBeenCalled();
     expect(client.data.user).toEqual(payload);
   });
 
-  it("joins only the user room when the token has no organization", async () => {
-    guard.authenticate.mockResolvedValue({ ...payload, organization_id: null });
+  it("joins the system room (and no org room) for a SYSTEM_ADMINISTRATOR", async () => {
+    guard.authenticate.mockResolvedValue({
+      ...payload,
+      role: "SYSTEM_ADMINISTRATOR",
+      organization_id: null,
+    });
     const client = makeSocket();
     await gateway.handleConnection(client);
-    expect(client.join).toHaveBeenCalledWith("user:u1");
-    expect(client.join).toHaveBeenCalledTimes(1);
+    expect(client.join).toHaveBeenCalledWith(["user:u1", "session:s1", "system"]);
   });
 
-  it("disconnects an unauthenticated socket and joins no room", async () => {
-    guard.authenticate.mockRejectedValue(new Error("nope"));
+  it("does not join the system room for other roles", async () => {
+    guard.authenticate.mockResolvedValue({ ...payload, role: "ORG_ADMIN" });
     const client = makeSocket();
     await gateway.handleConnection(client);
+    expect(client.join).toHaveBeenCalledWith(["user:u1", "session:s1", "org:org1"]);
+  });
+
+  it("emits UNAUTHENTICATED, disconnects and joins no room on an auth failure", async () => {
+    guard.authenticate.mockRejectedValue(new WsException("UNAUTHENTICATED"));
+    const client = makeSocket();
+    await gateway.handleConnection(client);
+    expect(client.emit).toHaveBeenCalledWith("error", { message: "UNAUTHENTICATED" });
     expect(client.disconnect).toHaveBeenCalledWith(true);
     expect(client.join).not.toHaveBeenCalled();
+  });
+
+  it("emits SESSION_TERMINATED before disconnecting a terminated session", async () => {
+    guard.authenticate.mockRejectedValue(new WsException("SESSION_TERMINATED"));
+    const client = makeSocket();
+    await gateway.handleConnection(client);
+    expect(client.emit).toHaveBeenCalledWith("error", { message: "SESSION_TERMINATED" });
+    expect(client.emit.mock.invocationCallOrder[0]).toBeLessThan(
+      client.disconnect.mock.invocationCallOrder[0],
+    );
+    expect(client.join).not.toHaveBeenCalled();
+  });
+
+  it("re-checks the session after joining and drops a socket whose session ended meanwhile", async () => {
+    guard.authenticate.mockResolvedValue(payload);
+    guard.isSessionActive.mockResolvedValue(false);
+    const client = makeSocket();
+    await gateway.handleConnection(client);
+    expect(guard.isSessionActive).toHaveBeenCalledWith("s1");
+    expect(client.join.mock.invocationCallOrder[0]).toBeLessThan(
+      guard.isSessionActive.mock.invocationCallOrder[0],
+    );
+    expect(client.emit).toHaveBeenCalledWith("error", { message: "SESSION_TERMINATED" });
+    expect(client.disconnect).toHaveBeenCalledWith(true);
+  });
+
+  it("falls back to UNAUTHENTICATED for an unexpected error", async () => {
+    guard.authenticate.mockRejectedValue(new Error("db down"));
+    const client = makeSocket();
+    await gateway.handleConnection(client);
+    expect(client.emit).toHaveBeenCalledWith("error", { message: "UNAUTHENTICATED" });
+    expect(client.disconnect).toHaveBeenCalledWith(true);
   });
 });

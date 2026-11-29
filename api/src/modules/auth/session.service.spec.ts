@@ -27,3 +27,26 @@ describe("SessionService.deactivateOne", () => {
     expect(result.count).toBe(0);
   });
 });
+
+describe("SessionService.deactivateAllForUser", () => {
+  it("ends the user's active sessions in one statement and returns exactly those rows", async () => {
+    const updateManyAndReturn = jest.fn().mockResolvedValue([
+      { id: "s1", user_id: "u1", organization_id: "org1" },
+      { id: "s2", user_id: "u1", organization_id: "org1" },
+    ]);
+    const tx = { userSession: { updateManyAndReturn } } as unknown as Prisma.TransactionClient;
+    const service = new SessionService({} as PrismaService);
+
+    const ended = await service.deactivateAllForUser(tx, "u1");
+
+    expect(updateManyAndReturn).toHaveBeenCalledWith({
+      where: { user_id: "u1", isActive: true },
+      data: { isActive: false, terminatedAt: expect.any(Date) },
+      select: { id: true, user_id: true, organization_id: true },
+    });
+    expect(ended).toEqual([
+      { sessionId: "s1", userId: "u1", organizationId: "org1" },
+      { sessionId: "s2", userId: "u1", organizationId: "org1" },
+    ]);
+  });
+});

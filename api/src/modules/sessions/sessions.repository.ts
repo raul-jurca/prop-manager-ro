@@ -36,12 +36,4 @@ export class SessionsRepository {
   findById(sessionId: string): Promise<UserSession | null> {
     return this.prisma.userSession.findUnique({ where: { id: sessionId } });
   }
-
-  async findActiveIdsForUser(userId: string): Promise<string[]> {
-    const rows = await this.prisma.userSession.findMany({
-      where: { user_id: userId, isActive: true, terminatedAt: null },
-      select: { id: true },
-    });
-    return rows.map((row) => row.id);
-  }
 }
