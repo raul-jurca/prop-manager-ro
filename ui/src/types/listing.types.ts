@@ -72,9 +72,13 @@ export interface ListingDocument {
   id: string;
   /** API document kind, e.g. `cadastru`, `poze_pro`. */
   kind: string;
+  /** Storage key (`r2Key`) — what `filesService.presignDownload` takes. */
+  key: string;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
+  /** ISO date-time of the last upload. */
+  uploadedAt: string;
 }
 
 export interface ListingPricing {

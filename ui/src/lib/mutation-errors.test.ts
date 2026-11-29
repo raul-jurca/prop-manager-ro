@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 import { ApiError } from "@/lib/api-client";
+import { UploadRejectedError } from "@/lib/upload-rules";
 import {
   apiErrorMessage,
   brandingSaveErrorMessage,
+  fileErrorMessage,
   listingSubmitErrorToast,
   organizationSaveErrorMessage,
   startThreadErrorMessage,
@@ -69,5 +71,31 @@ describe("mutation-errors", () => {
       title: "agent.editor.submitFailed",
       description: "Invalid transition",
     });
+  });
+
+  it("fileErrorMessage maps file rejections and the files API codes", () => {
+    expect(fileErrorMessage(new UploadRejectedError("logo", "type"), t)).toBe(
+      'files.errors.type {"types":"SVG, PNG, WebP"}',
+    );
+    expect(fileErrorMessage(new UploadRejectedError("document", "size"), t)).toBe(
+      'files.errors.size {"size":20}',
+    );
+    expect(fileErrorMessage(new UploadRejectedError("photo", "limit"), t)).toBe(
+      'files.errors.photoLimit {"max":50}',
+    );
+    expect(fileErrorMessage(new UploadRejectedError("photo", "empty"), t)).toBe(
+      "files.errors.empty",
+    );
+    const code = (status: number, c: string) => new ApiError(status, "x", { code: c });
+    expect(fileErrorMessage(code(503, "STORAGE_NOT_CONFIGURED"), t)).toBe(
+      "files.errors.storageNotConfigured",
+    );
+    expect(fileErrorMessage(code(0, "UPLOAD_FAILED"), t)).toBe("files.errors.uploadFailed");
+    expect(fileErrorMessage(code(400, "FILE_NOT_UPLOADED"), t)).toBe("files.errors.uploadFailed");
+    expect(fileErrorMessage(code(404, "FILE_NOT_FOUND"), t)).toBe("files.errors.fileMissing");
+    expect(fileErrorMessage(code(403, "FORBIDDEN"), t)).toBe("files.errors.forbidden");
+    expect(fileErrorMessage(code(404, "NOT_FOUND"), t)).toBe("errors.tryAgain");
+    expect(fileErrorMessage(code(400, "VALIDATION_ERROR"), t)).toBe("errors.tryAgain");
+    expect(fileErrorMessage(new Error("offline"), t)).toBe("errors.tryAgain");
   });
 });

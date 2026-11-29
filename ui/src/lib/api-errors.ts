@@ -42,3 +42,15 @@ export function lockedFieldsError(err: unknown): string[] | null {
 export function isConflict(err: unknown): boolean {
   return err instanceof ApiError && err.status === 409;
 }
+
+/** `400 VALIDATION_ERROR` → the field names of its `errors[]` (`{ field, message }`), else `null`. */
+export function validationErrorFields(err: unknown): string[] | null {
+  if (!(err instanceof ApiError) || err.code !== "VALIDATION_ERROR") return null;
+  const errors = bodyField(err, "errors");
+  if (!Array.isArray(errors)) return [];
+  return errors
+    .map((e: unknown) =>
+      typeof e === "object" && e !== null ? (e as { field?: unknown }).field : undefined,
+    )
+    .filter((f): f is string => typeof f === "string");
+}

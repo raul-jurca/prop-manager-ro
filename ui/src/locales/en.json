@@ -1016,6 +1016,20 @@
     "lockedFields": "These fields can only be changed by a system administrator: {{fields}}",
     "slugTaken": "This branding slug is already used by another organization."
   },
+  "files": {
+    "errors": {
+      "type": "Unsupported file type. Allowed: {{types}}.",
+      "size": "File is too large. Max {{size}} MB.",
+      "empty": "The file is empty.",
+      "uploadFailed": "The upload failed. Please try again.",
+      "storageNotConfigured": "File storage is not configured on the server. Uploads are unavailable.",
+      "fileMissing": "The file is missing from storage.",
+      "forbidden": "You are not allowed to change this file.",
+      "photoLimit": "This listing already has the maximum of {{max}} photos."
+    },
+    "uploading": "Uploading…",
+    "uploaded": "File uploaded"
+  },
   "onboarding": {
     "welcome": "Welcome to the platform, {{name}}!",
     "role": "Your role",

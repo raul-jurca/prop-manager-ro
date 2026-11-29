@@ -125,6 +125,13 @@ stand-in:
   contributors without storage are unaffected.
 - The MinIO images are the community builds `pgsty/minio` / `pgsty/mc` (MinIO
   no longer publishes `minio/minio` / `minio/mc` images); tags are pinned.
+- **UI side:** `ui/src/services/files.service.ts` (validate → presign → plain
+  `fetch` `PUT` with exactly the signed headers → commit; document download;
+  photo delete) behind the hooks in `ui/src/hooks/queries/use-files.ts`; the
+  client copy of the size / format rules is `ui/src/lib/upload-rules.ts` (keep
+  it identical to the API's `UPLOAD_RULES`). In demo mode (`VITE_USE_MOCKS`
+  unset) uploads stay in the browser as object URLs (`ui/src/data/mock-files.ts`)
+  — no network, no storage.
 
 ### Real-mode listing flow (agent → manager → OTA)
 
