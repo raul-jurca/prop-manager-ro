@@ -46,8 +46,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # The frontend has no test suite; `build` type-checks and bundles,
-      # which is the meaningful CI gate here.
+      # Vitest unit tests (api-client, services) — node environment, no DOM.
+      - name: Test
+        run: npm test
+
+      # `build` bundles the SSR worker + client; it catches import/resolve errors.
       - name: Build
         run: npm run build
 
