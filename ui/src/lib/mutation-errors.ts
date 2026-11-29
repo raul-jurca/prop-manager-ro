@@ -2,6 +2,12 @@ import type { TFunction } from "i18next";
 import { ApiError } from "@/lib/api-client";
 import { apiErrorCode, isConflict, lockedFieldsError } from "@/lib/api-errors";
 import { checklistFailures, isSectionKey } from "@/lib/listing-form";
+import {
+  allowedTypesLabel,
+  MAX_LISTING_PHOTOS,
+  maxUploadMb,
+  UploadRejectedError,
+} from "@/lib/upload-rules";
 
 /** Toast text for a failed mutation: the API's message (e.g. a validation error), else a generic retry hint. */
 export function apiErrorMessage(err: unknown, t: TFunction): string {
@@ -53,4 +59,30 @@ export function listingSubmitErrorToast(
     };
   }
   return { title: t("agent.editor.submitFailed"), description: apiErrorMessage(err, t) };
+}
+
+/**
+ * Toast text for a failed upload / download / photo delete (`filesService`): the file's format /
+ * size / emptiness with the kind's limits, storage not configured (503), the storage `PUT` failed,
+ * the document's object is missing, 403 → not allowed; anything else the generic retry hint.
+ */
+export function fileErrorMessage(err: unknown, t: TFunction): string {
+  if (err instanceof UploadRejectedError) {
+    if (err.reason === "type")
+      return t("files.errors.type", { types: allowedTypesLabel(err.kind) });
+    if (err.reason === "size") return t("files.errors.size", { size: maxUploadMb(err.kind) });
+    if (err.reason === "limit") return t("files.errors.photoLimit", { max: MAX_LISTING_PHOTOS });
+    return t("files.errors.empty");
+  }
+  switch (apiErrorCode(err)) {
+    case "STORAGE_NOT_CONFIGURED":
+      return t("files.errors.storageNotConfigured");
+    case "UPLOAD_FAILED":
+    case "FILE_NOT_UPLOADED":
+      return t("files.errors.uploadFailed");
+    case "FILE_NOT_FOUND":
+      return t("files.errors.fileMissing");
+  }
+  if (err instanceof ApiError && err.status === 403) return t("files.errors.forbidden");
+  return t("errors.tryAgain");
 }

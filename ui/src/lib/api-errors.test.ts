@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api-client";
-import { apiErrorCode, isConflict, lockedFieldsError, userLimitError } from "@/lib/api-errors";
+import {
+  apiErrorCode,
+  isConflict,
+  lockedFieldsError,
+  userLimitError,
+  validationErrorFields,
+} from "@/lib/api-errors";
 
 const limit = new ApiError(403, "User limit reached", {
   code: "USER_LIMIT_REACHED",
@@ -42,5 +48,16 @@ describe("api-errors", () => {
     expect(isConflict(new ApiError(409, "dup", { code: "CONFLICT" }))).toBe(true);
     expect(isConflict(limit)).toBe(false);
     expect(isConflict(new Error("x"))).toBe(false);
+  });
+
+  it("validationErrorFields lists the VALIDATION_ERROR field names", () => {
+    const invalid = new ApiError(400, "Invalid", {
+      code: "VALIDATION_ERROR",
+      body: { errors: [{ field: "sizeBytes", message: "x" }, { message: "no field" }, "junk"] },
+    });
+    expect(validationErrorFields(invalid)).toEqual(["sizeBytes"]);
+    expect(validationErrorFields(new ApiError(400, "x", { code: "VALIDATION_ERROR" }))).toEqual([]);
+    expect(validationErrorFields(new ApiError(400, "x", { code: "OTHER", body: {} }))).toBeNull();
+    expect(validationErrorFields(new Error("x"))).toBeNull();
   });
 });

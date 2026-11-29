@@ -34,11 +34,21 @@ const detail: ListingDetail = {
     {
       id: "d1",
       kind: "contract",
+      key: "org/listings/l1/documents/contract/a.pdf",
       fileName: "contract.pdf",
       mimeType: "application/pdf",
       sizeBytes: 1,
+      uploadedAt: "2026-11-29T10:00:00.000Z",
     },
-    { id: "d2", kind: "poze_pro", fileName: "poze.zip", mimeType: "application/zip", sizeBytes: 1 },
+    {
+      id: "d2",
+      kind: "poze_pro",
+      key: "org/listings/l1/documents/poze_pro/b.pdf",
+      fileName: "poze.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 1,
+      uploadedAt: "2026-11-29T10:00:00.000Z",
+    },
   ],
   amenities: ["WiFi", "AC", "Sauna"],
   pricing: {
@@ -81,7 +91,7 @@ describe("formStateFromDetail", () => {
 
   it("maps document kinds to UI keys (poze_pro -> poze-pro)", () => {
     expect(state.documents.contract).toEqual({ fileName: "contract.pdf", uploadedAt: null });
-    expect(state.documents["poze-pro"]).toEqual({ fileName: "poze.zip", uploadedAt: null });
+    expect(state.documents["poze-pro"]).toEqual({ fileName: "poze.pdf", uploadedAt: null });
     expect(state.documents.buletin).toBeNull();
   });
 

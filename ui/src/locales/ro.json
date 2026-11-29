@@ -1016,6 +1016,20 @@
     "lockedFields": "Aceste câmpuri pot fi modificate doar de un administrator de sistem: {{fields}}",
     "slugTaken": "Acest slug de branding este deja folosit de altă organizație."
   },
+  "files": {
+    "errors": {
+      "type": "Tip de fișier neacceptat. Permise: {{types}}.",
+      "size": "Fișierul este prea mare. Maxim {{size}} MB.",
+      "empty": "Fișierul este gol.",
+      "uploadFailed": "Încărcarea a eșuat. Încearcă din nou.",
+      "storageNotConfigured": "Stocarea fișierelor nu este configurată pe server. Încărcările nu sunt disponibile.",
+      "fileMissing": "Fișierul lipsește din stocare.",
+      "forbidden": "Nu ai permisiunea să modifici acest fișier.",
+      "photoLimit": "Anunțul are deja numărul maxim de {{max}} fotografii."
+    },
+    "uploading": "Se încarcă…",
+    "uploaded": "Fișier încărcat"
+  },
   "onboarding": {
     "welcome": "Bine ai venit pe platformă, {{name}}!",
     "role": "Rolul tău",
