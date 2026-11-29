@@ -1,4 +1,11 @@
-import { ListingStatus, OtaPlatform, PrismaClient, Role, UserStatus } from "@prisma/client";
+import {
+  BookingStatus,
+  ListingStatus,
+  OtaPlatform,
+  PrismaClient,
+  Role,
+  UserStatus,
+} from "@prisma/client";
 import * as bcrypt from "bcrypt";
 import {
   REQUIRED_DOC_KINDS,
@@ -217,7 +224,139 @@ async function main(): Promise<void> {
     });
   }
 
-  console.log(`Seeded org ${org.id} and ${users.length} users. Dev password: ${DEV_PASSWORD}`);
+  const property2 = await prisma.property.upsert({
+    where: { id: "seed-property-2" },
+    update: {},
+    create: {
+      id: "seed-property-2",
+      organization_id: org.id,
+      owner_id: owner.id,
+      name: "Vilă Brașov",
+      address: "Str. Poienii 5",
+      city: "Brașov",
+      county: "Brașov",
+      status: "ACTIVE",
+      thumbnailUrl: "https://cdn.staymanager.app/demo/properties/seed-2.jpg",
+      propertyType: "Vila",
+      rooms: 4,
+      bathrooms: 3,
+      maxGuests: 8,
+      floorArea: 180,
+    },
+  });
+
+  const bookingCount = await seedBookings(org.id, [
+    { id: property.id, nightlyRate: 280, listingId: "seed-listing-approved" },
+    { id: property2.id, nightlyRate: 450, listingId: null },
+  ]);
+
+  console.log(
+    `Seeded org ${org.id}, ${users.length} users, 2 properties, ${bookingCount} bookings ` +
+      `(1 cancelled) and 1 calendar block. Dev password: ${DEV_PASSWORD}`,
+  );
+}
+
+const GUESTS = [
+  "Ana Popescu",
+  "Mihai Ionescu",
+  "Elena Dumitrescu",
+  "Andrei Georgescu",
+  "Ioana Stan",
+  "Radu Marin",
+  "Cristina Matei",
+];
+const SOURCES: Array<OtaPlatform | null> = ["Booking", "Airbnb", null, "VRBO"];
+/** [check-in day, check-out day] of the 3 stays seeded per property and month (never overlapping,
+ * and clear of the calendar block on days 12–13 and the cancelled stay on days 7–10). */
+const STAYS: Array<[number, number]> = [
+  [2, 5],
+  [15, 19],
+  [23, 26],
+];
+const MONTH_OFFSETS = [-5, -4, -3, -2, -1, 0, 1];
+
+/** UTC midnight of `day` in the month `offset` months from the current one. */
+function monthDay(offset: number, day: number, now = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, day));
+}
+
+/**
+ * Demo bookings (3 per property and month, month −5 → +1 relative to the run), one cancelled
+ * booking and one calendar block. Stable ids; `update` refreshes dates and status so re-seeding
+ * keeps the demo current. Returns the number of bookings written.
+ */
+async function seedBookings(
+  organizationId: string,
+  properties: Array<{ id: string; nightlyRate: number; listingId: string | null }>,
+): Promise<number> {
+  let n = 0;
+  for (const [p, prop] of properties.entries()) {
+    for (const offset of MONTH_OFFSETS) {
+      for (const [k, [inDay, outDay]] of STAYS.entries()) {
+        n += 1;
+        const nights = outDay - inDay;
+        const data = {
+          organization_id: organizationId,
+          property_id: prop.id,
+          listing_id: k === 0 ? prop.listingId : null,
+          guestName: GUESTS[(n + p) % GUESTS.length],
+          guestEmail: k === 1 ? `guest${n}@example.com` : null,
+          checkIn: monthDay(offset, inDay),
+          checkOut: monthDay(offset, outDay),
+          totalAmount: nights * prop.nightlyRate + ((n * 37) % 5) * 20,
+          currency: "RON",
+          source: SOURCES[n % SOURCES.length],
+          externalRef: null,
+          status: BookingStatus.CONFIRMED,
+          cancelledAt: null,
+          cancelReason: null,
+        };
+        await prisma.booking.upsert({
+          where: { id: `seed-booking-${n}` },
+          update: data,
+          create: { id: `seed-booking-${n}`, ...data },
+        });
+      }
+    }
+  }
+
+  const [first] = properties;
+  const cancelled = {
+    organization_id: organizationId,
+    property_id: first.id,
+    listing_id: first.listingId,
+    guestName: "Victor Petrescu",
+    guestEmail: "victor@example.com",
+    checkIn: monthDay(0, 7),
+    checkOut: monthDay(0, 10),
+    totalAmount: 3 * first.nightlyRate,
+    currency: "RON",
+    source: OtaPlatform.Booking,
+    externalRef: null,
+    status: BookingStatus.CANCELLED,
+    cancelledAt: monthDay(0, 1),
+    cancelReason: "Guest cancelled",
+  };
+  await prisma.booking.upsert({
+    where: { id: "seed-booking-cancelled" },
+    update: cancelled,
+    create: { id: "seed-booking-cancelled", ...cancelled },
+  });
+
+  const block = {
+    organization_id: organizationId,
+    listing_id: "seed-listing-approved",
+    startDate: monthDay(0, 12),
+    endDate: monthDay(0, 13),
+    reason: "Maintenance",
+  };
+  await prisma.listingCalendarBlock.upsert({
+    where: { id: "seed-block-1" },
+    update: block,
+    create: { id: "seed-block-1", ...block },
+  });
+
+  return n + 1;
 }
 
 main()

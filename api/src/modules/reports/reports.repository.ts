@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { addDays } from "../../common/utils/date-only";
 import { PrismaService } from "../../prisma/prisma.service";
 
 export interface BookingForReport {
@@ -18,13 +19,17 @@ export interface BookingRangeQuery {
 export class ReportsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Bookings whose stay overlaps [from, to], optionally narrowed to an owner's properties. */
+  /**
+   * CONFIRMED bookings whose stay overlaps [from, to], optionally narrowed to an owner's
+   * properties. Cancelled bookings never count towards revenue or occupancy.
+   */
   async findBookingsOverlappingRange(query: BookingRangeQuery): Promise<BookingForReport[]> {
     const { from, to, ownerId } = query;
-    const exclusiveEnd = new Date(to.getTime() + 24 * 60 * 60 * 1000);
+    const exclusiveEnd = addDays(to, 1);
 
     const rows = await this.prisma.tenant.booking.findMany({
       where: {
+        status: "CONFIRMED",
         checkIn: { lt: exclusiveEnd },
         checkOut: { gt: from },
         ...(ownerId ? { property: { owner_id: ownerId } } : {}),

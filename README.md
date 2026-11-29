@@ -121,6 +121,13 @@ review page (approve / return / suspend / publish), the agent listings table
   `seed-listing-approved` (`APPROVED`, Booking + Airbnb), `seed-listing-1`
   (`DRAFT`, empty). Re-running the seed never resets a listing you advanced;
   reset it in the database (or `npx prisma migrate reset`) to replay a flow.
+- **Seed bookings**: a second owner property `seed-property-2` ("Vilă
+  Brașov"), 3 confirmed bookings per property and month from 5 months ago to
+  next month, one cancelled booking and a calendar block (`seed-block-1`,
+  days 12–13 of the current month) on `seed-listing-approved`. Their dates are
+  relative to the seed run and refreshed on every re-run. Served by
+  `GET /api/bookings` / `GET /api/bookings/calendar`; reports count confirmed
+  bookings only.
 - **How to verify end to end:**
   1. As `agent@demo.ro`, open `/listings/seed-listing-ready/edit` — the
      checklist is 100 %; **Submit for approval** → `PENDING_APPROVAL`.

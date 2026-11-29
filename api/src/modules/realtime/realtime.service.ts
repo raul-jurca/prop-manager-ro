@@ -16,6 +16,13 @@ export interface SessionUpdatedPayload {
 /** Identifies a session in the session-lifecycle emit helpers. */
 export type SessionRef = Omit<SessionUpdatedPayload, "isActive">;
 
+/** `booking:changed` payload — ids only; clients refetch bookings / reports. */
+export interface BookingChangedPayload {
+  bookingId: string;
+  propertyId: string;
+  action: "created" | "updated" | "cancelled";
+}
+
 /** Room every SYSTEM_ADMINISTRATOR socket joins (global session monitoring). */
 export const SYSTEM_ROOM = "system";
 
@@ -115,6 +122,11 @@ export class RealtimeService {
 
   emitOtaSyncState(organizationId: string, otaSync: unknown): void {
     this.emitToOrg(organizationId, "ota:sync-state", otaSync);
+  }
+
+  /** A booking was created / updated / cancelled: `booking:changed` to the org room. */
+  emitBookingChanged(organizationId: string, payload: BookingChangedPayload): void {
+    this.emitToOrg(organizationId, "booking:changed", payload);
   }
 
   private emitToRoom(room: string, event: string, payload: unknown): void {

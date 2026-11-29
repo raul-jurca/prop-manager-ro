@@ -66,4 +66,29 @@ describe("CaslAbilityFactory", () => {
       expect(factory.createForUser(user(role)).can("read", "TenantBranding")).toBe(true);
     }
   });
+
+  it("lets ORG_ADMIN and PUBLISHING_MANAGER manage Booking and MessageThread", () => {
+    for (const role of ["ORG_ADMIN", "PUBLISHING_MANAGER"] as const) {
+      const ability = factory.createForUser(user(role));
+      expect(ability.can("manage", "Booking")).toBe(true);
+      expect(ability.can("create", "Booking")).toBe(true);
+      expect(ability.can("manage", "MessageThread")).toBe(true);
+    }
+  });
+
+  it("lets AGENT and OWNER read Booking (no writes) and manage MessageThread", () => {
+    for (const role of ["AGENT", "OWNER"] as const) {
+      const ability = factory.createForUser(user(role));
+      expect(ability.can("read", "Booking")).toBe(true);
+      expect(ability.can("create", "Booking")).toBe(false);
+      expect(ability.can("update", "Booking")).toBe(false);
+      expect(ability.can("manage", "MessageThread")).toBe(true);
+    }
+  });
+
+  it("gives DEVELOPER no Booking or MessageThread access", () => {
+    const ability = factory.createForUser(user("DEVELOPER"));
+    expect(ability.can("read", "Booking")).toBe(false);
+    expect(ability.can("read", "MessageThread")).toBe(false);
+  });
 });

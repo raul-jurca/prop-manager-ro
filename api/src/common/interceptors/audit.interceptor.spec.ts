@@ -83,4 +83,64 @@ describe("AuditInterceptor", () => {
 
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("reads the id from a { data: row } envelope returned by the handler", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build(
+      { action: "booking.create", entity: "Booking", enveloped: true },
+      create,
+    );
+
+    await lastValueFrom(interceptor.intercept(context(), handler({ data: { id: "b1" } })));
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ entityId: "b1" }) as unknown,
+    });
+  });
+
+  it("prefers the enveloped row id over the :id route param", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build(
+      { action: "booking.cancel", entity: "Booking", enveloped: true },
+      create,
+    );
+
+    await lastValueFrom(
+      interceptor.intercept(context({ id: "route-id" }), handler({ data: { id: "b2" } })),
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ entityId: "b2" }) as unknown,
+    });
+  });
+
+  it("keeps the :id route param for a { data } envelope unless the route opts in", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build({ action: "ota.connect", entity: "OtaSync" }, create);
+
+    await lastValueFrom(
+      interceptor.intercept(context({ id: "listing-1" }), handler({ data: { id: "sync-1" } })),
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ entityId: "listing-1" }) as unknown,
+    });
+  });
+
+  it("ignores a { data: [...] } list payload and falls back to the route id or null", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build({ action: "x.list", entity: "X", enveloped: true }, create);
+
+    await lastValueFrom(
+      interceptor.intercept(context({ id: "r1" }), handler({ data: [{ id: "a" }] })),
+    );
+    await lastValueFrom(interceptor.intercept(context(), handler({ data: [{ id: "a" }] })));
+
+    expect(create).toHaveBeenNthCalledWith(1, {
+      data: expect.objectContaining({ entityId: "r1" }) as unknown,
+    });
+    expect(create).toHaveBeenNthCalledWith(2, {
+      data: expect.objectContaining({ entityId: null }) as unknown,
+    });
+  });
 });

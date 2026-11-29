@@ -90,6 +90,11 @@ enum OtaPlatform {
   Expedia
 }
 
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
 enum OtaSyncState {
   PENDING
   SYNCING
@@ -280,11 +285,11 @@ model PasswordResetToken {
 // ─────────────────────────────────────────────────────────────
 
 model Property {
-  id              String         @id @default(cuid())
+  id              String       @id @default(cuid())
   organization_id String
-  organization    Organization   @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  organization    Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   owner_id        String
-  owner           User           @relation("OwnerProperties", fields: [owner_id], references: [id])
+  owner           User         @relation("OwnerProperties", fields: [owner_id], references: [id])
 
   name         String
   address      String
@@ -310,13 +315,13 @@ model Property {
 }
 
 model Listing {
-  id                String        @id @default(cuid())
+  id                String       @id @default(cuid())
   organization_id   String
-  organization      Organization  @relation(fields: [organization_id], references: [id], onDelete: Cascade)
+  organization      Organization @relation(fields: [organization_id], references: [id], onDelete: Cascade)
   property_id       String
-  property          Property      @relation(fields: [property_id], references: [id], onDelete: Cascade)
+  property          Property     @relation(fields: [property_id], references: [id], onDelete: Cascade)
   assigned_agent_id String
-  assignedAgent     User          @relation("AgentListings", fields: [assigned_agent_id], references: [id])
+  assignedAgent     User         @relation("AgentListings", fields: [assigned_agent_id], references: [id])
 
   title         String
   description   String        @default("")
@@ -444,26 +449,30 @@ model ListingStatusTransition {
 }
 
 model Booking {
-  id              String       @id @default(cuid())
+  id              String        @id @default(cuid())
   organization_id String
-  organization    Organization @relation(fields: [organization_id], references: [id])
+  organization    Organization  @relation(fields: [organization_id], references: [id])
   property_id     String
-  property        Property     @relation(fields: [property_id], references: [id])
+  property        Property      @relation(fields: [property_id], references: [id])
   listing_id      String?
-  listing         Listing?     @relation(fields: [listing_id], references: [id])
+  listing         Listing?      @relation(fields: [listing_id], references: [id])
   guestName       String
   guestEmail      String?
   checkIn         DateTime
   checkOut        DateTime
   totalAmount     Int
-  currency        String       @default("RON")
+  currency        String        @default("RON")
   source          OtaPlatform?
   externalRef     String?
-  created_at      DateTime     @default(now())
-  updated_at      DateTime     @updatedAt
+  status          BookingStatus @default(CONFIRMED)
+  cancelledAt     DateTime?
+  cancelReason    String?
+  created_at      DateTime      @default(now())
+  updated_at      DateTime      @updatedAt
 
   @@index([organization_id])
   @@index([property_id, checkIn])
+  @@index([organization_id, status])
 }
 
 model OtaSync {
