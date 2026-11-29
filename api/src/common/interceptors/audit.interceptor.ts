@@ -22,6 +22,8 @@ export interface AuditMeta {
    * holds a different entity (e.g. OTA connect → OtaSync for listing `:id`) keep the route id.
    */
   enveloped?: boolean;
+  /** Route param holding the audited entity's id when it is not `:id` (e.g. `photoId`). */
+  idParam?: string;
 }
 export const Audit = (meta: AuditMeta): MethodDecorator & ClassDecorator =>
   SetMetadata(AUDIT_KEY, meta);
@@ -58,7 +60,7 @@ export class AuditInterceptor implements NestInterceptor {
               actor_id: user?.sub ?? null,
               action: meta.action,
               entity: meta.entity,
-              entityId: this.extractId(result, meta) ?? this.routeId(request),
+              entityId: this.extractId(result, meta) ?? this.routeId(request, meta),
               ipAddress: request.ip ?? null,
               userAgent: request.headers["user-agent"] ?? null,
             },
@@ -70,14 +72,18 @@ export class AuditInterceptor implements NestInterceptor {
     );
   }
 
-  /** `:id` route param — the entity a void-returning handler (delete, mark-read, …) acted on. */
-  private routeId(request: Request): string | null {
-    const id: unknown = request.params?.id;
+  /**
+   * `:id` route param (or `meta.idParam`) — the entity a void-returning handler (delete,
+   * mark-read, …) acted on.
+   */
+  private routeId(request: Request, meta: AuditMeta): string | null {
+    const id: unknown = request.params?.[meta.idParam ?? "id"];
     return typeof id === "string" ? id : null;
   }
 
   /**
-   * The acted-on entity's id: a top-level `result.id`, or — for `enveloped` routes, which return
+   * The acted-on entity's id: a top-level `result.id` (may be non-enumerable — see
+   * `withAuditId` — so it is audited without appearing in the response body), or — for `enveloped` routes, which return
    * their own `{ data: row }` (this interceptor runs before EnvelopeInterceptor) — `result.data.id`.
    * A list payload (`{ data: [...] }`) carries no single id → null (the route id is used).
    */
@@ -91,6 +97,15 @@ export class AuditInterceptor implements NestInterceptor {
     }
     return null;
   }
+}
+
+/**
+ * Attaches `id` to a response object as a **non-enumerable** property: the audit interceptor
+ * records it (`"id" in result`) while `JSON.stringify` leaves it out of the response body — for
+ * routes whose wire shape has no id (e.g. `POST /files/presign-download`).
+ */
+export function withAuditId<T extends object>(value: T, id: string): T {
+  return Object.defineProperty(value, "id", { value: id, enumerable: false });
 }
 
 function idOf(value: unknown): string | null {

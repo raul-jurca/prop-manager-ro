@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from "@nestjs/common";
 import { Role } from "@prisma/client";
 import { Audit } from "../../common/interceptors/audit.interceptor";
 import { CheckAbilities } from "../../common/decorators/check-abilities.decorator";
@@ -65,6 +65,20 @@ export class ListingsController {
     @OrganizationId() organizationId: string,
   ): Promise<ListingResponse> {
     return this.listings.update(id, dto, user, organizationId);
+  }
+
+  @Delete(":id/photos/:photoId")
+  @Roles(Role.AGENT, Role.ORG_ADMIN)
+  @CheckAbilities({ action: "update", subject: "Listing" })
+  @Audit({ action: "listing.photo_delete", entity: "ListingPhoto", idParam: "photoId" })
+  @HttpCode(204)
+  deletePhoto(
+    @Param("id") id: string,
+    @Param("photoId") photoId: string,
+    @CurrentUser() user: AccessTokenPayload,
+    @OrganizationId() _organizationId: string, // resolves the tenant (sysadmin: 400 without one)
+  ): Promise<void> {
+    return this.listings.deletePhoto(id, photoId, user);
   }
 
   @Post(":id/transition")

@@ -50,9 +50,11 @@ describe("listing.mapper", () => {
         {
           id: "d1",
           kind: "contract",
+          r2Key: "org1/listings/l1/documents/contract/k.pdf",
           fileName: "c.pdf",
           mimeType: "application/pdf",
           sizeBytes: 10,
+          updated_at: new Date("2026-07-10T08:00:00.000Z"),
         },
       ],
       amenities: [{ key: "WiFi" }],
@@ -83,6 +85,17 @@ describe("listing.mapper", () => {
     });
     expect(detail.amenities).toEqual(["WiFi"]);
     expect(detail.photos).toHaveLength(1);
+    expect(detail.documents).toEqual([
+      {
+        id: "d1",
+        kind: "contract",
+        key: "org1/listings/l1/documents/contract/k.pdf",
+        fileName: "c.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 10,
+        uploadedAt: "2026-07-10T08:00:00.000Z",
+      },
+    ]);
     expect(detail.pricing?.defaultPrice).toBe(200);
     expect(detail.calendarBlocks[0].startDate).toBe("2026-07-15T00:00:00.000Z");
   });

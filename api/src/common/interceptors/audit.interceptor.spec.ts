@@ -2,7 +2,7 @@ import { CallHandler, ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { lastValueFrom, of } from "rxjs";
 import { PrismaService } from "../../prisma/prisma.service";
-import { AuditInterceptor, AuditMeta } from "./audit.interceptor";
+import { AuditInterceptor, AuditMeta, withAuditId } from "./audit.interceptor";
 
 function context(params: Record<string, string> = {}): ExecutionContext {
   const request = {
@@ -142,5 +142,34 @@ describe("AuditInterceptor", () => {
     expect(create).toHaveBeenNthCalledWith(2, {
       data: expect.objectContaining({ entityId: null }) as unknown,
     });
+  });
+
+  it("reads the id from the route param named by idParam", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build(
+      { action: "listing.photo_delete", entity: "ListingPhoto", idParam: "photoId" },
+      create,
+    );
+
+    await lastValueFrom(
+      interceptor.intercept(context({ id: "l1", photoId: "p1" }), handler(undefined)),
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ entityId: "p1" }) as unknown,
+    });
+  });
+
+  it("audits a non-enumerable id from withAuditId that the response body leaves out", async () => {
+    const create = jest.fn().mockReturnValue({ catch: jest.fn() });
+    const interceptor = build({ action: "file.download", entity: "ListingDocument" }, create);
+    const result = withAuditId({ url: "u", expiresAt: "e" }, "doc1");
+
+    await lastValueFrom(interceptor.intercept(context(), handler(result)));
+
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ entityId: "doc1" }) as unknown,
+    });
+    expect(JSON.parse(JSON.stringify(result))).toEqual({ url: "u", expiresAt: "e" });
   });
 });

@@ -72,10 +72,19 @@ export interface ListingPhotoResponse {
 export interface ListingDocumentResponse {
   id: string;
   kind: string;
+  /** Object key — what `POST /files/presign-download` takes. */
+  key: string;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
+  /** ISO; when the current file was committed (`updated_at` — a replace bumps it). */
+  uploadedAt: string;
 }
+
+type ListingDocumentRow = Omit<ListingDocumentResponse, "key" | "uploadedAt"> & {
+  r2Key: string;
+  updated_at: Date;
+};
 
 export interface ListingPricingResponse {
   minPrice: number;
@@ -115,7 +124,7 @@ interface ListingDetailRow extends ListingFlatRow {
   checkinInfo: string;
   checkinDays: readonly string[];
   photos: ListingPhotoResponse[];
-  documents: ListingDocumentResponse[];
+  documents: ListingDocumentRow[];
   amenities: { key: string }[];
   pricing: ListingPricingResponse | null;
   calendarBlocks: { id: string; startDate: Date; endDate: Date; reason: string | null }[];
@@ -139,9 +148,11 @@ export function toListingDetailResponse(row: ListingDetailRow): ListingDetailRes
     documents: row.documents.map((d) => ({
       id: d.id,
       kind: d.kind,
+      key: d.r2Key,
       fileName: d.fileName,
       mimeType: d.mimeType,
       sizeBytes: d.sizeBytes,
+      uploadedAt: d.updated_at.toISOString(),
     })),
     amenities: row.amenities.map((a) => a.key),
     pricing: row.pricing,

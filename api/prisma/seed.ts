@@ -16,6 +16,19 @@ const prisma = new PrismaClient();
 
 const DEV_PASSWORD = "Password123!";
 
+/**
+ * Seeded listing files (no objects behind them). Photo URLs are reachable placeholders; keys follow
+ * the api/CLAUDE.md §7 shapes with a fixed `seed` name instead of a uuid, so `parseKey` rejects them
+ * and replacing / deleting a seeded file never deletes an object. Downloading a seeded document
+ * answers 404 FILE_NOT_FOUND.
+ */
+const seedPhotoKey = (orgId: string, listingId: string, i: number): string =>
+  `${orgId}/listings/${listingId}/photos/seed-${i + 1}.jpg`;
+const seedPhotoUrl = (listingId: string, i: number): string =>
+  `https://picsum.photos/seed/${listingId}-${i + 1}/1200/800`;
+const seedDocumentKey = (orgId: string, listingId: string, kind: string): string =>
+  `${orgId}/listings/${listingId}/documents/${kind}/seed.pdf`;
+
 async function main(): Promise<void> {
   const passwordHash = await bcrypt.hash(DEV_PASSWORD, 12);
 
@@ -201,8 +214,8 @@ async function main(): Promise<void> {
         photos: {
           create: Array.from({ length: REQUIRED_PHOTOS }, (_, i) => ({
             ...orgScope,
-            r2Key: `${org.id}/photo/${l.id}-${i + 1}.jpg`,
-            url: `https://cdn.staymanager.app/demo/listings/${l.id}/${i + 1}.jpg`,
+            r2Key: seedPhotoKey(org.id, l.id, i),
+            url: seedPhotoUrl(l.id, i),
             position: i,
           })),
         },
@@ -214,7 +227,7 @@ async function main(): Promise<void> {
           create: REQUIRED_DOC_KINDS.map((kind) => ({
             ...orgScope,
             kind,
-            r2Key: `${org.id}/document/${l.id}-${kind}.pdf`,
+            r2Key: seedDocumentKey(org.id, l.id, kind),
             fileName: `${kind}.pdf`,
             mimeType: "application/pdf",
             sizeBytes: 102400,
@@ -222,6 +235,48 @@ async function main(): Promise<void> {
         },
       },
     });
+  }
+
+  // Listings seeded before step 6 carry keys / URLs that predate api/CLAUDE.md §7 (photo URLs
+  // 404, document keys under `/document/`). Rewrite only those legacy values, so re-seeding an
+  // existing dev DB fixes it and never touches a photo / document uploaded since.
+  let fixedPhotos = 0;
+  let fixedDocuments = 0;
+  const seededIds = completeListings.map((l) => l.id);
+  const legacyRows =
+    (await prisma.listingPhoto.count({
+      where: {
+        listing_id: { in: seededIds },
+        url: { startsWith: "https://cdn.staymanager.app/demo/listings/" },
+      },
+    })) +
+    (await prisma.listingDocument.count({
+      where: { listing_id: { in: seededIds }, r2Key: { contains: "/document/" } },
+    }));
+  for (const l of legacyRows > 0 ? completeListings : []) {
+    for (let i = 0; i < REQUIRED_PHOTOS; i++) {
+      const { count } = await prisma.listingPhoto.updateMany({
+        where: {
+          listing_id: l.id,
+          position: i,
+          url: `https://cdn.staymanager.app/demo/listings/${l.id}/${i + 1}.jpg`,
+        },
+        data: { r2Key: seedPhotoKey(org.id, l.id, i), url: seedPhotoUrl(l.id, i) },
+      });
+      fixedPhotos += count;
+    }
+    for (const kind of REQUIRED_DOC_KINDS) {
+      const { count } = await prisma.listingDocument.updateMany({
+        where: { listing_id: l.id, kind, r2Key: `${org.id}/document/${l.id}-${kind}.pdf` },
+        data: { r2Key: seedDocumentKey(org.id, l.id, kind) },
+      });
+      fixedDocuments += count;
+    }
+  }
+  if (fixedPhotos + fixedDocuments > 0) {
+    console.log(
+      `Fixed legacy seed files: ${fixedPhotos} photo URL(s), ${fixedDocuments} document key(s).`,
+    );
   }
 
   const property2 = await prisma.property.upsert({

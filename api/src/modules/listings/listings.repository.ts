@@ -66,6 +66,21 @@ export class ListingsRepository {
     return this.prisma.tenant.listing.findFirst({ where: { id }, include: CHECKLIST_INCLUDE });
   }
 
+  /** Deletes one photo of the listing (tenant client); its `r2Key`, or null when not found. */
+  async deletePhoto(listingId: string, photoId: string): Promise<string | null> {
+    const photo = await this.prisma.tenant.listingPhoto.findFirst({
+      where: { id: photoId, listing_id: listingId },
+      select: { r2Key: true },
+    });
+    if (!photo) {
+      return null;
+    }
+    const { count } = await this.prisma.tenant.listingPhoto.deleteMany({
+      where: { id: photoId, listing_id: listingId },
+    });
+    return count > 0 ? photo.r2Key : null;
+  }
+
   create(
     data: Omit<Prisma.ListingUncheckedCreateInput, "organization_id">,
   ): Promise<Prisma.ListingGetPayload<Record<string, never>>> {

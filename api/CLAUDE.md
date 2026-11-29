@@ -723,9 +723,10 @@ Limit-exceeded response (HTTP **403**):
 | Method | Path | Auth | Roles | Tenant | Notes |
 | --- | --- | --- | --- | --- | --- |
 | GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `ListingListItem[]` = `ListingResponse` + `assigned_agent_name` and `owner_name` (`"First Last"`, trimmed — dashboards resolve names without calling the ORG_ADMIN-only `/users`). `OWNER` sees only listings of their own properties. Every other listing endpoint still returns the plain `ListingResponse` / `ListingDetailResponse`. |
-| GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), the editable content `description`, `houseRules`, `defaultAvailability` (nullable), `checkinInfo`, `checkinDays`, and `photos`, `documents`, `amenities`, `pricing`, `calendarBlocks`. |
+| GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), the editable content `description`, `houseRules`, `defaultAvailability` (nullable), `checkinInfo`, `checkinDays`, and `photos` (`{ id, url, caption, position }`, by position), `documents` (`{ id, kind, key /* r2Key — what presign-download takes */, fileName, mimeType, sizeBytes, uploadedAt /* updated_at ISO */ }`), `amenities`, `pricing`, `calendarBlocks`. |
 | POST   | `/api/listings` | yes | `AGENT`, `ORG_ADMIN` | yes | Body: `CreateListingDto`. Status defaults to `DRAFT`. |
-| PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. |
+| PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. Edit policy = `assertCanEditListing` (`listings/listing-edit-policy.ts`): sysadmin / `ORG_ADMIN` always, `AGENT` only when assigned and the status is not in `AGENT_LOCKED_STATUSES` (`APPROVED`, `LIVE`, `SUSPENDED`, `ARCHIVED`), anyone else 403 — shared with the photo delete and the files endpoints. |
+| DELETE | `/api/listings/:id/photos/:photoId` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | **204**. Resolves `@OrganizationId()` (sysadmin must pass `?organizationId=`). Same edit policy; listing outside the tenant or photo not on that listing → 404. The row is deleted first, then the object best effort (`StorageService.deleteObject`; skipped with a warning when storage is off, and only for a key `isKeyOf` reads as a photo of this listing in this org — seeded rows point at nothing). Remaining photos keep their positions. Audit `listing.photo_delete` (entity `ListingPhoto`, id = `:photoId`). |
 | POST   | `/api/listings/:id/transition` | yes | role per Section 4 | yes | Body: `{ status: ListingStatus; reason?: string }`. Goes through `ListingStateMachineService`. |
 | GET    | `/api/listings/:id/checklist` | yes | all in org | yes | Returns `ChecklistItem[]` (Section 4). |
 
@@ -760,15 +761,39 @@ Each `done` is derived using **exactly** the rules in Section 4. The same evalua
 ---
 
 ### FILES MODULE — `/api/files/*`
-The frontend currently does not have a dedicated `files.service.ts`; uploads happen inline in each editor. The backend must expose:
+*Planned frontend caller: `src/services/files.service.ts` + `src/hooks/queries/use-files.ts` (step 6.3).* Raw (non-enveloped) responses. Roles on every route: `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN`, `PUBLISHING_MANAGER`, `AGENT`, `OWNER` (`DEVELOPER` → 403). Authorization per kind / entity is in `FilesService` (no `@CheckAbilities` — see §6).
 
-| Method | Path | Roles | Body | Response |
-| --- | --- | --- | --- | --- |
-| POST | `/api/files/presign-upload` | authenticated | `{ kind: "photo"\|"document"\|"logo"\|"avatar"\|"login-image"; listingId?: string; mimeType: string; sizeBytes: number; fileName: string }` | `{ key: string; url: string; method: "PUT"; headers: Record<string,string>; expiresAt: string; publicUrl?: string }` |
-| POST | `/api/files/presign-download` | authenticated | `{ key: string }` | `{ url: string; expiresAt: string }` (private documents only). |
-| POST | `/api/files/commit` | authenticated | `{ key: string; entity: "listing-photo"\|"listing-document"\|"branding-logo"\|"avatar"; entityId: string; meta?: object }` | `{ key: string; url: string }` — backend writes the DB row. |
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| POST | `/api/files/presign-upload` (200) | `{ kind: "photo"\|"document"\|"logo"\|"avatar"\|"login-image"; listingId?: string; documentKind?: DocumentKind; entityId?: string /* avatar: the user, default the caller */; mimeType: string; sizeBytes: number; fileName: string }` | `{ key, url, method: "PUT", headers, expiresAt, publicUrl? /* public kinds */ }` |
+| POST | `/api/files/presign-download` (200) | `{ key: string }` | `{ url, expiresAt }` — committed listing documents only. |
+| POST | `/api/files/commit` (201) | `{ key: string; entity: "listing-photo"\|"listing-document"\|"branding-logo"\|"branding-login-image"\|"avatar"; entityId: string; meta?: object }` | `{ key, url }` — photo / branding / avatar: the public URL; document: a 5-min signed download URL. |
 
-Object keys: see the Section 7 table (every key carries a uuid; `parseKey` in `modules/files/file-keys.ts` is the inverse of `StorageService.buildKey`). See Section 7 for size/format rules. When object storage is not configured (no `R2_*` credentials) all three routes answer **503** `{ statusCode: 503, code: "STORAGE_NOT_CONFIGURED", message }` before any validation or DB access.
+`listingId` / `entityId` must match `^[A-Za-z0-9_-]{1,64}$` (`@IsKeyId()` from `file-keys.ts` — they end up inside keys; 400 otherwise).
+
+**Who may upload / commit** (checked at presign **and** commit — no URL is handed out for something the caller cannot change):
+
+| Kind / entity | Rule | Failure |
+| --- | --- | --- |
+| photo / `listing-photo`, document / `listing-document` | listing in the tenant + the `PATCH /listings/:id` edit policy (`assertCanEditListing`) | 404 outside the tenant, 403 otherwise (unassigned / locked agent, PM, OWNER) |
+| logo / `branding-logo`, login-image / `branding-login-image` | `ORG_ADMIN` of the org, or sysadmin with `?organizationId=`; commit `entityId` must equal the organization id | 403; 400 (field `entityId`) |
+| avatar / `avatar` | self (any role, a sysadmin without an org included), `ORG_ADMIN` for a user of the same org, sysadmin for anyone | 403 same org, 404 unknown / other org |
+| `presign-download` | `ListingDocument` row with that `r2Key` in the tenant; an `OWNER` only for own properties (`GET /listings/:id` visibility) | 404 `NOT_FOUND`; object missing in storage → 404 `FILE_NOT_FOUND` (e.g. seeded rows) |
+
+Only the avatar routes work without an organization: `presign-upload` / `commit` read the org with `@OptionalOrganizationId()` (null for a sysadmin without `?organizationId=`) and every non-avatar kind then answers 400 `VALIDATION_ERROR`; the avatar key uses the **target user's** org (`_user` when none). `presign-download` uses `@OrganizationId()` (sysadmin must pass `?organizationId=`).
+
+**Commit verifies, then writes.** (1) `parseKey(key)` must match the entity — kind, org segment = the organization (or the avatar target's org / `_user`), the photo / document listing = `entityId`, the document kind = `meta.kind`, the avatar user = `entityId` — else 400 `VALIDATION_ERROR` field `key`. (2) `headObject(key)`: missing → 400 `FILE_NOT_UPLOADED`; real `Content-Type` (parameters / case ignored) not allowed for the kind, or size 0 / over the §7 limit → the object is deleted (best effort) and 400 `VALIDATION_ERROR` (fields `mimeType` / `sizeBytes`). (3) The row is written:
+A **repeat commit of a key that is already live** (the photo row, the document row, the current logo / login image / avatar URL) returns the same response without re-verifying, rewriting or deleting anything — a retried commit can never delete a live object.
+- `listing-photo` — idempotent on `r2Key` (also re-checked inside the transaction); otherwise max 50 per listing (400 field `entityId`) and `position = max(position) + 1` (`meta.position` ignored); `meta.caption` / integer `meta.width` / `meta.height` are stored. Runs in one `$transaction` that first locks the listing row `FOR UPDATE` (`lockTenantListing`), so concurrent commits never exceed the limit or share a position.
+- `listing-document` — `meta: { kind: DocumentKind; fileName: string }` required (400 field `meta`); upsert by `(listing_id, kind)` (same listing lock); stored `mimeType` / `sizeBytes` are the **HeadObject** values.
+- `branding-logo` / `branding-login-image` — `TenantBranding.logoUrl` / `loginImageUrl` (404 when the org has no branding row).
+- `avatar` — `User.avatarUrl`.
+
+Branding and avatar updates read the URL they replace on the row locked `FOR UPDATE` in the same transaction, so two overlapping commits each delete only what they really replaced.
+
+After a document replace or a logo / login image / avatar change the previous object is deleted best effort, but only when it is a different key issued for the same owner (`isKeyOf` in `file-keys.ts` — same kind and org segment, and the same user for avatars) (external URLs and seeded keys are never touched). Audit: `file.commit` (entity `File`, no id) and `file.download` (entity `ListingDocument`, id = the document — attached to the response as a non-enumerable `id` via `withAuditId`, so the wire shape stays `{ url, expiresAt }`).
+
+When object storage is not configured (no `R2_*` credentials) all three routes answer **503** `{ statusCode: 503, code: "STORAGE_NOT_CONFIGURED", message }` before any validation or DB access. Keys and size / format rules: §7.
 
 ---
 
@@ -915,7 +940,7 @@ Backs `/admin/audit-log` and `/system/audit` (UI: `ui/src/services/audit.service
 Filters: `entity` (exact), `actor` (user id), `action` (exact action string), `role` (a `Role` value → the actor's **current** `User.role` — the role is not stored on the row, so a user's older rows follow a role change; or `SYSTEM` → rows without an actor, `actor_id IS NULL`, which also covers anonymous actions such as `auth.password_reset_requested`; unknown → 400), `from` / `to` (ISO, inclusive on `created_at`). A non-sysadmin token without an `organization_id` gets **403** (never an unscoped list).
 
 Action strings written today:
-- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id` — top-level `result.id`, or `result.data.id` for routes that opt in with `@Audit({ …, enveloped: true })` because they return their own `{ data: row }` envelope (bookings, messages) — else the `:id` route param): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `notification.mark_read|mark_all_read|delete|delete_read`, `booking.create|update|cancel`, `message.thread_start` (entity `MessageThread`), `message.send` (entity `Message`), `message.mark_read` (entity `MessageThread`, route id). The decorator values in each controller are the source of truth.
+- `AuditInterceptor` (`@Audit({ action, entity })`, written after a successful response — fire-and-forget, a failed write is logged and never fails the request; `organization_id` / `actor_id` come from the caller's JWT (a sysadmin's writes have `organization_id` null, so org admins do not see them); `entityId` = the returned row's `id` — top-level `result.id`, or `result.data.id` for routes that opt in with `@Audit({ …, enveloped: true })` because they return their own `{ data: row }` envelope (bookings, messages) — else the `:id` route param, or the param named by `@Audit({ …, idParam })` (e.g. `photoId`); a handler may attach a non-enumerable id with `withAuditId(result, id)` when its wire shape has none): `auth.password_reset_requested`, `auth.password_reset_confirmed`, `organization.create|update|replace|delete`, `user.invite|update|role-change|toggle-status|remove|restore|resend-invite`, `property.create|update`, `listing.create|update`, `listing.photo_delete` (entity `ListingPhoto`), `listing.approve|return|suspend|publish` (approvals endpoints), `branding.update`, `session.terminate|terminateAll|notify`, `ota.connect|resync|disconnect`, `file.commit`, `file.download` (entity `ListingDocument`), `notification.mark_read|mark_all_read|delete|delete_read`, `booking.create|update|cancel`, `message.thread_start` (entity `MessageThread`), `message.send` (entity `Message`), `message.mark_read` (entity `MessageThread`, route id). The decorator values in each controller are the source of truth.
 - `ListingsRepository.applyTransition` (inside the transition's transaction, with `before`/`after` `{ status }`): `listing.transition` — for **every** status change, whichever endpoint caused it (generic transition, approvals, the derived `DRAFT → IN_PROGRESS` on the first PATCH). The `POST /api/listings/:id/transition` handler therefore has no `@Audit` (it would write a second, empty row).
 
 ---
@@ -998,7 +1023,7 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 | `seed-listing-pending` | `PENDING_APPROVAL` | complete — manager review / approve / return |
 | `seed-listing-approved` | `APPROVED` | complete, `otaPlatforms: [Booking, Airbnb]` — `POST /api/approvals/seed-listing-approved/publish` as `manager@demo.ro` creates two `OtaSync` rows that reach `SYNCED` (Redis required) |
 
-Photos/documents carry placeholder `r2Key`/`url` strings (no R2 objects behind them; the seeded keys predate the §7 shapes and `parseKey` rejects them). The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
+Photos/documents have no objects behind them: photo URLs are `https://picsum.photos/seed/<listing>-<n>/1200/800` placeholders with keys `{org}/listings/{listing}/photos/seed-<n>.jpg`, document keys are `{org}/listings/{listing}/documents/{kind}/seed.pdf` (no uuid, so `parseKey` rejects them and a replace / delete never deletes an object; downloading one answers 404 `FILE_NOT_FOUND`). Re-seeding rewrites only the pre-step-6 legacy values (`…/photo/…` keys with `cdn.staymanager.app/demo` URLs, `…/document/…` keys) with idempotent `updateMany`s and logs how many it fixed. The seed writes the status directly, so these listings have no `ListingStatusTransition` / `AuditLog` history.
 
 **Seed bookings** (dates **relative to the seed run**; stable ids upserted with an `update` that refreshes dates / status, so re-seeding keeps the demo current): a second owner property `seed-property-2` ("Vilă Brașov", no listing); `seed-booking-1..42` = 3 `CONFIRMED` stays per property and month (days 2–5, 15–19, 23–26) from month −5 to month +1 (the first stay of each `seed-property-1` month on `seed-listing-approved`); `seed-booking-cancelled` (`seed-property-1`, days 7–10 of the current month, `CANCELLED`); calendar block `seed-block-1` on `seed-listing-approved` (days 12–13 of the current month, reason "Maintenance"). None overlap.
 
@@ -1119,6 +1144,8 @@ Define abilities in `CaslAbilityFactory.createForUser(user)`:
 
 Apply via `@CheckAbilities({ action: 'update', subject: 'Listing' })` decorator + `AbilityGuard`.
 
+**Deliberate exception — `/api/files/*`:** `@Roles` only, no `@CheckAbilities`. CASL has no `File` subject and the subject depends on the body (a listing, the org branding or a user), so `FilesService` authorizes per kind (§3 FILES): the shared listing edit policy, branding admin, avatar self / admin.
+
 ### Org Admin locked fields
 Frontend reference: an Org Admin editing `/org/details` cannot edit the same fields the System Admin manages on `/system/organizations`. The backend MUST reject (`403 LOCKED_FIELD`) any `PATCH /api/organizations/:id` from an Org Admin that includes a field in this list:
 
@@ -1160,7 +1187,7 @@ All uploads go through R2 via presigned PUT URLs. Frontend pattern:
 | **Branding login image** | `image/jpeg`, `image/png`, `image/webp` | **5 MB** | 1 per org | `{orgId}/branding/login-{uuid}.{ext}` | public | 5 min |
 | **Avatar** | `image/jpeg`, `image/png`, `image/webp` | **2 MB** | 1 per user | `{orgId|"_user"}/avatars/{userId}-{uuid}.{ext}` | public | 5 min |
 
-Every key carries a uuid, so a re-upload never overwrites the live object and CDN / browser caches stay correct. `_user` is the org segment for an avatar of a user without an organization (a `SYSTEM_ADMINISTRATOR`); it is not valid for any other kind. `StorageService.buildKey` issues keys; `parseKey(key)` (`modules/files/file-keys.ts`) parses them back to `{ orgSegment, kind, listingId?, documentKind?, userId? }` and returns `null` for anything else (unknown shape, `..` / empty segments, ids outside `[A-Za-z0-9_-]`, unknown extension or `DocumentKind`, legacy fixed keys) — use it instead of substring checks (`presignDownload` still uses the older `/documents/` + org-prefix substring check and `commit` does not verify keys yet; both move to `parseKey` + `headObject` in step 6.2).
+Every key carries a uuid, so a re-upload never overwrites the live object and CDN / browser caches stay correct. `_user` is the org segment for an avatar of a user without an organization (a `SYSTEM_ADMINISTRATOR`); it is not valid for any other kind. `StorageService.buildKey` issues keys; `parseKey(key)` (`modules/files/file-keys.ts`) parses them back to `{ orgSegment, kind, listingId?, documentKind?, userId? }` and returns `null` for anything else (unknown shape, `..` / empty segments, ids outside `[A-Za-z0-9_-]`, unknown extension or `DocumentKind`, legacy fixed keys) — use it instead of substring checks. `commit` uses it to tie the key to the committed entity and `headObject` to verify the real type / size (§3 FILES); `presign-download` resolves the `ListingDocument` row by key instead.
 
 `R2_PUBLIC_URL` (e.g. `https://cdn.staymanager.app`) is prepended to public keys when forming the URL returned to the client.
 
@@ -1169,6 +1196,8 @@ Every key carries a uuid, so a re-upload never overwrites the live object and CD
 **Local dev = MinIO** (`docker-compose.yml` `minio` + one-shot `minio-init`, started by `npm run db:up`; S3 API `localhost:7004`, console `localhost:7005`, dev-only credentials `pms-dev` / `pms-dev-secret`, images `pgsty/minio` / `pgsty/mc` pinned — the official `minio/*` images are no longer published). `minio-init` creates bucket `pms-assets` and applies `docker/minio/bucket-policy.json`: anonymous `s3:GetObject` on `pms-assets/*` with an explicit **Deny** on `pms-assets/*/listings/*/documents/*`, so documents stay private (presigned download only). CORS for the UI origins comes from `MINIO_API_CORS_ALLOW_ORIGIN`. Use the commented "Local MinIO" block of `.env.example`; a containerised API gets `R2_ENDPOINT=http://minio:9000`, `R2_PRESIGN_ENDPOINT=http://localhost:7004` and `R2_FORCE_PATH_STYLE=true` from `.env.docker`.
 
 **Production R2** (not automated): the bucket needs a CORS rule allowing `PUT` and `GET` from the UI origins with header `Content-Type`. **Documents are private only by convention on R2**: visibility is bucket-level, so if `R2_PUBLIC_URL` is a public custom domain on the same bucket a document is reachable by anyone who knows its uuid key — block `/*/listings/*/documents/*` on that domain (Cloudflare WAF / transform rule) or move documents to a separate private bucket.
+
+The presigned PUT binds the `Content-Type` but not the size: commit's `headObject` check rejects (and deletes) an oversize or wrong-type object. Abandoned uploads and objects whose best-effort delete failed stay as orphans (a cleanup job is out of scope). **Known risk:** logos accept `image/svg+xml` and are served from the public CDN as uploaded — an SVG with script runs if its URL is opened directly; sanitise SVGs or serve them with `Content-Disposition: attachment` / a restrictive CSP on the CDN domain before production.
 
 Frontend always expects responses of the shape `{ key: string; url: string }` after commit.
 
@@ -1244,7 +1273,7 @@ The following return the bare object/array (no `data:` wrapper) because the fron
 - All `reports.service.ts` calls — return `RevenueReport` / `OccupancyReport` directly.
 - All `properties.service.ts`, `listings.service.ts`, `organizations.service.ts`, `users.service.ts` collection getters today return arrays directly (no envelope). Phase 2: keep arrays for backward compat, OR add envelope and update the service files in the same PR. **Default: keep arrays, add `?envelope=1` for opt-in paginated calls.**
 
-Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `BOOKING_OVERLAP` (409), `NO_RECIPIENT` (422, messages), `STORAGE_NOT_CONFIGURED` (503, files — no object storage configured), `SESSION_TERMINATED`, `INTERNAL_ERROR`.
+Codes used by `code:` field: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `ACTIVE_SESSION_EXISTS`, `USER_LIMIT_REACHED`, `LOCKED_FIELD`, `CHECKLIST_INCOMPLETE`, `INVALID_TRANSITION`, `BOOKING_OVERLAP` (409), `NO_RECIPIENT` (422, messages), `STORAGE_NOT_CONFIGURED` (503, files — no object storage configured), `FILE_NOT_UPLOADED` (400, files commit — no object at the key), `FILE_NOT_FOUND` (404, files presign-download — the document row exists but its object does not), `SESSION_TERMINATED`, `INTERNAL_ERROR`.
 
 ---
 
@@ -1268,12 +1297,12 @@ api/                                     # backend package (repo root: /api)
 │   │   ├── prisma.module.ts
 │   │   ├── prisma.service.ts            # extends PrismaClient
 │   │   ├── prisma-tenant.extension.ts   # auto-injects organization_id where clause
-│   │   └── lock-tenant-property.ts      # SELECT … FOR UPDATE on a tenant property (bookings, messages)
+│   │   └── lock-tenant-property.ts      # SELECT … FOR UPDATE on a tenant property (bookings, messages) / listing (files)
 │   │
 │   ├── common/
 │   │   ├── decorators/
 │   │   │   ├── current-user.decorator.ts
-│   │   │   ├── organization-id.decorator.ts
+│   │   │   ├── organization-id.decorator.ts  # @OrganizationId() + @OptionalOrganizationId() (files avatar flow)
 │   │   │   ├── roles.decorator.ts        # @Roles(Role.AGENT, ...)
 │   │   │   ├── check-abilities.decorator.ts
 │   │   │   └── public.decorator.ts
@@ -1335,6 +1364,7 @@ api/                                     # backend package (repo root: /api)
 │   │   │   ├── listings.controller.ts
 │   │   │   ├── listings.service.ts
 │   │   │   ├── listings.repository.ts
+│   │   │   ├── listing-edit-policy.ts            # assertCanEditListing (PATCH, photo delete, files)
 │   │   │   ├── state-machine/
 │   │   │   │   ├── listing-state-machine.service.ts
 │   │   │   │   ├── valid-transitions.ts          # mirrors frontend
@@ -1343,7 +1373,7 @@ api/                                     # backend package (repo root: /api)
 │   │   │
 │   │   ├── checklist/    { controller, service }
 │   │   ├── approvals/    { controller, service }   # thin wrapper on state machine
-│   │   ├── files/        { controller, service, repository, file-keys (parseKey), dto/ }   # uses common StorageService
+│   │   ├── files/        { controller, service, repository, file-keys (parseKey), dto/ }   # provides + exports StorageService (ListingsModule imports it)
 │   │   ├── ota/          { controller, service, repository, queue/, dto/ }
 │   │   ├── sessions/     { controller, service, repository, dto/ }
 │   │   ├── branding/     { controller, service, repository, dto/ }
@@ -1449,6 +1479,7 @@ None of the `R2_*` variables is validated at boot (`env.validation.ts`): without
 - `password-reset.e2e-spec.ts` spies on `MailService.sendPasswordReset` to capture the link: unknown email (204, no mail), weak password (400, token kept), confirm (204) ends the old access token / refresh cookie (`SESSION_TERMINATED`) and pushes `PASSWORD_RESET` to a connected socket, new password logs in and the old one does not, token reuse → 401.
 - `bookings.e2e-spec.ts` (org `e2e-bookings` + `e2e-bookings-other`): create + `booking.create` audit row with the new id, `BOOKING_OVERLAP` 409, back-to-back stay, list filters / pagination, OWNER scoping (404 for another owner's booking), AGENT / OWNER writes 403, other org 404, PATCH, cancel 200 then 409, a cancelled stay no longer blocks, calendar (bookings + blocks, validation), sysadmin `?organizationId=`, `booking:changed` on an org member's socket. `reports.e2e-spec.ts` (org `e2e-reports`): revenue total + per-day series, occupancy, OWNER vs ORG_ADMIN scope, cancelled bookings excluded, 400 for `from > to` / > 366 days, AGENT 403, sysadmin `?organizationId=`.
 - `messages.e2e-spec.ts` (org `e2e-messages` + `e2e-messages-other`): an agent starts without `recipientId` → the owner (`message.thread_start` audit row with the thread id, `message:new` on the owner's socket, nothing on a non-participant's); the owner's `unread_count` / `meta.unread`; a second start by the same pair → same thread; mark read → 0 + `message:read` + `message.mark_read` audit; the owner starts without `recipientId` → the assigned agent's (same) thread; reply → `message:new` to the agent + `message.send` audit with the message id; messages paged newest first; non-participants (unassigned agent, org admin, other org) 404 on get / messages / send / read; OWNER on another owner's property 404; unrelated / other-org `recipientId` 400, org admin recipient → new thread, no recipient 422 `NO_RECIPIENT`; blank body / unknown field 400; `propertyId` filter; sysadmin 403 (also with `?organizationId=`).
+- `files.e2e-spec.ts` (org `e2e-files` + `e2e-files-other`, users `*@e2e-files.ro`): the full app with `StorageService` overridden by an in-memory `FakeStorage` (real key building; presign → `https://fake-storage/<key>`; `put()` stands in for the browser PUT; `headObject` / `deleteObject` read / write its map; an `enabled` flag for the 503 case). Covers: assigned agent presign → put → commit photo (idempotent repeat, server positions, checklist photos done at 10); presign 403 for an unassigned agent / OWNER / PM, 404 for another org, 400 for an odd `listingId`; commit of another org's key 400, without upload `FILE_NOT_UPLOADED`, oversize 400 + object removed; photo delete 204 (object gone, `listing.photo_delete` audit with the photo id) then 404, locked listing 403; document commit → `documents[].key` / `uploadedAt`, download 200 for ORG_ADMIN / assigned agent / owning OWNER, 404 for another OWNER / org, `file.commit` + `file.download` audit rows, missing object `FILE_NOT_FOUND`, replace deletes the previous object; logo (replace deletes the old object), AGENT 403, login image, sysadmin `?organizationId=` logo; sysadmin `_user/` avatar, OWNER own avatar / another user's 403; 503 `STORAGE_NOT_CONFIGURED`.
 - Known flake: a full e2e run can 401 intermittently (single-session policy across specs) — re-run the single spec before treating it as a regression.
 
 ---
@@ -1469,6 +1500,7 @@ None of the `R2_*` variables is validated at boot (`env.validation.ts`): without
 | `src/services/reports.service.ts` | deterministic `Math.sin` series | none | `GET /api/reports/revenue`, `GET /api/reports/occupancy` |
 | `src/services/bookings.service.ts` | in-memory store from `data/mock-bookings.ts` | none — used by `/owner/calendar`, `/owner/reports` | `GET /api/bookings`, `GET /api/bookings/calendar`, `GET /api/bookings/:id`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
 | `src/services/messages.service.ts` | in-memory store from `data/mock-messages.ts` (`addPropertyMessage` / `propertyMessages` removed) | none — used by `/owner/messages`, the nav badge, the contact dialogs | `GET/POST /api/messages/threads`, `GET /api/messages/threads/:id`, `GET/POST /api/messages/threads/:id/messages`, `POST /api/messages/threads/:id/read` |
+| `src/services/files.service.ts` | does not exist yet (uploads are local previews in mock mode; real mode hides them) | added in step 6.3: validate → presign → plain `fetch` PUT to the presigned URL → commit; document download; photo delete | `POST /api/files/presign-upload`, `POST /api/files/commit`, `POST /api/files/presign-download`, `DELETE /api/listings/:id/photos/:photoId` |
 
 To flip the entire app to the real backend: set in the frontend `.env`:
 ```

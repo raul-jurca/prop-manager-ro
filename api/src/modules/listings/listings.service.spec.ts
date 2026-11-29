@@ -11,6 +11,7 @@ const flat = (o: Record<string, unknown> = {}) => ({
   updated_at: new Date("2026-07-09T10:00:00.000Z"),
   otaPlatforms: [],
   returnReason: null,
+  organization_id: "org_1",
   ...o,
 });
 
@@ -51,7 +52,11 @@ function make() {
         Promise.resolve(flat({ ...d, id: "list_new" })),
       ),
     updateContent: jest.fn().mockResolvedValue(flat()),
+    deletePhoto: jest
+      .fn()
+      .mockResolvedValue("org_1/listings/list_1/photos/0b3c1f9e-8d2a-4c47-9f3e-1a2b3c4d5e6f.jpg"),
   };
+  const storage = { deleteObject: jest.fn().mockResolvedValue(undefined) };
   const stateMachine = {
     transition: jest.fn().mockResolvedValue({ id: "list_1", status: "IN_PROGRESS" }),
   };
@@ -59,8 +64,9 @@ function make() {
     repo as never,
     stateMachine as never,
     new ChecklistEvaluator(),
+    storage as never,
   );
-  return { service, repo, stateMachine };
+  return { service, repo, stateMachine, storage };
 }
 
 const agent = { sub: "agent_1", role: "AGENT" as const, organization_id: "org_1" };
@@ -162,5 +168,48 @@ describe("ListingsService", () => {
     expect(items).toHaveLength(7);
     repo.findForChecklist.mockResolvedValueOnce(null);
     await expect(service.getChecklist("nope")).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  describe("deletePhoto", () => {
+    it("deletes the row, then the object (best effort) for the assigned agent", async () => {
+      const { service, repo, storage } = make();
+      await service.deletePhoto("list_1", "ph_1", agent as never);
+      expect(repo.deletePhoto).toHaveBeenCalledWith("list_1", "ph_1");
+      expect(storage.deleteObject).toHaveBeenCalledWith(
+        "org_1/listings/list_1/photos/0b3c1f9e-8d2a-4c47-9f3e-1a2b3c4d5e6f.jpg",
+      );
+      expect(repo.deletePhoto.mock.invocationCallOrder[0]).toBeLessThan(
+        storage.deleteObject.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("404 when the listing is not in the tenant, and when the photo is not on it", async () => {
+      const { service, repo, storage } = make();
+      repo.findFlatById.mockResolvedValueOnce(null);
+      await expect(service.deletePhoto("nope", "ph_1", agent as never)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      repo.deletePhoto.mockResolvedValueOnce(null);
+      await expect(service.deletePhoto("list_1", "ph_x", agent as never)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it("applies the edit policy (locked listing → 403 for the agent, no delete)", async () => {
+      const { service, repo } = make();
+      repo.findFlatById.mockResolvedValueOnce(flat({ status: "LIVE" }));
+      await expect(service.deletePhoto("list_1", "ph_1", agent as never)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(repo.deletePhoto).not.toHaveBeenCalled();
+    });
+
+    it("keeps a seeded / foreign key: row deleted, no object delete", async () => {
+      const { service, repo, storage } = make();
+      repo.deletePhoto.mockResolvedValueOnce("org_1/photo/seed-1.jpg");
+      await service.deletePhoto("list_1", "ph_1", admin as never);
+      expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
   });
 });
