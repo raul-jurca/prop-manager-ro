@@ -835,7 +835,7 @@ Both response shapes must match `src/types/report.types.ts` exactly (incl. `curr
 ---
 
 ### AUDIT MODULE — `/api/audit/*`
-Backs `/admin/audit-log` and `/system/audit`.
+Backs `/admin/audit-log` and `/system/audit` (UI: `ui/src/services/audit.service.ts` → `useAuditLog`; it sends `page`, `limit=20`, `action`, `role`, `from` = the picked day's local midnight and `to` = the end of the picked local day as ISO, and `organizationId` from the `/system/audit` organization filter).
 
 | Method | Path | Auth | Roles | Notes |
 | --- | --- | --- | --- | --- |

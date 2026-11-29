@@ -399,7 +399,11 @@ function OrganizationsPage() {
                             <KeyRound className="h-4 w-4" />{" "}
                             {t("system.organizations.resetSuperUserPwd")}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => navigate({ to: "/system/audit" })}>
+                          <DropdownMenuItem
+                            onClick={() =>
+                              navigate({ to: "/system/audit", search: { organizationId: org.id } })
+                            }
+                          >
                             <ScrollText className="h-4 w-4" />{" "}
                             {t("system.organizations.viewAuditLog")}
                           </DropdownMenuItem>

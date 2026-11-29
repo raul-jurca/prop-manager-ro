@@ -180,8 +180,17 @@ review page (approve / return / suspend / publish), the agent listings table
   Socket.io connection to the API's `/ws` gateway (same origin as
   `VITE_API_URL`, port 7003): a sign-in elsewhere shows the "session ended"
   overlay within a second, and listing status changes, OTA sync state, session
-  changes and user counts refresh the open screens without a reload. Demo mode
-  opens no socket.
+  changes and user counts refresh the open screens without a reload; a new
+  notification bumps the bell and toasts. The API must run on port 7003 with
+  the `/ws` gateway reachable (and the UI origin in `CORS_ORIGINS`). Demo mode
+  opens no socket and makes no network request.
+- **Audit** — `admin@demo.ro` → `/admin/audit-log` lists the organization's
+  audit rows (`GET /api/audit`, own organization only) with role / action /
+  date filters and 20 rows per page; `sysadmin@demo.ro` → `/system/audit`
+  lists every organization's rows with an extra organization filter (role
+  "System" = rows without an actor). An approve / publish shows up there as
+  `listing.approve` / `listing.publish` plus the `listing.transition` row of
+  each status change.
 - **Dashboards** — the owner, agent, publishing-manager and org-admin
   dashboards (`/`) read the same queries: `admin@demo.ro` sees the
   organization's real user / property / listing counts and this month's
@@ -192,10 +201,11 @@ review page (approve / return / suspend / publish), the agent listings table
 > branding, notifications, reports, audit, realtime). In the UI, authentication
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
 > users, organizations, branding, `/system/sessions` (polled every 30 s), the
-> add-property dialog, all four role dashboards and the notifications bell +
-> `/notifications` inbox (live through the realtime socket); the other screens
-> (calendar, messages, audit, …) still read mock data and are being switched
-> over service by service.
+> add-property dialog, all four role dashboards, the notifications bell +
+> `/notifications` inbox (live through the realtime socket) and the audit log
+> (`/admin/audit-log`, `/system/audit`); the remaining screens (calendar,
+> messages, `/system/users`, the logs / activity placeholders) still read mock
+> data and are being switched over service by service.
 
 ## Documentation
 

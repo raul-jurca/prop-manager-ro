@@ -579,7 +579,7 @@ function SystemDashboardPage() {
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <div className="text-2xl font-bold text-slate-100">24</div>
                     <div className="text-[11px] uppercase tracking-wider text-slate-400">
-                      {t("system.organizations")}
+                      {t("system.organizations.title")}
                     </div>
                   </div>
                 </div>
