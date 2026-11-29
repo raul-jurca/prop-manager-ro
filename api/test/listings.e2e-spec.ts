@@ -223,6 +223,20 @@ describe("Listings (e2e)", () => {
       })
       .expect(200);
 
+    // The detail returns the saved content so the editor can load it back.
+    const detail = await request(app.getHttpServer())
+      .get(`/api/listings/${listingId}`)
+      .set(auth(agent.token))
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      description: "x".repeat(210),
+      houseRules: "No smoking indoors, quiet hours after 22:00 please.",
+      defaultAvailability: "available",
+      checkinInfo: "Self check-in with a lockbox next to the main door.",
+      checkinDays: ["mon", "tue", "wed", "thu", "fri"],
+      amenities: expect.arrayContaining(["WiFi", "AC", "Parking"]),
+    });
+
     // Photos + required documents are written directly (Files module territory).
     await prisma.listingPhoto.createMany({
       data: Array.from({ length: 10 }, (_, i) => ({

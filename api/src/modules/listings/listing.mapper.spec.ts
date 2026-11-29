@@ -35,6 +35,11 @@ describe("listing.mapper", () => {
     const detail = toListingDetailResponse({
       ...base,
       assignedAgent: { firstName: "Aria", lastName: "Agent" },
+      description: "A bright studio",
+      houseRules: "No smoking",
+      defaultAvailability: "available",
+      checkinInfo: "Lockbox at the door",
+      checkinDays: ["mon", "fri"],
       photos: [{ id: "ph1", url: "u", caption: null, position: 0 }],
       documents: [
         {
@@ -64,6 +69,13 @@ describe("listing.mapper", () => {
       ],
     });
     expect(detail.assigned_agent_name).toBe("Aria Agent");
+    expect(detail).toMatchObject({
+      description: "A bright studio",
+      houseRules: "No smoking",
+      defaultAvailability: "available",
+      checkinInfo: "Lockbox at the door",
+      checkinDays: ["mon", "fri"],
+    });
     expect(detail.amenities).toEqual(["WiFi"]);
     expect(detail.photos).toHaveLength(1);
     expect(detail.pricing?.defaultPrice).toBe(200);

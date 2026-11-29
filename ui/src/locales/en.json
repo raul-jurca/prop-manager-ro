@@ -1535,7 +1535,8 @@
         "complete": "complete",
         "incomplete": "incomplete",
         "selected": "{{count}} selected",
-        "requiredCount": "{{n}}/{{total}} required"
+        "requiredCount": "{{n}}/{{total}} required",
+        "unsaved": "save to update"
       },
       "pending": "Pending",
       "pendingHint": "Listing submitted for approval. The manager will review within 24–48 hours.",
@@ -1555,7 +1556,23 @@
       "accessRestricted": "Access restricted",
       "accessRestrictedAgent": "Only users with the Agent role can edit listings.",
       "listingNotFound": "Listing not found",
-      "backToDashboard": "Back to dashboard"
+      "backToDashboard": "Back to dashboard",
+      "uploadComingSoon": "Uploading photos and documents is coming soon.",
+      "saveFailed": "Could not save the listing.",
+      "submitFailed": "Could not submit the listing.",
+      "checklistIncomplete": "The checklist is incomplete:",
+      "amenities": {
+        "WiFi": "WiFi",
+        "Parking": "Parking",
+        "Pool": "Pool",
+        "AC": "Air conditioning",
+        "Kitchen": "Kitchen",
+        "Washing machine": "Washing machine",
+        "TV": "TV",
+        "Balcony": "Balcony"
+      },
+      "partiallySaved": "Saved, except for incomplete or invalid fields:",
+      "lockedHint": "This listing can no longer be edited by the agent."
     }
   },
   "manager": {

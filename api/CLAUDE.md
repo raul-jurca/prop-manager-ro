@@ -712,7 +712,7 @@ Limit-exceeded response (HTTP **403**):
 | Method | Path | Auth | Roles | Tenant | Notes |
 | --- | --- | --- | --- | --- | --- |
 | GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `Listing[]`. |
-| GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), `photos`, `documents`, `amenities`, `pricing`, `calendarBlocks`. |
+| GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), the editable content `description`, `houseRules`, `defaultAvailability` (nullable), `checkinInfo`, `checkinDays`, and `photos`, `documents`, `amenities`, `pricing`, `calendarBlocks`. |
 | POST   | `/api/listings` | yes | `AGENT`, `ORG_ADMIN` | yes | Body: `CreateListingDto`. Status defaults to `DRAFT`. |
 | PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. |
 | POST   | `/api/listings/:id/transition` | yes | role per Section 4 | yes | Body: `{ status: ListingStatus; reason?: string }`. Goes through `ListingStateMachineService`. |

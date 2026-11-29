@@ -2,7 +2,43 @@ export type { Listing, ListingStatus } from "@/data/mockData";
 import type { Listing, ListingStatus } from "@/data/mockData";
 
 export type CreateListingDto = Omit<Listing, "id" | "updated_at">;
-export type UpdateListingDto = Partial<CreateListingDto>;
+
+/** Pricing body of `PATCH /listings/:id` — whole RON amounts. */
+export interface ListingPricingInput {
+  minPrice: number;
+  defaultPrice: number;
+  cleaningFee: number;
+  cityTax: number;
+  weekendUplift?: number;
+  currency?: string;
+}
+
+/** Calendar block body of `PATCH /listings/:id` (ISO date-times). */
+export interface ListingCalendarBlockInput {
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
+/**
+ * Editable listing content (`PATCH /listings/:id`). The API rejects `status`
+ * there — status changes go through `transitionStatus` (the mock path reuses
+ * `update` for them, hence the `Listing` fields).
+ */
+export interface ListingContentInput {
+  description?: string;
+  houseRules?: string;
+  defaultAvailability?: string;
+  checkinInfo?: string;
+  checkinDays?: string[];
+  /** Replace-set of amenity keys. */
+  amenities?: string[];
+  pricing?: ListingPricingInput;
+  /** Replace-set of blocked periods. */
+  calendarBlocks?: ListingCalendarBlockInput[];
+}
+
+export type UpdateListingDto = Partial<CreateListingDto> & ListingContentInput;
 
 export interface ChecklistItem {
   id: string;
@@ -54,6 +90,11 @@ export interface ListingCalendarBlock {
 export interface ListingDetail extends Listing {
   /** "First Last" of the assigned agent. */
   assigned_agent_name?: string;
+  description: string;
+  houseRules: string;
+  defaultAvailability: string | null;
+  checkinInfo: string;
+  checkinDays: string[];
   photos: ListingPhoto[];
   documents: ListingDocument[];
   /** Amenity keys. */

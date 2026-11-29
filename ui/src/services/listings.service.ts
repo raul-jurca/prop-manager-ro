@@ -66,6 +66,11 @@ export const listingsService = {
       return {
         ...found,
         assigned_agent_name: users.find((u) => u.id === found.assigned_agent_id)?.name,
+        description: "",
+        houseRules: "",
+        defaultAvailability: null,
+        checkinInfo: "",
+        checkinDays: [],
         photos: [],
         documents: [],
         amenities: [],
