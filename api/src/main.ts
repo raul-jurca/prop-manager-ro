@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
 import { AppModule } from "./app.module";
+import { buildCorsOptions } from "./cors";
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -25,11 +26,7 @@ async function bootstrap(): Promise<void> {
 
   // CORS allowlist from CORS_ORIGINS (comma-separated). Falls back to reflecting
   // the request origin in development when the variable is unset.
-  const corsOrigins = config.get<string>("CORS_ORIGINS");
-  app.enableCors({
-    origin: corsOrigins ? corsOrigins.split(",").map((origin) => origin.trim()) : true,
-    credentials: true,
-  });
+  app.enableCors(buildCorsOptions(config.get<string>("CORS_ORIGINS")));
 
   const port = config.get<number>("PORT") ?? 3000;
   await app.listen(port);
