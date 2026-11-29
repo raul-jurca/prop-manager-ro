@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Pencil,
   RotateCcw,
+  Rocket,
   ShieldCheck,
   Undo2,
   X,
@@ -40,12 +41,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
 
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
+import {
+  useApproveListing,
+  usePublishListing,
+  useReturnListing,
+  useSuspendListing,
+} from "@/hooks/queries/use-approvals";
+import { useListing } from "@/hooks/queries/use-listings";
+import { useProperty } from "@/hooks/queries/use-properties";
+import { ApiError } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
+import { RETURN_REASON_MIN, reviewActions, SUSPEND_REASON_MIN } from "@/lib/listing-review";
 import { cn } from "@/lib/utils";
-import { listings, properties, users, type ListingStatus } from "@/data/mockData";
 
 export const Route = createFileRoute("/manager/listings/$id/review")({
   component: ManagerReviewPage,
@@ -165,18 +177,20 @@ function ManagerReviewPage() {
   const { role, currentUser } = useAuth();
   const navigate = useNavigate();
 
-  const listing = useMemo(() => listings.find((l) => l.id === id), [id]);
-  const property = useMemo(
-    () => (listing ? properties.find((p) => p.id === listing.property_id) : undefined),
-    [listing],
-  );
-  const agent = useMemo(
-    () => (listing ? users.find((u) => u.id === listing.assigned_agent_id) : undefined),
-    [listing],
-  );
+  const listingQuery = useListing(id);
+  const listing = listingQuery.data;
+  const propertyQuery = useProperty(listing?.property_id ?? "");
+  const property = propertyQuery.data;
 
-  const [, force] = useState(0);
-  const rerender = () => force((n) => n + 1);
+  const approveMutation = useApproveListing();
+  const returnMutation = useReturnListing();
+  const suspendMutation = useSuspendListing();
+  const publishMutation = usePublishListing();
+  const isMutating =
+    approveMutation.isPending ||
+    returnMutation.isPending ||
+    suspendMutation.isPending ||
+    publishMutation.isPending;
 
   const [verifiedDocs, setVerifiedDocs] = useState<Record<string, boolean>>({});
   const [itemChecked, setItemChecked] = useState<Record<string, boolean>>({});
@@ -204,6 +218,24 @@ function ManagerReviewPage() {
     );
   }
 
+  if (listingQuery.isPending || (listing && propertyQuery.isPending)) {
+    return <FormSkeleton />;
+  }
+
+  const notFound =
+    (listingQuery.error instanceof ApiError && listingQuery.error.status === 404) ||
+    (propertyQuery.error instanceof ApiError && propertyQuery.error.status === 404);
+  if (!notFound && (listingQuery.isError || propertyQuery.isError)) {
+    return (
+      <QueryErrorState
+        onRetry={() => {
+          if (listingQuery.isError) void listingQuery.refetch();
+          if (propertyQuery.isError) void propertyQuery.refetch();
+        }}
+      />
+    );
+  }
+
   if (!listing || !property) {
     return (
       <EmptyState
@@ -218,10 +250,16 @@ function ManagerReviewPage() {
     );
   }
 
-  const photos = Array.from(
-    { length: 8 },
-    (_, i) => `https://picsum.photos/seed/${property.id}-rev-${i}/800/600`,
-  );
+  const actions = reviewActions(listing.status);
+  const noActions = !Object.values(actions).some(Boolean);
+  const agentName = listing.assigned_agent_name || "—";
+  const photos =
+    listing.photos.length > 0
+      ? listing.photos.map((p) => p.url)
+      : Array.from(
+          { length: 8 },
+          (_, i) => `https://picsum.photos/seed/${property.id}-rev-${i}/800/600`,
+        );
 
   const verifiedDocCount = Object.values(verifiedDocs).filter(Boolean).length;
   const checkedCount = Object.values(itemChecked).filter(Boolean).length;
@@ -233,41 +271,71 @@ function ManagerReviewPage() {
       Math.round((verifiedDocCount / REQUIRED_DOCS.length) * 5),
   );
 
-  const updateListingStatus = (status: ListingStatus, reason?: string) => {
-    listing.status = status;
-    if (reason) listing.return_reason = reason;
-    listing.updated_at = new Date().toISOString().slice(0, 10);
-    rerender();
+  const onMutationError = (error: Error) => {
+    toast.error(error instanceof ApiError ? error.message : t("errors.tryAgain"));
   };
+  const backToQueue = () => navigate({ to: "/aprobari" });
 
   const handleApprove = () => {
-    updateListingStatus("APPROVED");
-    toast.success(t("manager.review.approveToast"), {
-      description: t("manager.review.approveToastDesc"),
+    approveMutation.mutate(listing.id, {
+      onSuccess: () => {
+        toast.success(t("manager.review.approveToast"), {
+          description: t("manager.review.approveToastDesc"),
+        });
+        backToQueue();
+      },
+      onError: onMutationError,
     });
-    setTimeout(() => navigate({ to: "/aprobari" }), 700);
+  };
+
+  const handlePublish = () => {
+    publishMutation.mutate(listing.id, {
+      onSuccess: () => {
+        toast.success(t("manager.review.publishToast"), {
+          description: t("manager.review.publishToastDesc"),
+        });
+        backToQueue();
+      },
+      onError: onMutationError,
+    });
   };
 
   const handleReturn = () => {
-    if (returnReason.trim().length < 20) {
+    const reason = returnReason.trim();
+    if (reason.length < RETURN_REASON_MIN) {
       toast.error(t("manager.review.returnDialog.errorMin"));
       return;
     }
-    updateListingStatus("RETURNED_TO_AGENT", returnReason.trim());
-    toast.success(t("manager.review.returnDialog.returnedToast"));
-    setReturnOpen(false);
-    setTimeout(() => navigate({ to: "/aprobari" }), 700);
+    returnMutation.mutate(
+      { id: listing.id, reason },
+      {
+        onSuccess: () => {
+          toast.success(t("manager.review.returnDialog.returnedToast"));
+          setReturnOpen(false);
+          backToQueue();
+        },
+        onError: onMutationError,
+      },
+    );
   };
 
   const handleSuspend = () => {
-    if (suspendReason.trim().length < 10) {
+    const reason = suspendReason.trim();
+    if (reason.length < SUSPEND_REASON_MIN) {
       toast.error(t("manager.review.suspendDialog.errorMin"));
       return;
     }
-    updateListingStatus("SUSPENDED", suspendReason.trim());
-    toast.success(t("manager.review.suspendDialog.suspendedToast"));
-    setSuspendOpen(false);
-    setTimeout(() => navigate({ to: "/aprobari" }), 700);
+    suspendMutation.mutate(
+      { id: listing.id, reason },
+      {
+        onSuccess: () => {
+          toast.success(t("manager.review.suspendDialog.suspendedToast"));
+          setSuspendOpen(false);
+          backToQueue();
+        },
+        onError: onMutationError,
+      },
+    );
   };
 
   const propertyAddress = `${property.address ?? ""}${property.address ? ", " : ""}${property.city ?? ""}${property.county ? ", " + property.county : ""}`;
@@ -297,7 +365,7 @@ function ManagerReviewPage() {
               <div className="flex items-center gap-4 text-xs text-muted-foreground mt-2 flex-wrap">
                 <span>
                   {t("manager.review.submittedBy")}{" "}
-                  <span className="font-medium text-foreground">{agent?.name ?? "—"}</span>
+                  <span className="font-medium text-foreground">{agentName}</span>
                 </span>
                 <span>·</span>
                 <span>
@@ -309,15 +377,30 @@ function ManagerReviewPage() {
             </div>
           </div>
           <div className="flex gap-2 shrink-0">
-            <Button
-              onClick={handleApprove}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              <Check className="h-4 w-4 mr-1.5" />
-              {t("manager.review.approve")}
-            </Button>
+            {actions.publish ? (
+              <Button
+                onClick={handlePublish}
+                disabled={isMutating}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                <Rocket className="h-4 w-4 mr-1.5" />
+                {publishMutation.isPending
+                  ? t("manager.review.publishing")
+                  : t("manager.review.publish")}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleApprove}
+                disabled={!actions.approve || isMutating}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              >
+                <Check className="h-4 w-4 mr-1.5" />
+                {t("manager.review.approve")}
+              </Button>
+            )}
             <Button
               variant="outline"
+              disabled={!actions.return || isMutating}
               onClick={() => setReturnOpen(true)}
               className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
             >
@@ -686,16 +769,37 @@ function ManagerReviewPage() {
                   <Separator />
 
                   <div className="space-y-2">
-                    <Button
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
-                      size="lg"
-                      onClick={handleApprove}
-                    >
-                      <Check className="h-4 w-4 mr-1.5" />
-                      {t("manager.review.approveListing")}
-                    </Button>
+                    {noActions && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        {t("manager.review.noActions")}
+                      </p>
+                    )}
+                    {actions.publish ? (
+                      <Button
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                        size="lg"
+                        disabled={isMutating}
+                        onClick={handlePublish}
+                      >
+                        <Rocket className="h-4 w-4 mr-1.5" />
+                        {publishMutation.isPending
+                          ? t("manager.review.publishing")
+                          : t("manager.review.publishListing")}
+                      </Button>
+                    ) : (
+                      <Button
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
+                        size="lg"
+                        disabled={!actions.approve || isMutating}
+                        onClick={handleApprove}
+                      >
+                        <Check className="h-4 w-4 mr-1.5" />
+                        {t("manager.review.approveListing")}
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
+                      disabled={!actions.return || isMutating}
                       className="w-full border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-950/40"
                       size="lg"
                       onClick={() => setReturnOpen(true)}
@@ -705,8 +809,9 @@ function ManagerReviewPage() {
                     </Button>
                     <button
                       type="button"
+                      disabled={!actions.suspend || isMutating}
                       onClick={() => setSuspendOpen(true)}
-                      className="w-full text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
+                      className="w-full disabled:opacity-50 disabled:pointer-events-none text-xs text-red-600 dark:text-red-300 hover:text-red-700 hover:underline pt-1 flex items-center justify-center gap-1"
                     >
                       <XCircle className="h-3.5 w-3.5" />
                       {t("manager.review.suspendListing")}
@@ -875,7 +980,9 @@ function ManagerReviewPage() {
               <p
                 className={cn(
                   "text-xs tabular-nums",
-                  returnReason.trim().length < 20 ? "text-muted-foreground" : "text-emerald-600",
+                  returnReason.trim().length < RETURN_REASON_MIN
+                    ? "text-muted-foreground"
+                    : "text-emerald-600",
                 )}
               >
                 {t("manager.review.returnDialog.charsMin", { count: returnReason.trim().length })}
@@ -887,7 +994,7 @@ function ManagerReviewPage() {
               </Button>
               <Button
                 onClick={handleReturn}
-                disabled={returnReason.trim().length < 20}
+                disabled={returnReason.trim().length < RETURN_REASON_MIN || isMutating}
                 className="bg-orange-600 hover:bg-orange-700 text-white"
               >
                 <Undo2 className="h-4 w-4 mr-1.5" />
@@ -929,7 +1036,7 @@ function ManagerReviewPage() {
               </Button>
               <Button
                 onClick={handleSuspend}
-                disabled={suspendReason.trim().length < 10}
+                disabled={suspendReason.trim().length < SUSPEND_REASON_MIN || isMutating}
                 variant="destructive"
               >
                 <X className="h-4 w-4 mr-1.5" />

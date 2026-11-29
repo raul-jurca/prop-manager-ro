@@ -253,6 +253,7 @@ Legend: ✅ full · 🟡 partial / own scope only · ❌ none
 | Run the 7-section publishing checklist  |      ❌      |     ❌    |         ❌         |   ✅  |   ❌  |     ❌    |
 | Submit listing for approval             |      ❌      |     ❌    |         ❌         |   ✅  |   ❌  |     ❌    |
 | Approve / return / suspend listings     |      ✅      |     ✅    |         ✅         |   ❌  |   ❌  |     ❌    |
+| Publish approved listings (→ LIVE)      |      ❌      |     ❌    |         ✅         |   ❌  |   ❌  |     ❌    |
 | Manage OTA channel connections          |      ❌      |     ❌    |         ✅         |   ❌  |   ❌  |     ❌    |
 | View calendar & bookings                |      ✅      |     ✅    |         ❌         |   ❌  |   ✅  |     ❌    |
 | View revenue / occupancy reports        |      ✅      |     ✅    |         ❌         |   ❌  |   ✅  |     ❌    |
@@ -371,8 +372,9 @@ Login → Dashboard → Properties (/agent/properties)
 ```
 Login → Approvals queue        (/aprobari)
       → Review listing         (/manager/listings/:id/review)
-      → Approve / Return / Suspend
-      → Published list         (/publicate)
+      → Approve / Return / Suspend / Publish (APPROVED → LIVE, queues the OTA push)
+      → Approved & published   (/aprobari, second list → review page)
+      → Published list         (/publicate, placeholder)
       → OTA channels           (/manager/ota)
 ```
 
@@ -429,10 +431,10 @@ APPROVED · LIVE · RETURNED_TO_AGENT · SUSPENDED · ARCHIVED
 | From | To | Triggered by |
 |---|---|---|
 | `DRAFT` / `IN_PROGRESS` / `RETURNED_TO_AGENT` | `READY_FOR_APPROVAL` → `PENDING_APPROVAL` | **AGENT** — submit dialog in `listings.$id.edit.tsx` (only when all 7 sections done) |
-| `PENDING_APPROVAL` | `APPROVED` | **PUBLISHING_MANAGER** — `handleApprove()` |
-| `PENDING_APPROVAL` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** — requires reason ≥ 20 chars |
+| `PENDING_APPROVAL` / `SUSPENDED` | `APPROVED` | **PUBLISHING_MANAGER** — Approve (`useApproveListing` → `approvalsService.approve`) |
+| `PENDING_APPROVAL` / `APPROVED` | `RETURNED_TO_AGENT` | **PUBLISHING_MANAGER** — requires reason ≥ 20 chars |
 | `APPROVED` / `LIVE` | `SUSPENDED` | **PUBLISHING_MANAGER** — requires reason ≥ 10 chars |
-| `APPROVED` | `LIVE` | OTA push (Phase 3) |
+| `APPROVED` | `LIVE` | **PUBLISHING_MANAGER** — Publish (`usePublishListing`); the API queues the OTA push (simulated channel sync) |
 
 ### Submission checklist (7 sections — all must be `"done"`)
 

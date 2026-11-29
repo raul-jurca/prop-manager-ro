@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,11 +23,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
+import { useListing } from "@/hooks/queries/use-listings";
+import { useProperty } from "@/hooks/queries/use-properties";
+import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 import { useAuth } from "@/lib/auth-context";
-import { listings, properties, users } from "@/data/mockData";
 
 export const Route = createFileRoute("/owner/listings/$id/preview")({
   component: ListingPreviewPage,
@@ -91,15 +95,10 @@ function ListingPreviewPage() {
   const navigate = useNavigate();
   const [platform, setPlatform] = useState<Platform>("airbnb");
 
-  const listing = useMemo(() => listings.find((l) => l.id === id), [id]);
-  const property = useMemo(
-    () => (listing ? properties.find((p) => p.id === listing.property_id) : undefined),
-    [listing],
-  );
-  const agent = useMemo(
-    () => (listing ? users.find((u) => u.id === listing.assigned_agent_id) : undefined),
-    [listing],
-  );
+  const listingQuery = useListing(id);
+  const listing = listingQuery.data;
+  const propertyQuery = useProperty(listing?.property_id ?? "");
+  const property = propertyQuery.data;
 
   if (role !== "OWNER") {
     return (
@@ -111,6 +110,24 @@ function ListingPreviewPage() {
             {t("common.backToDashboard")}
           </Button>
         }
+      />
+    );
+  }
+
+  if (listingQuery.isPending || (listing && propertyQuery.isPending)) {
+    return <FormSkeleton />;
+  }
+
+  const notFound =
+    (listingQuery.error instanceof ApiError && listingQuery.error.status === 404) ||
+    (propertyQuery.error instanceof ApiError && propertyQuery.error.status === 404);
+  if (!notFound && (listingQuery.isError || propertyQuery.isError)) {
+    return (
+      <QueryErrorState
+        onRetry={() => {
+          if (listingQuery.isError) void listingQuery.refetch();
+          if (propertyQuery.isError) void propertyQuery.refetch();
+        }}
       />
     );
   }
@@ -138,13 +155,22 @@ function ListingPreviewPage() {
   const activePlatform = PLATFORMS.find((p) => p.id === platform)!;
   const houseRules = i18n.t("listingPreview.houseRulesList", { returnObjects: true }) as string[];
 
-  const heroUrl = property.thumbnail_url;
-  const gridPhotos = [
-    `https://picsum.photos/seed/${property.id}-a/600/400`,
-    `https://picsum.photos/seed/${property.id}-b/600/400`,
-    `https://picsum.photos/seed/${property.id}-c/600/400`,
-    `https://picsum.photos/seed/${property.id}-d/600/400`,
-  ];
+  const agentName = listing.assigned_agent_name;
+  const agentInitials = agentName
+    ? agentName
+        .split(/\s+/)
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "AG";
+  // The API returns photos ordered by position.
+  const detailPhotos = listing.photos.map((p) => p.url);
+  const heroUrl = detailPhotos[0] ?? property.thumbnail_url;
+  // Four grid cells: the photos after the hero, padded with placeholders.
+  const gridPhotos = ["a", "b", "c", "d"].map(
+    (k, i) => detailPhotos[i + 1] ?? `https://picsum.photos/seed/${property.id}-${k}/600/400`,
+  );
 
   return (
     <div className="-m-6 md:-m-8">
@@ -193,7 +219,11 @@ function ListingPreviewPage() {
       <div className="max-w-6xl mx-auto px-4 md:px-8 py-6 space-y-6">
         {/* Hero photo */}
         <div className="rounded-xl overflow-hidden">
-          <img src={heroUrl} alt={property.name} className="w-full h-[320px] object-cover" />
+          {heroUrl ? (
+            <img src={heroUrl} alt={property.name} className="w-full h-[320px] object-cover" />
+          ) : (
+            <div className="w-full h-[320px] bg-muted" aria-hidden />
+          )}
         </div>
 
         {/* Photo grid 2x2 */}
@@ -236,13 +266,13 @@ function ListingPreviewPage() {
             <div className="flex items-center gap-3">
               <Avatar className="h-12 w-12">
                 <AvatarFallback className={cn("text-white", activePlatform.accentBg)}>
-                  {agent?.avatar_initials ?? "AG"}
+                  {agentInitials}
                 </AvatarFallback>
               </Avatar>
               <div>
                 <div className="text-sm text-muted-foreground">{t("listingPreview.hostedBy")}</div>
                 <div className="font-semibold text-foreground">
-                  {agent?.name ?? t("listingPreview.unknownAgent")}
+                  {agentName || t("listingPreview.unknownAgent")}
                 </div>
               </div>
             </div>
