@@ -21,6 +21,6 @@ import { TokenService } from "./token.service";
     PasswordPolicyService,
     JwtAccessStrategy,
   ],
-  exports: [SessionService, PasswordPolicyService],
+  exports: [SessionService, PasswordPolicyService, TokenService],
 })
 export class AuthModule {}

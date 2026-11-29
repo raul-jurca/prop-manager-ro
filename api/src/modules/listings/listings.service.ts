@@ -6,8 +6,10 @@ import { TransitionListingDto } from "./dto/transition-listing.dto";
 import { UpdateListingDto } from "./dto/update-listing.dto";
 import {
   ListingDetailResponse,
+  ListingListItem,
   ListingResponse,
   toListingDetailResponse,
+  toListingListItem,
   toListingResponse,
 } from "./listing.mapper";
 import { ListingsRepository } from "./listings.repository";
@@ -29,10 +31,10 @@ export class ListingsService {
     private readonly checklist: ChecklistEvaluator,
   ) {}
 
-  async getAll(user: AccessTokenPayload): Promise<ListingResponse[]> {
+  async getAll(user: AccessTokenPayload): Promise<ListingListItem[]> {
     const ownerId = user.role === Role.OWNER ? user.sub : undefined;
     const rows = await this.repo.findAll(ownerId);
-    return rows.map((r) => toListingResponse(r));
+    return rows.map((r) => toListingListItem(r));
   }
 
   async getById(id: string, user: AccessTokenPayload): Promise<ListingDetailResponse> {

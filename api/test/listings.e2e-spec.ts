@@ -289,4 +289,16 @@ describe("Listings (e2e)", () => {
       .set(auth(agentB.token));
     expect(res.status).toBe(404);
   });
+
+  it("GET /api/listings items carry the assigned agent and owner names", async () => {
+    const res = await request(app.getHttpServer()).get("/api/listings").set(auth(manager.token));
+    expect(res.status).toBe(200);
+    const item = (res.body as { id: string }[]).find((l) => l.id === listingId);
+    expect(item).toMatchObject({
+      id: listingId,
+      assigned_agent_id: agent.id,
+      assigned_agent_name: "E2E AGENT",
+      owner_name: "E2E OWNER",
+    });
+  });
 });

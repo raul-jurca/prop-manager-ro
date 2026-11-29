@@ -1,4 +1,9 @@
-import { toListingResponse, toListingDetailResponse, toPersonName } from "./listing.mapper";
+import {
+  toListingDetailResponse,
+  toListingListItem,
+  toListingResponse,
+  toPersonName,
+} from "./listing.mapper";
 
 const base = {
   id: "list_1",
@@ -80,6 +85,19 @@ describe("listing.mapper", () => {
     expect(detail.photos).toHaveLength(1);
     expect(detail.pricing?.defaultPrice).toBe(200);
     expect(detail.calendarBlocks[0].startDate).toBe("2026-07-15T00:00:00.000Z");
+  });
+
+  it("list item adds trimmed agent and owner names to the flat shape", () => {
+    const item = toListingListItem({
+      ...base,
+      assignedAgent: { firstName: "Aria", lastName: "" },
+      property: { owner: { firstName: "Otto", lastName: "Owner" } },
+    });
+    expect(item).toEqual({
+      ...toListingResponse({ ...base }),
+      assigned_agent_name: "Aria",
+      owner_name: "Otto Owner",
+    });
   });
 
   it("toPersonName joins first and last name and trims empty parts", () => {

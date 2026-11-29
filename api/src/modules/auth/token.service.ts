@@ -77,13 +77,17 @@ export class TokenService {
     return { sub: payload.sub };
   }
 
-  async signPasswordReset(input: { sub: string; jti: string }): Promise<{
+  /** `expiresIn` defaults to 1 h (self-service reset); invitations use 7 days. */
+  async signPasswordReset(
+    input: { sub: string; jti: string },
+    expiresIn: JwtSignOptions["expiresIn"] = "1h",
+  ): Promise<{
     token: string;
     expiresAt: Date;
   }> {
     const token = await this.jwt.signAsync(
       { ...input, type: "password-reset" },
-      { secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"), expiresIn: "1h" },
+      { secret: this.config.getOrThrow<string>("JWT_ACCESS_SECRET"), expiresIn },
     );
     const decoded = this.jwt.decode<{ exp: number }>(token);
     return { token, expiresAt: new Date(decoded.exp * 1000) };

@@ -10,6 +10,9 @@ function makeServiceMock() {
     updateRole: jest.fn(),
     toggleStatus: jest.fn(),
     remove: jest.fn(),
+    update: jest.fn(),
+    resendInvite: jest.fn(),
+    restore: jest.fn(),
   } as unknown as jest.Mocked<UsersService>;
 }
 
@@ -79,5 +82,33 @@ describe("UsersController", () => {
     controller.remove(caller, "u4");
 
     expect(service.remove).toHaveBeenCalledWith(caller, "u4");
+  });
+
+  it("update delegates to service.update", () => {
+    const service = makeServiceMock();
+    const controller = new UsersController(service);
+    const dto = { name: "New Name", phone: null, mfaMethod: "phone" } as never;
+
+    controller.update(caller, "u5", dto);
+
+    expect(service.update).toHaveBeenCalledWith(caller, "u5", dto);
+  });
+
+  it("resendInvite delegates to service.resendInvite", () => {
+    const service = makeServiceMock();
+    const controller = new UsersController(service);
+
+    controller.resendInvite(caller, "u6");
+
+    expect(service.resendInvite).toHaveBeenCalledWith(caller, "u6");
+  });
+
+  it("restore delegates to service.restore", () => {
+    const service = makeServiceMock();
+    const controller = new UsersController(service);
+
+    controller.restore(caller, "u7");
+
+    expect(service.restore).toHaveBeenCalledWith(caller, "u7");
   });
 });

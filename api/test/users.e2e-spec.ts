@@ -4,6 +4,7 @@ import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { TokenService } from "../src/modules/auth/token.service";
+import { MailService } from "../src/mail/mail.service";
 
 describe("Users (e2e)", () => {
   let app: INestApplication;
@@ -16,6 +17,7 @@ describe("Users (e2e)", () => {
   let orgAdminOrgBToken: string;
   let sysadminToken: string;
   let agentInOrgAId: string;
+  let inviteeId: string;
 
   async function mintToken(user: {
     id: string;
@@ -221,6 +223,7 @@ describe("Users (e2e)", () => {
     expect(res.body.email).toBe(email);
     expect(res.body.status).toBe("INVITED");
     expect(res.body).not.toHaveProperty("passwordHash");
+    inviteeId = res.body.id as string;
 
     const org = await prisma.organization.findUnique({ where: { id: orgA.id } });
     expect(org?.currentUserCount).toBe(2);
@@ -300,5 +303,167 @@ describe("Users (e2e)", () => {
       .delete(`/api/users/${agentInOrgAId}`)
       .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
     expect(again.status).toBe(409);
+  });
+
+  const orgACount = async (): Promise<number | undefined> =>
+    (await prisma.organization.findUnique({ where: { id: orgA.id } }))?.currentUserCount;
+
+  it("PATCH /api/users/:id edits name (split + initials), phone and MFA method", async () => {
+    const res = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
+      .send({ name: "  Maria Elena Ionescu ", phone: "+40711111111", mfaMethod: "phone" });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      id: inviteeId,
+      name: "Maria Elena Ionescu",
+      firstName: "Maria",
+      lastName: "Elena Ionescu",
+      avatar_initials: "ME",
+      phone: "+40711111111",
+      mfaMethod: "phone",
+      status: "INVITED",
+    });
+
+    const cleared = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
+      .send({ phone: null, mfaMethod: "email" });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.phone).toBeNull();
+    expect(cleared.body.mfaMethod).toBe("email");
+    expect(cleared.body.name).toBe("Maria Elena Ionescu");
+  });
+
+  it("PATCH /api/users/:id rejects a blank name or a non-editable field with 400", async () => {
+    const blank = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
+      .send({ name: "   " });
+    expect(blank.status).toBe(400);
+
+    const email = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
+      .send({ email: "other@e2e.ro" });
+    expect(email.status).toBe(400);
+  });
+
+  it("PATCH /api/users/:id rejects MFA by phone for a user without a phone (400)", async () => {
+    const res = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`)
+      .send({ mfaMethod: "phone" });
+    expect(res.status).toBe(400);
+  });
+
+  it("PATCH /api/users/:id is 404 for an ORG_ADMIN of another org", async () => {
+    const res = await request(app.getHttpServer())
+      .patch(`/api/users/${inviteeId}`)
+      .set("Authorization", `Bearer ${orgAdminOrgBToken}`)
+      .send({ name: "Hijack" });
+    expect(res.status).toBe(404);
+  });
+
+  it("resends an invitation to an INVITED user, replacing the unused token", async () => {
+    const before = await prisma.passwordResetToken.findMany({
+      where: { user_id: inviteeId, usedAt: null },
+    });
+    expect(before).toHaveLength(1);
+
+    const sendInvite = jest.spyOn(app.get(MailService), "sendInvite");
+
+    const res = await request(app.getHttpServer())
+      .post(`/api/users/${inviteeId}/resend-invite`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
+    expect(sendInvite).toHaveBeenCalledTimes(1);
+    const { inviteUrl } = sendInvite.mock.calls[0][1];
+    sendInvite.mockRestore();
+
+    const after = await prisma.passwordResetToken.findMany({
+      where: { user_id: inviteeId, usedAt: null },
+    });
+    expect(after).toHaveLength(1);
+    expect(after[0].id).not.toBe(before[0].id);
+    expect(after[0].tokenHash).not.toBe(before[0].tokenHash);
+    expect(after[0].expiresAt.getTime()).toBeGreaterThan(Date.now() + 6 * 24 * 60 * 60 * 1000);
+
+    // The emailed link is redeemable by the public confirm endpoint.
+    const token = new URL(inviteUrl).searchParams.get("token");
+    const confirm = await request(app.getHttpServer())
+      .post("/api/auth/reset-password/confirm")
+      .send({ token, newPassword: "Invited-Passw0rd!" });
+    expect(confirm.status).toBe(204);
+  });
+
+  it("rejects resend-invite for a user who is not INVITED with 409", async () => {
+    const res = await request(app.getHttpServer())
+      .post(`/api/users/${agentInOrgAId}/resend-invite`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("CONFLICT");
+  });
+
+  it("removing an INACTIVE user leaves currentUserCount unchanged; restore increments it", async () => {
+    const extra = await prisma.user.create({
+      data: {
+        email: `extra-a-${Date.now()}@e2e.ro`,
+        passwordHash: "x",
+        firstName: "Extra",
+        lastName: "A",
+        avatarInitials: "EA",
+        role: "AGENT",
+        status: "ACTIVE",
+        organization_id: orgA.id,
+      },
+    });
+    await prisma.organization.update({
+      where: { id: orgA.id },
+      data: { currentUserCount: 1 },
+    });
+
+    const off = await request(app.getHttpServer())
+      .post(`/api/users/${extra.id}/toggle-status`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(off.status).toBe(200);
+    expect(await orgACount()).toBe(0);
+
+    const removed = await request(app.getHttpServer())
+      .delete(`/api/users/${extra.id}`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(removed.status).toBe(200);
+    expect(removed.body.status).toBe("REMOVED");
+    expect(await orgACount()).toBe(0);
+
+    const restored = await request(app.getHttpServer())
+      .post(`/api/users/${extra.id}/restore`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(restored.status).toBe(200);
+    expect(restored.body.status).toBe("ACTIVE");
+    expect(await orgACount()).toBe(1);
+
+    const again = await request(app.getHttpServer())
+      .post(`/api/users/${extra.id}/restore`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(again.status).toBe(409);
+  });
+
+  it("restore is 403 USER_LIMIT_REACHED when the org is full and leaves the user REMOVED", async () => {
+    await prisma.organization.update({
+      where: { id: orgA.id },
+      data: { currentUserCount: 2 },
+    });
+
+    const res = await request(app.getHttpServer())
+      .post(`/api/users/${agentInOrgAId}/restore`)
+      .set("Authorization", `Bearer ${orgAdminOrgAToken}`);
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: "USER_LIMIT_REACHED", maxUsers: 2, currentCount: 2 });
+
+    const user = await prisma.user.findUnique({ where: { id: agentInOrgAId } });
+    expect(user?.status).toBe("REMOVED");
+    expect(await orgACount()).toBe(2);
   });
 });

@@ -685,7 +685,12 @@ Status codes: `200/201` • `400` • `401` • `403` (incl. locked field write 
 | POST   | `/api/users/invite` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Body: `InviteUserDto` (`{ name, email, role, organization_id }`). **Enforce user-limit, Section 6**. Emails invite via Resend. |
 | PATCH  | `/api/users/:id/role` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Body: `{ role: Role }`. Org Admin cannot create another `SYSTEM_ADMINISTRATOR`. |
 | POST   | `/api/users/:id/toggle-status` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Toggles `ACTIVE`⇄`INACTIVE`. Increments/decrements `Organization.currentUserCount` accordingly inside a transaction. |
-| DELETE | `/api/users/:id` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Sets `status=REMOVED`, decrements `currentUserCount`. |
+| PATCH  | `/api/users/:id` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (same org) | yes | Profile edit. Body: `UpdateUserDto` (`{ name?: string (1..200, trimmed); phone?: string \| null (blank ⇒ null); mfaMethod?: "email" \| "phone" }`); 400 `VALIDATION_ERROR` when the resulting `mfaMethod` is `phone` without a phone. `name` is split into `firstName`/`lastName` and `avatarInitials` recomputed. Email, role, status and org are **not** editable here (role → `PATCH /:id/role`). Returns `User`. Audit `user.update`. |
+| POST   | `/api/users/:id/resend-invite` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (same org) | yes | **200** `{ ok: true }`. `INVITED` users only (else **409** `CONFLICT`). Deletes the user's unused `PasswordResetToken`s (also a pending self-service reset — the newest link wins), creates a fresh one and re-sends the invite email. Invite links (invite and resend) carry the same signed `password-reset` JWT as `POST /auth/reset-password` (row id = `jti`, redeemed by `POST /auth/reset-password/confirm`) but with a **7-day** lifetime instead of 1 h. Audit `user.resend-invite`. |
+| POST   | `/api/users/:id/restore` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` (same org) | yes | **200** `User`. `REMOVED` users only (else **409** `CONFLICT`). Transaction: take a seat (**403** `USER_LIMIT_REACHED`, same body as invite) → `status=ACTIVE` (409 if a concurrent request already moved the user); emits `org:user-count-changed`. Always restores to `ACTIVE` — a user removed while still `INVITED` can set a password with "forgot password". Audit `user.restore`. |
+| DELETE | `/api/users/:id` | yes | `SYSTEM_ADMINISTRATOR`, `ORG_ADMIN` | yes | Sets `status=REMOVED`; decrements `currentUserCount` **only** when the previous status was `ACTIVE` or `INVITED` (an `INACTIVE` user was already decremented on deactivation). 409 if already `REMOVED`. |
+
+Every `:id` route answers **404** (not 403) for a user in another org (non-sysadmin callers).
 
 Limit-exceeded response (HTTP **403**):
 ```ts
@@ -711,7 +716,7 @@ Limit-exceeded response (HTTP **403**):
 
 | Method | Path | Auth | Roles | Tenant | Notes |
 | --- | --- | --- | --- | --- | --- |
-| GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `Listing[]`. |
+| GET    | `/api/listings?organizationId=` | yes | all | yes | Returns `ListingListItem[]` = `ListingResponse` + `assigned_agent_name` and `owner_name` (`"First Last"`, trimmed — dashboards resolve names without calling the ORG_ADMIN-only `/users`). `OWNER` sees only listings of their own properties. Every other listing endpoint still returns the plain `ListingResponse` / `ListingDetailResponse`. |
 | GET    | `/api/listings/:id` | yes | all in org | yes | `ListingDetailResponse` = `ListingResponse` + `assigned_agent_name` (`"First Last"`, trimmed — non-admins cannot call `/users`), the editable content `description`, `houseRules`, `defaultAvailability` (nullable), `checkinInfo`, `checkinDays`, and `photos`, `documents`, `amenities`, `pricing`, `calendarBlocks`. |
 | POST   | `/api/listings` | yes | `AGENT`, `ORG_ADMIN` | yes | Body: `CreateListingDto`. Status defaults to `DRAFT`. |
 | PATCH  | `/api/listings/:id` | yes | `AGENT` (assigned), `ORG_ADMIN` | yes | Body: `UpdateListingDto`. **Status changes via `/transition` only — reject `status` field here**. |
@@ -991,22 +996,22 @@ Source: `src/hooks/use-organization-limits.ts`.
 
 - `Organization.maxUsers` is set by System Admin via `PATCH /api/organizations/:id`. Plan defaults: `Basic=100`, `Pro=300`, `Enterprise=1000`.
 - `Organization.currentUserCount` is **denormalized** and updated transactionally on every user create/activate/deactivate/delete.
-- `POST /api/users/invite` must:
+- Every seat-taking path (`POST /api/users/invite`, reactivate via toggle-status, `POST /api/users/:id/restore`) takes the seat with **increment-then-check** inside one transaction (`takeSeat` in `users.repository.ts`): the `UPDATE` row-locks the organization, so concurrent seat-takers serialise and can never overshoot `maxUsers`:
   ```ts
   await prisma.$transaction(async (tx) => {
-    const org = await tx.organization.findUnique({ where: { id }, select: { maxUsers: true, currentUserCount: true } });
-    if (org.currentUserCount >= org.maxUsers) {
-      throw new ForbiddenException({
+    const org = await tx.organization.update({ where: { id }, data: { currentUserCount: { increment: 1 } } });
+    if (org.currentUserCount > org.maxUsers) {
+      throw new ForbiddenException({          // rolls the increment back
         statusCode: 403, code: "USER_LIMIT_REACHED",
         message: "Organization has reached its user limit.",
-        maxUsers: org.maxUsers, currentCount: org.currentUserCount,
+        maxUsers: org.maxUsers, currentCount: org.currentUserCount - 1,
       });
     }
-    await tx.user.create({ data: { ... } });
-    await tx.organization.update({ where: { id }, data: { currentUserCount: { increment: 1 } } });
+    await tx.user.create({ data: { ... } });  // or the guarded status change below
   });
   ```
-- Toggling `INACTIVE → ACTIVE` re-checks the limit. Toggling `ACTIVE → INACTIVE` and deletes decrement.
+- Status changes that move a seat are **guarded by the status the service read** (`updateMany({ where: { id, status: from } })`; 0 rows ⇒ `409 CONFLICT`), so a double-clicked restore/remove/toggle can never take or free a seat twice.
+- Seats are held by `ACTIVE` and `INVITED` users. Toggling `INACTIVE → ACTIVE` and restoring a `REMOVED` user (`POST /api/users/:id/restore`) re-check the limit (same 403 body) and increment. Toggling `ACTIVE → INACTIVE` decrements; deleting decrements only when the user was `ACTIVE` or `INVITED` (deleting an `INACTIVE` user leaves the count unchanged — it was already freed).
 - Near-limit thresholds (`>= 90%`) are computed client-side only; backend exposes raw counts.
 
 ### Role hierarchy → CASL
@@ -1085,7 +1090,7 @@ Mount Socket.io under `/ws`. Authenticate the connection with the same access to
 | `notification:new` | server → client | `Notification` row | `user:{userId}` | every `Notification` insert | `NotificationsBell` (re-fetches and bumps count) |
 | `listing:status-changed` | server → client | `{ listingId: string; from: ListingStatus; to: ListingStatus; reason?: string }` | `org:{organizationId}` | `ListingStateMachineService.transition` | Approval queue and listing pages invalidate TanStack Query keys |
 | `session:updated` | server → client | `UserSession` | `org:{organizationId}` if sysadmin viewing, else `user:{userId}` | session create / heartbeat / terminate | `/system/sessions` page |
-| `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete | `<UserLimitBar />` / `useOrganizationLimits` (replaces today's browser event) |
+| `org:user-count-changed` | server → client | `{ organizationId: string; currentUserCount: number; maxUsers: number }` | `org:{organizationId}` | user invite / toggle / delete (when a seat is freed) / restore | `<UserLimitBar />` / `useOrganizationLimits` (replaces today's browser event) |
 | `ota:sync-state` | server → client | `OtaSync` | `org:{organizationId}` | BullMQ OTA worker progress | `/manager/ota` |
 
 Client→server events are not needed for Phase 2 (heartbeat is implicit on activity).

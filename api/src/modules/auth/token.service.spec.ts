@@ -36,6 +36,13 @@ describe("TokenService password-reset tokens", () => {
     expect(decoded.exp - decoded.iat).toBe(60 * 60);
   });
 
+  it("honours a custom lifetime (7-day invitations) and still verifies", async () => {
+    const { token } = await service.signPasswordReset({ sub: "u1", jti: "invite-1" }, "7d");
+    const decoded = jwt.decode(token);
+    expect(decoded.exp - decoded.iat).toBe(7 * 24 * 60 * 60);
+    await expect(service.verifyPasswordReset(token)).resolves.toMatchObject({ jti: "invite-1" });
+  });
+
   it("round-trips a valid token and rejects a tampered one", async () => {
     const { token } = await service.signPasswordReset({ sub: "u1", jti: "reset-1" });
     const payload = await service.verifyPasswordReset(token);

@@ -20,6 +20,12 @@ const CHECKLIST_INCLUDE = {
   pricing: true,
 } satisfies Prisma.ListingInclude;
 
+const LIST_INCLUDE = {
+  assignedAgent: { select: { firstName: true, lastName: true } },
+  property: { select: { owner: { select: { firstName: true, lastName: true } } } },
+} satisfies Prisma.ListingInclude;
+
+export type ListingListRow = Prisma.ListingGetPayload<{ include: typeof LIST_INCLUDE }>;
 export type ListingDetailRow = Prisma.ListingGetPayload<{ include: typeof DETAIL_INCLUDE }>;
 export type ListingChecklistRow = Prisma.ListingGetPayload<{ include: typeof CHECKLIST_INCLUDE }>;
 
@@ -40,10 +46,11 @@ export interface ApplyTransitionInput {
 export class ListingsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(ownerId?: string): Promise<Prisma.ListingGetPayload<Record<string, never>>[]> {
+  findAll(ownerId?: string): Promise<ListingListRow[]> {
     return this.prisma.tenant.listing.findMany({
       where: ownerId ? { property: { owner_id: ownerId } } : {},
       orderBy: { updated_at: "desc" },
+      include: LIST_INCLUDE,
     });
   }
 
