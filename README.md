@@ -102,11 +102,48 @@ over shows the first browser a "session ended" overlay. To exercise the refresh
 path quickly, set `JWT_ACCESS_EXPIRES=20s` in your local `api/.env` only (never
 commit it) and restart the API.
 
+### Real-mode listing flow (agent → manager → OTA)
+
+With `VITE_USE_MOCKS=false` the core listing workflow runs on the API: the agent
+editor (`/listings/$id/edit`), the approval queue (`/aprobari`), the manager
+review page (approve / return / suspend / publish), the agent listings table
+(`/anunturi`), the owner preview and OTA management (`/manager/ota`).
+
+- **Redis is required** for publishing: reaching `LIVE` queues one BullMQ
+  `ota-sync` job per platform in the listing's `otaPlatforms`, and connect /
+  resync on `/manager/ota` queue the same job. `docker compose up -d` (or
+  `cd api && npm run db:up`) starts Postgres **and** Redis. The push itself is
+  still simulated (PENDING → SYNCING → SYNCED) until a channel manager is
+  integrated.
+- **Seed listings** (`npm run prisma:seed`, all on `seed-property-1`, agent
+  `agent@demo.ro`): `seed-listing-ready` (`IN_PROGRESS`, complete, platforms
+  Booking + Airbnb), `seed-listing-pending` (`PENDING_APPROVAL`),
+  `seed-listing-approved` (`APPROVED`, Booking + Airbnb), `seed-listing-1`
+  (`DRAFT`, empty). Re-running the seed never resets a listing you advanced;
+  reset it in the database (or `npx prisma migrate reset`) to replay a flow.
+- **How to verify end to end:**
+  1. As `agent@demo.ro`, open `/listings/seed-listing-ready/edit` — the
+     checklist is 100 %; **Submit for approval** → `PENDING_APPROVAL`.
+  2. As `manager@demo.ro` (another browser profile — one session per user),
+     `/aprobari` lists it; open it, **Approve**, then open it again from the
+     "Approved and published" list and **Publish** → `LIVE`.
+  3. `/manager/ota` shows its Booking and Airbnb cells syncing → on (the page
+     polls `GET /api/ota/channels` every 3 s while a channel is `PENDING` or
+     `SYNCING`, and stops once everything settled). Toggle a third platform
+     on/off (connect / disconnect), use **Retry** on a failed channel and
+     **Sync now** (resync every connected channel). Connect / retry / sync
+     apply to `LIVE` listings only; channels of other listings can only be
+     disconnected.
+- Per-platform price overrides on `/manager/ota` are still local UI state (no
+  API yet), and OTA credentials are sent as an empty object (credential capture
+  is a later step).
+
 > **Status.** The backend implements the full Phase 2 API (auth, organizations,
 > users, properties, listings + state machine, approvals, OTA, files, sessions,
 > branding, notifications, reports, audit, realtime). In the UI, authentication
-> runs against it when `VITE_USE_MOCKS=false`; most screens still read mock data
-> and are being switched over service by service.
+> and the listing flow above run against it when `VITE_USE_MOCKS=false`; the
+> other screens (dashboards, users, organizations, calendar, messages, …) still
+> read mock data and are being switched over service by service.
 
 ## Documentation
 

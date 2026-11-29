@@ -1706,7 +1706,11 @@
       "confirm": "Confirm",
       "syncSuccess": "Sync successful",
       "syncErrorTooltip": "Sync error",
-      "accessRestricted": "This page is only available for the Publishing Manager role."
+      "accessRestricted": "This page is only available for the Publishing Manager role.",
+      "neverSynced": "never",
+      "noListings": "No approved, live or suspended listings yet.",
+      "syncPartialFailed": "{{failed}} of {{total}} channels failed to sync.",
+      "pushLiveOnly": "Only live listings can be pushed to a channel."
     },
     "review": {
       "backToApprovals": "Back to approvals",

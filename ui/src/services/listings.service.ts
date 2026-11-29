@@ -1,12 +1,13 @@
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
-import { listings, properties, users } from "@/data/mockData";
+import { listingDefaultPrices, listings, properties, users } from "@/data/mockData";
 import type {
   ChecklistItem,
   CreateListingDto,
   Listing,
   ListingDetail,
+  ListingPricing,
   ListingStatus,
   TransitionListingInput,
   UpdateListingDto,
@@ -38,6 +39,20 @@ const CHECKLIST_IDS = [
   ["calendar", "Calendar & check-in"],
   ["documents", "Documents"],
 ] as const;
+
+/** Demo pricing for the listings that have a seeded base price, else `null`. */
+function mockPricing(id: string): ListingPricing | null {
+  const price = listingDefaultPrices[id];
+  if (price === undefined) return null;
+  return {
+    minPrice: price,
+    defaultPrice: price,
+    cleaningFee: 0,
+    cityTax: 0,
+    weekendUplift: 0,
+    currency: "RON",
+  };
+}
 
 function findMockListing(id: string): Listing {
   const found = listings.find((l) => l.id === id);
@@ -74,7 +89,7 @@ export const listingsService = {
         photos: [],
         documents: [],
         amenities: [],
-        pricing: null,
+        pricing: mockPricing(found.id),
         calendarBlocks: [],
       };
     }

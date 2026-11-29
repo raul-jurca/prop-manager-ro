@@ -310,6 +310,14 @@ export const listings: Listing[] = [
   },
 ];
 
+/** Demo nightly base price (RON) per listing — shown on `/manager/ota`. */
+export const listingDefaultPrices: Record<string, number> = {
+  "list-1": 189,
+  "list-2": 245,
+  "list-5": 320,
+  "list-6": 160,
+};
+
 export function getUserByRole(role: Role): User {
   const user = users.find((u) => u.role === role);
   if (!user) throw new Error(`No mock user for role ${role}`);

@@ -908,7 +908,7 @@ Server-side `ChecklistEvaluator.evaluate(listing)` MUST return `{ id, label, don
 | id | status | content |
 | --- | --- | --- |
 | `seed-listing-1` | `DRAFT` | title only (checklist incomplete) |
-| `seed-listing-ready` | `IN_PROGRESS` | complete (all 7 checklist sections done) — agent submit flow |
+| `seed-listing-ready` | `IN_PROGRESS` | complete (all 7 checklist sections done), `otaPlatforms: [Booking, Airbnb]` — agent submit → manager approve → publish → `/manager/ota` flow |
 | `seed-listing-pending` | `PENDING_APPROVAL` | complete — manager review / approve / return |
 | `seed-listing-approved` | `APPROVED` | complete, `otaPlatforms: [Booking, Airbnb]` — `POST /api/approvals/seed-listing-approved/publish` as `manager@demo.ro` creates two `OtaSync` rows that reach `SYNCED` (Redis required) |
 

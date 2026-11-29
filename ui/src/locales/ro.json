@@ -1706,7 +1706,11 @@
       "confirm": "Confirmă",
       "syncSuccess": "Sincronizare reușită",
       "syncErrorTooltip": "Eroare de sincronizare",
-      "accessRestricted": "Această pagină este disponibilă doar pentru rolul Publishing Manager."
+      "accessRestricted": "Această pagină este disponibilă doar pentru rolul Publishing Manager.",
+      "neverSynced": "niciodată",
+      "noListings": "Nu există încă anunțuri aprobate, live sau suspendate.",
+      "syncPartialFailed": "{{failed}} din {{total}} canale nu s-au putut sincroniza.",
+      "pushLiveOnly": "Doar anunțurile live pot fi trimise pe un canal."
     },
     "review": {
       "backToApprovals": "Înapoi la aprobări",
