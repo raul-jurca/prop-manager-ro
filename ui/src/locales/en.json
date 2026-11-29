@@ -446,7 +446,7 @@
       "maxUsersHelpAdmin": "Can only be changed by System Administrator.",
       "unlimitedHelp": "Use -1 for unlimited.",
       "uploadHelpLogin": "Accepts: JPG, PNG, WebP · Max: 5MB · Recommended: 800×1200px portrait",
-      "uploadHelpLogo": "Accepts: PNG, SVG · Max: 2MB · Recommended: transparent background, 200×80px",
+      "uploadHelpLogo": "Accepts: SVG, PNG, WebP · Max: 2MB · Recommended: transparent background, 200×80px",
       "uploadDropOrClick": "Drop file here or click to upload",
       "taglinePlaceholder": "Your properties, managed with excellence.",
       "notesPlaceholder": "Visible only to System Administrators.",
@@ -872,11 +872,9 @@
     "logo": "Logo",
     "uploadLogo": "Upload logo",
     "removeLogo": "Remove logo",
-    "logoUploaded": "Logo uploaded",
     "loginImage": "Login Page Image",
     "loginImageLabel": "Background image for login page",
     "uploadLoginImage": "Upload image",
-    "useUrlInstead": "Use URL instead",
     "tagline": "Tagline",
     "taglineLabel": "Tagline (shown over login image)",
     "brandColor": "Primary color",
@@ -885,17 +883,16 @@
     "previewUpdates": "Preview updates automatically as you type.",
     "saveBranding": "Save branding settings",
     "brandingSaved": "Branding updated successfully.",
-    "logoHelper": "Recommended: SVG or PNG, transparent background, min. 200×80px",
-    "imageHelper": "Recommended: 800×1200px minimum, portrait orientation",
-    "fileTooLarge": "File is too large. Max {{size}}MB.",
     "plans": {
       "basic": "Basic",
       "pro": "Pro",
       "enterprise": "Enterprise"
     },
     "logoUrlLabel": "Logo URL",
-    "urlOnlyHint": "File uploads are coming soon — paste a public image URL (https://…).",
-    "loginImageRequired": "Enter a login image URL before saving."
+    "loginImageRequired": "Enter a login image URL before saving.",
+    "logoUploadedToast": "Logo uploaded",
+    "loginImageUploaded": "Login image uploaded",
+    "orPasteUrl": "Or paste a URL"
   },
   "settings": {
     "title": "Account Settings",
@@ -918,7 +915,6 @@
     "profileTab": {
       "title": "My Profile",
       "changePhoto": "Change",
-      "photoPickerMock": "Photo picker (mock)",
       "changeEmail": "Change email",
       "changeEmailMock": "Email change link sent (mock)",
       "phone": "Phone",
@@ -927,7 +923,8 @@
       "namesRequired": "First and last name are required",
       "saved": "Changes saved",
       "langRo": "Romanian",
-      "langEn": "English"
+      "langEn": "English",
+      "photoUpdated": "Profile photo updated"
     },
     "securityTab": {
       "fillAll": "Please fill in all fields",
@@ -1028,7 +1025,8 @@
       "photoLimit": "This listing already has the maximum of {{max}} photos."
     },
     "uploading": "Uploading…",
-    "uploaded": "File uploaded"
+    "uploaded": "File uploaded",
+    "accepts": "Accepts: {{types}} · Max: {{size}} MB"
   },
   "onboarding": {
     "welcome": "Welcome to the platform, {{name}}!",

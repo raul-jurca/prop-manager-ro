@@ -6,7 +6,10 @@ vi.mock("@/lib/use-mocks", () => ({ USE_MOCKS: true }));
 vi.mock("@/lib/delay", () => ({ delay: () => Promise.resolve() }));
 
 const { filesService } = await import("@/services/files.service");
-const { mockAvatarFor, mockFiles, resetMockFiles } = await import("@/data/mock-files");
+const { mockAvatarFor, mockFiles, resetMockFiles, subscribeMockAvatars } =
+  await import("@/data/mock-files");
+
+const { brandingService } = await import("@/services/branding.service");
 
 const jpeg = () => new File([new Uint8Array(4)], "room.jpg", { type: "image/jpeg" });
 
@@ -57,6 +60,20 @@ describe("filesService (mock mode)", () => {
     expect(mockAvatarFor("user-owner")).toBe(url);
   });
 
+  it("an avatar upload and a reset notify the avatar subscribers (demo views re-render)", async () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeMockAvatars(listener);
+    await filesService.upload({ kind: "avatar", userId: "u1", file: jpeg() });
+    expect(listener).toHaveBeenCalledTimes(1);
+    await filesService.upload({ kind: "photo", listingId: "list-1", file: jpeg() });
+    expect(listener).toHaveBeenCalledTimes(1);
+    resetMockFiles();
+    expect(listener).toHaveBeenCalledTimes(2);
+    unsubscribe();
+    await filesService.upload({ kind: "avatar", userId: "u1", file: jpeg() });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
   it("presignDownload returns the stored URL, else the sample PDF", async () => {
     const pdf = new File([new Uint8Array(4)], "iban.pdf", { type: "application/pdf" });
     const { key, url } = await filesService.upload({
@@ -103,6 +120,32 @@ describe("filesService (mock mode)", () => {
     const a1 = await filesService.upload({ kind: "avatar", userId: "u1", file: jpeg() });
     await filesService.upload({ kind: "avatar", userId: "u1", file: jpeg() });
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(a1.url);
+  });
+
+  it("a branding upload is committed to the org branding at once and releases the image it replaces", async () => {
+    const svg = () => new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" });
+    const first = await filesService.upload({ kind: "logo", organizationId: "org-1", file: svg() });
+    await expect(brandingService.getByOrgId("org-1")).resolves.toMatchObject({
+      logoUrl: first.url,
+    });
+    const second = await filesService.upload({
+      kind: "logo",
+      organizationId: "org-1",
+      file: svg(),
+    });
+    expect((await brandingService.getByOrgId("org-1")).logoUrl).toBe(second.url);
+    expect(mockFiles.has(first.key)).toBe(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(first.url);
+
+    const login = await filesService.upload({
+      kind: "login-image",
+      organizationId: "org-1",
+      file: jpeg(),
+    });
+    expect(await brandingService.getByOrgId("org-1")).toMatchObject({
+      logoUrl: second.url,
+      loginImageUrl: login.url,
+    });
   });
 
   it("deleteListingPhoto resolves", async () => {

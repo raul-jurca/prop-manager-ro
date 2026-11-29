@@ -19,7 +19,7 @@ import {
 
 import { useAuth } from "@/lib/auth-context";
 import { useAppTranslation } from "@/hooks/use-app-translation";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -143,11 +143,11 @@ function SystemSidebar() {
       {/* User footer */}
       <div className="border-t border-slate-800 p-3 space-y-2">
         <div className="flex items-center gap-2 px-1 py-1">
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="bg-red-500/20 text-red-300 text-xs">
-              {currentUser.avatar_initials}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            user={currentUser}
+            className="h-8 w-8"
+            fallbackClassName="bg-red-500/20 text-red-300 text-xs"
+          />
           <div className="min-w-0 text-xs leading-tight">
             <div className="font-medium text-slate-100 truncate">{t("system.systemAdmin")}</div>
             <div className="text-slate-500">{t("system.platformLevel")}</div>
@@ -199,11 +199,11 @@ function SystemTopbar() {
         >
           <Bell className="h-5 w-5" />
         </Button>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-red-500/20 text-red-300 text-xs">
-            {currentUser.avatar_initials}
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatar
+          user={currentUser}
+          className="h-8 w-8"
+          fallbackClassName="bg-red-500/20 text-red-300 text-xs"
+        />
       </div>
     </header>
   );

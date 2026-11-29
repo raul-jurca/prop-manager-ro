@@ -129,12 +129,31 @@ stand-in:
   `fetch` `PUT` with exactly the signed headers → commit; document download;
   photo delete) behind the hooks in `ui/src/hooks/queries/use-files.ts`; the
   client copy of the size / format rules is `ui/src/lib/upload-rules.ts` (keep
-  it identical to the API's `UPLOAD_RULES`). Wired so far: the listing editor
+  it identical to the API's `UPLOAD_RULES`). Wired: the listing editor
   (`/listings/$id/edit` — photos multi-select upload / delete, documents
   upload / replace / download; each change is saved at once and moves the
-  checklist) and the manager review page (document download). In demo mode (`VITE_USE_MOCKS`
+  checklist), the manager review page (document download), the branding
+  editor (`/org/details`, `/admin/settings/branding` — logo and login image,
+  committed at once; pasting a URL still works) and the profile avatar
+  (`/settings/profile`, shown in the sidebar). In demo mode (`VITE_USE_MOCKS`
   unset) uploads stay in the browser as object URLs (`ui/src/data/mock-files.ts`)
   — no network, no storage.
+- **What works without storage:** everything except uploads and document
+  downloads, which show a "storage not configured" toast. Seeded listing
+  documents have database rows but no object, so their download shows "file
+  missing".
+- **Production R2 checklist** (not automated): set `R2_ACCOUNT_ID`,
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` and
+  `R2_PUBLIC_URL` (the bucket's public custom domain); add a bucket **CORS
+  rule** allowing `PUT` and `GET` from the UI origins with header
+  `Content-Type` (without it uploads fail with "upload failed"); and, because
+  R2 visibility is per bucket, add a Cloudflare WAF / transform rule on the
+  public domain that blocks `/*/listings/*/documents/*` so listing documents
+  stay reachable only through presigned downloads (see `api/CLAUDE.md` §7).
+- **Not done yet:** photo reordering and captions, thumbnails / resizing,
+  orphaned-object cleanup, a separate private bucket for documents, deleting a
+  listing document (only replace), removing an avatar; the organization drawer
+  (`/system/organizations`) and the add-user modal still take image URLs only.
 
 ### Real-mode listing flow (agent → manager → OTA)
 
@@ -215,8 +234,9 @@ review page (approve / return / suspend / publish), the agent listings table
   contact email / phone and website (`PATCH /api/organizations/:id`, only the
   changed fields); CUI, plan, subdomain and user limit are read-only (a
   `403 LOCKED_FIELD` is shown as a toast naming the fields). The branding
-  section saves through `PATCH /api/branding/:orgId` (URL entry only — file
-  uploads come with the files step; a taken slug shows a `409` message).
+  section saves through `PATCH /api/branding/:orgId` (a taken slug shows a
+  `409` message); the logo and login image upload to storage and are saved at
+  once (needs MinIO / R2, see above), other fields need **Save**.
 - **`sysadmin@demo.ro`** creates / edits organizations in
   `/system/organizations` or `/admin/organizations` (`POST` / `PUT
   /api/organizations`), suspends / activates them (`PATCH { status }`) and

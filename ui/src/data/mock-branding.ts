@@ -68,14 +68,22 @@ export function hydrateBrandingFromStorage() {
 }
 
 /** Persist branding for one org (readers refresh through the `["branding"]` query invalidation). */
-export function saveBranding(orgId: string, branding: TenantBranding) {
+/**
+ * Stores an org's demo branding. `persist: false` keeps it in memory only (a demo upload's `blob:`
+ * URL dies with the page, so it must not outlive it in `localStorage`).
+ */
+export function saveBranding(
+  orgId: string,
+  branding: TenantBranding,
+  { persist = true }: { persist?: boolean } = {},
+) {
   MOCK_BRANDING[orgId] = branding;
   if (orgId === "org-1") MOCK_BRANDING["org_001"] = branding;
   if (orgId === "org_001") MOCK_BRANDING["org-1"] = branding;
   if (orgId === "org-2") MOCK_BRANDING["org_002"] = branding;
   if (orgId === "org_002") MOCK_BRANDING["org-2"] = branding;
   if (branding.slug) BRANDING_BY_SLUG[branding.slug] = branding;
-  if (typeof window !== "undefined") {
+  if (persist && typeof window !== "undefined") {
     localStorage.setItem(LS_PREFIX + orgId, JSON.stringify(branding));
   }
 }
