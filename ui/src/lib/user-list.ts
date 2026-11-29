@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
-import { ApiError } from "@/lib/api-client";
 import { userLimitError } from "@/lib/api-errors";
+import { apiErrorMessage } from "@/lib/mutation-errors";
 import type { User } from "@/types/user.types";
 
 /** `/org/users` order: pending invitations first, otherwise the API order. */
@@ -49,6 +49,5 @@ export function filterAdminUsers(list: readonly User[], filters: AdminUserFilter
 export function userMutationErrorMessage(err: unknown, t: TFunction): string {
   const limit = userLimitError(err);
   if (limit) return t("errors.userLimitReached", { max: limit.maxUsers });
-  if (err instanceof ApiError && err.message) return err.message;
-  return t("errors.tryAgain");
+  return apiErrorMessage(err, t);
 }

@@ -54,9 +54,11 @@ import { cn } from "@/lib/utils";
 import { OrganizationFormDrawer } from "@/components/system/organization-form-drawer";
 import {
   useOrganizations,
-  useUpsertOrganization,
+  useSaveOrganization,
+  useUpdateOrganization,
   useDeleteOrganization,
 } from "@/hooks/queries/use-organizations";
+import { apiErrorMessage } from "@/lib/mutation-errors";
 import type { SystemOrganization } from "@/types/organization.types";
 
 export const Route = createFileRoute("/system/organizations")({
@@ -72,7 +74,8 @@ function OrganizationsPage() {
   const navigate = useNavigate();
   const { data: orgsData } = useOrganizations();
   const orgs = useMemo(() => orgsData ?? [], [orgsData]);
-  const upsertOrg = useUpsertOrganization();
+  const saveOrg = useSaveOrganization();
+  const updateOrg = useUpdateOrganization();
   const deleteOrg = useDeleteOrganization();
 
   const [search, setSearch] = useState("");
@@ -128,10 +131,19 @@ function OrganizationsPage() {
     setDrawerOpen(true);
   };
 
-  const handleSave = async (org: SystemOrganization, isNew: boolean, invitedEmail?: string) => {
+  const handleSave = async (
+    org: SystemOrganization,
+    isNew: boolean,
+    invitedEmail?: string,
+  ): Promise<boolean> => {
     const prev = orgs.find((o) => o.id === org.id);
     const maxUsersChanged = !isNew && prev && prev.maxUsers !== org.maxUsers;
-    await upsertOrg.mutateAsync(org);
+    try {
+      await saveOrg.mutateAsync({ org, isNew });
+    } catch (err) {
+      toast.error(apiErrorMessage(err, t));
+      return false;
+    }
     if (maxUsersChanged) {
       toast.success(
         t("system.organizations.toastUserLimit", { value: org.maxUsers, name: org.name }),
@@ -145,10 +157,16 @@ function OrganizationsPage() {
         400,
       );
     }
+    return true;
   };
 
   const handleSuspend = async (org: SystemOrganization) => {
-    await upsertOrg.mutateAsync({ ...org, status: "SUSPENDED" });
+    try {
+      await updateOrg.mutateAsync({ id: org.id, data: { status: "SUSPENDED" } });
+    } catch (err) {
+      toast.error(apiErrorMessage(err, t));
+      return;
+    }
     toast.success(t("system.organizations.toastSuspended", { name: org.name }));
   };
 
@@ -162,7 +180,12 @@ function OrganizationsPage() {
 
   const confirmDelete = async () => {
     if (!deleteTarget || deleteConfirm !== deleteTarget.name) return;
-    await deleteOrg.mutateAsync(deleteTarget.id);
+    try {
+      await deleteOrg.mutateAsync(deleteTarget.id);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, t));
+      return;
+    }
     toast.success(t("system.organizations.toastDeleted", { name: deleteTarget.name }));
     setDeleteTarget(null);
     setDeleteConfirm("");

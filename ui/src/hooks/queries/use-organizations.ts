@@ -44,6 +44,8 @@ export function useCreateOrganization() {
     mutationFn: (data: CreateOrganizationDto) => organizationsService.create(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: orgKeys.all });
+      // An organization carries its branding (and the name/slug shown on the login screen).
+      qc.invalidateQueries({ queryKey: ["branding"] });
     },
   });
 }
@@ -55,6 +57,8 @@ export function useUpdateOrganization() {
       organizationsService.update(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: orgKeys.all });
+      // An organization carries its branding (and the name/slug shown on the login screen).
+      qc.invalidateQueries({ queryKey: ["branding"] });
     },
   });
 }
@@ -67,17 +71,8 @@ export function useSaveOrganization() {
       organizationsService.save(org, isNew),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: orgKeys.all });
-    },
-  });
-}
-
-/** @deprecated Use `useSaveOrganization`; removed in task 3.4. */
-export function useUpsertOrganization() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (org: SystemOrganization) => organizationsService.upsert(org),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: orgKeys.all });
+      // An organization carries its branding (and the name/slug shown on the login screen).
+      qc.invalidateQueries({ queryKey: ["branding"] });
     },
   });
 }
@@ -88,6 +83,8 @@ export function useDeleteOrganization() {
     mutationFn: (id: string) => organizationsService.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: orgKeys.all });
+      // An organization carries its branding (and the name/slug shown on the login screen).
+      qc.invalidateQueries({ queryKey: ["branding"] });
     },
   });
 }

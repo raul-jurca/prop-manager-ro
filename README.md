@@ -138,11 +138,33 @@ review page (approve / return / suspend / publish), the agent listings table
   API yet), and OTA credentials are sent as an empty object (credential capture
   is a later step).
 
+### Real-mode organizations and branding
+
+- **Pre-login branding by subdomain** — open `http://demo.localhost:8080/login`
+  (browsers resolve `*.localhost` to 127.0.0.1; add `http://demo.localhost:8080`
+  to `CORS_ORIGINS` in `api/.env`). The login screen reads the public
+  `GET /api/branding/by-slug/demo` (seed slug `demo`, no auth); an unknown
+  subdomain gets the default platform branding. Plain `localhost:8080` shows
+  the default branding until sign-in, then the user's organization branding.
+  The access token lives in each origin's own `localStorage`, so keep using
+  the host you signed in on.
+- **`admin@demo.ro` → `/org/details`** edits name, address, city, county,
+  contact email / phone and website (`PATCH /api/organizations/:id`, only the
+  changed fields); CUI, plan, subdomain and user limit are read-only (a
+  `403 LOCKED_FIELD` is shown as a toast naming the fields). The branding
+  section saves through `PATCH /api/branding/:orgId` (URL entry only — file
+  uploads come with the files step; a taken slug shows a `409` message).
+- **`sysadmin@demo.ro`** creates / edits organizations in
+  `/system/organizations` or `/admin/organizations` (`POST` / `PUT
+  /api/organizations`), suspends / activates them (`PATCH { status }`) and
+  edits any organization's branding in `/admin/settings/branding`.
+
 > **Status.** The backend implements the full Phase 2 API (auth, organizations,
 > users, properties, listings + state machine, approvals, OTA, files, sessions,
 > branding, notifications, reports, audit, realtime). In the UI, authentication
-> and the listing flow above run against it when `VITE_USE_MOCKS=false`; the
-> other screens (dashboards, users, organizations, calendar, messages, …) still
+> and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
+> users, organizations and branding; the other screens (dashboards, sessions,
+> calendar, messages, …) still
 > read mock data and are being switched over service by service.
 
 ## Documentation

@@ -3,16 +3,19 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Upload, Trash2, Link as LinkIcon } from "lucide-react";
 
-import { useAuth } from "@/lib/auth-context";
-import { DEFAULT_BRANDING } from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/lib/tenant-branding";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import { brandingSaveErrorMessage } from "@/lib/mutation-errors";
 import { useBranding, useUpdateBranding } from "@/hooks/queries/use-branding";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import { LogoBrand } from "@/components/shared/logo-brand";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const PRESET_COLORS = [
@@ -33,33 +36,51 @@ function slugify(name: string) {
     .replace(/(^-|-$)/g, "");
 }
 
-export function OrgBrandingSection() {
-  const { t } = useTranslation();
-  const { organization } = useAuth();
-  const orgId = organization!.id;
+interface OrgBrandingSectionProps {
+  orgId: string;
+  orgName: string;
+  /** Render the section's own title (off when the page already has one). */
+  showHeader?: boolean;
+  /** Show the read-only organization name card (system admin editor). */
+  showIdentity?: boolean;
+}
 
-  const { data: brandingData } = useBranding(orgId);
+/**
+ * Branding editor for one organization (`/org/details`, `/admin/settings/branding`):
+ * reads `useBranding(orgId)`, saves through `useUpdateBranding` (which refreshes
+ * the login screen via the `["branding"]` invalidation). File uploads are a
+ * mock-mode local preview only — the API takes URLs, so real mode offers URL entry.
+ */
+export function OrgBrandingSection({
+  orgId,
+  orgName,
+  showHeader = true,
+  showIdentity = false,
+}: OrgBrandingSectionProps) {
+  const { t } = useTranslation();
+  const brandingQuery = useBranding(orgId);
   const updateBranding = useUpdateBranding();
+  const brandingData = brandingQuery.data;
 
   const initial: TenantBranding = useMemo(() => {
     if (brandingData) return brandingData;
     return {
       ...DEFAULT_BRANDING,
       organizationId: orgId,
-      slug: slugify(organization?.name ?? orgId),
-      organizationName: organization?.name ?? "Organization",
-      logoAltText: organization?.name ?? "Organization",
+      slug: slugify(orgName || orgId),
+      organizationName: orgName,
+      logoAltText: orgName,
     };
-  }, [brandingData, orgId, organization]);
+  }, [brandingData, orgId, orgName]);
 
   const [draft, setDraft] = useState<TenantBranding>(initial);
-  const [useUrl, setUseUrl] = useState(false);
+  const [useUrl, setUseUrl] = useState(!USE_MOCKS);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const imgInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDraft(initial);
-    setUseUrl(false);
+    setUseUrl(!USE_MOCKS);
   }, [initial]);
 
   const onPickLogo = (file: File | null) => {
@@ -84,19 +105,47 @@ export function OrgBrandingSection() {
   };
 
   const onSave = async () => {
-    await updateBranding.mutateAsync({ orgId, data: draft });
-    toast.success(t("admin.brandingSaved"));
+    if (!draft.loginImageUrl.trim()) {
+      toast.error(t("admin.loginImageRequired"));
+      return;
+    }
+    try {
+      await updateBranding.mutateAsync({ orgId, data: draft });
+      toast.success(t("admin.brandingSaved"));
+    } catch (err) {
+      toast.error(brandingSaveErrorMessage(err, t));
+    }
   };
+
+  if (brandingQuery.isError) {
+    return <QueryErrorState onRetry={() => void brandingQuery.refetch()} />;
+  }
+  if (brandingQuery.isLoading) return <BrandingSkeleton />;
 
   return (
     <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">{t("admin.brandingTitle")}</h2>
-        <p className="text-sm text-muted-foreground mt-1">{t("admin.brandingSubtitle")}</p>
-      </div>
+      {showHeader && (
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">{t("admin.brandingTitle")}</h2>
+          <p className="text-sm text-muted-foreground mt-1">{t("admin.brandingSubtitle")}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-6">
+          {showIdentity && (
+            <Card>
+              <CardContent className="pt-6 space-y-3">
+                <h3 className="font-semibold text-sm">{t("admin.organizationIdentity")}</h3>
+                <div className="space-y-2">
+                  <Label>{t("admin.organizationName")}</Label>
+                  <Input value={orgName} readOnly className="bg-muted cursor-not-allowed" />
+                  <p className="text-xs text-muted-foreground">{t("admin.orgNameLockHint")}</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardContent className="pt-6 space-y-3">
               <h3 className="font-semibold text-sm">{t("admin.logo")}</h3>
@@ -105,22 +154,26 @@ export function OrgBrandingSection() {
                   <LogoBrand branding={draft} size="md" showName={false} />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <input
-                    ref={logoInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/svg+xml"
-                    className="hidden"
-                    onChange={(e) => onPickLogo(e.target.files?.[0] ?? null)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => logoInputRef.current?.click()}
-                  >
-                    <Upload className="h-4 w-4" />
-                    {t("admin.uploadLogo")}
-                  </Button>
+                  {USE_MOCKS && (
+                    <>
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/svg+xml"
+                        className="hidden"
+                        onChange={(e) => onPickLogo(e.target.files?.[0] ?? null)}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => logoInputRef.current?.click()}
+                      >
+                        <Upload className="h-4 w-4" />
+                        {t("admin.uploadLogo")}
+                      </Button>
+                    </>
+                  )}
                   {draft.logoUrl && (
                     <Button
                       type="button"
@@ -135,7 +188,22 @@ export function OrgBrandingSection() {
                   )}
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground">{t("admin.logoHelper")}</p>
+              {!USE_MOCKS && (
+                <div className="space-y-2">
+                  <Label>{t("admin.logoUrlLabel")}</Label>
+                  <Input
+                    type="url"
+                    placeholder="https://example.com/logo.png"
+                    value={draft.logoUrl ?? ""}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, logoUrl: e.target.value.trim() || null }))
+                    }
+                  />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {USE_MOCKS ? t("admin.logoHelper") : t("admin.urlOnlyHint")}
+              </p>
             </CardContent>
           </Card>
 
@@ -145,51 +213,54 @@ export function OrgBrandingSection() {
               <Label>{t("admin.loginImageLabel")}</Label>
               <div className="flex items-start gap-4">
                 <img
-                  src={draft.loginImageUrl}
+                  src={draft.loginImageUrl || DEFAULT_BRANDING.loginImageUrl}
                   alt={draft.loginImageAlt}
                   style={{ width: 160, height: 90 }}
                   className="rounded-md object-cover border border-border"
                 />
-                <div className="flex flex-col gap-2">
-                  <input
-                    ref={imgInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={(e) => onPickImage(e.target.files?.[0] ?? null)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => imgInputRef.current?.click()}
-                  >
-                    <Upload className="h-4 w-4" />
-                    {t("admin.uploadLoginImage")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setUseUrl((v) => !v)}
-                  >
-                    <LinkIcon className="h-4 w-4" />
-                    {t("admin.useUrlInstead")}
-                  </Button>
-                </div>
+                {USE_MOCKS && (
+                  <div className="flex flex-col gap-2">
+                    <input
+                      ref={imgInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => onPickImage(e.target.files?.[0] ?? null)}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => imgInputRef.current?.click()}
+                    >
+                      <Upload className="h-4 w-4" />
+                      {t("admin.uploadLoginImage")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setUseUrl((v) => !v)}
+                    >
+                      <LinkIcon className="h-4 w-4" />
+                      {t("admin.useUrlInstead")}
+                    </Button>
+                  </div>
+                )}
               </div>
               {useUrl && (
                 <Input
                   type="url"
                   placeholder="https://example.com/your-image.jpg"
-                  defaultValue={draft.loginImageUrl}
-                  onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (v) setDraft((d) => ({ ...d, loginImageUrl: v }));
-                  }}
+                  value={draft.loginImageUrl}
+                  onChange={(e) =>
+                    setDraft((d) => ({ ...d, loginImageUrl: e.target.value.trim() }))
+                  }
                 />
               )}
-              <p className="text-xs text-muted-foreground">{t("admin.imageHelper")}</p>
+              <p className="text-xs text-muted-foreground">
+                {USE_MOCKS ? t("admin.imageHelper") : t("admin.urlOnlyHint")}
+              </p>
             </CardContent>
           </Card>
 
@@ -245,6 +316,7 @@ export function OrgBrandingSection() {
           <Button
             type="button"
             onClick={onSave}
+            disabled={updateBranding.isPending}
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
             size="lg"
           >
@@ -261,6 +333,24 @@ export function OrgBrandingSection() {
         </div>
       </div>
     </section>
+  );
+}
+
+function BrandingSkeleton() {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="space-y-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Card key={i}>
+            <CardContent className="pt-6 space-y-3">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-16 w-full" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Skeleton className="w-full" style={{ height: 560 * 0.55, maxWidth: 900 * 0.55 }} />
+    </div>
   );
 }
 
@@ -284,7 +374,7 @@ function LivePreview({ branding }: { branding: TenantBranding }) {
       >
         <div className="relative w-2/5 h-full overflow-hidden">
           <img
-            src={branding.loginImageUrl}
+            src={branding.loginImageUrl || DEFAULT_BRANDING.loginImageUrl}
             alt={branding.loginImageAlt}
             className="h-full w-full object-cover"
           />

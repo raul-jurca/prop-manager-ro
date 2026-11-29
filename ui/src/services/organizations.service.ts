@@ -94,15 +94,6 @@ export const organizationsService = {
       : apiClient.put<SystemOrganization>(`/organizations/${org.id}`, payload);
   },
 
-  /** @deprecated Sends the whole object (400 on the real API) — use `save`. Removed in task 3.4. */
-  async upsert(org: SystemOrganization): Promise<SystemOrganization> {
-    if (USE_MOCKS) {
-      await delay(300);
-      return upsertMockOrg(org);
-    }
-    return apiClient.put<SystemOrganization>(`/organizations/${org.id}`, org);
-  },
-
   async delete(id: string): Promise<void> {
     if (USE_MOCKS) {
       await delay(300);

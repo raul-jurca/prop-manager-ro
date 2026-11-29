@@ -940,13 +940,15 @@
     "brandingSaved": "Branding actualizat cu succes.",
     "logoHelper": "Recomandat: SVG sau PNG, fundal transparent, min. 200×80px",
     "imageHelper": "Recomandat: minim 800×1200px, orientare portret",
-    "addOrgToast": "Managementul organizațiilor este disponibil în secțiunea Organizații.",
     "fileTooLarge": "Fișierul este prea mare. Maxim {{size}}MB.",
     "plans": {
       "basic": "Basic",
       "pro": "Pro",
       "enterprise": "Enterprise"
-    }
+    },
+    "logoUrlLabel": "URL logo",
+    "urlOnlyHint": "Încărcarea fișierelor va fi disponibilă în curând — lipește un URL public de imagine (https://…).",
+    "loginImageRequired": "Introdu un URL pentru imaginea de autentificare înainte de a salva."
   },
   "settings": {
     "title": "Setări cont",
@@ -1063,7 +1065,9 @@
     "noPermission": "Nu ai permisiunea de a efectua această acțiune.",
     "invalidData": "Date invalide. Verifică ce ai introdus.",
     "tryAgain": "A apărut o eroare. Te rugăm să încerci din nou.",
-    "userLimitReached": "Limita de utilizatori a fost atinsă: această organizație poate avea cel mult {{max}} utilizatori."
+    "userLimitReached": "Limita de utilizatori a fost atinsă: această organizație poate avea cel mult {{max}} utilizatori.",
+    "lockedFields": "Aceste câmpuri pot fi modificate doar de un administrator de sistem: {{fields}}",
+    "slugTaken": "Acest slug de branding este deja folosit de altă organizație."
   },
   "onboarding": {
     "welcome": "Bine ai venit pe platformă, {{name}}!",
@@ -1174,9 +1178,18 @@
       "cui": "CUI",
       "city": "Oraș",
       "plan": "Plan",
-      "planHint": "Planul este gestionat de Administratorul de Sistem.",
+      "planHint": "Aceste câmpuri sunt gestionate de Administratorul de Sistem.",
       "save": "Salvează modificările",
-      "saved": "Detaliile organizației au fost salvate."
+      "saved": "Detaliile organizației au fost salvate.",
+      "address": "Adresă",
+      "county": "Județ",
+      "contactEmail": "Email de contact",
+      "contactPhone": "Telefon de contact",
+      "website": "Website",
+      "subdomain": "Subdomeniu",
+      "maxUsers": "Limită utilizatori",
+      "lockedTitle": "Abonament și identitate",
+      "noChanges": "Nu există modificări de salvat."
     },
     "listings": {
       "title": "Anunțuri",
@@ -2284,7 +2297,6 @@
     "title": "Organizații",
     "subtitle": "Companiile care folosesc platforma — planuri, status și impersonare.",
     "addOrg": "Adaugă organizație",
-    "editPrefix": "Editează: {{name}}",
     "filters": "Filtre",
     "search": "Caută",
     "searchPlaceholder": "Nume, CUI sau email…",
@@ -2299,10 +2311,11 @@
       "cui": "CUI",
       "plan": "Plan",
       "users": "Utilizatori",
-      "properties": "Proprietăți",
       "status": "Status",
       "createdAt": "Data creare",
-      "actions": "Acțiuni"
+      "actions": "Acțiuni",
+      "owners": "Proprietari",
+      "billing": "Facturare"
     },
     "edit": "Editează",
     "suspend": "Suspendă",
@@ -2317,65 +2330,18 @@
     },
     "restricted": "Acces restricționat. Doar Administratorul de Sistem poate vedea această pagină.",
     "backToDashboard": "Înapoi la dashboard",
-    "validation": {
-      "nameRequired": "Denumirea organizației este obligatorie.",
-      "invalidCui": "CUI invalid (format RO12345678).",
-      "invalidEmail": "Email contact invalid.",
-      "invalidCuiHint": "Format invalid (RO + 2-10 cifre)."
-    },
     "saved": "Organizație salvată.",
     "suspended": "Organizație suspendată.",
     "activated": "Organizație activată.",
-    "dialog": {
-      "addTitle": "Adaugă organizație",
-      "description": "Configurează informațiile, planul de facturare și utilizatorii.",
-      "tabs": {
-        "info": "Informații",
-        "billing": "Plan & Facturare",
-        "users": "Utilizatori",
-        "settings": "Setări"
-      },
-      "name": "Denumire organizație",
-      "cui": "CUI",
-      "phone": "Telefon",
-      "address": "Adresă sediu",
-      "email": "Email contact",
-      "website": "Website (opțional)",
-      "planLabel": "Plan abonament",
-      "renewalDate": "Data reînnoire abonament",
-      "pickDate": "Alege data",
-      "billingStatus": "Status facturare",
-      "current": "La zi",
-      "overdue": "Restanță",
-      "billingNotes": "Note facturare",
-      "billingNotesPh": "Detalii contractuale, mod de plată, observații…",
-      "orgStatus": "Status organizație",
-      "suspendHint": "Suspendarea blochează login-ul pentru toți utilizatorii organizației.",
-      "statsTitle": "Statistici organizație",
-      "totalProperties": "Total proprietăți",
-      "totalUsers": "Total utilizatori",
-      "liveListings": "Listing-uri live",
-      "currentPlan": "Plan curent",
-      "renewal": "Reînnoire",
-      "cancel": "Anulează",
-      "save": "Salvează",
-      "planBasic": "Basic (0–10 proprietăți)",
-      "planPro": "Pro (11–50 proprietăți)",
-      "planEnterprise": "Enterprise (50+ proprietăți)"
-    },
-    "users": {
-      "empty": "Nu există utilizatori în această organizație.",
-      "name": "Nume",
-      "email": "Email",
-      "role": "Rol",
-      "status": "Status",
-      "active": "Activ",
-      "inactive": "Inactiv"
-    },
     "statusLabel": {
       "ACTIVE": "Activ",
       "SUSPENDED": "Suspendat",
-      "TRIAL": "Trial"
+      "PENDING": "În așteptare"
+    },
+    "billingLabel": {
+      "UP_TO_DATE": "La zi",
+      "OVERDUE": "Restantă",
+      "SUSPENDED": "Suspendată"
     }
   }
 }

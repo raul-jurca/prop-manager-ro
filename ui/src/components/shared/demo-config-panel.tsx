@@ -6,8 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getDemoOrgId, setDemoOrgId } from "@/hooks/use-tenant-branding";
-import { DEFAULT_BRANDING, MOCK_BRANDING } from "@/data/mock-branding";
+import { DEMO_ORG_EVENT, getDemoOrgId, setDemoOrgId } from "@/lib/demo-org";
+import { MOCK_BRANDING } from "@/data/mock-branding";
+import { DEFAULT_BRANDING } from "@/lib/tenant-branding";
 import { emitSessionTerminated } from "@/lib/session-events";
 import { setOrgCurrentUserCount } from "@/data/mock-system-organizations";
 import { useLanguage } from "@/hooks/use-language";
@@ -52,8 +53,8 @@ function DemoConfigPanelContent() {
   useEffect(() => {
     setCurrent(getDemoOrgId());
     const sync = () => setCurrent(getDemoOrgId());
-    window.addEventListener("demo-org-id-change", sync);
-    return () => window.removeEventListener("demo-org-id-change", sync);
+    window.addEventListener(DEMO_ORG_EVENT, sync);
+    return () => window.removeEventListener(DEMO_ORG_EVENT, sync);
   }, []);
 
   const choose = (id: string | null) => {

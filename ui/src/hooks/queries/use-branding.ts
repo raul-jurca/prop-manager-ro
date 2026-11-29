@@ -36,6 +36,8 @@ export function useUpdateBranding() {
     onSuccess: () => {
       // The slug and the org entries of the same tenant both change.
       qc.invalidateQueries({ queryKey: ["branding"] });
+      // `SystemOrganization.branding` (the organization drawer's branding tab) changed too.
+      qc.invalidateQueries({ queryKey: ["organizations"] });
     },
   });
 }
