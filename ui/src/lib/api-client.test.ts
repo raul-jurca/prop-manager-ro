@@ -114,6 +114,76 @@ describe("apiClient", () => {
     expect(store.has("auth-token")).toBe(false);
   });
 
+  it("raises the terminated overlay (not unauthenticated) when refresh answers SESSION_TERMINATED", async () => {
+    const terminated = vi.fn();
+    const unauthenticated = vi.fn();
+    cleanups.push(onSessionTerminated(terminated), onUnauthenticated(unauthenticated));
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { code: "UNAUTHENTICATED", message: "expired" }))
+      .mockResolvedValueOnce(jsonResponse(401, { message: "SESSION_TERMINATED" }));
+
+    await expect(apiClient.get("/properties")).rejects.toMatchObject({
+      status: 401,
+      code: "SESSION_TERMINATED",
+    });
+
+    expect(refreshCalls(fetchMock)).toHaveLength(1);
+    expect(terminated).toHaveBeenCalledTimes(1);
+    expect(unauthenticated).not.toHaveBeenCalled();
+    expect(store.has("auth-token")).toBe(false);
+  });
+
+  it("treats a SESSION_TERMINATED refresh as a plain failure when notifyTerminated is false", async () => {
+    const terminated = vi.fn();
+    const unauthenticated = vi.fn();
+    cleanups.push(onSessionTerminated(terminated), onUnauthenticated(unauthenticated));
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: "SESSION_TERMINATED" }));
+
+    await expect(refreshAccessToken("old-token", false)).resolves.toBeNull();
+
+    expect(terminated).not.toHaveBeenCalled();
+    expect(unauthenticated).toHaveBeenCalledTimes(1);
+    expect(store.has("auth-token")).toBe(false);
+  });
+
+  it("raises the overlay when a request joins a silent refresh that answers SESSION_TERMINATED", async () => {
+    const terminated = vi.fn();
+    cleanups.push(onSessionTerminated(terminated));
+    let releaseRefresh: (r: Response) => void = () => {};
+    fetchMock.mockImplementation((url: string) =>
+      url === `${BASE}/auth/refresh`
+        ? new Promise<Response>((resolve) => (releaseRefresh = resolve))
+        : Promise.resolve(jsonResponse(401, { code: "UNAUTHENTICATED" })),
+    );
+
+    const silent = refreshAccessToken("old-token", false);
+    const query = apiClient.get("/properties").catch((e: unknown) => e);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    releaseRefresh(jsonResponse(401, { message: "SESSION_TERMINATED" }));
+
+    await expect(silent).resolves.toBeNull();
+    expect(await query).toMatchObject({ code: "SESSION_TERMINATED" });
+    expect(refreshCalls(fetchMock)).toHaveLength(1);
+    expect(terminated).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the session when the refresh request itself fails (network error / aborted)", async () => {
+    const unauthenticated = vi.fn();
+    cleanups.push(onUnauthenticated(unauthenticated));
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { code: "UNAUTHENTICATED" }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    await expect(apiClient.get("/properties")).rejects.toMatchObject({
+      status: 401,
+      code: "UNAUTHENTICATED",
+    });
+
+    expect(unauthenticated).not.toHaveBeenCalled();
+    expect(store.get("auth-token")).toBe("old-token");
+    expect(store.has("pms.signedOut")).toBe(false);
+  });
+
   it("does not replay the refresh cookie once signed out (terminated or logged out)", async () => {
     const listener = vi.fn();
     cleanups.push(onUnauthenticated(listener));

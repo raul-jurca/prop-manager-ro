@@ -659,8 +659,8 @@ deploy via Cloudflare's Git integration, set the project **root directory** to `
 
 | Phase | Status      | What                                                                                          |
 | ----- | ----------- | --------------------------------------------------------------------------------------------- |
-| **1** | **Current** | React + Vite + in-memory mock data, fake auth via `localStorage["demo-role"]`.                |
-| **2** | Next        | Real **NestJS + Prisma + PostgreSQL** backend. Flip `VITE_USE_MOCKS=false` — every service's `else` branch already calls `apiClient`. Replace browser-event refreshes with TanStack Query invalidation. Backend contract: [`../api/CLAUDE.md`](../api/CLAUDE.md). |
+| **1** | Done (default demo mode) | React + Vite + in-memory mock data; demo auth via `localStorage["demo-role"]` while `VITE_USE_MOCKS` is unset/`"true"`. |
+| **2** | **In progress** | Real **NestJS + Prisma + PostgreSQL** backend (`../api`, implemented). Real auth works with `VITE_USE_MOCKS=false` (see the root `README.md` "Real-auth mode"); screens that still import mock data are being switched over. Flip `VITE_USE_MOCKS=false` — every service's `else` branch already calls `apiClient`. Replace browser-event refreshes with TanStack Query invalidation. Backend contract: [`../api/CLAUDE.md`](../api/CLAUDE.md). |
 | **3** | Later       | OTA integrations: implement `LIVE` transition, Booking/Airbnb channel manager at `/manager/ota`, webhook receivers under `app/routes/api/public/*`. |
 
 **What stays the same across all phases:** component code, route structure,

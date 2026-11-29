@@ -63,7 +63,7 @@ One thing that trips people up: the Vite/build plumbing is owned by a shared con
 
 ### The big "for now" caveat: there's no backend yet
 
-We're in **Phase 1 — everything runs on mock data.** There's no real API. Instead:
+By default (**demo mode**, `VITE_USE_MOCKS` unset) everything runs on mock data. The real NestJS API lives in `../api` and is used when `VITE_USE_MOCKS=false` — today that covers sign-in; most screens still read mock data. In demo mode:
 
 - Data lives as in-memory arrays in `src/data/`.
 - Every "API call" goes through a **service** in `src/services/` that, right now, returns mock data after a fake delay.
@@ -71,7 +71,7 @@ We're in **Phase 1 — everything runs on mock data.** There's no real API. Inst
 
 Because there's no server to tell screens "something changed," the mock layer fires **browser events** (e.g. "org limits changed", "users list changed") and hooks listen for them to refresh. That's a temporary bridge; it becomes normal query-invalidation in Phase 2.
 
-There's also **no real login.** Auth is faked: the "current role" is just a value in the browser, and there's a demo panel that lets you switch roles and organizations live. This is how you test the four different experiences without six accounts — flip the role and the whole app (sidebar, dashboard, permissions) rearranges.
+In demo mode there's also **no real login**: the "current role" is just a value in the browser, and there's a demo panel that lets you switch roles and organizations live. This is how you test the four different experiences without six accounts — flip the role and the whole app (sidebar, dashboard, permissions) rearranges. With `VITE_USE_MOCKS=false` you sign in with a seeded account instead and the role comes from the API (see the root `README.md`, "Real-auth mode").
 
 ---
 

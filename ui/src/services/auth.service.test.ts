@@ -6,6 +6,7 @@ vi.mock("@/lib/use-mocks", () => ({ USE_MOCKS: false }));
 
 const { authService, isActiveSessionConflict } = await import("@/services/auth.service");
 const { apiClient } = await import("@/lib/api-client");
+const { onSessionTerminated } = await import("@/lib/session-events");
 
 const BASE = "http://localhost:7003/api";
 
@@ -107,6 +108,17 @@ describe("authService (real API)", () => {
     expect(store.has("auth-token")).toBe(false);
   });
 
+  it("refreshToken does not raise the terminated overlay for a cookie whose session ended", async () => {
+    const terminated = vi.fn();
+    const off = onSessionTerminated(terminated);
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: "SESSION_TERMINATED" }));
+
+    await expect(authService.refreshToken()).rejects.toMatchObject({ status: 401 });
+
+    off();
+    expect(terminated).not.toHaveBeenCalled();
+  });
+
   it("logout calls POST /auth/logout and clears the token", async () => {
     store.set("auth-token", "t1");
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -143,6 +155,22 @@ describe("authService (real API)", () => {
       string
     >;
     expect(retryHeaders.Authorization).toBe("Bearer fresh");
+    expect(store.has("auth-token")).toBe(false);
+  });
+
+  it("logout does not raise the terminated overlay when the session was already terminated", async () => {
+    const terminated = vi.fn();
+    const off = onSessionTerminated(terminated);
+    store.set("auth-token", "expired");
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(401, { code: "UNAUTHENTICATED" }))
+      .mockResolvedValueOnce(jsonResponse(401, { message: "SESSION_TERMINATED" }));
+
+    await expect(authService.logout()).resolves.toBeUndefined();
+
+    off();
+    expect(terminated).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(store.has("auth-token")).toBe(false);
   });
 

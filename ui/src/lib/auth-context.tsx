@@ -175,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (USE_MOCKS) return;
     const offUnauthenticated = onUnauthenticated(() => resetLocal(!loggingOutRef.current));
     // The overlay owns the UI for a terminated session; remember it right away so a
-    // reload does not replay the dead refresh cookie (the API treats that as theft).
+    // reload does not replay the dead refresh cookie (it can only fail).
     const offTerminated = onSessionTerminated(markSignedOut);
     return () => {
       offUnauthenticated();

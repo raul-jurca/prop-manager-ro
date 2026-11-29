@@ -147,6 +147,63 @@ describe("AuthService password reset", () => {
   });
 });
 
+describe("AuthService.refresh revoked tokens", () => {
+  const prisma = {
+    refreshToken: { findUnique: jest.fn(), updateMany: jest.fn() },
+    userSession: { updateMany: jest.fn() },
+    $transaction: jest.fn(),
+  };
+  const crypto = { compareToken: jest.fn(() => Promise.resolve(true)) };
+  const tokens = {
+    verifyRefresh: jest.fn(() => Promise.resolve({ sub: "u1", sid: "s1", jti: "r1" })),
+  };
+  const service = new AuthService(
+    prisma as never,
+    crypto as never,
+    tokens as never,
+    {} as never,
+    makeConfig() as never,
+    {} as never,
+    {} as never,
+  );
+  const req = { cookies: { refresh_token: "raw-refresh" } };
+  const revokedRow = {
+    id: "r1",
+    user_id: "u1",
+    tokenHash: "hash",
+    revokedAt: new Date(),
+    expiresAt: new Date(Date.now() + 3600_000),
+  };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it("answers SESSION_TERMINATED without revoking other sessions when the token was revoked without a successor", async () => {
+    prisma.refreshToken.findUnique.mockResolvedValue({ ...revokedRow, replacedById: null });
+
+    await expect(service.refresh(req as never, {} as never)).rejects.toThrow("SESSION_TERMINATED");
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+    expect(prisma.userSession.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("treats reuse of a rotated token as theft and revokes every session", async () => {
+    prisma.refreshToken.findUnique.mockResolvedValue({ ...revokedRow, replacedById: "r2" });
+
+    await expect(service.refresh(req as never, {} as never)).rejects.toThrow(
+      "Refresh token reuse detected",
+    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { user_id: "u1", revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(prisma.userSession.updateMany).toHaveBeenCalledWith({
+      where: { user_id: "u1", isActive: true },
+      data: { isActive: false, terminatedAt: expect.any(Date) },
+    });
+  });
+});
+
 describe("AuthService.me", () => {
   const prisma = { user: { findUnique: jest.fn() } };
   const service = new AuthService(

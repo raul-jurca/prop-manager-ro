@@ -158,4 +158,41 @@ describe("Auth (e2e)", () => {
     expect(meAfterLogout.status).toBe(401);
     expect(meAfterLogout.body).toEqual({ message: "SESSION_TERMINATED" });
   });
+
+  it("refresh with a cookie revoked by a session override is SESSION_TERMINATED and keeps the new session", async () => {
+    const server = app.getHttpServer();
+    await prisma.userSession.deleteMany({ where: { user_id: userId } });
+    await prisma.refreshToken.deleteMany({ where: { user_id: userId } });
+
+    const first = await request(server)
+      .post("/api/auth/login")
+      .send({ email: EMAIL, password: PASSWORD });
+    expect(first.status).toBe(200);
+    const oldCookie = (refreshCookie(first) as string).split(";")[0];
+
+    const conflict = await request(server)
+      .post("/api/auth/login")
+      .send({ email: EMAIL, password: PASSWORD });
+    expect(conflict.status).toBe(409);
+    const override = await request(server)
+      .post("/api/auth/confirm-session-override")
+      .send({ confirmToken: conflict.body.confirmToken as string });
+    expect(override.status).toBe(200);
+    const newToken = override.body.token as string;
+    const newCookie = (refreshCookie(override) as string).split(";")[0];
+
+    // The displaced tab's access token expired, so it replays its (revoked) cookie.
+    const stale = await request(server).post("/api/auth/refresh").set("Cookie", oldCookie).send({});
+    expect(stale.status).toBe(401);
+    expect(stale.body).toEqual({ message: "SESSION_TERMINATED" });
+
+    // Not treated as theft: the session that took over is still alive.
+    const me = await request(server).get("/api/auth/me").set("Authorization", `Bearer ${newToken}`);
+    expect(me.status).toBe(200);
+    const refresh = await request(server)
+      .post("/api/auth/refresh")
+      .set("Cookie", newCookie)
+      .send({});
+    expect(refresh.status).toBe(200);
+  });
 });

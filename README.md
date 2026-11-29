@@ -72,17 +72,48 @@ The frontend's `ui/.env` targets the backend at
 Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of the
 in-memory mock data.
 
-> **Status.** The frontend is feature-complete against a mock data layer
-> (Phase 1). The backend is a **minimal scaffold only** — it boots with a
-> `/api` prefix, CORS, a validation pipe, and a `GET /api/health` probe; none of
-> its endpoints are implemented yet.
+### Real-auth mode (UI against the real API)
+
+With `VITE_USE_MOCKS` unset or `"true"` (the default) the UI runs on mock data
+and auth is a demo: `/login` accepts any credentials and the role comes from
+the demo-role switcher. To sign in for real:
+
+1. **API up and seeded** — `docker compose up -d` then
+   `docker compose exec api npm run prisma:seed` (or on the host:
+   `cd api && npm run db:up && npx prisma migrate deploy && npm run prisma:seed && npm run start:dev`).
+2. **`ui/.env`** — `VITE_USE_MOCKS=false` and
+   `VITE_API_URL=http://localhost:7003/api` (keep the `/api` prefix: the refresh
+   cookie is scoped to `/api/auth`). Restart the UI dev server after editing it.
+3. **`api/.env`** — `CORS_ORIGINS` must contain the exact UI origin
+   (`http://localhost:8080` for the dev server); CORS runs with
+   `credentials: true`, so a wildcard origin does not work.
+4. **Same site** — the refresh token is an httpOnly `refresh_token` cookie with
+   `SameSite=Lax`. The browser only sends it on the UI's `fetch` calls when UI
+   and API are on the same site (`localhost:8080` ↔ `localhost:7003` is fine;
+   use `localhost` for both, not `localhost` for one and `127.0.0.1` for the
+   other). A deployment on different sites needs the cookie policy revisited.
+5. Sign in at `http://localhost:8080/login` with a seeded user (table at the top,
+   password `Password123!`). Each role lands on its own dashboard:
+   `sysadmin@` → `/system/dashboard`, `admin@` → `/org/details`, the others → `/`.
+
+The access token (15 min) is refreshed transparently through the cookie; a
+second login of the same user shows the "active session" dialog, and taking
+over shows the first browser a "session ended" overlay. To exercise the refresh
+path quickly, set `JWT_ACCESS_EXPIRES=20s` in your local `api/.env` only (never
+commit it) and restart the API.
+
+> **Status.** The backend implements the full Phase 2 API (auth, organizations,
+> users, properties, listings + state machine, approvals, OTA, files, sessions,
+> branding, notifications, reports, audit, realtime). In the UI, authentication
+> runs against it when `VITE_USE_MOCKS=false`; most screens still read mock data
+> and are being switched over service by service.
 
 ## Documentation
 
 | Doc | Scope |
 | --- | --- |
 | [`ui/README.md`](./ui/README.md) | Frontend — setup, structure, roles, flows, build/deploy |
-| [`api/README.md`](./api/README.md) | Backend — how to run the current scaffold |
+| [`api/README.md`](./api/README.md) | Backend — how to run the API (Docker or host) |
 | [`CLAUDE.md`](./CLAUDE.md) | Repo map for Claude Code / AI agents (loads every session) |
 | [`ui/CLAUDE.md`](./ui/CLAUDE.md) | Full frontend engineering reference (auto-loads in `ui/`) |
 | [`api/CLAUDE.md`](./api/CLAUDE.md) | Backend contract: Prisma schema, endpoints, auth, tenancy (auto-loads in `api/`) |
