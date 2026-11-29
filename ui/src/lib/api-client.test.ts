@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiClient } from "@/lib/api-client";
+import { ApiError, apiClient, refreshAccessToken } from "@/lib/api-client";
 import { onSessionTerminated, onUnauthenticated } from "@/lib/session-events";
 import { jsonResponse, stubLocalStorage } from "@/test/memory-storage";
 
@@ -112,6 +112,33 @@ describe("apiClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(store.has("auth-token")).toBe(false);
+  });
+
+  it("does not replay the refresh cookie once signed out (terminated or logged out)", async () => {
+    const listener = vi.fn();
+    cleanups.push(onUnauthenticated(listener));
+    store.set("pms.signedOut", "true");
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, { code: "UNAUTHENTICATED" }));
+
+    await expect(apiClient.get("/properties")).rejects.toMatchObject({ status: 401 });
+    expect(refreshCalls(fetchMock)).toHaveLength(0);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.has("auth-token")).toBe(false);
+  });
+
+  it("keeps a token stored by a sign-in that finished while a refresh was failing", async () => {
+    const listener = vi.fn();
+    cleanups.push(onUnauthenticated(listener));
+    store.delete("auth-token");
+    fetchMock.mockImplementationOnce(() => {
+      // A login completes while the refresh request is in flight.
+      store.set("auth-token", "login-token");
+      return Promise.resolve(jsonResponse(401, { code: "UNAUTHENTICATED" }));
+    });
+
+    await expect(refreshAccessToken(null)).resolves.toBe("login-token");
+    expect(store.get("auth-token")).toBe("login-token");
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it("does not refresh again when the retried request is still 401", async () => {

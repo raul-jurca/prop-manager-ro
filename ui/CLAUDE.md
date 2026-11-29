@@ -56,7 +56,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/services/auth.service.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/services/auth.service.test.ts`, `src/services/auth.service.mock.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -115,14 +115,14 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 - **Can:** manage every tenant (create/edit/delete organizations), set per-org user/property limits, manage all users platform-wide, view audit logs and sessions, change platform-wide settings and security policies, impersonate any organization via `startImpersonation()`.
 - **Cannot:** be scoped to a single tenant — they are *outside* the org context.
 - **Routes:** `/system`, `/system/dashboard`, `/system/organizations`, `/system/users`, `/system/sessions`, `/system/audit`, `/system/logs`, `/system/settings`, `/system/security`, `/system/access-control`, `/system/activity`, plus `/admin/*`.
-- **Lands after login:** `/` → falls through to generic stat-card dashboard (system admins are expected to navigate to `/system`).
+- **Lands after login:** `/system/dashboard` (`resolveDashboardPath`).
 - **Shell:** `SystemAdminShell` (`src/components/layouts/system-admin-shell.tsx`). The main `AppShell` recognises any `/system/*` URL via `BARE_PREFIXES` in `ShellSwitch` and renders the bare layout so `SystemAdminShell` can provide its own nav.
 
 ### `ORG_ADMIN`
 - **Can:** manage their *own* organization — invite/remove users (up to `maxUsers`), edit org details, configure branding (`/org/settings/branding`), view all properties and listings in the org.
 - **Cannot:** see other tenants, exceed `maxUsers`, change platform-wide settings.
 - **Routes:** `/`, `/org/details`, `/org/users`, `/org/properties`, `/org/listings`, `/org/settings/branding`, plus `/admin/users`, `/admin/organizations`, `/admin/audit-log`, `/admin/settings/*`.
-- **Lands after login:** `/` → `SuperUserDashboard` (file name predates the rename; this is the org-admin dashboard).
+- **Lands after login:** `/org/details` (`resolveDashboardPath`); `/` renders `SuperUserDashboard` (file name predates the rename; this is the org-admin dashboard).
 - **Shell:** standard `AppShell` sidebar (`Sidebar` reads `ROLE_NAV.ORG_ADMIN`).
 
 ### `PUBLISHING_MANAGER`
@@ -152,10 +152,12 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 - **Can:** view system logs and diagnostics.
 - **Cannot:** anything operational (no listing/user/org CRUD).
 - **Routes:** `/`, `/loguri` (placeholder).
-- **Lands after login:** `/` → generic stat-card dashboard.
+- **Lands after login:** `/loguri` (`resolveDashboardPath`); `/` renders the generic stat-card dashboard.
 - **Shell:** standard `AppShell` sidebar (`ROLE_NAV.DEVELOPER`).
 
-> **Demo / role-switching:** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` / `readStoredRole()` in `src/lib/demo-role.ts`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
+> **Demo / role-switching (mock mode, `VITE_USE_MOCKS` unset or `"true"`):** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` / `readStoredRole()` in `src/lib/demo-role.ts`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
+>
+> **Real mode (`VITE_USE_MOCKS=false`):** the role, user and organization come from `GET /auth/me`; `setRole` is a no-op, the "Switch role" submenu and the login demo-role buttons are hidden, and every non-auth route sits behind `<AuthGate>`. After sign-in the user lands on `resolveDashboardPath(role)` (`src/lib/auth-routing.ts`): `SYSTEM_ADMINISTRATOR` → `/system/dashboard`, `ORG_ADMIN` → `/org/details`, `DEVELOPER` → `/loguri`, everyone else → `/`.
 
 ---
 
@@ -332,22 +334,34 @@ The active tenant (branding + scope) is resolved by `useTenantBranding()` in **`
 
 ### Auth-context state (`src/lib/auth-context.tsx`)
 ```ts
-interface AuthContextValue {
-  currentUser: User;
+type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "error";
+
+interface AuthSessionValue {            // useAuthSession() — nullable, safe before login
+  status: AuthStatus;
+  currentUser: User | null;
   organization: Organization | undefined;
-  role: Role;
-  setRole: (r: Role) => void;
+  role: Role | null;
+  sessionLost: boolean;                 // an authenticated session expired (drives ?reason=session_expired)
+  setRole: (r: Role) => void;           // demo mode only; no-op in real mode
   isLoading: boolean;
   impersonatedOrg: { id: string; name: string } | null;
   startImpersonation: (org: { id: string; name: string }) => void;
   stopImpersonation: () => void;
-  logout: () => void;
+  refreshSession: () => Promise<User | null>; // re-fetch /auth/me
+  logout: () => Promise<void>;          // POST /auth/logout + local clear
+  clearSession: () => void;             // local clear only (session already ended server-side)
+}
+
+interface AuthContextValue extends Omit<AuthSessionValue, "currentUser" | "role"> {
+  currentUser: User;                    // useAuth() — non-null
+  role: Role;
 }
 ```
-- Storage key: `"demo-role"` (`ROLE_STORAGE_KEY`). Default `"OWNER"`. Legacy `"SUPER_USER"` migrates to `"ORG_ADMIN"` on read.
-- `setRole` writes to localStorage and triggers an 800 ms `isLoading` window.
-- `logout()` resets to `"OWNER"`, clears impersonation, removes `ROLE_STORAGE_KEY`.
-- Exports: `AuthProvider`, `useAuth()`, `useRole()` (returns `{ role, setRole, isLoading }`).
+- **`useAuth()`** returns `AuthContextValue` and **throws** outside an authenticated session — only use it inside `<AuthGate>` (every non-auth route). **`useAuthSession()`** returns the nullable `AuthSessionValue`; use it in code that runs before login (`login.tsx`, `unauthorized.tsx`, `use-tenant-branding.ts`, `SessionTerminatedOverlay`, `AuthGate`). `useRole()` returns `{ role, setRole, isLoading }` (authenticated).
+- **Mock mode** (`USE_MOCKS`): `status` is always `"authenticated"`; the user is `getUserByRole(demo-role)`. Storage key `"demo-role"` (`ROLE_STORAGE_KEY`), default `"OWNER"`, legacy `"SUPER_USER"` → `"ORG_ADMIN"`. `setRole` writes to localStorage and triggers an 800 ms `isLoading` window. `logout()` / `clearSession()` reset to `"OWNER"` and remove `ROLE_STORAGE_KEY`.
+- **Real mode**: `status` starts `"loading"` on server and client (no hydration mismatch). `/auth/me` failing with 401/423 ⇒ `"unauthenticated"`; any other failure (network, 5xx) ⇒ `"error"` (the session is kept; `AuthGate` offers a retry). A client effect bootstraps via `decideBootstrap()` (`src/lib/auth-routing.ts`): token stored ⇒ `GET /auth/me`; no token and no `pms.signedOut` ⇒ `authService.refreshToken()` (refresh cookie) then `/auth/me`; otherwise `"unauthenticated"`. `onUnauthenticated` (failed refresh) ⇒ local clear, `sessionLost` if the session was authenticated; `onSessionTerminated` ⇒ sets `pms.signedOut` so a reload never replays the dead refresh cookie (the API treats that as theft and revokes every session).
+- `logout()` suppresses the "session lost" flag for a refresh that fails inside it. On the login page, if `/auth/me` fails right after a successful sign-in, `logout()` is called so no half-open server session is left behind.
+- `logout()` and `clearSession()` (both modes) clear the access token, set `pms.signedOut`, clear impersonation and call `queryClient.clear()` so no cached data leaks to the next user.
 
 ### Organization data model
 
@@ -437,6 +451,7 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 | `demo-org-id` | `src/hooks/use-tenant-branding.ts` | Demo org override |
 | `app-language` | `src/lib/i18n.ts` (`LANGUAGE_STORAGE_KEY`) | i18n language |
 | `app-theme` | `src/lib/theme-context.tsx` | Theme |
+| `pms.signedOut` | `src/lib/auth-token.ts` (`SIGNED_OUT_KEY`, `isSignedOut` / `markSignedOut` / `clearSignedOut`) | `"true"` after an explicit sign-out or a terminated session: the next page load stays signed out instead of trying the refresh cookie. Cleared on a successful sign-in. |
 | `auth-token` | `src/lib/auth-token.ts` (`AUTH_TOKEN_KEY`, `getAuthToken` / `setAuthToken` / `clearAuthToken`) | Access token (Bearer). Written by `authService` (login / override / refresh), replaced by `apiClient` after an auto-refresh, cleared on logout / failed refresh / `SESSION_TERMINATED`. The refresh token is **never** in storage — it is the httpOnly `refresh_token` cookie. |
 | `branding-{orgId}` | `src/data/mock-branding.ts` | Per-org branding overrides |
 
@@ -445,6 +460,10 @@ The path from **System Admin → Org Admin → UI** is event-driven, no Context 
 - `"branding-update"` — `saveBranding()`
 - `"org-limits-change"` — org user-count mutations (`ORG_LIMITS_UPDATE_EVENT`)
 - `"users-list-change"` — user CRUD (`USERS_UPDATE_EVENT` in `src/data/mockData.ts`)
+
+### Session events (`src/lib/session-events.ts`, in-memory pub/sub — not DOM events)
+- `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere). `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
+- `onUnauthenticated` — the access token could not be refreshed. The auth context clears the session (`status = "unauthenticated"`, `sessionLost`), and `AuthGate` redirects to `/login?reason=session_expired`.
 
 ---
 
@@ -500,7 +519,7 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
 - Attaches `X-Organization-Id: <localStorage["demo-org-id"]>` if present
 - Throws `ApiError(status, message, { code?, body? })` on non-2xx — `code` is the API error code (e.g. `UNAUTHENTICATED`, `ACTIVE_SESSION_EXISTS`), `body` the parsed JSON
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token, `emitSessionTerminated()`, throws with `code: "SESSION_TERMINATED"` (no refresh)
-- Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401. Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
+- Any other 401 ⇒ `refreshAccessToken()` — one single-flight raw `POST /auth/refresh` (concurrent 401s share it, a Web Lock `pms-auth-refresh` serialises it across tabs, and if the stored token already changed since the request was sent — another tab refreshed — that token is reused instead of replaying the rotated cookie, which the API treats as theft); success stores the new token and retries the original request **once**; failure clears the token, `emitUnauthenticated()` (once) and throws the original 401 — unless a sign-in stored a new token meanwhile, which is kept. While `pms.signedOut` is set no refresh request is sent at all (the cookie is dead; replaying a revoked one makes the API revoke every session). Never refreshed: `/auth/login`, `/auth/refresh`, `/auth/confirm-session-override`, `/auth/logout`, `/auth/reset-password*`
 - `SESSION_TERMINATED` on one of those auth endpoints (e.g. a deliberate logout) clears the token but does **not** emit the terminated event
 - Exposes `apiClient.{get,post,put,patch,delete}`
 - In mock mode none of this is reached — services return before calling `apiClient`
@@ -517,7 +536,7 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 
 | File | Component | Purpose | Used by |
 |---|---|---|---|
-| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel`, `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`) and `BARE_PREFIXES` (`/system`); otherwise renders `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. | `__root.tsx` |
+| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel`, `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
 | `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). | `AppShell` |
 | `topbar.tsx` | `Topbar` | Breadcrumb, theme toggle, language switcher, `NotificationsBell`. | `AppShell` |
 | `notifications-bell.tsx` | `NotificationsBell` | Notification dropdown. | `Topbar` |
@@ -543,7 +562,8 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 |---|---|---|
 | `auth-layout.tsx` | `AuthLayout` | Two-column login/reset layout with tenant branding image |
 | `active-session-dialog.tsx` | `ActiveSessionDialog` | Shown when login detects an existing session conflict |
-| `session-terminated-overlay.tsx` | `SessionTerminatedOverlay` | Full-screen blocker when the session is killed remotely (listens to `session-events`) |
+| `session-terminated-overlay.tsx` | `SessionTerminatedOverlay` | Full-screen blocker when the session is killed remotely (listens to `onSessionTerminated`); its buttons navigate to `/login` or `/reset-password` first and then call `useAuthSession().clearSession()` (no API call; clearing first would let `AuthGate` redirect to `/login`) |
+| `auth-gate.tsx` | `AuthGate` | Wraps every non-`AUTH_ROUTES` branch of `ShellSwitch`: full-screen spinner while `status === "loading"`, `navigate("/login", { replace })` when `"unauthenticated"` (adds `?reason=session_expired` only when `sessionLost`), an `errors.tryAgain` message + `common.retry` button (`refreshSession()`) when `"error"`, children when `"authenticated"`. Always renders children in mock mode. |
 
 ### Org (`src/components/org/`)
 | File | Component | Purpose |
@@ -610,8 +630,9 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | File | Exports |
 |---|---|
 | `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `refreshAccessToken(staleToken?)` (single-flight, cross-tab locked), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
-| `auth-context.tsx` | `AuthProvider`, `useAuth()`, `useRole()` |
-| `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()` (SSR-safe) |
+| `auth-context.tsx` | `AuthProvider`, `useAuth()` (non-null, authenticated only), `useAuthSession()` (nullable), `useRole()`, `AuthStatus`, `AuthSessionValue`, `AuthContextValue` |
+| `auth-routing.ts` | `resolveDashboardPath(role)`, `decideBootstrap({ hasToken, signedOut })` → `"fetch-me" \| "refresh-then-fetch-me" \| "unauthenticated"` (pure, unit-tested) |
+| `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()`, `SIGNED_OUT_KEY`, `isSignedOut()`, `markSignedOut()`, `clearSignedOut()` (SSR-safe) |
 | `change-language.ts` | `AppLanguage`, `SupportedLanguage`, `SUPPORTED_LANGUAGES`, `APP_LANGUAGES`, `changeLanguage(lang)`, `getCurrentLanguage()`, `isValidLanguage(lang)` |
 | `demo-role.ts` | `ROLE_STORAGE_KEY`, `readStoredRole()` (mock-mode demo role, shared by `auth-context` and `authService.me`) |
 | `delay.ts` | `delay(ms: number): Promise<void>` |
@@ -834,12 +855,12 @@ The `<Toaster />` is mounted once inside `AppShell`.
 - All data lives in `src/data/*.ts` as in-memory arrays.
 - Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
 - Cross-screen updates use **browser events** (`org-limits-change`, `users-list-change`, `branding-update`, `demo-org-id-change`) because there is no server source-of-truth to invalidate against.
-- Auth is **fake**: `localStorage["demo-role"]` is the only check. `/login` is a UI shell; submitting just redirects.
+- Auth in **mock mode** is fake: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
 - The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
 
 ### Phase 2 — next (real NestJS backend)
 - Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
-- Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); remaining: replace `useAuth()` with a real user/org fetch.
+- Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); the auth context now reads the real user/org from `GET /auth/me` (done).
 - Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.
 - Move `incrementOrgUserCount` and similar mock helpers into the backend — the UI keeps calling the same mutation hooks.
 - The mock data files (`src/data/*`) can be deleted once every service is real; types can move into `src/types/`.

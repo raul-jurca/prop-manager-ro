@@ -1,5 +1,6 @@
 {
   "common": {
+    "retry": "Reîncearcă",
     "save": "Salvează",
     "cancel": "Anulează",
     "delete": "Șterge",
@@ -160,6 +161,7 @@
     "resetEmailCheckInbox": "Verifică-ți căsuța de email și urmează instrucțiunile.",
     "sendingDots": "Se trimite...",
     "invalidCredentials": "Email sau parolă invalidă. Te rugăm să încerci din nou.",
+    "accountLocked": "Contul tău este blocat sau organizația ta este suspendată. Contactează administratorul.",
     "sessionConfirmationFailed": "Confirmarea sesiunii a eșuat. Te rugăm să încerci din nou.",
     "orContinueAs": "sau continuă ca",
     "demoCredentials": "Demo: {{email}} / orice parolă",
@@ -785,15 +787,7 @@
       "Noiembrie",
       "Decembrie"
     ],
-    "days": [
-      "Lun",
-      "Mar",
-      "Mie",
-      "Joi",
-      "Vin",
-      "Sâm",
-      "Dum"
-    ],
+    "days": ["Lun", "Mar", "Mie", "Joi", "Vin", "Sâm", "Dum"],
     "available": "Disponibil",
     "blocked": "Blocat",
     "booked": "Rezervat",

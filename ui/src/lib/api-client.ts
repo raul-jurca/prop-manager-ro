@@ -1,4 +1,4 @@
-import { clearAuthToken, getAuthToken, setAuthToken } from "@/lib/auth-token";
+import { clearAuthToken, getAuthToken, isSignedOut, setAuthToken } from "@/lib/auth-token";
 import { emitSessionTerminated, emitUnauthenticated } from "@/lib/session-events";
 
 const BASE_URL =
@@ -71,6 +71,9 @@ async function postRefresh(staleToken: string | null): Promise<string | null> {
   // treats as token theft and answers by revoking every session.
   const current = getAuthToken();
   if (current && current !== staleToken) return current;
+  // Signed out (explicitly, or the session was terminated): the refresh cookie is
+  // dead, and replaying a revoked one makes the API revoke every session.
+  if (isSignedOut()) return failRefresh(staleToken);
   try {
     const response = await fetch(`${BASE_URL}/auth/refresh`, {
       method: "POST",
@@ -88,6 +91,13 @@ async function postRefresh(staleToken: string | null): Promise<string | null> {
   } catch {
     // network/parse failure ⇒ treated as a failed refresh
   }
+  return failRefresh(staleToken);
+}
+
+function failRefresh(staleToken: string | null): string | null {
+  // A sign-in stored a new token while the refresh was in flight: keep that session.
+  const current = getAuthToken();
+  if (current && current !== staleToken) return current;
   clearAuthToken();
   emitUnauthenticated();
   return null;

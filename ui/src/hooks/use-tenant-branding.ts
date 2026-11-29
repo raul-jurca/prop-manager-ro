@@ -5,7 +5,7 @@ import {
   DEFAULT_BRANDING,
   BRANDING_UPDATE_EVENT,
 } from "@/data/mock-branding";
-import { useAuth } from "@/lib/auth-context";
+import { useAuthSession } from "@/lib/auth-context";
 import { getTenantSlugFromHost } from "@/lib/tenant-host";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 
@@ -32,7 +32,7 @@ export function getDemoOrgId(): string | null {
  *   4. Default platform branding
  */
 export function useTenantBranding(): TenantBranding {
-  const { currentUser } = useAuth();
+  const { currentUser } = useAuthSession();
   const [demoOrgId, setDemoOrgIdState] = useState<string | null>(() => getDemoOrgId());
   const [hostSlug, setHostSlug] = useState<string | null>(() => getTenantSlugFromHost());
 
