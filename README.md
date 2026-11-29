@@ -134,8 +134,15 @@ review page (approve / return / suspend / publish), the agent listings table
      **Sync now** (resync every connected channel). Connect / retry / sync
      apply to `LIVE` listings only; channels of other listings can only be
      disconnected.
-- Per-platform price overrides on `/manager/ota` are still local UI state (no
-  API yet), and OTA credentials are sent as an empty object (credential capture
+  4. The manager dashboard (`/` as `manager@demo.ro`) shows the same queue and
+     the Approved / Live / Suspended lists: **Approve** and **Publish on OTA**
+     move a listing between them without a reload, **Suspend** (reason ≥ 10
+     characters) moves a live one to Suspended, and **Reactivate** brings it
+     back (`approve` then `publish`: `SUSPENDED → APPROVED → LIVE`). The
+     "approved today" / "published" KPIs are counted from the listings; the
+     weekly stats and activity timeline are demo-only and hidden in real mode.
+- Per-platform price overrides on `/manager/ota` (and on the manager
+  dashboard) are still local UI state (no API yet), and OTA credentials are sent as an empty object (credential capture
   is a later step).
 
 ### Real-mode organizations and branding
@@ -158,15 +165,30 @@ review page (approve / return / suspend / publish), the agent listings table
   `/system/organizations` or `/admin/organizations` (`POST` / `PUT
   /api/organizations`), suspends / activates them (`PATCH { status }`) and
   edits any organization's branding in `/admin/settings/branding`.
+- **Users and limits** — as `admin@demo.ro`, `/org/users` invites a user
+  (`INVITED`, the seat counter goes up), resends the invitation, removes /
+  restores (undo) and activates / deactivates users; the add button is
+  disabled once `currentUserCount` reaches `maxUsers` (a forced invite shows
+  the user-limit message). `sysadmin@demo.ro` sees every organization's users
+  in `/admin/users` and can change roles, deactivate, delete and send a
+  password reset.
+- **Sessions** — `sysadmin@demo.ro` → `/system/sessions` lists the active
+  sessions (polled every 30 s and on window focus); terminating another
+  user's session makes that browser show the "session ended" overlay on its
+  next request. The admin's own session cannot be terminated.
+- **Dashboards** — the owner, agent, publishing-manager and org-admin
+  dashboards (`/`) read the same queries: `admin@demo.ro` sees the
+  organization's real user / property / listing counts and this month's
+  revenue (`GET /api/reports/revenue`, 0 on the seed).
 
 > **Status.** The backend implements the full Phase 2 API (auth, organizations,
 > users, properties, listings + state machine, approvals, OTA, files, sessions,
 > branding, notifications, reports, audit, realtime). In the UI, authentication
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
 > users, organizations, branding, `/system/sessions` (polled every 30 s), the
-> add-property dialog and the owner / agent dashboards; the other screens
-> (manager and org-admin dashboards, calendar, messages, …) still read mock data
-> and are being switched over service by service.
+> add-property dialog and all four role dashboards; the other screens
+> (calendar, messages, notifications, audit, …) still read mock data and are
+> being switched over service by service.
 
 ## Documentation
 

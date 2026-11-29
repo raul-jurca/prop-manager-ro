@@ -1678,8 +1678,10 @@
         "yesterday1710": "ieri, 17:10",
         "yesterday1108": "ieri, 11:08",
         "twoDaysAgo": "acum 2 zile",
-        "threeDaysAgo": "acum 3 zile"
-      }
+        "threeDaysAgo": "acum 3 zile",
+        "minutesAgo": "acum {{count}} min"
+      },
+      "reactivatePartial": "{{title}} a fost aprobat, dar nu a putut fi publicat — așteaptă în „Aprobate — Gata de publicat”."
     },
     "ota": {
       "title": "Management platforme OTA",

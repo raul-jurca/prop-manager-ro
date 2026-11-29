@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   buildAgentRows,
+  buildManagerSections,
   buildOwnerRows,
+  canReactivate,
   canSendForApproval,
   checklistPercent,
   countAgentRows,
   countLiveListings,
   currentMonthRange,
   DEMO_OWNER_STATS,
+  localDateKey,
 } from "@/lib/dashboard-rows";
-import type { Listing, ListingStatus } from "@/types/listing.types";
+import type { ApprovalQueueItem, Listing, ListingStatus } from "@/types/listing.types";
 import type { Property } from "@/types/property.types";
 
 function property(id: string, owner_id: string, name = `Name ${id}`): Property {
@@ -193,5 +196,77 @@ describe("canSendForApproval", () => {
     expect(canSendForApproval(row("IN_PROGRESS", 86))).toBe(false);
     expect(canSendForApproval(row("IN_PROGRESS", null))).toBe(false);
     expect(canSendForApproval(row("PENDING_APPROVAL", 100))).toBe(false);
+  });
+});
+
+describe("localDateKey", () => {
+  it("keeps a date-only value and converts a timestamp to the local day", () => {
+    expect(localDateKey("2026-11-29")).toBe("2026-11-29");
+    const local = new Date(2026, 10, 29, 0, 30);
+    expect(localDateKey(local.toISOString())).toBe("2026-11-29");
+    expect(localDateKey(local)).toBe("2026-11-29");
+  });
+});
+
+describe("buildManagerSections", () => {
+  const today = new Date(2026, 10, 29, 12, 0);
+  const named = (l: Listing): Listing => ({
+    ...l,
+    assigned_agent_name: `Agent ${l.id}`,
+    owner_name: `Owner ${l.id}`,
+  });
+  const queueItem = (l: Listing): ApprovalQueueItem => ({
+    ...l,
+    agent_name: "Queue Agent",
+    property: { id: l.property_id, name: "P", city: "Cluj", thumbnail_url: "" },
+  });
+
+  it("buckets listings by status and takes the queue from the approvals query", () => {
+    const pending = named(listing("q", "p", "PENDING_APPROVAL"));
+    const listings = [
+      pending,
+      named(listing("a", "p", "APPROVED")),
+      named(listing("l", "p", "LIVE")),
+      named(listing("s", "p", "SUSPENDED")),
+      named(listing("x", "p", "ARCHIVED")),
+      named(listing("d", "p", "DRAFT")),
+    ];
+    const sections = buildManagerSections(listings, [queueItem(pending)], today);
+    expect(sections.queue.map((r) => [r.id, r.agentName, r.ownerName, r.city])).toEqual([
+      ["q", "Queue Agent", "Owner q", "Cluj"],
+    ]);
+    expect(sections.ready.map((r) => r.id)).toEqual(["a"]);
+    expect(sections.live.map((r) => [r.id, r.agentName, r.ownerName])).toEqual([
+      ["l", "Agent l", "Owner l"],
+    ]);
+    expect(sections.suspended.map((r) => r.id)).toEqual(["s", "x"]);
+    expect(sections.published).toBe(1);
+  });
+
+  it("counts approved/live listings changed on the local day as approved today", () => {
+    const at = (id: string, status: ListingStatus, updated_at: string): Listing => ({
+      ...listing(id, "p", status),
+      updated_at,
+    });
+    const listings = [
+      at("a1", "APPROVED", "2026-11-29"),
+      at("a2", "LIVE", new Date(2026, 10, 29, 0, 5).toISOString()),
+      at("a3", "APPROVED", "2026-11-28"),
+      at("a4", "RETURNED_TO_AGENT", "2026-11-29"),
+    ];
+    expect(buildManagerSections(listings, [], today).approvedToday).toBe(2);
+  });
+
+  it("falls back to empty names", () => {
+    const sections = buildManagerSections([listing("l", "p", "LIVE")], [], today);
+    expect(sections.live[0]).toMatchObject({ agentName: "", ownerName: "" });
+  });
+});
+
+describe("canReactivate", () => {
+  it("allows only SUSPENDED", () => {
+    expect(canReactivate({ status: "SUSPENDED" })).toBe(true);
+    expect(canReactivate({ status: "ARCHIVED" })).toBe(false);
+    expect(canReactivate({ status: "LIVE" })).toBe(false);
   });
 });

@@ -1,4 +1,9 @@
-import type { ChecklistItem, Listing, ListingStatus } from "@/types/listing.types";
+import type {
+  ApprovalQueueItem,
+  ChecklistItem,
+  Listing,
+  ListingStatus,
+} from "@/types/listing.types";
 import type { Property } from "@/types/property.types";
 
 // ---------------------------------------------------------------------------
@@ -70,8 +75,8 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
  * day in Romania. Stable for a whole day, so it is a reusable query key.
  */
 export function currentMonthRange(now: Date = new Date()): { from: string; to: string } {
-  const month = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
-  return { from: `${month}-01`, to: `${month}-${pad2(now.getDate())}` };
+  const today = localDateKey(now);
+  return { from: `${today.slice(0, 8)}01`, to: today };
 }
 
 // ---------------------------------------------------------------------------
@@ -171,3 +176,108 @@ export function countAgentRows(rows: readonly AgentDashboardRow[]): AgentCounts 
     returned: count(["RETURNED_TO_AGENT"]),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Publishing-manager dashboard
+// ---------------------------------------------------------------------------
+
+export interface ManagerRow {
+  id: string;
+  title: string;
+  status: ListingStatus;
+  propertyId: string;
+  /** Property city carried by a queue item (`""` for list items — resolve via the properties query). */
+  city: string;
+  agentName: string;
+  ownerName: string;
+  updatedAt: string;
+  otaPlatforms: readonly string[];
+}
+
+export interface ManagerSections {
+  /** The approval queue (`READY_FOR_APPROVAL|PENDING_APPROVAL`). */
+  queue: ManagerRow[];
+  /** `APPROVED` — ready to publish. */
+  ready: ManagerRow[];
+  live: ManagerRow[];
+  /** `SUSPENDED` and `ARCHIVED`. */
+  suspended: ManagerRow[];
+  /** `APPROVED|LIVE` listings last changed today (local date). */
+  approvedToday: number;
+  /** `LIVE` listings. */
+  published: number;
+}
+
+/**
+ * Local calendar day (`YYYY-MM-DD`) of an `updated_at` value. A date-only value
+ * is already a calendar day; a timestamp is converted to the local zone.
+ */
+export function localDateKey(value: string | Date): string {
+  if (typeof value === "string") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return value.slice(0, 10);
+    return localDateKey(parsed);
+  }
+  return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`;
+}
+
+function toManagerRow(l: Listing, agentName = l.assigned_agent_name, city = ""): ManagerRow {
+  return {
+    id: l.id,
+    title: l.title,
+    status: l.status,
+    propertyId: l.property_id,
+    city,
+    agentName: agentName ?? "",
+    ownerName: l.owner_name ?? "",
+    updatedAt: l.updated_at,
+    otaPlatforms: l.ota_platforms ?? [],
+  };
+}
+
+/**
+ * The manager dashboard lists: the queue from the approvals query (owner name
+ * taken from the matching list item), the rest bucketed by status from the
+ * listings query, plus the KPI counters derived from statuses and `updated_at`.
+ */
+export function buildManagerSections(
+  listings: readonly Listing[],
+  queue: readonly ApprovalQueueItem[],
+  today: Date,
+): ManagerSections {
+  const ownerById = new Map(listings.map((l) => [l.id, l.owner_name]));
+  const byStatus = (statuses: readonly ListingStatus[]) =>
+    listings.filter((l) => statuses.includes(l.status)).map((l) => toManagerRow(l));
+  const todayKey = localDateKey(today);
+  return {
+    queue: queue.map((q) =>
+      toManagerRow(
+        { ...q, owner_name: q.owner_name ?? ownerById.get(q.id) },
+        q.agent_name,
+        q.property.city,
+      ),
+    ),
+    ready: byStatus(["APPROVED"]),
+    live: byStatus(["LIVE"]),
+    suspended: byStatus(["SUSPENDED", "ARCHIVED"]),
+    approvedToday: listings.filter(
+      (l) =>
+        (l.status === "APPROVED" || l.status === "LIVE") && localDateKey(l.updated_at) === todayKey,
+    ).length,
+    published: listings.filter((l) => l.status === "LIVE").length,
+  };
+}
+
+/** Reactivate (`SUSPENDED → APPROVED → LIVE`) is the only legal way back; `ARCHIVED` is final. */
+export function canReactivate(row: Pick<ManagerRow, "status">): boolean {
+  return row.status === "SUSPENDED";
+}
+
+/** Suspension reason + date per listing id (the API does not return the reason). */
+export type SuspensionInfo = Readonly<Record<string, { reason: string; date: string }>>;
+
+/** Demo suspension reason for the seeded archived listing (mock mode only). */
+export const DEMO_SUSPENSION_INFO: SuspensionInfo = {
+  "list-6": { reason: "Owner request — extensive renovation", date: "2025-03-01" },
+};
