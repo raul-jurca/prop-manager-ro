@@ -3,6 +3,7 @@ import type { ConfigService } from "@nestjs/config";
 import type { JwtService } from "@nestjs/jwt";
 import { WsException } from "@nestjs/websockets";
 import type { Socket } from "socket.io";
+import type { SessionService } from "../auth/session.service";
 import type { AccessTokenPayload } from "../auth/auth.types";
 import { WsJwtGuard } from "./ws-jwt.guard";
 
@@ -24,13 +25,25 @@ function makeClient(auth: Record<string, unknown>, headers: Record<string, unkno
 describe("WsJwtGuard", () => {
   let jwt: { verifyAsync: jest.Mock };
   let config: { getOrThrow: jest.Mock };
+  let sessions: { isActive: jest.Mock };
   let guard: WsJwtGuard;
 
   beforeEach(() => {
     jwt = { verifyAsync: jest.fn() };
     config = { getOrThrow: jest.fn().mockReturnValue("access-secret") };
-    guard = new WsJwtGuard(jwt as unknown as JwtService, config as unknown as ConfigService);
+    sessions = { isActive: jest.fn().mockResolvedValue({ id: "s1" }) };
+    guard = new WsJwtGuard(
+      jwt as unknown as JwtService,
+      config as unknown as ConfigService,
+      sessions as unknown as SessionService,
+    );
   });
+
+  async function rejection(client: Socket): Promise<WsException> {
+    const error: unknown = await guard.authenticate(client).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(WsException);
+    return error as WsException;
+  }
 
   it("verifies auth.token with JWT_ACCESS_SECRET and returns the payload", async () => {
     jwt.verifyAsync.mockResolvedValue(payload);
@@ -38,6 +51,19 @@ describe("WsJwtGuard", () => {
     expect(config.getOrThrow).toHaveBeenCalledWith("JWT_ACCESS_SECRET");
     expect(jwt.verifyAsync).toHaveBeenCalledWith("good.token", { secret: "access-secret" });
     expect(result).toEqual(payload);
+  });
+
+  it("requires the token's session (sid) to be active", async () => {
+    jwt.verifyAsync.mockResolvedValue(payload);
+    await guard.authenticate(makeClient({ token: "good.token" }));
+    expect(sessions.isActive).toHaveBeenCalledWith("s1");
+  });
+
+  it("rejects with SESSION_TERMINATED when the session is inactive or missing", async () => {
+    jwt.verifyAsync.mockResolvedValue(payload);
+    sessions.isActive.mockResolvedValue(null);
+    const error = await rejection(makeClient({ token: "good.token" }));
+    expect(error.getError()).toBe("SESSION_TERMINATED");
   });
 
   it("strips a Bearer prefix from auth.token", async () => {
@@ -52,16 +78,18 @@ describe("WsJwtGuard", () => {
     expect(jwt.verifyAsync).toHaveBeenCalledWith("hdr.token", { secret: "access-secret" });
   });
 
-  it("throws WsException when no token is present", async () => {
-    await expect(guard.authenticate(makeClient({}))).rejects.toBeInstanceOf(WsException);
+  it("throws WsException UNAUTHENTICATED when no token is present", async () => {
+    const error = await rejection(makeClient({}));
+    expect(error.getError()).toBe("UNAUTHENTICATED");
     expect(jwt.verifyAsync).not.toHaveBeenCalled();
+    expect(sessions.isActive).not.toHaveBeenCalled();
   });
 
   it("throws WsException when the token fails verification", async () => {
     jwt.verifyAsync.mockRejectedValue(new Error("bad signature"));
-    await expect(guard.authenticate(makeClient({ token: "bad" }))).rejects.toBeInstanceOf(
-      WsException,
-    );
+    const error = await rejection(makeClient({ token: "bad" }));
+    expect(error.getError()).toBe("UNAUTHENTICATED");
+    expect(sessions.isActive).not.toHaveBeenCalled();
   });
 
   it("throws WsException when the token type is not 'access'", async () => {

@@ -1,6 +1,26 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { Server } from "socket.io";
 
+/** Why a session ended — the `reason` of `session:terminated` (api/CLAUDE.md §8). */
+export type SessionTerminatedReason =
+  "OVERRIDDEN" | "ADMIN" | "LOGOUT" | "PASSWORD_RESET" | "TOKEN_REUSE";
+
+/** `session:updated` payload — clients only use it to re-fetch the session list. */
+export interface SessionUpdatedPayload {
+  sessionId: string;
+  userId: string;
+  organizationId: string | null;
+  isActive: boolean;
+}
+
+/** Identifies a session in the session-lifecycle emit helpers. */
+export type SessionRef = Omit<SessionUpdatedPayload, "isActive">;
+
+/** Room every SYSTEM_ADMINISTRATOR socket joins (global session monitoring). */
+export const SYSTEM_ROOM = "system";
+
+export const sessionRoom = (sessionId: string): string => `session:${sessionId}`;
+
 /**
  * Broadcasts the real-time events defined in api/CLAUDE.md §8. The Socket.io
  * `Server` is injected at runtime by RealtimeGateway.afterInit → setServer.
@@ -17,26 +37,49 @@ export class RealtimeService {
   }
 
   emitToUser(userId: string, event: string, payload: unknown): void {
-    if (!this.server) {
-      this.logger.warn(`emit "${event}" to user:${userId} dropped — server not bound`);
-      return;
-    }
-    this.server.to(`user:${userId}`).emit(event, payload);
+    this.emitToRoom(`user:${userId}`, event, payload);
   }
 
   emitToOrg(organizationId: string, event: string, payload: unknown): void {
-    if (!this.server) {
-      this.logger.warn(`emit "${event}" to org:${organizationId} dropped — server not bound`);
-      return;
-    }
-    this.server.to(`org:${organizationId}`).emit(event, payload);
+    this.emitToRoom(`org:${organizationId}`, event, payload);
   }
 
+  emitToSystem(event: string, payload: unknown): void {
+    this.emitToRoom(SYSTEM_ROOM, event, payload);
+  }
+
+  /** Force-closes every socket opened with the given session's access token. */
+  disconnectSession(sessionId: string): void {
+    if (!this.server) {
+      return;
+    }
+    this.server.in(sessionRoom(sessionId)).disconnectSockets(true);
+  }
+
+  /**
+   * Tells the user's sockets that `sessionId` ended (clients act only on their own sid),
+   * then drops that session's sockets so a terminated session cannot keep listening.
+   */
   emitSessionTerminated(
     userId: string,
-    data: { sessionId: string; reason: "OVERRIDDEN" | "ADMIN" | "LOGOUT" },
+    data: { sessionId: string; reason: SessionTerminatedReason },
   ): void {
     this.emitToUser(userId, "session:terminated", data);
+    this.disconnectSession(data.sessionId);
+  }
+
+  /** A session started: `session:updated` (active) to the system room. */
+  emitSessionStarted(session: SessionRef): void {
+    this.emitSessionUpdated({ system: true }, { ...session, isActive: true });
+  }
+
+  /**
+   * A session ended: `session:terminated` to its user (then its sockets are dropped) and
+   * `session:updated` (inactive) to the system room. Call only after the change committed.
+   */
+  emitSessionEnded(session: SessionRef, reason: SessionTerminatedReason): void {
+    this.emitSessionTerminated(session.userId, { sessionId: session.sessionId, reason });
+    this.emitSessionUpdated({ system: true }, { ...session, isActive: false });
   }
 
   emitNotificationNew(userId: string, notification: unknown): void {
@@ -50,8 +93,13 @@ export class RealtimeService {
     this.emitToOrg(organizationId, "listing:status-changed", data);
   }
 
-  emitSessionUpdated(scope: { userId?: string; organizationId?: string }, session: unknown): void {
-    if (scope.organizationId) {
+  emitSessionUpdated(
+    scope: { system?: true; userId?: string; organizationId?: string },
+    session: SessionUpdatedPayload,
+  ): void {
+    if (scope.system) {
+      this.emitToSystem("session:updated", session);
+    } else if (scope.organizationId) {
       this.emitToOrg(scope.organizationId, "session:updated", session);
     } else if (scope.userId) {
       this.emitToUser(scope.userId, "session:updated", session);
@@ -67,5 +115,13 @@ export class RealtimeService {
 
   emitOtaSyncState(organizationId: string, otaSync: unknown): void {
     this.emitToOrg(organizationId, "ota:sync-state", otaSync);
+  }
+
+  private emitToRoom(room: string, event: string, payload: unknown): void {
+    if (!this.server) {
+      this.logger.warn(`emit "${event}" to ${room} dropped — server not bound`);
+      return;
+    }
+    this.server.to(room).emit(event, payload);
   }
 }

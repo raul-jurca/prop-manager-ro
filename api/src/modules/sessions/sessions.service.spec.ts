@@ -15,13 +15,12 @@ function build() {
     findAllActive: jest.fn(),
     findOrganizationNames: jest.fn().mockResolvedValue(new Map()),
     findById: jest.fn(),
-    findActiveIdsForUser: jest.fn(),
   } as unknown as SessionsRepository;
   const authSessions = {
-    deactivateOne: jest.fn(),
-    deactivateAllForUser: jest.fn(),
+    deactivateOne: jest.fn().mockResolvedValue({ count: 1 }),
+    deactivateAllForUser: jest.fn().mockResolvedValue([]),
   } as unknown as SessionService;
-  const realtime = { emitSessionTerminated: jest.fn() } as unknown as RealtimeService;
+  const realtime = { emitSessionEnded: jest.fn() } as unknown as RealtimeService;
   const notifications = { create: jest.fn() } as unknown as NotificationsService;
   const service = new SessionsService(prisma, repo, authSessions, realtime, notifications);
   return { service, prisma, repo, authSessions, realtime, notifications };
@@ -91,15 +90,35 @@ describe("SessionsService.list", () => {
 describe("SessionsService.terminate", () => {
   it("terminates the caller's own session without requiring sysadmin", async () => {
     const { service, repo, authSessions, realtime } = build();
-    (repo.findById as jest.Mock).mockResolvedValue({ id: "s1", user_id: "u1", isActive: true });
+    (repo.findById as jest.Mock).mockResolvedValue({
+      id: "s1",
+      user_id: "u1",
+      organization_id: "org1",
+      isActive: true,
+    });
 
     await service.terminate("s1", AGENT_CALLER);
 
     expect(authSessions.deactivateOne).toHaveBeenCalledWith(expect.anything(), "s1");
-    expect(realtime.emitSessionTerminated).toHaveBeenCalledWith("u1", {
-      sessionId: "s1",
-      reason: "ADMIN",
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(
+      { sessionId: "s1", userId: "u1", organizationId: "org1" },
+      "ADMIN",
+    );
+  });
+
+  it("announces nothing when the session was ended concurrently (0 rows updated)", async () => {
+    const { service, repo, authSessions, realtime } = build();
+    (repo.findById as jest.Mock).mockResolvedValue({
+      id: "s1",
+      user_id: "u1",
+      organization_id: "org1",
+      isActive: true,
     });
+    (authSessions.deactivateOne as jest.Mock).mockResolvedValue({ count: 0 });
+
+    await service.terminate("s1", AGENT_CALLER);
+
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
   });
 
   it("lets a SYSTEM_ADMINISTRATOR terminate anyone's session", async () => {
@@ -116,7 +135,7 @@ describe("SessionsService.terminate", () => {
   });
 
   it("rejects a non-admin terminating someone else's session with 403", async () => {
-    const { service, repo, authSessions } = build();
+    const { service, repo, authSessions, realtime } = build();
     (repo.findById as jest.Mock).mockResolvedValue({
       id: "s3",
       user_id: "someone-else",
@@ -125,6 +144,7 @@ describe("SessionsService.terminate", () => {
 
     await expect(service.terminate("s3", AGENT_CALLER)).rejects.toBeInstanceOf(ForbiddenException);
     expect(authSessions.deactivateOne).not.toHaveBeenCalled();
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
   });
 
   it("throws 404 when the session doesn't exist or is already inactive", async () => {
@@ -139,24 +159,38 @@ describe("SessionsService.terminate", () => {
 
 describe("SessionsService.terminateAllForUser", () => {
   it("deactivates every active session and emits one event per session", async () => {
-    const { service, prisma, repo, authSessions, realtime } = build();
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1" });
-    (repo.findActiveIdsForUser as jest.Mock).mockResolvedValue(["s1", "s2"]);
+    const { service, prisma, authSessions, realtime } = build();
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1", organization_id: "org1" });
+    const ended = [
+      { sessionId: "s1", userId: "u1", organizationId: "org1" },
+      { sessionId: "s2", userId: "u1", organizationId: "org1" },
+    ];
+    (authSessions.deactivateAllForUser as jest.Mock).mockResolvedValue(ended);
 
     await service.terminateAllForUser("u1");
 
     expect(authSessions.deactivateAllForUser).toHaveBeenCalledWith(expect.anything(), "u1");
-    expect(realtime.emitSessionTerminated).toHaveBeenCalledTimes(2);
+    expect(realtime.emitSessionEnded).toHaveBeenCalledTimes(2);
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(ended[0], "ADMIN");
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(ended[1], "ADMIN");
   });
 
-  it("is a no-op when the user has no active sessions", async () => {
-    const { service, prisma, repo, authSessions } = build();
+  it("emits nothing when the deactivation transaction throws", async () => {
+    const { service, prisma, realtime } = build();
+    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1", organization_id: "org1" });
+    (prisma.$transaction as jest.Mock).mockRejectedValueOnce(new Error("db down"));
+
+    await expect(service.terminateAllForUser("u1")).rejects.toThrow("db down");
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it("emits nothing when the user has no active sessions", async () => {
+    const { service, prisma, realtime } = build();
     (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: "u1" });
-    (repo.findActiveIdsForUser as jest.Mock).mockResolvedValue([]);
 
     await service.terminateAllForUser("u1");
 
-    expect(authSessions.deactivateAllForUser).not.toHaveBeenCalled();
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
   });
 
   it("throws 404 for an unknown user", async () => {

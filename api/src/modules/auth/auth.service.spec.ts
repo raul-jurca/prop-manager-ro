@@ -27,9 +27,14 @@ describe("AuthService password reset", () => {
     ),
     verifyPasswordReset: jest.fn(),
   };
-  const sessions = { deactivateAllForUser: jest.fn() };
+  const endedRefs = [
+    { sessionId: "s1", userId: "u1", organizationId: "org1" },
+    { sessionId: "s2", userId: "u1", organizationId: "org1" },
+  ];
+  const sessions = { deactivateAllForUser: jest.fn(() => Promise.resolve(endedRefs)) };
   const mail = { sendPasswordReset: jest.fn() };
   const passwordPolicy = { assert: jest.fn() };
+  const realtime = { emitSessionEnded: jest.fn() };
 
   const service = new AuthService(
     prisma as never,
@@ -39,6 +44,7 @@ describe("AuthService password reset", () => {
     makeConfig() as never,
     mail as never,
     passwordPolicy as never,
+    realtime as never,
   );
 
   beforeEach(() => jest.clearAllMocks());
@@ -143,16 +149,41 @@ describe("AuthService password reset", () => {
       expect(tx.refreshToken.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { user_id: "u1", revokedAt: null } }),
       );
+      expect(realtime.emitSessionEnded).toHaveBeenCalledTimes(2);
+      expect(realtime.emitSessionEnded).toHaveBeenCalledWith(endedRefs[0], "PASSWORD_RESET");
+      expect(realtime.emitSessionEnded).toHaveBeenCalledWith(endedRefs[1], "PASSWORD_RESET");
+    });
+
+    it("emits nothing when the reset transaction throws", async () => {
+      tokens.verifyPasswordReset.mockResolvedValue({ sub: "u1", jti: "reset-1" });
+      prisma.passwordResetToken.findUnique.mockResolvedValue({
+        id: "reset-1",
+        user_id: "u1",
+        tokenHash: "hashed-token",
+        usedAt: null,
+        expiresAt: new Date(Date.now() + 3600_000),
+      });
+      crypto.compareToken.mockResolvedValue(true);
+      passwordPolicy.assert.mockImplementation(() => undefined);
+      prisma.$transaction.mockRejectedValue(new Error("db down"));
+
+      await expect(
+        service.confirmPasswordReset({ token: "reset-jwt", newPassword: "Str0ng!Pass" }),
+      ).rejects.toThrow("db down");
+      expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
     });
   });
 });
 
 describe("AuthService.refresh revoked tokens", () => {
+  const tx = { refreshToken: { updateMany: jest.fn() } };
   const prisma = {
-    refreshToken: { findUnique: jest.fn(), updateMany: jest.fn() },
-    userSession: { updateMany: jest.fn() },
-    $transaction: jest.fn(),
+    refreshToken: { findUnique: jest.fn() },
+    $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   };
+  const ended = [{ sessionId: "s1", userId: "u1", organizationId: "org1" }];
+  const sessions = { deactivateAllForUser: jest.fn(() => Promise.resolve(ended)) };
+  const realtime = { emitSessionEnded: jest.fn() };
   const crypto = { compareToken: jest.fn(() => Promise.resolve(true)) };
   const tokens = {
     verifyRefresh: jest.fn(() => Promise.resolve({ sub: "u1", sid: "s1", jti: "r1" })),
@@ -161,10 +192,11 @@ describe("AuthService.refresh revoked tokens", () => {
     prisma as never,
     crypto as never,
     tokens as never,
-    {} as never,
+    sessions as never,
     makeConfig() as never,
     {} as never,
     {} as never,
+    realtime as never,
   );
   const req = { cookies: { refresh_token: "raw-refresh" } };
   const revokedRow = {
@@ -182,25 +214,23 @@ describe("AuthService.refresh revoked tokens", () => {
 
     await expect(service.refresh(req as never, {} as never)).rejects.toThrow("SESSION_TERMINATED");
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
-    expect(prisma.userSession.updateMany).not.toHaveBeenCalled();
+    expect(sessions.deactivateAllForUser).not.toHaveBeenCalled();
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
   });
 
-  it("treats reuse of a rotated token as theft and revokes every session", async () => {
+  it("treats reuse of a rotated token as theft, revokes every session and announces it", async () => {
     prisma.refreshToken.findUnique.mockResolvedValue({ ...revokedRow, replacedById: "r2" });
 
     await expect(service.refresh(req as never, {} as never)).rejects.toThrow(
       "Refresh token reuse detected",
     );
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+    expect(tx.refreshToken.updateMany).toHaveBeenCalledWith({
       where: { user_id: "u1", revokedAt: null },
       data: { revokedAt: expect.any(Date) },
     });
-    expect(prisma.userSession.updateMany).toHaveBeenCalledWith({
-      where: { user_id: "u1", isActive: true },
-      data: { isActive: false, terminatedAt: expect.any(Date) },
-    });
+    expect(sessions.deactivateAllForUser).toHaveBeenCalledWith(tx, "u1");
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(ended[0], "TOKEN_REUSE");
   });
 });
 
@@ -212,6 +242,7 @@ describe("AuthService.me", () => {
     {} as never,
     {} as never,
     makeConfig() as never,
+    {} as never,
     {} as never,
     {} as never,
   );
@@ -342,5 +373,131 @@ describe("AuthService.me", () => {
   it("throws UnauthorizedException for an unknown sub", async () => {
     prisma.user.findUnique.mockResolvedValue(null);
     await expect(service.me(payload)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});
+
+describe("AuthService session realtime events", () => {
+  const tx = {
+    refreshToken: { create: jest.fn(), updateMany: jest.fn() },
+    user: { update: jest.fn() },
+  };
+  const prisma = {
+    user: { findUnique: jest.fn() },
+    userSession: { updateMany: jest.fn() },
+    refreshToken: { updateMany: jest.fn() },
+    $transaction: jest.fn(),
+  };
+  const crypto = {
+    comparePassword: jest.fn(() => Promise.resolve(true)),
+    hashToken: jest.fn(() => Promise.resolve("hashed-refresh")),
+  };
+  const tokens = {
+    verifyConfirm: jest.fn(() => Promise.resolve({ sub: "u1" })),
+    signRefresh: jest.fn(() =>
+      Promise.resolve({ token: "refresh-jwt", expiresAt: new Date(Date.now() + 3600_000) }),
+    ),
+    signAccess: jest.fn(() => Promise.resolve({ token: "access-jwt", expiresAt: "later" })),
+  };
+  const sessions = {
+    findActiveByUser: jest.fn(() => Promise.resolve(null)),
+    deactivateAllForUser: jest.fn(() =>
+      Promise.resolve([
+        { sessionId: "old-1", userId: "u1", organizationId: "org1" },
+        { sessionId: "old-2", userId: "u1", organizationId: "org1" },
+      ]),
+    ),
+    create: jest.fn(() => Promise.resolve({ id: "new-sid" })),
+  };
+  const realtime = { emitSessionStarted: jest.fn(), emitSessionEnded: jest.fn() };
+  const service = new AuthService(
+    prisma as never,
+    crypto as never,
+    tokens as never,
+    sessions as never,
+    makeConfig() as never,
+    {} as never,
+    {} as never,
+    realtime as never,
+  );
+  const res = { cookie: jest.fn(), clearCookie: jest.fn() };
+  const user = {
+    id: "u1",
+    email: "a@b.ro",
+    passwordHash: "hash",
+    role: "AGENT",
+    status: "ACTIVE",
+    organization_id: "org1",
+    organization: { status: "ACTIVE" },
+  };
+  const ref = { userId: "u1", organizationId: "org1" };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.user.findUnique.mockResolvedValue(user);
+    prisma.$transaction.mockImplementation((arg: unknown) =>
+      typeof arg === "function"
+        ? (arg as (client: typeof tx) => Promise<unknown>)(tx)
+        : Promise.resolve(arg),
+    );
+  });
+
+  it("login emits session:updated (active) for the new session and keeps the HTTP body", async () => {
+    const result = await service.login(
+      { email: "a@b.ro", password: "pw" },
+      {} as never,
+      res as never,
+    );
+
+    expect(result).toEqual({ token: "access-jwt", expiresAt: "later" });
+    expect(realtime.emitSessionStarted).toHaveBeenCalledWith({ ...ref, sessionId: "new-sid" });
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it("confirmOverride emits OVERRIDDEN per displaced session and starts the new one", async () => {
+    const result = await service.confirmOverride(
+      { confirmToken: "confirm-jwt" },
+      {} as never,
+      res as never,
+    );
+
+    expect(result).toEqual({ token: "access-jwt", expiresAt: "later" });
+    expect(sessions.deactivateAllForUser).toHaveBeenCalledWith(tx, "u1");
+    expect(realtime.emitSessionEnded).toHaveBeenCalledTimes(2);
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(
+      { ...ref, sessionId: "old-1" },
+      "OVERRIDDEN",
+    );
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith(
+      { ...ref, sessionId: "old-2" },
+      "OVERRIDDEN",
+    );
+    expect(realtime.emitSessionStarted).toHaveBeenCalledWith({ ...ref, sessionId: "new-sid" });
+  });
+
+  it("confirmOverride emits nothing when the transaction throws", async () => {
+    prisma.$transaction.mockRejectedValue(new Error("db down"));
+
+    await expect(
+      service.confirmOverride({ confirmToken: "confirm-jwt" }, {} as never, res as never),
+    ).rejects.toThrow("db down");
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
+    expect(realtime.emitSessionStarted).not.toHaveBeenCalled();
+  });
+
+  it("logout emits LOGOUT + session:updated for the caller's own session", async () => {
+    prisma.$transaction.mockResolvedValue([{ count: 1 }, { count: 1 }]);
+
+    await service.logout({ sub: "u1", sid: "s1", organization_id: "org1" }, res as never);
+
+    expect(res.clearCookie).toHaveBeenCalled();
+    expect(realtime.emitSessionEnded).toHaveBeenCalledWith({ ...ref, sessionId: "s1" }, "LOGOUT");
+  });
+
+  it("logout emits nothing when the session was already inactive", async () => {
+    prisma.$transaction.mockResolvedValue([{ count: 0 }, { count: 0 }]);
+
+    await service.logout({ sub: "u1", sid: "s1", organization_id: "org1" }, res as never);
+
+    expect(realtime.emitSessionEnded).not.toHaveBeenCalled();
   });
 });
