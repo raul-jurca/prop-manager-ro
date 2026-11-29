@@ -38,6 +38,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - All `@radix-ui/react-*` primitives (shadcn/ui)
 - `lucide-react` `^0.575.0`
 - `sonner` `^2.0.7` (toasts)
+- `socket.io-client` `^4.8.4` (realtime pushes from the API's `/ws` gateway — real mode only, §5 "Realtime")
 - `class-variance-authority` `^0.7.1`, `clsx` `^2.1.1`, `tailwind-merge` `^3.5.0`
 - `recharts` `^2.15.4`, `cmdk` `^1.1.1`, `vaul` `^1.1.2`, `embla-carousel-react`, `react-day-picker`, `react-resizable-panels`, `canvas-confetti`, `input-otp`
 
@@ -56,7 +57,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/tenant-branding.test.ts`, `src/lib/mutation-errors.test.ts`, `src/lib/admin-organizations.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/lib/session-simulation.test.ts`, `src/lib/session-list.test.ts`, `src/lib/dashboard-rows.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/tenant-branding.test.ts`, `src/lib/mutation-errors.test.ts`, `src/lib/admin-organizations.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/lib/session-simulation.test.ts`, `src/lib/session-list.test.ts`, `src/lib/dashboard-rows.test.ts`, `src/lib/auth-token.test.ts`, `src/lib/realtime/realtime-events.test.ts`, `src/lib/realtime/realtime-connection.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/hooks/queries/use-ota.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -482,6 +483,24 @@ User lists, user limits and branding have **no** events: they refresh through qu
 ### Session events (`src/lib/session-events.ts`, in-memory pub/sub — not DOM events)
 - `onSessionTerminated` — the API answered `401 SESSION_TERMINATED` (signed in elsewhere), on a request or on the automatic refresh. `SessionTerminatedOverlay` opens; the auth context sets `pms.signedOut`.
 - `onUnauthenticated` — the access token could not be refreshed. The auth context clears the session (`status = "unauthenticated"`, `sessionLost`), and `AuthGate` redirects to `/login?reason=session_expired`.
+- `onAuthTokenChange(cb)` (`src/lib/auth-token.ts`, not in `session-events.ts`) — fired with the new token by `setAuthToken` / with `null` by `clearAuthToken`, and through the `storage` event when another tab rotates or clears `auth-token` (the `storage` listener is attached lazily, so importing the module never touches `window`). The realtime connection reconnects on it.
+
+### Realtime (`src/components/realtime/`, `src/lib/realtime/`)
+
+Real mode only: with `USE_MOCKS` (demo mode) no socket is ever opened.
+
+- **Provider:** `RealtimeProvider` (`src/components/realtime/realtime-provider.tsx`) is mounted once in `AppShell` inside `AuthProvider` (sibling of `ShellSwitch`, renders nothing). It runs a `RealtimeConnection` while `isRealtimeEnabled(USE_MOCKS, status)` — `!USE_MOCKS && status === "authenticated"` (`useAuthSession()`) — and stops it when the session leaves `authenticated` or the provider unmounts.
+- **Connection** (`src/lib/realtime/realtime-connection.ts`, framework-free, `io` factory injected for tests): `io(wsOrigin(), { path: "/ws", transports: ["websocket"], withCredentials: true, autoConnect: false, auth: (cb) => cb({ token: getAuthToken() }) })` — `wsOrigin()` (`src/lib/api-client.ts`) is the origin of `VITE_API_URL` (`http://localhost:7003/api` → `http://localhost:7003`), and the `auth` callback sends the **current** token on every (re)connect. Rules: start connects only when a token is stored; `onAuthTokenChange` with a different token → `disconnect()` + `connect()` (re-handshake); token cleared → `disconnect()`; a handshake the server refused (an `error { message }` event followed by `disconnect` reason `"io server disconnect"` — expired access token, or a session terminated while the tab was away) → `refreshAccessToken(staleToken)` **once per stale token**: a new token reconnects (normally through the change channel); a failure that cleared the token stays disconnected (the api-client already raised `onUnauthenticated` / `onSessionTerminated`); a refresh that never reached the API (network error, token kept) retries the handshake after `REALTIME_RETRY_MS` (10 s). A server drop **without** that `error` event is a session the server ended (logout, override, admin terminate) and never triggers a refresh — `session:terminated` handles it. `wsOrigin()` resolves a relative `VITE_API_URL` against the page origin. A `notification:new` toast shows only in the visible tab (every tab has its own socket). Transport drops use socket.io's built-in reconnection. `stop()` removes every socket listener, unsubscribes and disconnects.
+- **Events** (`src/lib/realtime/realtime-events.ts`, `handleRealtimeEvent(event, payload, ctx)`, payload types in `src/types/realtime.types.ts`); unknown events and malformed payloads are ignored:
+
+  | Event | Effect |
+  | --- | --- |
+  | `notification:new` | invalidate `["notifications"]` (no query uses it until the bell / inbox move to the API, task 4.4); sonner `toast(row.title)` in the visible tab |
+  | `listing:status-changed` | invalidate `["listings"]`, `["approvals"]`; also `["ota"]` when `from` or `to` is `LIVE` |
+  | `session:updated` | invalidate `["sessions"]` (`/system/sessions`; its 30 s poll stays as a fallback) |
+  | `org:user-count-changed` | patch the cached `orgKeys.limits(organizationId)` (`currentUserCount`, `maxUsers`; never creates an entry), then invalidate `["organizations"]`, `["users"]` |
+  | `ota:sync-state` | invalidate `["ota"]` |
+  | `session:terminated` | only when `sessionId` is this tab's own `sid` (`readTokenClaims(getAuthToken()).sid`) and `reason !== "LOGOUT"`: `clearAuthToken()` + `emitSessionTerminated()` — the same as a `401 SESSION_TERMINATED` (overlay + `pms.signedOut`) |
 
 ---
 
@@ -556,7 +575,7 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 
 | File | Component | Purpose | Used by |
 |---|---|---|---|
-| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `Toaster`, `DemoConfigPanel` (renders only in mock mode), `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
+| `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `RealtimeProvider` (real mode only, §5 Realtime), `Toaster`, `DemoConfigPanel` (renders only in mock mode), `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
 | `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). | `AppShell` |
 | `topbar.tsx` | `Topbar` | Breadcrumb, theme toggle, language switcher, `NotificationsBell`. | `AppShell` |
 | `notifications-bell.tsx` | `NotificationsBell` | Notification dropdown. | `Topbar` |
@@ -647,7 +666,7 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `use-organizations.ts` | `useOrganizations({ enabled? })`, `useOrganization(id)`, `useOrganizationLimitsQuery(orgId)` (→ `SystemOrganization`; derive with `deriveOrganizationLimits`) | `useCreateOrganization`, `useUpdateOrganization`, `useSaveOrganization` (`{ org, isNew }`), `useDeleteOrganization` — all invalidate `["organizations"]` and `["branding"]` | `orgKeys` (`all`, `detail(id)`, `limits(id)` = `["organizations", "limits", id]` — every key starts with `"organizations"`) |
 | `use-properties.ts` | `useProperties(orgId?)`, `useProperty(id)` | `useCreateProperty`, `useUpdateProperty` | `propertyKeys` |
 | `use-reports.ts` | `useRevenueReport(orgId, range)`, `useOccupancyReport(orgId, range)` | — | `reportKeys` |
-| `use-sessions.ts` | `useSessions` (polls every `SESSIONS_POLL_INTERVAL_MS` = 30 s), `useConcurrentSessions` | `useTerminateSession`, `useTerminateAllSessions`, `useNotifyUser` | `sessionKeys` |
+| `use-sessions.ts` | `useSessions` (polls every `SESSIONS_POLL_INTERVAL_MS` = 30 s — a fallback; in real mode `session:updated` pushes invalidate `["sessions"]` at once), `useConcurrentSessions` | `useTerminateSession`, `useTerminateAllSessions`, `useNotifyUser` | `sessionKeys` |
 | `use-users.ts` | `useUsers(orgId?, { enabled? })`, `useUser(id)` | `useInviteUser`, `useUpdateUser` (`{ id, data }`), `useUpdateUserRole`, `useDeactivateUser`, `useRemoveUser`, `useRestoreUser`, `useResendInvite` — every data-changing one invalidates `["users"]` + `["organizations"]` (seat counters), and on a `USER_LIMIT_REACHED` error `["organizations"]` too | `userKeys` |
 
 ### Utilities (`src/lib/`)
@@ -662,10 +681,12 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `api-errors.ts` | `apiErrorCode(err)`, `userLimitError(err)` → `{ maxUsers, currentCount } \| null` (403 `USER_LIMIT_REACHED`), `lockedFieldsError(err)` → `string[] \| null` (403 `LOCKED_FIELD`, `body.fields`), `isConflict(err)` (409) — pure, unit-tested |
 | `organization-limits.ts` | `OrganizationLimits`, `NEAR_LIMIT_PERCENT` (90), `deriveOrganizationLimits(org \| null, fallbackName)` (near ≥ 90 % and below the limit, full at `current >= max`, missing org ⇒ full / `canAddUser: false`) — pure, unit-tested |
 | `organization-payload.ts` | `toOrganizationPayload(org)` (drops `id`, `createdAt`, `totalUsers`, `totalOwners`, `superUser`, `currentUserCount`, `branding.organizationId` — the API rejects them), `toBrandingPatch(branding)` (drops `organizationId`), `ORG_ADMIN_EDITABLE_FIELDS`, `toOrgAdminPatch(draft, original)` (only changed name/address/city/county/contactEmail/contactPhone/website) — pure, unit-tested |
-| `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `refreshAccessToken(staleToken?, notifyTerminated = true)` (single-flight, cross-tab locked; `notifyTerminated: false` turns a `SESSION_TERMINATED` refresh into a plain failure), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
+| `api-client.ts` | `ApiError` (`status`, `message`, `code?`, `body?`), `wsOrigin(baseUrl?)` (origin of `VITE_API_URL`, for the socket), `refreshAccessToken(staleToken?, notifyTerminated = true)` (single-flight, cross-tab locked; `notifyTerminated: false` turns a `SESSION_TERMINATED` refresh into a plain failure), `apiClient.{get,post,put,patch,delete}` (credentials include, refresh-on-401, `SESSION_TERMINATED` handling — see §6) |
 | `auth-context.tsx` | `AuthProvider`, `useAuth()` (non-null, authenticated only), `useAuthSession()` (nullable), `useRole()`, `AuthStatus`, `AuthSessionValue`, `AuthContextValue` |
 | `auth-routing.ts` | `resolveDashboardPath(role)`, `decideBootstrap({ hasToken, signedOut })` → `"fetch-me" \| "refresh-then-fetch-me" \| "unauthenticated"` (pure, unit-tested) |
-| `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()`, `SIGNED_OUT_KEY`, `isSignedOut()`, `markSignedOut()`, `clearSignedOut()` (SSR-safe) |
+| `auth-token.ts` | `AUTH_TOKEN_KEY`, `getAuthToken()`, `setAuthToken(token)`, `clearAuthToken()`, `onAuthTokenChange(cb)` (set / clear in this tab + `storage` event from other tabs; returns the unsubscribe), `readTokenClaims(token)` → `{ sub, sid, role, organization_id } \| null` (base64url JWT payload, no verification), `SIGNED_OUT_KEY`, `isSignedOut()`, `markSignedOut()`, `clearSignedOut()` (SSR-safe) — unit-tested |
+| `realtime/realtime-connection.ts` | `RealtimeConnection` (`start()`, `stop()`), `RealtimeSocket`, `RealtimeSocketFactory`, `REALTIME_RETRY_MS`, `isRealtimeEnabled(useMocks, status)` — see §5 Realtime, unit-tested with a fake socket |
+| `realtime/realtime-events.ts` | `handleRealtimeEvent(event, payload, ctx)`, `RealtimeEventContext` (`queryClient`, `getOwnSessionId`, `onSessionTerminated`, `onNotification?`) — see §5 Realtime, unit-tested |
 | `change-language.ts` | `AppLanguage`, `SupportedLanguage`, `SUPPORTED_LANGUAGES`, `APP_LANGUAGES`, `changeLanguage(lang)`, `getCurrentLanguage()`, `isValidLanguage(lang)` |
 | `demo-role.ts` | `ROLE_STORAGE_KEY`, `readStoredRole()` (mock-mode demo role, shared by `auth-context` and `authService.me`) |
 | `delay.ts` | `delay(ms: number): Promise<void>` |
@@ -910,7 +931,8 @@ The `<Toaster />` is mounted once inside `AppShell`.
 ### Phase 3 — OTA integrations
 - Done: `LIVE` is real — Publish (`approvalsService.publish`) or any transition to `LIVE` makes the API queue the OTA push for the listing's `otaPlatforms`.
 - Done: `/manager/ota` connects / disconnects / resyncs channels on `/api/ota` and polls while a push is in flight (§4).
-- Next: a real channel manager behind the (still simulated) `OtaSyncProcessor`, credential capture on connect, price overrides on the API, realtime (`ota:sync-state` over socket.io) instead of polling.
+- Done: realtime `ota:sync-state` pushes invalidate `["ota"]` (§5 Realtime); the 3 s poll while a push is in flight stays.
+- Next: a real channel manager behind the (still simulated) `OtaSyncProcessor`, credential capture on connect, price overrides on the API.
 - Add webhook receivers under `app/routes/api/public/*` (see Public API Endpoints conventions).
 - The agent-side checklist, manager-side review screen, and `ListingStatus` enum **do not change**.
 

@@ -6,6 +6,19 @@ const BASE_URL =
 
 const SESSION_TERMINATED = "SESSION_TERMINATED";
 
+/**
+ * Origin of the API server (`http://localhost:7003/api` → `http://localhost:7003`), for the `/ws`
+ * socket. A relative `VITE_API_URL` (same-origin proxy, e.g. `/api`) resolves against `pageOrigin`.
+ */
+export function wsOrigin(
+  baseUrl: string = BASE_URL,
+  pageOrigin: string | undefined = typeof window !== "undefined"
+    ? window.location?.origin
+    : undefined,
+): string {
+  return new URL(baseUrl, pageOrigin).origin;
+}
+
 export class ApiError extends Error {
   readonly code?: string;
   readonly body?: unknown;

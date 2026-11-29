@@ -12,6 +12,7 @@ import { DashboardSkeleton, ListingEditorSkeleton, ChatSkeleton } from "@/compon
 import { DemoConfigPanel } from "@/components/shared/demo-config-panel";
 import { SessionTerminatedOverlay } from "@/components/auth/session-terminated-overlay";
 import { AuthGate } from "@/components/auth/auth-gate";
+import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 
 const AUTH_ROUTES = ["/login", "/reset-password", "/unauthorized"];
 const BARE_PREFIXES = ["/system"];
@@ -115,6 +116,7 @@ export function AppShell() {
     <ThemeProvider>
       <AuthProvider>
         <ShellSwitch />
+        <RealtimeProvider />
         <Toaster />
         <DemoConfigPanel />
         <SessionTerminatedOverlay />

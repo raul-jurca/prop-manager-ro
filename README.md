@@ -174,8 +174,14 @@ review page (approve / return / suspend / publish), the agent listings table
   password reset.
 - **Sessions** — `sysadmin@demo.ro` → `/system/sessions` lists the active
   sessions (polled every 30 s and on window focus); terminating another
-  user's session makes that browser show the "session ended" overlay on its
-  next request. The admin's own session cannot be terminated.
+  user's session makes that browser show the "session ended" overlay at once
+  (pushed over the `/ws` socket). The admin's own session cannot be terminated.
+- **Realtime** — with `VITE_USE_MOCKS=false` every signed-in tab keeps a
+  Socket.io connection to the API's `/ws` gateway (same origin as
+  `VITE_API_URL`, port 7003): a sign-in elsewhere shows the "session ended"
+  overlay within a second, and listing status changes, OTA sync state, session
+  changes and user counts refresh the open screens without a reload. Demo mode
+  opens no socket.
 - **Dashboards** — the owner, agent, publishing-manager and org-admin
   dashboards (`/`) read the same queries: `admin@demo.ro` sees the
   organization's real user / property / listing counts and this month's
