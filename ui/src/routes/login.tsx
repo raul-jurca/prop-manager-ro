@@ -12,18 +12,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/lib/auth-context";
+import { ApiError } from "@/lib/api-client";
+import { useAuthSession } from "@/lib/auth-context";
+import { resolveDashboardPath } from "@/lib/auth-routing";
+import { clearSignedOut } from "@/lib/auth-token";
 import { ROLES, type Role } from "@/lib/roles";
+import { USE_MOCKS } from "@/lib/use-mocks";
 import {
   authService,
   isActiveSessionConflict,
   type ActiveSessionInfo,
 } from "@/services/auth.service";
 
+interface LoginSearch {
+  reason?: "session_expired";
+}
+
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [{ title: "Sign In | PMS Platform" }],
   }),
+  validateSearch: (search: Record<string, unknown>): LoginSearch =>
+    search.reason === "session_expired" ? { reason: "session_expired" } : {},
   component: LoginPage,
 });
 
@@ -46,7 +56,8 @@ const DEMO_ROLES: { role: Role }[] = [
 function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { setRole } = useAuth();
+  const { reason } = Route.useSearch();
+  const { setRole, refreshSession, logout } = useAuthSession();
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
@@ -76,20 +87,30 @@ function LoginPage() {
     return () => window.clearTimeout(id);
   }, [infoMessage]);
 
-  const goToDashboardFor = (role: Role) => {
-    if (role === "SYSTEM_ADMINISTRATOR") navigate({ to: "/system/dashboard" });
-    else if (role === "ORG_ADMIN") navigate({ to: "/org/details" });
-    else if (role === "DEVELOPER") navigate({ to: "/loguri" });
-    else navigate({ to: "/" });
+  const goToDashboardFor = (role: Role) => navigate({ to: resolveDashboardPath(role) });
+
+  /** Resolves false when the new session could not be loaded (real mode). */
+  const finalizeLogin = async (): Promise<boolean> => {
+    clearSignedOut();
+    if (USE_MOCKS) {
+      // The demo form always signs in as OWNER; the demo buttons pick a role.
+      setRole("OWNER");
+      goToDashboardFor("OWNER");
+      return true;
+    }
+    const user = await refreshSession();
+    if (!user) {
+      // Do not leave a half-open server session behind (it would 409 the next attempt).
+      await logout();
+      return false;
+    }
+    goToDashboardFor(user.role);
+    return true;
   };
 
-  const finalizeLogin = () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem("pms.signedOut");
-    }
-    setRole("OWNER");
-    goToDashboardFor("OWNER");
-  };
+  // 423 LOCKED: inactive user or suspended organization.
+  const errorMessage = (err: unknown, fallbackKey: string) =>
+    err instanceof ApiError && err.status === 423 ? t("auth.accountLocked") : t(fallbackKey);
 
   const onSubmit = async (values: FormValues) => {
     setSubmitError(null);
@@ -102,9 +123,9 @@ function LoginPage() {
         setConfirmToken(result.confirmToken);
         return;
       }
-      finalizeLogin();
-    } catch {
-      setSubmitError(t("auth.invalidCredentials"));
+      if (!(await finalizeLogin())) setSubmitError(t("errors.tryAgain"));
+    } catch (err) {
+      setSubmitError(errorMessage(err, "auth.invalidCredentials"));
     } finally {
       setSubmitting(false);
     }
@@ -124,23 +145,23 @@ function LoginPage() {
       await authService.confirmSessionOverride(confirmToken);
       setActiveSession(null);
       setConfirmToken(null);
-      finalizeLogin();
-    } catch {
+      if (!(await finalizeLogin())) setSubmitError(t("errors.tryAgain"));
+    } catch (err) {
       setActiveSession(null);
       setConfirmToken(null);
-      setSubmitError(t("auth.sessionConfirmationFailed"));
+      setSubmitError(errorMessage(err, "auth.sessionConfirmationFailed"));
     } finally {
       setConfirming(false);
     }
   };
 
   const mockLogin = (role: Role) => {
-    localStorage.removeItem("pms.signedOut");
+    clearSignedOut();
     setRole(role);
     goToDashboardFor(role);
   };
 
-  const isDev = import.meta.env.DEV;
+  const showDemoRoles = USE_MOCKS && import.meta.env.DEV;
   const dialogOpen = activeSession !== null;
 
   return (
@@ -154,6 +175,12 @@ function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 flex flex-col gap-y-5">
+          {reason === "session_expired" && !submitError && (
+            <Alert>
+              <AlertDescription>{t("errors.sessionExpired")}</AlertDescription>
+            </Alert>
+          )}
+
           {submitError && (
             <Alert variant="destructive">
               <AlertDescription>{submitError}</AlertDescription>
@@ -217,7 +244,7 @@ function LoginPage() {
           {infoMessage && <p className="text-sm text-blue-600 text-center mt-2">{infoMessage}</p>}
         </form>
 
-        {isDev && (
+        {showDemoRoles && (
           <div className="mt-8">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">

@@ -3,14 +3,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { clearAuthToken } from "@/lib/auth-token";
 import { onSessionTerminated } from "@/lib/session-events";
-import { useAuth } from "@/lib/auth-context";
+import { useAuthSession } from "@/lib/auth-context";
 
 export function SessionTerminatedOverlay() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { clearSession } = useAuthSession();
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -19,23 +18,12 @@ export function SessionTerminatedOverlay() {
 
   if (!open) return null;
 
-  const clearAuth = () => {
-    clearAuthToken();
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("pms.signedOut", "true");
-    }
-    logout();
-  };
-
-  const goSignIn = () => {
-    clearAuth();
+  // Leave the guarded page first, then clear locally (the server already ended this
+  // session, so no logout call). Clearing first would let AuthGate redirect to /login.
+  const leaveTo = async (to: "/login" | "/reset-password") => {
     setOpen(false);
-    navigate({ to: "/login" });
-  };
-  const goReset = () => {
-    clearAuth();
-    setOpen(false);
-    navigate({ to: "/reset-password" });
+    await navigate({ to });
+    clearSession();
   };
 
   return (
@@ -50,12 +38,16 @@ export function SessionTerminatedOverlay() {
         <p className="text-sm text-muted-foreground">{t("auth.sessionTerminatedBody")}</p>
         <p className="text-sm text-muted-foreground">{t("auth.sessionTerminatedWarning")}</p>
         <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          <Button variant="outline" className="w-full" onClick={goReset}>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => void leaveTo("/reset-password")}
+          >
             {t("auth.resetPassword")}
           </Button>
           <Button
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
-            onClick={goSignIn}
+            onClick={() => void leaveTo("/login")}
           >
             {t("auth.signInAgain")}
           </Button>

@@ -11,6 +11,7 @@ import { AlertTriangle } from "lucide-react";
 import { DashboardSkeleton, ListingEditorSkeleton, ChatSkeleton } from "@/components/ui/skeletons";
 import { DemoConfigPanel } from "@/components/shared/demo-config-panel";
 import { SessionTerminatedOverlay } from "@/components/auth/session-terminated-overlay";
+import { AuthGate } from "@/components/auth/auth-gate";
 
 const AUTH_ROUTES = ["/login", "/reset-password", "/unauthorized"];
 const BARE_PREFIXES = ["/system"];
@@ -73,31 +74,39 @@ function MainContent() {
 }
 
 function ShellSwitch() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // Use the path of the matches <Outlet /> renders, not `location`: during a navigation
+  // `location` already points at the target while the outlet still renders the previous
+  // route, so a guarded page could render outside <AuthGate> (e.g. "/" while leaving for "/login").
+  const pathname = useRouterState({
+    select: (s) => s.matches[s.matches.length - 1]?.pathname ?? s.location.pathname,
+  });
   const isAuthRoute = AUTH_ROUTES.some((p) => pathname === p || pathname.startsWith(p + "/"));
   const isBareRoute = BARE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   if (isAuthRoute || isBareRoute) {
-    return (
+    const bare = (
       <div className="min-h-screen w-full bg-background text-foreground transition-colors duration-300">
         <Outlet />
       </div>
     );
+    return isAuthRoute ? bare : <AuthGate>{bare}</AuthGate>;
   }
 
   return (
-    <LoadingProvider>
-      <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
-        <ImpersonationBanner />
-        <div className="flex flex-1 w-full">
-          <Sidebar />
-          <div className="flex flex-1 flex-col min-w-0">
-            <Topbar />
-            <MainContent />
+    <AuthGate>
+      <LoadingProvider>
+        <div className="flex min-h-screen w-full flex-col bg-muted/30 text-foreground transition-colors duration-300">
+          <ImpersonationBanner />
+          <div className="flex flex-1 w-full">
+            <Sidebar />
+            <div className="flex flex-1 flex-col min-w-0">
+              <Topbar />
+              <MainContent />
+            </div>
           </div>
         </div>
-      </div>
-    </LoadingProvider>
+      </LoadingProvider>
+    </AuthGate>
   );
 }
 

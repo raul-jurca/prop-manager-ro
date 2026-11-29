@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth-context";
+import { useAuthSession } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/unauthorized")({
   head: () => ({ meta: [{ title: "Access Denied" }] }),
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/unauthorized")({
 
 function UnauthorizedPage() {
   const { t } = useTranslation();
-  const { role } = useAuth();
+  const { role } = useAuthSession();
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -21,9 +21,11 @@ function UnauthorizedPage() {
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("errors.403")}</h1>
         <p className="text-sm text-muted-foreground">{t("system.systemRestricted")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("auth.currentRole")}: <span className="font-medium">{t(`roles.${role}`)}</span>
-        </p>
+        {role && (
+          <p className="text-xs text-muted-foreground">
+            {t("auth.currentRole")}: <span className="font-medium">{t(`roles.${role}`)}</span>
+          </p>
+        )}
         <div className="flex justify-center gap-2 pt-2">
           <Button asChild>
             <Link to="/">{t("auth.backToDashboard")}</Link>
