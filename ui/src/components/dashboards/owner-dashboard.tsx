@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,58 +14,65 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Building2, Wallet, TrendingUp, ListChecks, Plus, Home } from "lucide-react";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
-import { properties, listings } from "@/data/mockData";
-import type { ListingStatus } from "@/data/mockData";
 import { useAuth } from "@/lib/auth-context";
 import { AddPropertyDialog } from "@/components/properties/add-property-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
-
-interface OwnerProperty {
-  id: string;
-  name: string;
-  city: string;
-  listingStatus: ListingStatus;
-  occupancy: number;
-  revenue: number;
-}
-
-function buildRows(ownerId: string): OwnerProperty[] {
-  const occupancyByProp: Record<string, number> = {
-    "prop-1": 86,
-    "prop-2": 74,
-    "prop-3": 62,
-    "prop-4": 0,
-  };
-  const revenueByProp: Record<string, number> = {
-    "prop-1": 6240,
-    "prop-2": 4180,
-    "prop-3": 2030,
-    "prop-4": 0,
-  };
-  return properties
-    .filter((p) => p.owner_id === ownerId)
-    .slice(0, 3)
-    .map((p) => {
-      const listing = listings.find((l) => l.property_id === p.id);
-      return {
-        id: p.id,
-        name: p.name,
-        city: p.city,
-        listingStatus: listing?.status ?? "DRAFT",
-        occupancy: occupancyByProp[p.id] ?? 0,
-        revenue: revenueByProp[p.id] ?? 0,
-      };
-    });
-}
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { useListings } from "@/hooks/queries/use-listings";
+import { useOccupancyReport, useRevenueReport } from "@/hooks/queries/use-reports";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import {
+  buildOwnerRows,
+  countLiveListings,
+  currentMonthRange,
+  DEMO_OWNER_STATS,
+  OWNER_DASHBOARD_ROWS,
+} from "@/lib/dashboard-rows";
 
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
 export function OwnerDashboard() {
   const { t } = useTranslation();
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, organization, isLoading: authLoading } = useAuth();
   const [open, setOpen] = useState(false);
-  const rows = buildRows(currentUser.id);
+  const orgId = organization?.id ?? currentUser.organization_id;
+  // The API scopes properties to the signed-in owner. The demo owner's mock
+  // properties span both mock orgs, so mock mode lists them all and
+  // buildOwnerRows keeps the owner's own.
+  const scopeOrgId = USE_MOCKS ? undefined : orgId;
+  const propertiesQuery = useProperties(scopeOrgId);
+  const listingsQuery = useListings(scopeOrgId);
+  const range = useMemo(() => currentMonthRange(), []);
+  const revenueQuery = useRevenueReport(orgId, range);
+  const occupancyQuery = useOccupancyReport(orgId, range);
+
+  const allRows = useMemo(
+    () =>
+      buildOwnerRows(
+        propertiesQuery.data ?? [],
+        listingsQuery.data ?? [],
+        currentUser.id,
+        USE_MOCKS ? DEMO_OWNER_STATS : undefined,
+      ),
+    [propertiesQuery.data, listingsQuery.data, currentUser.id],
+  );
+  const rows = allRows.slice(0, OWNER_DASHBOARD_ROWS);
+  const liveListings = useMemo(
+    () => countLiveListings(listingsQuery.data ?? [], new Set(allRows.map((r) => r.id))),
+    [listingsQuery.data, allRows],
+  );
+  const cities = useMemo(() => Array.from(new Set(allRows.map((r) => r.city))), [allRows]);
+
+  const isLoading = authLoading || propertiesQuery.isPending || listingsQuery.isPending;
+  const loadFailed = propertiesQuery.isError || listingsQuery.isError;
+  const retry = () => {
+    void propertiesQuery.refetch();
+    void listingsQuery.refetch();
+  };
+  const revenue = revenueQuery.data;
+  const occupancy = occupancyQuery.data;
 
   return (
     <div className="space-y-6">
@@ -82,7 +89,7 @@ export function OwnerDashboard() {
           open={open}
           onOpenChange={setOpen}
           ownerId={currentUser.id}
-          organizationId={currentUser.organization_id}
+          organizationId={orgId}
         />
         <Button onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4" />
@@ -92,7 +99,7 @@ export function OwnerDashboard() {
 
       {isLoading ? (
         <KpiSkeletons count={4} cols="sm:grid-cols-2 lg:grid-cols-4" />
-      ) : (
+      ) : loadFailed ? null : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -102,10 +109,12 @@ export function OwnerDashboard() {
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">3</div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t("dashboard.owner.totalPropertiesHint")}
-              </p>
+              <div className="text-2xl font-semibold text-foreground">{allRows.length}</div>
+              {cities.length > 0 && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {t("dashboard.owner.inCities", { cities: cities.join(", ") })}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -118,12 +127,19 @@ export function OwnerDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-foreground">
-                12.450 <span className="text-base font-medium text-muted-foreground">RON</span>
+                {revenue ? ronFormatter.format(revenue.total) : "—"}{" "}
+                {revenue && (
+                  <span className="text-base font-medium text-muted-foreground">
+                    {revenue.currency}
+                  </span>
+                )}
               </div>
-              <p className="text-xs mt-1 inline-flex items-center gap-1 text-emerald-600">
-                <TrendingUp className="h-3.5 w-3.5" />
-                {t("dashboard.owner.revenueChange")}
-              </p>
+              {USE_MOCKS && (
+                <p className="text-xs mt-1 inline-flex items-center gap-1 text-emerald-600">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  {t("dashboard.owner.revenueChange")}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -134,8 +150,10 @@ export function OwnerDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">78%</div>
-              <Progress value={78} className="mt-3" />
+              <div className="text-2xl font-semibold text-foreground">
+                {occupancy ? `${occupancy.averagePct}%` : "—"}
+              </div>
+              <Progress value={occupancy?.averagePct ?? 0} className="mt-3" />
             </CardContent>
           </Card>
 
@@ -147,7 +165,7 @@ export function OwnerDashboard() {
               <ListChecks className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">2</div>
+              <div className="text-2xl font-semibold text-foreground">{liveListings}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("dashboard.owner.activeListingsHint")}
               </p>
@@ -163,6 +181,8 @@ export function OwnerDashboard() {
         <CardContent>
           {isLoading ? (
             <TableSkeleton columns={5} rows={5} />
+          ) : loadFailed ? (
+            <QueryErrorState onRetry={retry} />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={Home}
@@ -197,15 +217,19 @@ export function OwnerDashboard() {
                       <ListingStatusBadge status={r.listingStatus} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Progress value={r.occupancy} className="w-28" />
-                        <span className="text-sm tabular-nums text-muted-foreground">
-                          {r.occupancy}%
-                        </span>
-                      </div>
+                      {r.occupancy === null ? (
+                        <span className="text-sm text-muted-foreground">—</span>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Progress value={r.occupancy} className="w-28" />
+                          <span className="text-sm tabular-nums text-muted-foreground">
+                            {r.occupancy}%
+                          </span>
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="tabular-nums">
-                      {ronFormatter.format(r.revenue)} RON
+                      {r.revenue === null ? "—" : `${ronFormatter.format(r.revenue)} RON`}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm" asChild>

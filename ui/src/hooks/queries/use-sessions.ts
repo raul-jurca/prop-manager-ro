@@ -6,11 +6,15 @@ export const sessionKeys = {
   concurrent: ["sessions", "concurrent"] as const,
 };
 
+/** `/system/sessions` polls on this interval (the mock advances its simulation on each read). */
+export const SESSIONS_POLL_INTERVAL_MS = 30_000;
+
 export function useSessions() {
   return useQuery({
     queryKey: sessionKeys.all,
     queryFn: () => sessionsService.getAll(),
-    staleTime: 30_000,
+    staleTime: SESSIONS_POLL_INTERVAL_MS,
+    refetchInterval: SESSIONS_POLL_INTERVAL_MS,
   });
 }
 

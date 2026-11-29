@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { ApiError } from "@/lib/api-client";
 import { isConflict, lockedFieldsError } from "@/lib/api-errors";
+import { checklistFailures, isSectionKey } from "@/lib/listing-form";
 
 /** Toast text for a failed mutation: the API's message (e.g. a validation error), else a generic retry hint. */
 export function apiErrorMessage(err: unknown, t: TFunction): string {
@@ -19,4 +20,24 @@ export function organizationSaveErrorMessage(err: unknown, t: TFunction): string
   const locked = lockedFieldsError(err);
   if (locked) return t("errors.lockedFields", { fields: locked.join(", ") });
   return apiErrorMessage(err, t);
+}
+
+/**
+ * Toast for a failed "send for approval": a 422 `CHECKLIST_INCOMPLETE` names
+ * the failing checklist sections, anything else the API message.
+ */
+export function listingSubmitErrorToast(
+  err: unknown,
+  t: TFunction,
+): { title: string; description: string } {
+  const failing = checklistFailures(err);
+  if (failing) {
+    return {
+      title: t("agent.editor.checklistIncomplete"),
+      description: failing
+        .map((item) => (isSectionKey(item.id) ? t(`agent.editor.sections.${item.id}`) : item.label))
+        .join(", "),
+    };
+  }
+  return { title: t("agent.editor.submitFailed"), description: apiErrorMessage(err, t) };
 }

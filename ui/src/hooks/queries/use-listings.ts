@@ -1,6 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { listingsService } from "@/services/listings.service";
-import type { CreateListingDto, ListingStatus, UpdateListingDto } from "@/types/listing.types";
+import { checklistPercent } from "@/lib/dashboard-rows";
+import type {
+  ChecklistItem,
+  CreateListingDto,
+  ListingStatus,
+  UpdateListingDto,
+} from "@/types/listing.types";
 
 export const listingKeys = {
   all: (orgId?: string) => ["listings", { orgId: orgId ?? null }] as const,
@@ -29,6 +42,34 @@ export function useListingChecklist(id: string) {
     queryKey: listingKeys.checklist(id),
     queryFn: () => listingsService.getChecklist(id),
     enabled: !!id,
+  });
+}
+
+/**
+ * Checklist completion (0–100) of several listings, keyed by listing id; ids
+ * whose checklist has not loaded (or failed) are missing. Shares the cache of
+ * `useListingChecklist`.
+ */
+export function useListingChecklistPercents(ids: readonly string[]): Record<string, number> {
+  // A stable `combine` lets TanStack Query reuse the combined object until a
+  // result (or `ids`) changes, so callers can memoize on it.
+  const combine = useCallback(
+    (results: UseQueryResult<ChecklistItem[]>[]) => {
+      const out: Record<string, number> = {};
+      results.forEach((r, i) => {
+        if (r.data) out[ids[i]] = checklistPercent(r.data);
+      });
+      return out;
+    },
+    [ids],
+  );
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: listingKeys.checklist(id),
+      queryFn: () => listingsService.getChecklist(id),
+      staleTime: 60_000,
+    })),
+    combine,
   });
 }
 

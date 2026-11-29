@@ -30,8 +30,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import {
+  useNotifyUser,
+  useSessions,
+  useTerminateAllSessions,
+  useTerminateSession,
+} from "@/hooks/queries/use-sessions";
 import { cn } from "@/lib/utils";
-import { buildMockSessions, TOTAL_ACTIVE_SESSIONS, USERS_ONLINE_NOW } from "@/data/mock-sessions";
+import { apiErrorMessage } from "@/lib/mutation-errors";
+import { groupSessionsByUser, newSuspiciousSessions, suspiciousIds } from "@/lib/session-list";
+import { formatTimeAgo } from "@/lib/time-ago";
 import type { UserSession } from "@/types/session.types";
 import type { Role } from "@/lib/roles";
 
@@ -54,6 +64,8 @@ function useTimeAgo() {
     return t("common.dayAgo", { n: Math.floor(h / 24) });
   };
 }
+
+const hasCurrentSession = (list: readonly UserSession[]) => list.some((s) => s.isCurrentSession);
 
 function sessionStatus(s: UserSession): "active" | "idle" | "suspicious" {
   if (s.isSuspicious) return "suspicious";
@@ -101,7 +113,12 @@ function StatusBadge({ status }: { status: "active" | "idle" | "suspicious" }) {
 function SystemSessionsPage() {
   const { t } = useAppTranslation();
   const timeAgo = useTimeAgo();
-  const [sessions, setSessions] = useState<UserSession[]>(() => buildMockSessions());
+  const sessionsQuery = useSessions();
+  const terminateMutation = useTerminateSession();
+  const terminateAllMutation = useTerminateAllSessions();
+  const notifyMutation = useNotifyUser();
+  const sessions = useMemo(() => sessionsQuery.data ?? [], [sessionsQuery.data]);
+  // "Reviewed" is a local triage note of this admin — there is no API for it.
   const [reviewedUsers, setReviewedUsers] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
   const [view, setView] = useState<ViewFilter>("all");
@@ -110,88 +127,36 @@ function SystemSessionsPage() {
   const [flaggedOpen, setFlaggedOpen] = useState(true);
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(20);
-  const [lastUpdated, setLastUpdated] = useState<string>("");
   const flaggedSectionRef = useRef<HTMLDivElement | null>(null);
+  // Suspicious session ids of the previous poll; null until the first data arrives (no toasts for it).
+  const suspiciousIdsRef = useRef<Set<string> | null>(null);
 
+  // Toast every session that became suspicious (new or newly flagged) since the previous poll.
   useEffect(() => {
-    setLastUpdated(t("system.justNow"));
-  }, [t]);
-
-  // Real-time simulation
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSessions((prev) => {
-        if (prev.length === 0) return prev;
-        const next = [...prev];
-        const bump = Math.floor(Math.random() * 3) + 1;
-        for (let i = 0; i < bump; i++) {
-          const idx = Math.floor(Math.random() * next.length);
-          next[idx] = { ...next[idx], lastActivityAt: new Date().toISOString() };
-        }
-        if (Math.random() < 0.1 && next.length > 10) {
-          next.splice(Math.floor(Math.random() * next.length), 1);
-        }
-        if (Math.random() < 0.2) {
-          const suspicious = Math.random() < 0.35;
-          const seedUser = next[Math.floor(Math.random() * next.length)];
-          const newSession: UserSession = {
-            ...seedUser,
-            sessionId: `sess_live_${Date.now()}`,
-            browser: "Chrome 124",
-            os: "Windows 11",
-            ipAddress: `92.${Math.floor(Math.random() * 200)}.xx.xx`,
-            location: suspicious ? "Iași, RO" : seedUser.location,
-            loginAt: new Date().toISOString(),
-            lastActivityAt: new Date().toISOString(),
-            isCurrentSession: false,
-            isSuspicious: suspicious,
-            suspiciousReason: suspicious ? "Login from new location (Iași)" : undefined,
-          };
-          next.push(newSession);
-          if (suspicious) {
-            toast.error(t("system.sessions.newSuspiciousSession", { user: seedUser.userName }), {
-              icon: <AlertTriangle className="h-4 w-4" />,
-              action: {
-                label: t("system.sessions.review"),
-                onClick: () =>
-                  flaggedSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-              },
-            });
-          }
-        }
-        return next;
+    const data = sessionsQuery.data;
+    if (!data) return;
+    const previous = suspiciousIdsRef.current;
+    suspiciousIdsRef.current = suspiciousIds(data);
+    if (!previous) return;
+    for (const s of newSuspiciousSessions(previous, data)) {
+      toast.error(t("system.sessions.newSuspiciousSession", { user: s.userName }), {
+        icon: <AlertTriangle className="h-4 w-4" />,
+        action: {
+          label: t("system.sessions.review"),
+          onClick: () =>
+            flaggedSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+        },
       });
-      setLastUpdated(t("system.justNow"));
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, [t]);
-
-  // Group by user
-  const groups = useMemo(() => {
-    const map = new Map<string, UserSession[]>();
-    for (const s of sessions) {
-      const arr = map.get(s.userId) ?? [];
-      arr.push(s);
-      map.set(s.userId, arr);
     }
-    return Array.from(map.entries()).map(([userId, list]) => {
-      const first = list[0];
-      const isFlagged = list.length >= 2 && list.some((s) => s.isSuspicious);
-      return {
-        userId,
-        userName: first.userName,
-        userEmail: first.userEmail,
-        userRole: first.userRole,
-        organizationName: first.organizationName,
-        sessions: list,
-        sessionCount: list.length,
-        isFlagged,
-      };
-    });
-  }, [sessions]);
+  }, [sessionsQuery.data, t]);
 
-  const concurrentGroups = groups.filter((g) => g.sessionCount >= 2);
-  const flaggedGroups = concurrentGroups.filter((g) => g.isFlagged && !reviewedUsers[g.userId]);
+  const groups = useMemo(() => groupSessionsByUser(sessions), [sessions]);
+
+  const concurrentGroups = useMemo(() => groups.filter((g) => g.sessionCount >= 2), [groups]);
+  const flaggedGroups = useMemo(
+    () => concurrentGroups.filter((g) => g.isFlagged && !reviewedUsers[g.userId]),
+    [concurrentGroups, reviewedUsers],
+  );
   const reviewedFlagged = concurrentGroups.filter((g) => g.isFlagged && reviewedUsers[g.userId]);
 
   const orgsList = useMemo(() => {
@@ -225,50 +190,85 @@ function SystemSessionsPage() {
     return list;
   }, [sessions, view, orgFilter, roleFilter, search, concurrentGroups, flaggedGroups]);
 
+  const lastUpdated = sessionsQuery.dataUpdatedAt
+    ? formatTimeAgo(new Date(sessionsQuery.dataUpdatedAt).toISOString(), t)
+    : "";
+  const onError = (err: unknown) => toast.error(apiErrorMessage(err, t));
+
   // Actions
-  const terminateSession = (sessionId: string, userName: string) => {
-    setSessions((prev) => prev.filter((s) => s.sessionId !== sessionId));
-    toast.success(t("system.sessions.terminateSuccess", { user: userName }));
+  const terminateSession = (session: UserSession) => {
+    terminateMutation.mutate(session.sessionId, {
+      onSuccess: () =>
+        toast.success(t("system.sessions.terminateSuccess", { user: session.userName })),
+      onError,
+    });
   };
-  const terminateAll = (userId: string) => {
-    const userName = sessions.find((s) => s.userId === userId)?.userName ?? "";
-    setSessions((prev) => prev.filter((s) => s.userId !== userId));
-    toast.success(t("system.sessions.terminateAllSuccess", { user: userName }));
+  const terminateAll = (userId: string, userName: string) => {
+    terminateAllMutation.mutate(userId, {
+      onSuccess: () => toast.success(t("system.sessions.terminateAllSuccess", { user: userName })),
+      onError,
+    });
   };
-  const notifyUser = (email: string) => {
-    toast.success(t("system.sessions.notifySuccess", { email }));
+  const notifyUser = (userId: string, email: string) => {
+    notifyMutation.mutate(userId, {
+      onSuccess: () => toast.success(t("system.sessions.notifySuccess", { email })),
+      onError,
+    });
   };
   const dismissGroup = (userId: string) => {
     setReviewedUsers((prev) => ({ ...prev, [userId]: Date.now() }));
   };
-  const refresh = () => {
-    setLastUpdated(t("system.justNow"));
-    toast.success(t("common.success"));
+  const refresh = async () => {
+    const result = await sessionsQuery.refetch();
+    if (!result.isError) toast.success(t("common.success"));
   };
+
+  const header = (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-100">{t("system.sessions.title")}</h1>
+        <p className="text-sm text-slate-400 mt-1">{t("system.sessions.subtitle")}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-slate-500">
+          {t("system.lastUpdated")}: <span suppressHydrationWarning>{lastUpdated || "\u00A0"}</span>
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={refresh}
+          disabled={sessionsQuery.isFetching}
+          className="bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
+        >
+          <RefreshCw className={cn("h-4 w-4", sessionsQuery.isFetching && "animate-spin")} />{" "}
+          {t("system.refresh")}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (sessionsQuery.isPending) {
+    return (
+      <div className="space-y-6 text-slate-200">
+        {header}
+        <KpiSkeletons count={4} cols="sm:grid-cols-2 xl:grid-cols-4" />
+        <TableSkeleton columns={7} rows={6} />
+      </div>
+    );
+  }
+
+  if (sessionsQuery.isError && !sessionsQuery.data) {
+    return (
+      <div className="space-y-6 text-slate-200">
+        {header}
+        <QueryErrorState onRetry={() => void sessionsQuery.refetch()} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 text-slate-200">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-100">{t("system.sessions.title")}</h1>
-          <p className="text-sm text-slate-400 mt-1">{t("system.sessions.subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">
-            {t("system.lastUpdated")}:{" "}
-            <span suppressHydrationWarning>{lastUpdated || "\u00A0"}</span>
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={refresh}
-            className="bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
-          >
-            <RefreshCw className="h-4 w-4" /> {t("system.refresh")}
-          </Button>
-        </div>
-      </div>
+      {header}
 
       {/* Flagged alert */}
       {flaggedGroups.length > 0 && (
@@ -294,13 +294,13 @@ function SystemSessionsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <SummaryCard
           icon={<Activity className="h-5 w-5 text-blue-400" />}
-          value={TOTAL_ACTIVE_SESSIONS}
+          value={sessions.length}
           label={t("system.sessions.totalActiveSessions")}
           border="border-l-blue-500"
         />
         <SummaryCard
           icon={<UsersIcon className="h-5 w-5 text-emerald-400" />}
-          value={USERS_ONLINE_NOW}
+          value={groups.length}
           label={t("system.sessions.usersOnline")}
           border="border-l-emerald-500"
         />
@@ -418,7 +418,7 @@ function SystemSessionsPage() {
                           key={s.sessionId}
                           index={i + 1}
                           session={s}
-                          onTerminate={() => terminateSession(s.sessionId, g.userName)}
+                          onTerminate={() => terminateSession(s)}
                         />
                       ))}
                     </div>
@@ -427,7 +427,13 @@ function SystemSessionsPage() {
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => terminateAll(g.userId)}
+                        disabled={hasCurrentSession(g.sessions)}
+                        title={
+                          hasCurrentSession(g.sessions)
+                            ? t("system.sessions.currentSessionHint")
+                            : undefined
+                        }
+                        onClick={() => terminateAll(g.userId, g.userName)}
                       >
                         {t("system.sessions.terminateAll")}
                       </Button>
@@ -435,7 +441,7 @@ function SystemSessionsPage() {
                         size="sm"
                         variant="outline"
                         className="bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800"
-                        onClick={() => notifyUser(g.userEmail)}
+                        onClick={() => notifyUser(g.userId, g.userEmail)}
                       >
                         {t("system.sessions.notifyUser")}
                       </Button>
@@ -543,9 +549,15 @@ function SystemSessionsPage() {
                             size="sm"
                             variant="outline"
                             className="h-7 bg-slate-950 border-slate-700 text-slate-200 hover:bg-slate-800"
+                            disabled={hasCurrentSession(g.sessions)}
+                            title={
+                              hasCurrentSession(g.sessions)
+                                ? t("system.sessions.currentSessionHint")
+                                : undefined
+                            }
                             onClick={(e) => {
                               e.stopPropagation();
-                              terminateAll(g.userId);
+                              terminateAll(g.userId, g.userName);
                             }}
                           >
                             {t("system.sessions.terminateAll")}
@@ -580,7 +592,13 @@ function SystemSessionsPage() {
                                     size="sm"
                                     variant="ghost"
                                     className="ml-auto h-7 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                                    onClick={() => terminateSession(s.sessionId, g.userName)}
+                                    disabled={s.isCurrentSession}
+                                    title={
+                                      s.isCurrentSession
+                                        ? t("system.sessions.currentSessionHint")
+                                        : undefined
+                                    }
+                                    onClick={() => terminateSession(s)}
                                   >
                                     {t("system.sessions.terminate")}
                                   </Button>
@@ -649,7 +667,11 @@ function SystemSessionsPage() {
                         size="sm"
                         variant="ghost"
                         className="h-7 text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                        onClick={() => terminateSession(s.sessionId, s.userName)}
+                        disabled={s.isCurrentSession}
+                        title={
+                          s.isCurrentSession ? t("system.sessions.currentSessionHint") : undefined
+                        }
+                        onClick={() => terminateSession(s)}
                       >
                         {t("system.sessions.terminate")}
                       </Button>
@@ -726,6 +748,8 @@ function SessionLine({
             "ml-auto h-7",
             !session.isSuspicious && "text-slate-300 hover:text-slate-100 hover:bg-slate-800",
           )}
+          disabled={session.isCurrentSession}
+          title={session.isCurrentSession ? t("system.sessions.currentSessionHint") : undefined}
           onClick={onTerminate}
         >
           {t("system.sessions.terminate")}

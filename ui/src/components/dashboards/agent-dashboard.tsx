@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,24 +21,33 @@ import {
 } from "@/components/ui/select";
 import { ListChecks, Send, AlertTriangle, Eye, Pencil, ArrowUpRight, Filter } from "lucide-react";
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
-import { properties, listings } from "@/data/mockData";
-import type { Listing, ListingStatus } from "@/data/mockData";
+import type { ListingStatus } from "@/types/listing.types";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KpiSkeletons, TableSkeleton } from "@/components/ui/loading-skeletons";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 import { Inbox } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-
-// Mock checklist progress per listing (0-100)
-const CHECKLIST_PROGRESS: Record<string, number> = {
-  "list-1": 100,
-  "list-2": 100,
-  "list-3": 75,
-  "list-4": 60,
-  "list-5": 100,
-  "list-6": 100,
-};
+import { toast } from "sonner";
+import {
+  useListingChecklistPercents,
+  useListings,
+  useSubmitListingForApproval,
+} from "@/hooks/queries/use-listings";
+import { useProperties } from "@/hooks/queries/use-properties";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import { formatDate } from "@/lib/format-date";
+import { listingSubmitErrorToast } from "@/lib/mutation-errors";
+import {
+  buildAgentRows,
+  canSendForApproval,
+  CHECKLIST_STATUSES,
+  countAgentRows,
+  DEMO_CHECKLIST_PROGRESS,
+  SENDABLE_STATUSES,
+  type AgentDashboardRow,
+} from "@/lib/dashboard-rows";
 
 const FILTERABLE_STATUSES: ("ALL" | ListingStatus)[] = [
   "ALL",
@@ -50,122 +59,105 @@ const FILTERABLE_STATUSES: ("ALL" | ListingStatus)[] = [
   "ARCHIVED",
 ];
 
-interface AgentListingRow {
-  id: string;
-  propertyName: string;
-  propertyCity: string;
-  status: ListingStatus;
-  checklistProgress: number;
-  updatedAt: string;
-}
-
-function buildRows(agentId: string): AgentListingRow[] {
-  return listings
-    .filter((l) => l.assigned_agent_id === agentId)
-    .map((l) => {
-      const property = properties.find((p) => p.id === l.property_id);
-      return {
-        id: l.id,
-        propertyName: property?.name ?? l.title,
-        propertyCity: property?.city ?? "",
-        status: l.status,
-        checklistProgress: CHECKLIST_PROGRESS[l.id] ?? 0,
-        updatedAt: l.updated_at,
-      };
-    });
-}
-
-function formatDateRo(dateStr: string): string {
-  const [y, m, d] = dateStr.split("-");
-  return `${d}.${m}.${y}`;
-}
-
 export function AgentDashboard() {
-  const { t } = useTranslation();
-  const { currentUser, isLoading } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { currentUser, organization, isLoading: authLoading } = useAuth();
   const [statusFilter, setStatusFilter] = useState<"ALL" | ListingStatus>("ALL");
-  const [localListings, setLocalListings] = useState<Listing[]>([...listings]);
+  // The demo agent's mock listings span both mock orgs, so mock mode lists them
+  // all; buildAgentRows keeps the ones assigned to the signed-in agent.
+  const scopeOrgId = USE_MOCKS ? undefined : (organization?.id ?? currentUser.organization_id);
+  const listingsQuery = useListings(scopeOrgId);
+  const propertiesQuery = useProperties(scopeOrgId);
+  const submitMutation = useSubmitListingForApproval();
 
-  const allRows = useMemo(() => {
-    const base = buildRows(currentUser.id);
-    return base.map((row) => {
-      const updated = localListings.find((l) => l.id === row.id);
-      if (updated) return { ...row, status: updated.status };
-      return row;
-    });
-  }, [currentUser.id, localListings]);
+  const checklistIds = useMemo(
+    () =>
+      (listingsQuery.data ?? [])
+        .filter((l) => l.assigned_agent_id === currentUser.id && CHECKLIST_STATUSES.has(l.status))
+        .map((l) => l.id),
+    [listingsQuery.data, currentUser.id],
+  );
+  const checklistPercents = useListingChecklistPercents(checklistIds);
+
+  const allRows = useMemo(
+    () =>
+      buildAgentRows(
+        listingsQuery.data ?? [],
+        propertiesQuery.data ?? [],
+        currentUser.id,
+        // The mock checklist only knows the title; demo mode keeps the seeded figures.
+        USE_MOCKS ? { ...checklistPercents, ...DEMO_CHECKLIST_PROGRESS } : checklistPercents,
+      ),
+    [listingsQuery.data, propertiesQuery.data, currentUser.id, checklistPercents],
+  );
 
   const rows = useMemo(
     () => allRows.filter((row) => (statusFilter === "ALL" ? true : row.status === statusFilter)),
     [allRows, statusFilter],
   );
 
-  const inProgressCount = 4;
-  const pendingCount = 2;
-  const returnedCount = 1;
+  const counts = useMemo(() => countAgentRows(allRows), [allRows]);
+  const isLoading = authLoading || listingsQuery.isPending || propertiesQuery.isPending;
+  const loadFailed = listingsQuery.isError || propertiesQuery.isError;
+  const retry = () => {
+    void listingsQuery.refetch();
+    void propertiesQuery.refetch();
+  };
 
   function handleSendForApproval(listingId: string) {
-    setLocalListings((prev) =>
-      prev.map((l) =>
-        l.id === listingId ? { ...l, status: "PENDING_APPROVAL" as ListingStatus } : l,
-      ),
+    submitMutation.mutate(listingId, {
+      onSuccess: () => toast.success(t("agent.dashboard.sent")),
+      onError: (error) => {
+        const { title, description } = listingSubmitErrorToast(error, t);
+        toast.error(title, { description });
+      },
+    });
+  }
+
+  function editLink(row: AgentDashboardRow, label: "edit" | "view", className?: string) {
+    const Icon = label === "edit" ? Pencil : Eye;
+    return (
+      <Button variant={className ? "outline" : "ghost"} size="sm" className={className} asChild>
+        <Link to="/listings/$id/edit" params={{ id: row.id }}>
+          <Icon className="h-3.5 w-3.5 mr-1" />
+          {t(`common.${label}`)}
+        </Link>
+      </Button>
     );
   }
 
-  function getActions(row: AgentListingRow) {
-    switch (row.status) {
-      case "IN_PROGRESS": {
-        const canSubmit = row.checklistProgress >= 100;
-        return (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              <Pencil className="h-3.5 w-3.5 mr-1" />
-              {t("common.edit")}
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              disabled={!canSubmit}
-              onClick={() => handleSendForApproval(row.id)}
-            >
-              <Send className="h-3.5 w-3.5 mr-1" />
-              {t("agent.dashboard.send")}
-            </Button>
-          </div>
-        );
-      }
-      case "RETURNED_TO_AGENT":
-        return (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
-            >
-              <Pencil className="h-3.5 w-3.5 mr-1" />
-              {t("common.edit")}
-            </Button>
-          </div>
-        );
-      case "PENDING_APPROVAL":
-        return (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              <Eye className="h-3.5 w-3.5 mr-1" />
-              {t("common.view")}
-            </Button>
-          </div>
-        );
-      default:
-        return (
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              <Eye className="h-3.5 w-3.5 mr-1" />
-              {t("common.view")}
-            </Button>
-          </div>
-        );
+  function getActions(row: AgentDashboardRow) {
+    if (SENDABLE_STATUSES.has(row.status)) {
+      const sending = submitMutation.isPending && submitMutation.variables === row.id;
+      return (
+        <div className="flex items-center justify-end gap-2">
+          {editLink(row, "edit")}
+          <Button
+            variant="default"
+            size="sm"
+            disabled={submitMutation.isPending || !canSendForApproval(row)}
+            onClick={() => handleSendForApproval(row.id)}
+          >
+            <Send className={cn("h-3.5 w-3.5 mr-1", sending && "animate-pulse")} />
+            {t("agent.dashboard.send")}
+          </Button>
+        </div>
+      );
     }
+    if (row.status === "RETURNED_TO_AGENT" || row.status === "DRAFT") {
+      return (
+        <div className="flex items-center justify-end gap-2">
+          {editLink(
+            row,
+            "edit",
+            row.status === "RETURNED_TO_AGENT"
+              ? "border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300 hover:bg-orange-50 hover:text-orange-800"
+              : undefined,
+          )}
+        </div>
+      );
+    }
+    return <div className="flex items-center justify-end gap-2">{editLink(row, "view")}</div>;
   }
 
   return (
@@ -177,13 +169,13 @@ export function AgentDashboard() {
           </h2>
           <p className="text-sm text-muted-foreground mt-1">{t("agent.dashboard.subtitle")}</p>
         </div>
-        <Badge variant="outline">{t("common.demo")}</Badge>
+        {USE_MOCKS && <Badge variant="outline">{t("common.demo")}</Badge>}
       </div>
 
       {/* KPI Cards */}
       {isLoading ? (
         <KpiSkeletons count={3} />
-      ) : (
+      ) : loadFailed ? null : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -193,7 +185,7 @@ export function AgentDashboard() {
               <ListChecks className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">{inProgressCount}</div>
+              <div className="text-2xl font-semibold text-foreground">{counts.inProgress}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("agent.dashboard.kpiInProgressHint")}
               </p>
@@ -208,7 +200,7 @@ export function AgentDashboard() {
               <Send className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-foreground">{pendingCount}</div>
+              <div className="text-2xl font-semibold text-foreground">{counts.pending}</div>
               <p className="text-xs text-muted-foreground mt-1">
                 {t("agent.dashboard.kpiSubmittedHint")}
               </p>
@@ -224,7 +216,7 @@ export function AgentDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-semibold text-red-700 dark:text-red-300">
-                {returnedCount}
+                {counts.returned}
               </div>
               <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1 inline-flex items-center gap-1">
                 <ArrowUpRight className="h-3 w-3" />
@@ -261,6 +253,8 @@ export function AgentDashboard() {
         <CardContent>
           {isLoading ? (
             <TableSkeleton columns={5} rows={5} />
+          ) : loadFailed ? (
+            <QueryErrorState onRetry={retry} />
           ) : allRows.length === 0 ? (
             <EmptyState
               icon={Inbox}
@@ -305,22 +299,26 @@ export function AgentDashboard() {
                       <ListingStatusBadge status={row.status} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Progress value={row.checklistProgress} className="w-28" />
-                        <span
-                          className={cn(
-                            "text-sm tabular-nums",
-                            row.checklistProgress < 100
-                              ? "text-muted-foreground"
-                              : "text-emerald-600 dark:text-emerald-300 font-medium",
-                          )}
-                        >
-                          {row.checklistProgress}%
-                        </span>
-                      </div>
+                      {row.checklistProgress === null ? (
+                        <span className="text-sm text-muted-foreground">—</span>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Progress value={row.checklistProgress} className="w-28" />
+                          <span
+                            className={cn(
+                              "text-sm tabular-nums",
+                              row.checklistProgress < 100
+                                ? "text-muted-foreground"
+                                : "text-emerald-600 dark:text-emerald-300 font-medium",
+                            )}
+                          >
+                            {row.checklistProgress}%
+                          </span>
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="tabular-nums text-muted-foreground">
-                      {formatDateRo(row.updatedAt)}
+                      {formatDate(row.updatedAt, i18n.language)}
                     </TableCell>
                     <TableCell className="text-right">{getActions(row)}</TableCell>
                   </TableRow>

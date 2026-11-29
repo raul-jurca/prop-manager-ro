@@ -314,7 +314,8 @@
       "colDevice": "Device",
       "colLocation": "Location",
       "colLoginTime": "Login time",
-      "colLastActivity": "Last activity"
+      "colLastActivity": "Last activity",
+      "currentSessionHint": "This is your current session"
     },
     "platformSettings": "Platform Settings",
     "auditTrail": "Audit Trail",
@@ -650,7 +651,8 @@
         "bathrooms": "Bathrooms",
         "guests": "Max guests",
         "area": "Area"
-      }
+      },
+      "saveFailed": "The property could not be saved"
     }
   },
   "dashboard": {
@@ -659,14 +661,14 @@
       "welcome": "Welcome, {{name}}",
       "welcomeSubtitle": "You are viewing the owner dashboard.",
       "totalProperties": "Total Properties",
-      "totalPropertiesHint": "In Bucharest and Brașov",
       "revenueThisMonth": "Revenue this month",
       "revenueChange": "+8.2% vs last month",
       "occupancyRate": "Occupancy rate",
       "activeListings": "Active listings",
       "activeListingsHint": "Published on OTA",
       "myProperties": "My Properties",
-      "recentActivity": "Recent Activity"
+      "recentActivity": "Recent Activity",
+      "inCities": "In {{cities}}"
     },
     "agent": {
       "title": "Agent Dashboard",
@@ -1322,7 +1324,8 @@
       "colProperty": "Property",
       "colChecklist": "Checklist Progress",
       "colLastUpdated": "Last Updated",
-      "send": "Send for approval"
+      "send": "Send for approval",
+      "sent": "Listing sent for approval"
     },
     "properties": {
       "title": "Properties",
