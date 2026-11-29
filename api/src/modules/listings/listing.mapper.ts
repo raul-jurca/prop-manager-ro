@@ -76,6 +76,11 @@ export interface ListingCalendarBlockResponse {
 
 export interface ListingDetailResponse extends ListingResponse {
   assigned_agent_name: string;
+  description: string;
+  houseRules: string;
+  defaultAvailability: string | null;
+  checkinInfo: string;
+  checkinDays: string[];
   photos: ListingPhotoResponse[];
   documents: ListingDocumentResponse[];
   amenities: string[];
@@ -85,6 +90,11 @@ export interface ListingDetailResponse extends ListingResponse {
 
 interface ListingDetailRow extends ListingFlatRow {
   assignedAgent: { firstName: string; lastName: string };
+  description: string;
+  houseRules: string;
+  defaultAvailability: string | null;
+  checkinInfo: string;
+  checkinDays: readonly string[];
   photos: ListingPhotoResponse[];
   documents: ListingDocumentResponse[];
   amenities: { key: string }[];
@@ -96,6 +106,11 @@ export function toListingDetailResponse(row: ListingDetailRow): ListingDetailRes
   return {
     ...toListingResponse(row),
     assigned_agent_name: toPersonName(row.assignedAgent),
+    description: row.description,
+    houseRules: row.houseRules,
+    defaultAvailability: row.defaultAvailability,
+    checkinInfo: row.checkinInfo,
+    checkinDays: [...row.checkinDays],
     photos: row.photos.map((p) => ({
       id: p.id,
       url: p.url,

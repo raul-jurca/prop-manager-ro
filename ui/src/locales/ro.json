@@ -1535,7 +1535,8 @@
         "complete": "complet",
         "incomplete": "incomplet",
         "selected": "{{count}} selectate",
-        "requiredCount": "{{n}}/{{total}} necesare"
+        "requiredCount": "{{n}}/{{total}} necesare",
+        "unsaved": "salvați pentru actualizare"
       },
       "pending": "În așteptare",
       "pendingHint": "Anunț trimis spre aprobare. Managerul va răspunde în 24–48 ore.",
@@ -1555,7 +1556,23 @@
       "accessRestricted": "Acces restricționat",
       "accessRestrictedAgent": "Doar utilizatorii cu rolul Agent pot edita anunțuri.",
       "listingNotFound": "Anunț negăsit",
-      "backToDashboard": "Înapoi la panou"
+      "backToDashboard": "Înapoi la panou",
+      "uploadComingSoon": "Încărcarea fotografiilor și a documentelor va fi disponibilă în curând.",
+      "saveFailed": "Anunțul nu a putut fi salvat.",
+      "submitFailed": "Anunțul nu a putut fi trimis.",
+      "checklistIncomplete": "Lista de verificare este incompletă:",
+      "amenities": {
+        "WiFi": "WiFi",
+        "Parking": "Parcare",
+        "Pool": "Piscină",
+        "AC": "Aer condiționat",
+        "Kitchen": "Bucătărie",
+        "Washing machine": "Mașină de spălat",
+        "TV": "TV",
+        "Balcony": "Balcon"
+      },
+      "partiallySaved": "Salvat, cu excepția câmpurilor incomplete sau invalide:",
+      "lockedHint": "Acest anunț nu mai poate fi editat de agent."
     }
   },
   "manager": {
