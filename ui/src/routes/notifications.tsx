@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   Bell,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -19,26 +20,36 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { QueryErrorState } from "@/components/shared/query-error-state";
+import {
+  useDeleteNotification,
+  useDeleteReadNotifications,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotificationsList,
+  useNotificationsPreview,
+  type NotificationReadFilter,
+} from "@/hooks/queries/use-notifications";
+import { useRole } from "@/lib/auth-context";
+import { apiErrorMessage } from "@/lib/mutation-errors";
+import {
+  categoryToTypes,
+  notificationCategory,
+  notificationHref,
+  notificationText,
+} from "@/lib/notification-display";
+import { formatTimeAgo } from "@/lib/time-ago";
+import { USE_MOCKS } from "@/lib/use-mocks";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import type { AppNotification, NotificationCategory } from "@/types/notification.types";
 
 export const Route = createFileRoute("/notifications")({
   component: NotificationsPage,
 });
 
-type NotifType = "approval" | "return" | "listing" | "system" | "booking" | "message";
-
-interface Notif {
-  id: string;
-  type: NotifType;
-  itemKey: string;
-  timeKey: string;
-  read: boolean;
-  href?: string;
-}
-
 const TYPE_META: Record<
-  NotifType,
+  NotificationCategory,
   { typeKey: string; icon: typeof CheckCircle2; iconBg: string; iconColor: string }
 > = {
   approval: {
@@ -79,204 +90,178 @@ const TYPE_META: Record<
   },
 };
 
-const INITIAL: Notif[] = [
-  {
-    id: "1",
-    type: "approval",
-    itemKey: "n1",
-    timeKey: "notifications.time.min5",
-    read: false,
-    href: "/owner/listings/list-1/preview",
-  },
-  {
-    id: "2",
-    type: "return",
-    itemKey: "n2",
-    timeKey: "notifications.time.min30",
-    read: false,
-    href: "/listings/list-4/edit",
-  },
-  {
-    id: "3",
-    type: "listing",
-    itemKey: "n3",
-    timeKey: "notifications.time.hour1",
-    read: false,
-    href: "/manager/ota",
-  },
-  {
-    id: "4",
-    type: "system",
-    itemKey: "n4",
-    timeKey: "notifications.time.hour2",
-    read: false,
-    href: "/manager/ota",
-  },
-  {
-    id: "5",
-    type: "booking",
-    itemKey: "n5",
-    timeKey: "notifications.time.hour3",
-    read: false,
-    href: "/owner/calendar",
-  },
-  {
-    id: "6",
-    type: "message",
-    itemKey: "n6",
-    timeKey: "notifications.time.hour4",
-    read: false,
-    href: "/owner/messages",
-  },
-  {
-    id: "7",
-    type: "listing",
-    itemKey: "n7",
-    timeKey: "notifications.time.yesterday",
-    read: true,
-    href: "/manager/ota",
-  },
-  {
-    id: "8",
-    type: "approval",
-    itemKey: "n8",
-    timeKey: "notifications.time.yesterday",
-    read: true,
-    href: "/checklist",
-  },
-  {
-    id: "9",
-    type: "message",
-    itemKey: "n9",
-    timeKey: "notifications.time.day2",
-    read: true,
-    href: "/owner/messages",
-  },
-  { id: "10", type: "system", itemKey: "n10", timeKey: "notifications.time.day3", read: true },
-];
-
-const MORE_POOL: Omit<Notif, "id">[] = [
-  {
-    type: "booking",
-    itemKey: "m1",
-    timeKey: "notifications.time.day4",
-    read: true,
-    href: "/owner/calendar",
-  },
-  {
-    type: "listing",
-    itemKey: "m2",
-    timeKey: "notificationsPage.time.day5",
-    read: true,
-    href: "/manager/ota",
-  },
-  {
-    type: "approval",
-    itemKey: "m3",
-    timeKey: "notificationsPage.time.day6",
-    read: true,
-    href: "/aprobari",
-  },
-  { type: "return", itemKey: "m4", timeKey: "notificationsPage.time.week1", read: true },
-  {
-    type: "message",
-    itemKey: "m5",
-    timeKey: "notificationsPage.time.week1",
-    read: true,
-    href: "/owner/messages",
-  },
-  { type: "system", itemKey: "m6", timeKey: "notificationsPage.time.week1", read: true },
-  {
-    type: "booking",
-    itemKey: "m7",
-    timeKey: "notificationsPage.time.week2",
-    read: true,
-    href: "/owner/calendar",
-  },
-  {
-    type: "listing",
-    itemKey: "m8",
-    timeKey: "notificationsPage.time.week2",
-    read: true,
-    href: "/agent/properties",
-  },
-  { type: "approval", itemKey: "m9", timeKey: "notificationsPage.time.week3", read: true },
-  { type: "system", itemKey: "m10", timeKey: "notificationsPage.time.month1", read: true },
-];
-
 const READ_FILTERS = [
   { id: "all", labelKey: "notificationsPage.filters.all" },
   { id: "unread", labelKey: "notificationsPage.filters.unread" },
   { id: "read", labelKey: "notificationsPage.filters.read" },
-] as const;
+] as const satisfies readonly { id: NotificationReadFilter; labelKey: string }[];
 
-const TYPE_FILTERS: { id: "all" | NotifType; labelKey: string }[] = [
-  { id: "all", labelKey: "notificationsPage.filters.all" },
-  { id: "approval", labelKey: "notifications.types.approval" },
-  { id: "listing", labelKey: "notifications.types.listing" },
-  { id: "system", labelKey: "notifications.types.system" },
-  { id: "return", labelKey: "notifications.types.ota" },
-  { id: "message", labelKey: "notifications.types.message" },
-];
+// `listing` and `message` exist only in the demo feed: the API has no type for
+// them yet (categoryToTypes is empty), so real mode hides those buttons.
+const TYPE_FILTERS = (
+  [
+    { id: "all", labelKey: "notificationsPage.filters.all" },
+    { id: "approval", labelKey: "notifications.types.approval" },
+    { id: "listing", labelKey: "notifications.types.listing" },
+    { id: "system", labelKey: "notifications.types.system" },
+    { id: "return", labelKey: "notifications.types.ota" },
+    { id: "message", labelKey: "notifications.types.message" },
+  ] as const satisfies readonly { id: NotificationCategory | "all"; labelKey: string }[]
+).filter((f) => USE_MOCKS || f.id === "all" || categoryToTypes(f.id).length > 0);
 
 function NotificationsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [items, setItems] = useState<Notif[]>(INITIAL);
-  const [readFilter, setReadFilter] = useState<(typeof READ_FILTERS)[number]["id"]>("all");
-  const [typeFilter, setTypeFilter] = useState<"all" | NotifType>("all");
-  const [nextMoreId, setNextMoreId] = useState(0);
+  const { role } = useRole();
+  const [readFilter, setReadFilter] = useState<NotificationReadFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<NotificationCategory | "all">("all");
 
-  const filtered = useMemo(() => {
-    return items.filter((n) => {
-      if (readFilter === "unread" && n.read) return false;
-      if (readFilter === "read" && !n.read) return false;
-      if (typeFilter !== "all" && n.type !== typeFilter) return false;
-      return true;
+  const list = useNotificationsList({ readFilter, category: typeFilter });
+  // Unfiltered counts for the header and the bulk buttons.
+  const summary = useNotificationsPreview();
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
+  const remove = useDeleteNotification();
+  const removeRead = useDeleteReadNotifications();
+
+  // Offset paging over a live feed: a row added / removed between two pages
+  // can shift one into the next page twice, so keep the first copy only.
+  const items = useMemo(() => {
+    const seen = new Set<string>();
+    return (list.data?.pages.flatMap((p) => p.data) ?? []).filter(
+      (n) => !seen.has(n.id) && Boolean(seen.add(n.id)),
+    );
+  }, [list.data]);
+  const unreadCount = summary.data?.meta.unread ?? 0;
+  const total = summary.data?.meta.total ?? 0;
+  const readCount = total - unreadCount;
+  const onError = (err: unknown) => toast.error(apiErrorMessage(err, t));
+
+  const handleMarkAllRead = () =>
+    markAllRead.mutate(undefined, {
+      onSuccess: () => toast.success(t("notificationsPage.markedAllRead")),
+      onError,
     });
-  }, [items, readFilter, typeFilter]);
 
-  const unreadCount = items.filter((n) => !n.read).length;
+  const handleDeleteAllRead = () =>
+    removeRead.mutate(undefined, {
+      onSuccess: () => toast.success(t("notificationsPage.deletedRead")),
+      onError,
+    });
 
-  const markAllRead = () => {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    toast.success(t("notificationsPage.markedAllRead"));
+  const isBusy = (id: string) =>
+    (markRead.isPending && markRead.variables === id) ||
+    (remove.isPending && remove.variables === id);
+
+  const markOne = (n: AppNotification) => {
+    if (n.readAt === null && !isBusy(n.id)) markRead.mutate(n.id, { onError });
   };
 
-  const deleteAllRead = () => {
-    setItems((prev) => prev.filter((n) => !n.read));
-    toast.success(t("notificationsPage.deletedRead"));
+  const handleClick = (n: AppNotification) => {
+    markOne(n);
+    const href = notificationHref(n, role);
+    if (href) void navigate({ to: href });
   };
 
-  const markOne = (id: string) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  };
+  const filtersActive = readFilter !== "all" || typeFilter !== "all";
 
-  const deleteOne = (id: string) => {
-    setItems((prev) => prev.filter((n) => n.id !== id));
-  };
+  let content;
+  if (list.isPending) {
+    content = Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-20 w-full" />);
+  } else if (list.isError && !list.data) {
+    content = <QueryErrorState onRetry={() => void list.refetch()} />;
+  } else if (items.length === 0) {
+    content = (
+      <Card className="p-12 text-center">
+        <Bell className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+        <p className="text-sm text-muted-foreground">
+          {t(filtersActive ? "notificationsPage.emptyFiltered" : "notificationsPage.empty")}
+        </p>
+      </Card>
+    );
+  } else {
+    content = items.map((n) => {
+      const meta = TYPE_META[notificationCategory(n)];
+      const Icon = meta.icon;
+      const read = n.readAt !== null;
+      const { title, body } = notificationText(n, t);
+      return (
+        <Card
+          key={n.id}
+          className={cn(
+            "p-4 transition-colors hover:bg-muted/40 cursor-pointer",
+            !read && "bg-blue-50/50 border-blue-200",
+          )}
+          onClick={() => handleClick(n)}
+        >
+          <div className="flex items-start gap-4">
+            <div
+              className={cn(
+                "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
+                meta.iconBg,
+              )}
+            >
+              <Icon className={cn("h-5 w-5", meta.iconColor)} />
+            </div>
 
-  const loadMore = () => {
-    const start = nextMoreId;
-    const slice = MORE_POOL.slice(start, start + 10);
-    if (slice.length === 0) {
-      toast.info(t("notificationsPage.noMore"));
-      return;
-    }
-    const newOnes: Notif[] = slice.map((n, i) => ({
-      ...n,
-      id: `more-${start + i}`,
-    }));
-    setItems((prev) => [...prev, ...newOnes]);
-    setNextMoreId(start + slice.length);
-  };
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3
+                  className={cn("text-sm text-foreground", !read ? "font-semibold" : "font-medium")}
+                >
+                  {title}
+                </h3>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground border rounded px-1.5 py-0.5">
+                  {t(meta.typeKey)}
+                </span>
+              </div>
+              {body && <p className="text-sm text-muted-foreground mt-0.5 leading-snug">{body}</p>}
+              <p className="text-xs text-muted-foreground mt-1.5">
+                {formatTimeAgo(n.created_at, t)}
+              </p>
+            </div>
 
-  const handleClick = (n: Notif) => {
-    markOne(n.id);
-    if (n.href) {
-      navigate({ to: n.href });
-    }
-  };
+            <div className="flex items-center gap-2 shrink-0">
+              {!read && <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={t("common.openMenu")}
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      markOne(n);
+                    }}
+                    disabled={read || isBusy(n.id)}
+                  >
+                    {t("notificationsPage.actions.markRead")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      remove.mutate(n.id, { onError });
+                    }}
+                    disabled={isBusy(n.id)}
+                    className="text-red-600 dark:text-red-300 focus:text-red-600"
+                  >
+                    {t("notificationsPage.actions.delete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </Card>
+      );
+    });
+  }
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
@@ -289,23 +274,25 @@ function NotificationsPage() {
             <h1 className="text-2xl font-bold text-foreground">{t("notificationsPage.heading")}</h1>
             <p className="text-sm text-muted-foreground">
               {unreadCount > 0
-                ? t("notificationsPage.unreadOfTotal", {
-                    unread: unreadCount,
-                    total: items.length,
-                  })
-                : t("notificationsPage.totalCount", { count: items.length })}
+                ? t("notificationsPage.unreadOfTotal", { unread: unreadCount, total })
+                : t("notificationsPage.totalCount", { count: total })}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={markAllRead} disabled={unreadCount === 0}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleMarkAllRead}
+            disabled={unreadCount === 0 || markAllRead.isPending}
+          >
             {t("notificationsPage.markAllRead")}
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={deleteAllRead}
-            disabled={items.every((n) => !n.read)}
+            onClick={handleDeleteAllRead}
+            disabled={readCount === 0 || removeRead.isPending}
           >
             {t("notificationsPage.deleteAllRead")}
           </Button>
@@ -347,95 +334,15 @@ function NotificationsPage() {
         </div>
       </Card>
 
-      <div className="space-y-2">
-        {filtered.length === 0 ? (
-          <Card className="p-12 text-center">
-            <Bell className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-sm text-muted-foreground">{t("notificationsPage.emptyFiltered")}</p>
-          </Card>
-        ) : (
-          filtered.map((n) => {
-            const meta = TYPE_META[n.type];
-            const Icon = meta.icon;
-            return (
-              <Card
-                key={n.id}
-                className={cn(
-                  "p-4 transition-colors hover:bg-muted/40 cursor-pointer",
-                  !n.read && "bg-blue-50/50 border-blue-200",
-                )}
-                onClick={() => handleClick(n)}
-              >
-                <div className="flex items-start gap-4">
-                  <div
-                    className={cn(
-                      "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
-                      meta.iconBg,
-                    )}
-                  >
-                    <Icon className={cn("h-5 w-5", meta.iconColor)} />
-                  </div>
+      <div className="space-y-2">{content}</div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3
-                        className={cn(
-                          "text-sm text-foreground",
-                          !n.read ? "font-semibold" : "font-medium",
-                        )}
-                      >
-                        {t(`notificationsPage.items.${n.itemKey}.title`)}
-                      </h3>
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground border rounded px-1.5 py-0.5">
-                        {t(meta.typeKey)}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-0.5 leading-snug">
-                      {t(`notificationsPage.items.${n.itemKey}.description`)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1.5">{t(n.timeKey)}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {!n.read && <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            markOne(n.id);
-                          }}
-                          disabled={n.read}
-                        >
-                          {t("notificationsPage.actions.markRead")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteOne(n.id);
-                          }}
-                          className="text-red-600 dark:text-red-300 focus:text-red-600"
-                        >
-                          {t("notificationsPage.actions.delete")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              </Card>
-            );
-          })
-        )}
-      </div>
-
-      {filtered.length > 0 && (
+      {list.hasNextPage && (
         <div className="flex justify-center pt-2">
-          <Button variant="outline" onClick={loadMore}>
+          <Button
+            variant="outline"
+            onClick={() => void list.fetchNextPage()}
+            disabled={list.isFetchingNextPage}
+          >
             {t("notificationsPage.loadMore")}
           </Button>
         </div>

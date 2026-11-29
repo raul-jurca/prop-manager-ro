@@ -192,9 +192,10 @@ review page (approve / return / suspend / publish), the agent listings table
 > branding, notifications, reports, audit, realtime). In the UI, authentication
 > and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
 > users, organizations, branding, `/system/sessions` (polled every 30 s), the
-> add-property dialog and all four role dashboards; the other screens
-> (calendar, messages, notifications, audit, …) still read mock data and are
-> being switched over service by service.
+> add-property dialog, all four role dashboards and the notifications bell +
+> `/notifications` inbox (live through the realtime socket); the other screens
+> (calendar, messages, audit, …) still read mock data and are being switched
+> over service by service.
 
 ## Documentation
 
