@@ -68,7 +68,7 @@ You can run the API directly on the host, or run the whole stack in Docker.
 npm run start:dev      # watch mode on http://localhost:7003
 ```
 
-### Option B — full local stack in Docker (UI + API + Postgres + Redis)
+### Option B — full local stack in Docker (UI + API + Postgres + Redis + MinIO)
 
 The Compose file lives at the **repo root** and brings up all four services
 under the `prop-manager` project. Each app runs its dev server against
@@ -77,7 +77,7 @@ containers — **no image rebuild per change**.
 
 ```bash
 cd ..                                         # run from the repo root
-docker compose up -d                          # start ui + api + db + redis (first run installs deps + migrates)
+docker compose up -d                          # start ui + api + db + redis + minio (first run installs deps + migrates)
 docker compose exec api npm run prisma:seed   # seed demo data (run once)
 docker compose logs -f api ui                 # follow app logs / watch them reload
 
@@ -85,10 +85,11 @@ docker compose down                           # stop (keeps data); add -v to als
 ```
 
 Services & ports (host side): **UI** `localhost:8080`, **API** `localhost:7003`,
-**Postgres** `localhost:7001`, **Redis** `localhost:7002` — chosen to avoid a
+**Postgres** `localhost:7001`, **Redis** `localhost:7002`, **MinIO** S3 API
+`localhost:7004` / console `localhost:7005` — chosen to avoid a
 conflicting local Docker stack that already uses 3000/6379. Inside the Compose
 network the containers still talk over their standard ports; `api/.env.docker`
-holds those URLs (`db:5432` / `redis:6379`), everything else is read from
+holds those URLs (`db:5432` / `redis:6379` / `minio:9000`), everything else is read from
 `api/.env`. The browser calls the API on the host port (`localhost:7003`) via
 `ui/.env` → `VITE_API_URL`.
 

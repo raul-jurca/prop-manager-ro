@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { APP_INTERCEPTOR, Reflector } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 import { NextFunction, Request, Response } from "express";
@@ -11,6 +12,7 @@ import { FilesRepository } from "../src/modules/files/files.repository";
 import { FilesService } from "../src/modules/files/files.service";
 
 const storageMock = {
+  assertConfigured: jest.fn(),
   buildKey: jest.fn().mockReturnValue("org1/listings/lst1/photos/uuid.jpg"),
   presignUpload: jest.fn().mockResolvedValue({
     url: "https://signed/put",
@@ -152,5 +154,47 @@ describe("Files (e2e)", () => {
       url: "https://cdn/org1/listings/lst1/photos/uuid.jpg",
     });
     expect(repoMock.createListingPhoto).toHaveBeenCalled();
+  });
+
+  it("answers 503 STORAGE_NOT_CONFIGURED on every files route when storage is off", async () => {
+    // The real guard of an unconfigured StorageService (empty config, no network).
+    const unconfigured = new StorageService({ get: () => undefined } as unknown as ConfigService);
+    storageMock.assertConfigured.mockImplementation(() => unconfigured.assertConfigured());
+    try {
+      const calls = [
+        {
+          path: "/files/presign-upload",
+          body: {
+            kind: "photo",
+            mimeType: "image/jpeg",
+            sizeBytes: 1000,
+            fileName: "a.jpg",
+            listingId: "lst1",
+          },
+        },
+        {
+          path: "/files/presign-download",
+          body: { key: "org1/listings/l/documents/contract/x.pdf" },
+        },
+        {
+          path: "/files/commit",
+          body: {
+            key: "org1/listings/lst1/photos/uuid.jpg",
+            entity: "listing-photo",
+            entityId: "lst1",
+          },
+        },
+      ];
+      for (const { path, body } of calls) {
+        const res = await request(app.getHttpServer()).post(path).send(body).expect(503);
+        expect(res.body).toEqual({
+          statusCode: 503,
+          code: "STORAGE_NOT_CONFIGURED",
+          message: "File storage is not configured on this server.",
+        });
+      }
+    } finally {
+      storageMock.assertConfigured.mockReset();
+    }
   });
 });
