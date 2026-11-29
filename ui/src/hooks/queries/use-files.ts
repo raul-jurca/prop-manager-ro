@@ -1,5 +1,10 @@
 import { useCallback } from "react";
-import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { filesService } from "@/services/files.service";
 import { listingKeys } from "@/hooks/queries/use-listings";
 import { brandingKeys } from "@/hooks/queries/use-branding";
@@ -58,16 +63,29 @@ export async function uploadSequentially(
   return outcomes;
 }
 
+/**
+ * Photos / documents are part of the detail; the checklist moves with them (no save needed).
+ * The detail key is a prefix of `listingKeys.checklist(id)`, so this refetches both. Returned so
+ * the mutation stays pending until the refetch lands (the editor never shows a gap).
+ */
 function invalidateListingFiles(qc: QueryClient, listingId: string) {
-  // Photos / documents are part of the detail; the checklist moves with them (no save needed).
-  // The detail key is a prefix of `listingKeys.checklist(id)`, so this refetches both.
-  qc.invalidateQueries({ queryKey: listingKeys.detail(listingId) });
+  return qc.invalidateQueries({ queryKey: listingKeys.detail(listingId) });
 }
+
+/**
+ * Mutation keys of the listing photo mutations. They let a remounted view (e.g. the editor's
+ * Photos tab after a tab switch) still see the batches / deletes that are in flight.
+ */
+export const listingFileMutationKeys = {
+  uploadPhotos: (listingId: string) => ["files", "listing", listingId, "upload-photos"] as const,
+  deletePhoto: (listingId: string) => ["files", "listing", listingId, "delete-photo"] as const,
+};
 
 /** Photos of a listing, sequentially; resolves to one outcome per file (partial failures included). */
 export function useUploadListingPhotos(listingId: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: listingFileMutationKeys.uploadPhotos(listingId),
     mutationFn: (files: readonly File[]) =>
       uploadSequentially(files, (file) => filesService.upload({ kind: "photo", listingId, file })),
     onSettled: () => invalidateListingFiles(qc, listingId),
@@ -87,9 +105,28 @@ export function useUploadListingDocument(listingId: string) {
 export function useDeleteListingPhoto(listingId: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: listingFileMutationKeys.deletePhoto(listingId),
     mutationFn: (photoId: string) => filesService.deleteListingPhoto(listingId, photoId),
     onSuccess: () => invalidateListingFiles(qc, listingId),
   });
+}
+
+/** How many photo files of the listing are being uploaded right now (every pending batch). */
+export function usePendingPhotoUploadCount(listingId: string): number {
+  const batches = useMutationState({
+    filters: { mutationKey: listingFileMutationKeys.uploadPhotos(listingId), status: "pending" },
+    select: (m) => m.state.variables,
+  });
+  return batches.reduce<number>((n, files) => n + (Array.isArray(files) ? files.length : 0), 0);
+}
+
+/** Ids of the listing photos whose delete is in flight (all of them, not only the latest). */
+export function usePendingPhotoDeletes(listingId: string): string[] {
+  const ids = useMutationState({
+    filters: { mutationKey: listingFileMutationKeys.deletePhoto(listingId), status: "pending" },
+    select: (m) => m.state.variables,
+  });
+  return ids.filter((id): id is string => typeof id === "string");
 }
 
 /**

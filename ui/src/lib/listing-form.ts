@@ -1,7 +1,9 @@
 import { ApiError } from "@/lib/api-client";
+import { MAX_LISTING_PHOTOS } from "@/lib/upload-rules";
 import type {
   ChecklistItem,
   ListingDetail,
+  ListingPhoto,
   ListingPricingInput,
   UpdateListingDto,
 } from "@/types/listing.types";
@@ -35,6 +37,29 @@ export type Weekday = (typeof WEEKDAYS)[number];
 
 /** Empty photo slots shown by default — enough to reach the 10 required photos. */
 export const PHOTO_SLOTS = 10;
+
+/**
+ * Empty "add photo" tiles after `count` photos (uploaded or uploading): enough to reach
+ * `PHOTO_SLOTS`, then always one more, none once the listing holds `MAX_LISTING_PHOTOS`.
+ */
+export function emptyPhotoSlots(count: number): number {
+  if (count >= MAX_LISTING_PHOTOS) return 0;
+  return Math.max(PHOTO_SLOTS, count + 1) - count;
+}
+
+/** Demo mode: puts uploaded photo URLs into the first empty slots, appending past the last one. */
+export function placeDemoPhotos(
+  slots: readonly (string | null)[],
+  urls: readonly string[],
+): (string | null)[] {
+  const next = [...slots];
+  for (const url of urls) {
+    const free = next.indexOf(null);
+    if (free === -1) next.push(url);
+    else next[free] = url;
+  }
+  return next;
+}
 
 /** The 7 checklist sections, keyed like the server checklist ids. */
 export const SECTION_KEYS = [
@@ -79,8 +104,12 @@ export interface BlockedPeriod {
 
 export interface UploadedDocument {
   fileName: string;
-  /** `YYYY-MM-DD`; `null` when the API does not report it. */
-  uploadedAt: string | null;
+  /** ISO date or date-time of the last upload. */
+  uploadedAt: string;
+  /** Storage key — what `useDownloadDocument` signs. */
+  key: string;
+  /** Unknown for demo documents. */
+  sizeBytes?: number;
 }
 
 export interface FormState {
@@ -100,6 +129,7 @@ export interface FormState {
   beds: number;
   bathrooms: number;
   area: number;
+  /** Demo mode only — real mode shows the listing's photos (server state, saved on upload). */
   photos: (string | null)[];
   /** Amenity key → checked. Holds the `AMENITIES` plus any other key the API returned. */
   amenities: Record<string, boolean>;
@@ -131,7 +161,10 @@ export interface FormState {
     checkinInfo: string;
     checkoutInfo: string;
   };
-  /** UI document key (`REQUIRED_DOCS[].key`) → uploaded file. */
+  /**
+   * UI document key (`REQUIRED_DOCS[].key`) → uploaded file. Demo mode only — real mode reads
+   * `documentsFromDetail(listing)` (server state, saved on upload).
+   */
   documents: Record<string, UploadedDocument | null>;
 }
 
@@ -215,9 +248,22 @@ export function demoFormState(title: string, property?: PropertySeed): FormState
     },
     documents: {
       ...base.documents,
-      contract: { fileName: "Contract-proprietate.pdf", uploadedAt: "2025-04-12" },
-      autorizatie: { fileName: "Autorizatie-turism.pdf", uploadedAt: "2025-04-14" },
-      energetic: { fileName: "Certificat-energetic.pdf", uploadedAt: "2025-04-15" },
+      // Never uploaded in this tab: a download opens the demo sample PDF.
+      contract: {
+        fileName: "Contract-proprietate.pdf",
+        uploadedAt: "2025-04-12",
+        key: "mock/document/demo/contract",
+      },
+      autorizatie: {
+        fileName: "Autorizatie-turism.pdf",
+        uploadedAt: "2025-04-14",
+        key: "mock/document/demo/autorizatie",
+      },
+      energetic: {
+        fileName: "Certificat-energetic.pdf",
+        uploadedAt: "2025-04-15",
+        key: "mock/document/demo/energetic",
+      },
     },
   };
 }
@@ -231,22 +277,49 @@ function isWeekday(value: string): value is Weekday {
   return (WEEKDAYS as readonly string[]).includes(value);
 }
 
+/** The listing's photos in display order (by `position`). */
+export function photosFromDetail(detail: ListingDetail): ListingPhoto[] {
+  return [...detail.photos].sort((a, b) => a.position - b.position);
+}
+
+/** How many of the required documents are uploaded. */
+export function requiredDocsProgress(documents: FormState["documents"]): {
+  uploaded: number;
+  total: number;
+} {
+  const required = REQUIRED_DOCS.filter((d) => d.required);
+  return { uploaded: required.filter((d) => documents[d.key]).length, total: required.length };
+}
+
+/** The listing's documents by UI document key (`null` = not uploaded); unknown kinds are ignored. */
+export function documentsFromDetail(detail: ListingDetail): FormState["documents"] {
+  const documents: FormState["documents"] = Object.fromEntries(
+    REQUIRED_DOCS.map((d) => [d.key, null]),
+  );
+  for (const doc of detail.documents) {
+    const key = documentKeyFromKind(doc.kind);
+    if (key in documents) {
+      documents[key] = {
+        fileName: doc.fileName,
+        uploadedAt: doc.uploadedAt,
+        key: doc.key,
+        sizeBytes: doc.sizeBytes,
+      };
+    }
+  }
+  return documents;
+}
+
 /** Real mode: the form state for a listing loaded from `GET /listings/:id`. */
 export function formStateFromDetail(detail: ListingDetail, property?: PropertySeed): FormState {
   const base = emptyFormState(detail.title, property);
 
-  const photoUrls = [...detail.photos].sort((a, b) => a.position - b.position).map((p) => p.url);
+  const photoUrls = photosFromDetail(detail).map((p) => p.url);
   const photos: (string | null)[] = [...photoUrls];
   while (photos.length < PHOTO_SLOTS) photos.push(null);
 
   const amenities = { ...base.amenities };
   for (const key of detail.amenities) amenities[key] = true;
-
-  const documents = { ...base.documents };
-  for (const doc of detail.documents) {
-    const key = documentKeyFromKind(doc.kind);
-    if (key in documents) documents[key] = { fileName: doc.fileName, uploadedAt: null };
-  }
 
   const pricing = detail.pricing
     ? {
@@ -290,7 +363,7 @@ export function formStateFromDetail(detail: ListingDetail, property?: PropertySe
       >,
       checkinInfo: detail.checkinInfo,
     },
-    documents,
+    documents: documentsFromDetail(detail),
   };
 }
 

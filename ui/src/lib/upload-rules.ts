@@ -50,6 +50,17 @@ export function maxUploadMb(kind: UploadKind): number {
   return UPLOAD_RULES[kind].maxBytes / MB;
 }
 
+/**
+ * A file size for display in the UI language: `"850 KB"`, `"2.4 MB"` / `"2,4 MB"` (at least
+ * `"1 KB"`; a size that rounds to 1024 KB shows as MB).
+ */
+export function formatFileSize(bytes: number, language: string): string {
+  const kb = Math.max(1, Math.round(bytes / 1024));
+  const number = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+  if (kb < 1024) return `${number.format(kb)} KB`;
+  return `${number.format(bytes / MB)} MB`;
+}
+
 /** `<input type="file" accept>` value for a kind. */
 export function acceptAttr(kind: UploadKind): string {
   return UPLOAD_RULES[kind].mimeTypes.join(",");

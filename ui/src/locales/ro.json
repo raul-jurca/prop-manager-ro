@@ -1365,7 +1365,18 @@
         "uploadHint": "Încarcă cel puțin {{count}} fotografii de calitate.",
         "addPhoto": "Adaugă foto",
         "clickToRemove": "Click pentru a elimina",
-        "altPhoto": "Foto {{n}}"
+        "altPhoto": "Foto {{n}}",
+        "addPhotos": "Adaugă fotografii",
+        "uploadingCount_one": "Se încarcă {{count}} fotografie…",
+        "uploadingCount_few": "Se încarcă {{count}} fotografii…",
+        "uploadingCount_other": "Se încarcă {{count}} de fotografii…",
+        "uploadedCount_one": "{{count}} fotografie încărcată",
+        "uploadedCount_few": "{{count}} fotografii încărcate",
+        "uploadedCount_other": "{{count}} de fotografii încărcate",
+        "removeTitle": "Ștergi această fotografie?",
+        "removeConfirm": "Fotografia este ștearsă imediat din anunț.",
+        "remove": "Șterge",
+        "limitReached": "Un anunț poate avea cel mult {{max}} de fotografii."
       },
       "pricing": {
         "basePrices": "Prețuri de bază",
@@ -1462,12 +1473,10 @@
         "uploaded": "Încărcat",
         "missing": "Lipsă",
         "download": "Descarcă",
-        "downloadMock": "Descărcare (mock)",
         "replace": "Înlocuiește",
         "upload": "Încarcă",
         "uploadTitle": "Încarcă {{name}}",
-        "dragHint": "Trage fișierul aici sau click",
-        "fileTypes": "PDF, JPG, PNG · max 10 MB",
+        "fileTypes": "{{types}} · max. {{size}} MB",
         "confirmUpload": "Confirmă încărcarea",
         "uploadedToast": "Document încărcat",
         "fileMeta": "{{file}} · încărcat {{date}}",
@@ -1486,7 +1495,9 @@
           "asigurareDesc": "Poliță de asigurare",
           "poze-pro": "Fotografii interior profesionale",
           "poze-proDesc": "Fotografii realizate de fotograf profesionist"
-        }
+        },
+        "chooseFile": "Apasă pentru a alege un fișier",
+        "selectedFile": "{{name}} · {{size}}"
       },
       "checklistTitle": "Checklist completare",
       "overallProgress": "Progres total",
@@ -1526,7 +1537,6 @@
       "accessRestrictedAgent": "Doar utilizatorii cu rolul Agent pot edita anunțuri.",
       "listingNotFound": "Anunț negăsit",
       "backToDashboard": "Înapoi la panou",
-      "uploadComingSoon": "Încărcarea fotografiilor și a documentelor va fi disponibilă în curând.",
       "saveFailed": "Anunțul nu a putut fi salvat.",
       "submitFailed": "Anunțul nu a putut fi trimis.",
       "checklistIncomplete": "Lista de verificare este incompletă:",
@@ -1833,7 +1843,9 @@
         "yesterday": "ieri",
         "threeHoursAgo": "acum 3 ore"
       },
-      "accessRestricted": "Această pagină este disponibilă doar pentru rolul Publishing Manager."
+      "accessRestricted": "Această pagină este disponibilă doar pentru rolul Publishing Manager.",
+      "docMissing": "Lipsă",
+      "download": "Descarcă"
     }
   },
   "adminUsers": {
