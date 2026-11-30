@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { buildOtaRows, canPush, latestSyncAt, toCellState } from "@/lib/ota-rows";
+import {
+  buildOtaRows,
+  canPush,
+  isBookingConflict,
+  latestSyncAt,
+  OTA_ADAPTER_MODES,
+  toCellState,
+} from "@/lib/ota-rows";
+import en from "@/locales/en.json";
+import ro from "@/locales/ro.json";
 import type { Listing, ListingStatus } from "@/types/listing.types";
-import type { OtaChannel, OtaChannelGroup, OtaPlatform, OtaSyncState } from "@/types/ota.types";
+import type {
+  OtaAdapterMode,
+  OtaChannel,
+  OtaChannelGroup,
+  OtaPlatform,
+  OtaSyncState,
+} from "@/types/ota.types";
 
 function channel(
   listingId: string,
@@ -44,6 +59,12 @@ describe("toCellState", () => {
     ["FAILED", "error"],
   ])("%s → %s", (state, expected) => {
     expect(toCellState(state ? channel("l", "Booking", state) : undefined)).toBe(expected);
+  });
+
+  it("shows a SYNCED channel with a booking conflict as an error", () => {
+    expect(toCellState({ ...channel("l", "Booking", "SYNCED"), lastError: "overlap" })).toBe(
+      "error",
+    );
   });
 });
 
@@ -123,5 +144,25 @@ describe("canPush", () => {
     [null, false],
   ])("%s → %s", (status, expected) => {
     expect(canPush({ status })).toBe(expected);
+  });
+});
+
+describe("manager.ota.adapterModes", () => {
+  it.each(OTA_ADAPTER_MODES)("%s has a label in both locales", (mode) => {
+    expect(en.manager.ota.adapterModes[mode]).toBeTruthy();
+    expect(ro.manager.ota.adapterModes[mode]).toBeTruthy();
+  });
+});
+
+describe("isBookingConflict", () => {
+  it("is a SYNCED channel with a lastError only", () => {
+    expect(isBookingConflict({ ...channel("l", "Airbnb", "SYNCED"), lastError: "overlap" })).toBe(
+      true,
+    );
+    expect(isBookingConflict(channel("l", "Airbnb", "SYNCED"))).toBe(false);
+    expect(isBookingConflict(channel("l", "Airbnb", "FAILED"))).toBe(false);
+    expect(isBookingConflict(undefined)).toBe(false);
+    expect(en.manager.ota.bookingConflictHint).toBeTruthy();
+    expect(ro.manager.ota.bookingConflictHint).toBeTruthy();
   });
 });

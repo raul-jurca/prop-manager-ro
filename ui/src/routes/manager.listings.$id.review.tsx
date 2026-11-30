@@ -460,7 +460,7 @@ function ManagerReviewPage() {
                     />
                     <ReadField
                       label={t("manager.review.fields.description")}
-                      value={t("manager.review.fields.descriptionSample")}
+                      value={listing.description || "—"}
                       multiline
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -612,7 +612,13 @@ function ManagerReviewPage() {
                   <TabsContent value="calendar" className="mt-6 space-y-3">
                     <ReadField
                       label={t("manager.review.fields.defaultAvail")}
-                      value={t("manager.review.fields.defaultAvailSample")}
+                      value={
+                        listing.defaultAvailability === "available"
+                          ? t("agent.editor.calendar.availableTitle")
+                          : listing.defaultAvailability === "blocked"
+                            ? t("agent.editor.calendar.blockedTitle")
+                            : "—"
+                      }
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <ReadField label={t("manager.review.fields.checkinFrom")} value="15:00" />
@@ -620,7 +626,7 @@ function ManagerReviewPage() {
                     </div>
                     <ReadField
                       label={t("manager.review.fields.instructions")}
-                      value={t("manager.review.fields.instructionsSample")}
+                      value={listing.checkinInfo || "—"}
                       multiline
                     />
                   </TabsContent>

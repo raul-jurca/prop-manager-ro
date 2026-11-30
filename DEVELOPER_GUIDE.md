@@ -44,7 +44,7 @@ The important behaviors:
 - **An agent can only submit when the listing is 100% complete.** There's a 7-section checklist (general info, photos, amenities, pricing, house rules, calendar, documents). Every section has a concrete "done" rule — e.g. at least 10 photos, a description of a certain length, all required documents uploaded. Until all seven are green, the submit button stays disabled.
 - **Agents never approve their own work.** Submitting hands the listing to the publishing manager's queue.
 - **Managers make the call**: approve it, return it to the agent (with a reason), or suspend it (with a reason). Returning kicks it back to the agent to fix and resubmit.
-- **Going "LIVE" (actually publishing to the OTAs)** isn't wired yet — that's a later phase. For now the mock data just seeds some listings as already live.
+- **Going "LIVE"** queues the OTA push in the real API (`VITE_USE_MOCKS=false`): the channels sync through the API's channel adapters — only a **sandbox** adapter exists today, so nothing reaches a real OTA. In demo mode the mock data seeds some listings as already live.
 
 When you touch listing logic, respect the state machine. Don't let a role do a transition it shouldn't, and don't weaken the "must be 100% complete to submit" gate.
 
@@ -63,13 +63,13 @@ One thing that trips people up: the Vite/build plumbing is owned by a shared con
 
 ### The big "for now" caveat: there's no backend yet
 
-By default (**demo mode**, `VITE_USE_MOCKS` unset) everything runs on mock data. The real NestJS API lives in `../api` and is used when `VITE_USE_MOCKS=false` — today that covers sign-in; most screens still read mock data. In demo mode:
+By default (**demo mode**, `VITE_USE_MOCKS` unset) everything runs on mock data. The real NestJS API lives in `../api` and is used when `VITE_USE_MOCKS=false` — every screen except a few system placeholders (`ui/CLAUDE.md` §12) then reads and writes it. In demo mode:
 
 - Data lives as in-memory arrays in `src/data/`.
-- Every "API call" goes through a **service** in `src/services/` that, right now, returns mock data after a fake delay.
-- A single flag, `USE_MOCKS`, decides mock vs. real. When the real (NestJS) backend arrives, we flip the flag and set an API URL — the components don't change, because they already call the services through query hooks.
+- Every "API call" goes through a **service** in `src/services/` whose mock branch returns in-memory data after a fake delay.
+- A single flag, `USE_MOCKS`, decides mock vs. real: `VITE_USE_MOCKS=false` plus `VITE_API_URL` switches every service to the NestJS API — the components don't change, because they call the services through query hooks.
 
-Because there's no server to tell screens "something changed," the mock layer fires **browser events** (e.g. "org limits changed", "users list changed") and hooks listen for them to refresh. That's a temporary bridge; it becomes normal query-invalidation in Phase 2.
+Screens refresh each other through **TanStack Query invalidation** (mutation `onSuccess` handlers, and in real mode the realtime socket events). The early mock layer used browser events for this; only the demo-only `demo-org-id-change` event is left.
 
 In demo mode there's also **no real login**: the "current role" is just a value in the browser, and there's a demo panel that lets you switch roles and organizations live. This is how you test the four different experiences without six accounts — flip the role and the whole app (sidebar, dashboard, permissions) rearranges. With `VITE_USE_MOCKS=false` you sign in with a seeded account instead and the role comes from the API (see the root `README.md`, "Real-auth mode").
 
@@ -89,7 +89,7 @@ User limits are worth knowing: only a **System Admin** sets how many users an or
 src/
   routes/       → pages (file name = URL). Start here to find a screen.
   components/   → UI. `ui/` = shadcn primitives; the rest are ours (dashboards, shells, dialogs).
-  services/     → the "API" layer (mock now, real later). One file per domain.
+  services/     → the API layer (a mock branch + a real `apiClient` branch). One file per domain.
   hooks/queries/→ TanStack Query hooks. Components call THESE, not services directly.
   data/         → mock data + the helpers that mutate it.
   lib/          → cross-cutting stuff: auth, roles, permissions, i18n, theme, the API client.

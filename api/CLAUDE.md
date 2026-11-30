@@ -36,7 +36,7 @@ A **Property Management System API** for short-term rentals. It serves the React
 - Subdomain → organization resolution still happens client-side (`src/lib/tenant-host.ts`), but the server trusts only the JWT.
 
 ### Current phase
-**Phase 2 — replacing all mock services.** The frontend `src/services/*.ts` files already contain an `if (USE_MOCKS) { … } else { return apiClient.x(...) }` branch. The backend's job is to implement the `else` branches so that setting `VITE_USE_MOCKS=false` and `VITE_API_URL=<backend-url>` makes the app work unchanged.
+**Phase 2 live — every module is implemented.** The frontend `src/services/*.ts` files call these endpoints from their non-mock branches; with `VITE_USE_MOCKS=false` and `VITE_API_URL=<backend-url>` the whole UI runs on this API except a few placeholder screens (`ui/CLAUDE.md` §12). OTA pushes and inbound webhooks go through per-platform channel adapters (§3 OTA); only the **sandbox** adapter exists (`OTA_ADAPTER=sandbox`, the default — nothing reaches a real channel). Known gaps: no rate limiter (rate-limit `/api/ota/webhooks/*` at the edge), no live OTA connector or credential storage, the bookings list sorts ascending only, upload follow-ups (§7); the full list is `ui/CLAUDE.md` §12 "Follow-ups".
 
 ### Wire-format basics
 - **Base URL:** every endpoint is prefixed with `/api` (Nest `app.setGlobalPrefix('api')`).
@@ -1560,20 +1560,23 @@ Every `OTA_*` variable is optional (an empty value counts as unset): the API boo
 
 ### Per service-file mapping
 
-| Frontend file | Mock behavior today | Phase 2 change | Real endpoints it will hit |
+| Frontend file | Mock behavior (demo mode) | Notes | Real endpoints it hits |
 | --- | --- | --- | --- |
 | `src/services/auth.service.ts` | `mock_${btoa(email)}_${Date.now()}` token, conflict path triggered by `demo.conflict@viloana.ro` | none — real branch done: stores the token, maps the 409 conflict, `logout` always clears, `me()` | `POST /api/auth/login`, `POST /api/auth/confirm-session-override`, `POST /api/auth/logout`, `POST /api/auth/refresh` (cookie, `credentials: "include"`), `POST /api/auth/reset-password`, `GET /api/auth/me` |
 | `src/services/organizations.service.ts` | in-memory array in `mock-system-organizations.ts` | none | `GET/POST/PATCH/PUT/DELETE /api/organizations[/:id]` |
 | `src/services/users.service.ts` | mutates `users` array (mirrors the API seat and status rules) | none | `GET /api/users`, `POST /api/users/invite`, `PATCH /api/users/:id`, `PATCH /api/users/:id/role`, `POST /api/users/:id/toggle-status`, `DELETE /api/users/:id`, `POST /api/users/:id/restore`, `POST /api/users/:id/resend-invite` |
 | `src/services/properties.service.ts` | mutates `properties` array | none | `GET/POST/PATCH /api/properties` |
 | `src/services/listings.service.ts` | mutates `listings` array, static checklist | none — `transitionStatus` already maps to `POST /listings/:id/transition` | `GET/POST/PATCH /api/listings`, `POST /api/listings/:id/transition`, `GET /api/listings/:id/checklist` |
-| `src/services/branding.service.ts` | localStorage + `BRANDING_UPDATE_EVENT` | none | `GET/PATCH /api/branding/:orgId` |
+| `src/services/branding.service.ts` | `mock-branding.ts` store (overrides persisted in localStorage) | none — also `GET /api/branding/by-slug/:slug` pre-login | `GET/PATCH /api/branding/:orgId` |
 | `src/services/sessions.service.ts` | `buildMockSessions()` cache | none | `GET /api/sessions`, `GET /api/sessions/concurrent`, `DELETE /api/sessions/:id`, `DELETE /api/sessions/user/:id`, `POST /api/sessions/user/:id/notify` |
 | `src/services/reports.service.ts` | deterministic `Math.sin` series | none | `GET /api/reports/revenue`, `GET /api/reports/occupancy` |
 | `src/services/ota.service.ts` | in-memory channel store from `data/mock-ota.ts`; adapter info = sandbox, webhooks off | none — used by `/manager/ota` (channel grid + the "Sandbox" badge from `getAdapterInfo`, step 7.4) | `GET /api/ota/adapter`, `GET /api/ota/channels`, `POST /api/ota/listings/:id/connect`, `POST /api/ota/listings/:id/resync`, `DELETE /api/ota/listings/:id/:platform` |
 | `src/services/bookings.service.ts` | in-memory store from `data/mock-bookings.ts` | none — used by `/owner/calendar`, `/owner/reports` | `GET /api/bookings`, `GET /api/bookings/calendar`, `GET /api/bookings/:id`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
 | `src/services/messages.service.ts` | in-memory store from `data/mock-messages.ts` (`addPropertyMessage` / `propertyMessages` removed) | none — used by `/owner/messages`, the nav badge, the contact dialogs | `GET/POST /api/messages/threads`, `GET /api/messages/threads/:id`, `GET/POST /api/messages/threads/:id/messages`, `POST /api/messages/threads/:id/read` |
 | `src/services/files.service.ts` | object URLs in `data/mock-files.ts` (same client validation, no network) | none — added in step 6.3 (validate → presign → plain `fetch` PUT to the presigned URL → commit; document download; photo delete); used by the listing editor and the manager review page (6.4), the branding editor (logo / login image) and the profile avatar (6.5) | `POST /api/files/presign-upload`, `POST /api/files/commit`, `POST /api/files/presign-download`, `DELETE /api/listings/:id/photos/:photoId` |
+| `src/services/approvals.service.ts` | `READY_FOR_APPROVAL\|PENDING_APPROVAL` mock listings; actions go through `listingsService.transitionStatus` | none — used by `/aprobari` and the manager review page | `GET /api/approvals/queue`, `POST /api/approvals/:id/{approve,return,suspend,publish}` |
+| `src/services/notifications.service.ts` | one in-memory feed from `mock-notifications.ts` | none — the bell and `/notifications` | `GET /api/notifications`, `POST /api/notifications/:id/read`, `POST /api/notifications/read-all`, `DELETE /api/notifications/:id`, `DELETE /api/notifications/read` |
+| `src/services/audit.service.ts` | filters / paginates `mock-audit.ts` | none — `/admin/audit-log`, `/system/audit` | `GET /api/audit`, `GET /api/audit/:id` |
 
 To flip the entire app to the real backend: set in the frontend `.env`:
 ```
@@ -1589,8 +1592,8 @@ VITE_API_URL=https://api.staymanager.app/api
 - `401 { message: "SESSION_TERMINATED" }` ⇒ clears the token and calls `emitSessionTerminated()`, no refresh (done).
 - Any other 401 ⇒ single-flight, cross-tab-locked `POST /api/auth/refresh` (body `{}`, cookie; skipped when another tab already rotated the token), stores the new token and retries the original request once; a failed refresh clears the token and calls `emitUnauthenticated()` (or `emitSessionTerminated()` when the refresh answers `SESSION_TERMINATED`). Auth endpoints (`login`, `refresh`, `confirm-session-override`, `logout`, `reset-password*`) never refresh (done).
 
-### `src/lib/api-client.ts` — what to add when wiring real auth
-- Connect Socket.io at app boot using the access token, subscribe to `session:terminated` and call `emitSessionTerminated()`.
+### Realtime client — done
+- `RealtimeProvider` connects Socket.io with the access token for every signed-in tab and handles `session:terminated` (→ `emitSessionTerminated()`) and the other §8 events (`ui/CLAUDE.md` §5 "Realtime").
 
 ### What the frontend does NOT need to change
 - Component code — all data flows through hooks, never raw service calls.

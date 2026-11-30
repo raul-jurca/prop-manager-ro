@@ -19,7 +19,7 @@ A **Property Management System (PMS) for short-term rentals** (the Romanian shor
 The platform is **multi-tenant**: each customer organization gets its own subdomain, branding, user limit, and isolated data scope.
 
 ### Current phase
-**Phase 1 → 2 — mock data by default, real NestJS API (`../api`) behind `VITE_USE_MOCKS=false`.** The UI is feature-complete and reads/writes through a thin service layer; with `USE_MOCKS` on (the default, demo mode) every service returns hard-coded mock data after an artificial delay and auth is a demo-role switcher. With `VITE_USE_MOCKS=false` authentication is real (JWT + refresh cookie, user/org from `GET /auth/me`, see §5/§6); many routes and components still import `src/data/*` directly and are being switched over service by service.
+**Phase 2 live — the real NestJS API (`../api`) behind `VITE_USE_MOCKS=false`; mock data = demo mode.** With `VITE_USE_MOCKS=false` authentication is real (JWT + refresh cookie, user/org from `GET /auth/me`, see §5/§6) and every screen reads and writes the API through the service layer, except the placeholders listed in §12 ("Still mock / placeholder"). With `USE_MOCKS` on (the default, demo mode) every service returns in-memory mock data after an artificial delay, auth is a demo-role switcher, and the app makes no API request and opens no socket. Routes and components no longer import `src/data/*` — only the services' mock branches, demo auth and two demo-only UI pieces do (`src/components/shared/demo-config-panel.tsx`, `src/components/system/organization-form-drawer.tsx`). OTA pushes and webhooks run through the API's channel adapters; only the **sandbox** adapter exists, and `/manager/ota` says so (badge + "Channel adapters" mode).
 
 ### Tech stack (exact versions, from `package.json`)
 
@@ -205,7 +205,7 @@ All routes are file-based under `src/routes/`. Filenames use dot-separated segme
 | Path | File | Roles |
 |---|---|---|
 | `/manager/listings/$id/review` | `manager.listings.$id.review.tsx` | **gated: PUBLISHING_MANAGER only** |
-| `/manager/ota` | `manager.ota.tsx` | **gated: PUBLISHING_MANAGER only** — rows from `useListings` + `useOtaChannels` via `buildOtaRows` (`src/lib/ota-rows.ts`); a "Sandbox" badge (+ `manager.ota.sandboxHint` tooltip) next to the title when `useOtaAdapterInfo().data.mode === "sandbox"` (nothing while loading or on error) |
+| `/manager/ota` | `manager.ota.tsx` | **gated: PUBLISHING_MANAGER only** — rows from `useListings` + `useOtaChannels` via `buildOtaRows` (`src/lib/ota-rows.ts`); a "Sandbox" badge (+ `manager.ota.sandboxHint` tooltip) next to the title when `useOtaAdapterInfo().data.mode === "sandbox"`, and a "Channel adapters:" line with the mode (`manager.ota.adapterModes.{sandbox,live,mixed}`) — both hidden while loading or on error. Cells come from `toCellState`: a `SYNCED` channel with a `lastError` (`isBookingConflict` — an OTA webhook booking that overlaps another stay is rejected and flagged on the channel without changing its state) shows as an error cell like `FAILED`, so it is in the "Sync errors" card and the Overall badge. A conflict row has no Retry (a resync would only clear the flag) but the `manager.ota.bookingConflictHint` note, and "Sync now" skips it; clicking its cell offers the disconnect, which clears it, as does a `listing.status` `active` webhook. An unknown adapter mode shows no mode line (`OTA_ADAPTER_MODES`) |
 
 ### Org-Admin routes (`/org`)
 | Path | File | Roles |
@@ -967,28 +967,37 @@ The `<Toaster />` is mounted once inside `AppShell`.
 ## 12. Current Phase and What Comes Next
 
 ### Phase 1 — mock data (still the default demo mode)
-- All data lives in `src/data/*.ts` as in-memory arrays.
-- Every service method has an `if (USE_MOCKS)` branch returning seeded data after a `delay(...)`.
-- Cross-screen updates go through **query invalidation** (users, limits, organizations, branding); the mock-only `demo-org-id-change` is the remaining browser event.
-- Auth in **mock mode** is a demo: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). With `VITE_USE_MOCKS=false` auth is **real**: login/override store the JWT, the auth context loads the user from `GET /auth/me`, `AuthGate` guards every non-auth route, and logout calls `POST /auth/logout`.
-- The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
+- Mock data lives in `src/data/*.ts` as in-memory stores; every service method has an `if (USE_MOCKS)` branch returning it after a `delay(...)`. Routes and components do not import `src/data/*` (only `demo-config-panel.tsx` and `organization-form-drawer.tsx`, both demo-only UI).
+- Cross-screen updates go through **query invalidation**; the mock-only `demo-org-id-change` is the remaining browser event.
+- Auth in mock mode is a demo: `localStorage["demo-role"]` is the only check; `/login` submits to a mock service (any credentials sign in as OWNER). Demo mode makes no API request and opens no socket.
+- The Cloudflare Worker runtime is fully functional (SSR, routing); no server functions or API routes are wired in the UI.
 
-### Phase 2 — in progress (real NestJS backend in `../api`; auth done)
-- Real today (with `VITE_USE_MOCKS=false`): auth, the listing flow (editor, approval queue, review, `/anunturi`, owner preview, `/manager/ota`), `/org/details`, `/org/users` + add-user modal, `/admin/users`, `/admin/organizations`, `/admin/settings/branding`, `/system/organizations`, `/system/sessions`, pre-login branding by slug, the add-property dialog, the owner / agent / publishing-manager / org-admin dashboards and the notifications bell + `/notifications`, and the audit log (`/admin/audit-log`, `/system/audit`). `/owner/calendar` and `/owner/reports` (bookings + reports endpoints, step 5.4). `/owner/messages`, the OWNER "messages" nav badge, the contact dialogs and the `/owner/properties` list (messages + properties endpoints, step 5.5; `message:new` / `message:read` keep them live). `/agent/properties` and the listing status / occupancy / revenue on `/owner/properties` (step 7.4). Still mock: `/system/users` and the other placeholder screens (`/system/logs`, `/system/activity`, `/admin/settings/` General). Not built yet: a staff booking management UI (service + hooks exist), presence, OTA booking import, report PDF export.
-- Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
-- Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); the auth context now reads the real user/org from `GET /auth/me` (done).
-- Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.
-- Move `incrementOrgUserCount` and similar mock helpers into the backend — the UI keeps calling the same mutation hooks.
-- The mock data files (`src/data/*`) can be deleted once every service is real; types can move into `src/types/`.
+### Phase 2 — done (real NestJS backend in `../api`, `VITE_USE_MOCKS=false`)
+Real against the API:
+- **Auth** — login / override / logout / refresh, `GET /auth/me`, `AuthGate`, password reset, the session-ended overlay pushed over the socket.
+- **Listing flow** — the listing editor (load, save, server checklist, submit), photo and document uploads (presign → PUT → commit, MinIO / R2), `/anunturi`, the approval queue and "approved and published" list (`/aprobari`), the manager review page (approve / return / suspend / publish), the owner preview.
+- **OTA** — `/manager/ota` (connect / disconnect / resync, live sync state, the "Sandbox" badge and adapter mode, channel errors including webhook overbooking flags).
+- **Organizations and users** — `/org/details` (+ branding section, logo / login image uploads), `/org/users` + add-user modal, `/admin/users`, `/admin/organizations`, `/admin/settings/branding`, `/system/organizations`, user limits, pre-login branding by slug.
+- **Sessions, realtime, notifications, audit** — `/system/sessions`, the `/ws` socket (session, listing, OTA, booking, message, user-count events), the notifications bell + `/notifications`, `/admin/audit-log`, `/system/audit`.
+- **Dashboards** — owner, agent, publishing-manager and org-admin dashboards (`/`).
+- **Bookings, reports, messages, properties** — `/owner/calendar`, `/owner/reports`, `/owner/messages` + the nav badge + both contact dialogs, `/owner/properties`, `/agent/properties`, the add-property dialog, the profile avatar.
+- **Legacy URLs** — every legacy Romanian path except `/anunturi`, `/aprobari`, `/utilizatori` is a role-aware redirect (§3).
+
+Still mock / placeholder (the same in both modes): `/system/logs`, `/system/security`, `/system/access-control`, `/system/activity`, `/system/users`, `/system/settings`, `/admin/settings/` (General), the `/owner/reports` export button (toast only), the `/manager/ota` per-platform price overrides (local state). Known gaps: see "Follow-ups" below.
 
 ### Phase 3 — OTA integrations
-- Done: `LIVE` is real — Publish (`approvalsService.publish`) or any transition to `LIVE` makes the API queue the OTA push for the listing's `otaPlatforms`.
-- Done: `/manager/ota` connects / disconnects / resyncs channels on `/api/ota` and polls while a push is in flight (§4).
-- Done: realtime `ota:sync-state` pushes invalidate `["ota"]` (§5 Realtime); the 3 s poll while a push is in flight stays.
-- Done (API, step 7.1): `OtaSyncProcessor` pushes through per-platform channel adapters; only the sandbox adapter exists (`api/CLAUDE.md` §3 OTA). `GET /api/ota/adapter` reports the mode; `/manager/ota` shows a "Sandbox" badge from it (step 7.4).
-- Next: real channel connectors behind the adapter interface, credential capture on connect, price overrides on the API.
-- Add webhook receivers under `app/routes/api/public/*` (see Public API Endpoints conventions).
+- Done (step 2): `LIVE` is real — Publish or any transition to `LIVE` makes the API queue the OTA push for the listing's `otaPlatforms`; `/manager/ota` connects / disconnects / resyncs channels; realtime `ota:sync-state` invalidates `["ota"]` (the 3 s poll while a push is in flight stays).
+- Done (step 7.1, API): `OtaSyncProcessor` pushes through per-platform channel adapters (`api/CLAUDE.md` §3 OTA); only the **sandbox** adapter exists (`OTA_ADAPTER=sandbox`, deterministic, no network; `OTA_SANDBOX_FAIL_PLATFORMS` / `OTA_SANDBOX_LATENCY_MS` simulate failures and latency). `GET /api/ota/adapter` reports the mode; `/manager/ota` shows it (step 7.4).
+- Done (step 7.2, API): signed inbound webhooks `POST /api/ota/webhooks/:platform` import, modify and cancel bookings (they appear live on `/owner/calendar` / `/owner/reports`), update channel state, reject overbookings onto the channel's `lastError`, and write `ota.webhook.*` audit rows. `cd ../api && npm run ota:webhook -- …` sends a sandbox event (README "OTA sandbox webhooks").
+- Next: real channel connectors behind the adapter interface (`api/CLAUDE.md` §3 "Plugging in a real connector"), encrypted credential capture on connect (the UI sends `{}` today), per-platform price overrides on the API, edge rate-limiting of `/api/ota/webhooks/*`.
 - The agent-side checklist, manager-side review screen, and `ListingStatus` enum **do not change**.
+
+### Follow-ups (known gaps)
+- **Uploads** — no photo reorder or captions, no thumbnails, no orphan-object cleanup, no private bucket for listing documents, no document delete, no avatar removal; the organization drawer and the add-user modal still take image URLs instead of uploads; SVG logos can carry scripts (`api/CLAUDE.md` §7).
+- **Listing editor / review** — the tagline, offer type, street number and postal code fields are not persisted (no API field); the editor's owner card shows "Unknown owner" in real mode; the manager review page still shows sample values for the tagline, offer type, postal code, check-in / check-out times, "submitted … ago" and the action history (description, default availability and check-in instructions are real).
+- **Shell** — the sidebar footer ("v0.1 · Mockup demo") and the header "Demo" badge also show in real mode.
+- **API** — no rate limiter (webhooks need edge rate-limiting); bookings list only sorts ascending (an `order=desc` parameter would let `/owner/reports` read the latest page directly); no staff booking screen (service + hooks exist); no report PDF export; no presence.
+- **OTA** — sandbox is the only adapter; credentials are discarded; price overrides are local. An overbooking flag shares the channel's `lastError` with push failures: the UI tells them apart by state (`isBookingConflict`), and a push that finishes after the flag was set (a webhook during `SYNCING`) or any resync clears it although the conflict remains — a separate import-conflict field on the API would fix both.
 
 ### What stays the same across all phases
 - All component code, route structure, role definitions, permissions, multi-tenant resolution, branding, i18n, state-management patterns, and form conventions.
@@ -998,11 +1007,13 @@ The `<Toaster />` is mounted once inside `AppShell`.
 
 ---
 
-## VERIFIED BY CLAUDE CODE — 2026-07-03
+## VERIFIED BY CLAUDE CODE — 2026-11-30
 
-Every section of this document was checked against the actual source on the `main` branch. File paths, component/export names, enum/union values, route paths (`createFileRoute` strings), hook return shapes, and service method lists were all confirmed against the code. The corrections listed below were applied during this pass.
+Refreshed at the end of step 7 (Phase 2 live): §1 "Current phase", §3 `/manager/ota`, §12 and this block were rewritten against `main` + task 7.5. `src/routes/` holds 54 route files (plus `__root.tsx`); 11 of them are legacy redirects (`src/lib/legacy-routes.ts`, §3), three legacy paths stay functional (`/anunturi`, `/aprobari`, `/utilizatori`), and `/admin/settings/commissions` is gone. No route imports `@/data/*`. The end-to-end check of task 7.5 (agent edit + upload + submit, PM approve + publish with live sandbox sync, OTA webhook import / cancel live on the owner calendar and reports, sandbox failure, overbooking flag, `ota.webhook.*` audit rows, legacy redirects and role navs, demo mode without network) passed. The older 2026-07-03 notes below describe the first full verification pass.
 
-### Confirmed accurate (no change needed)
+### Verification pass — 2026-07-03
+
+#### Confirmed accurate (no change needed)
 - **§2 Roles** — `Role` union (6 values, no `enum`), `ROLE_HIERARCHY` weights, `hasMinimumRole`/`isSystemAdmin`, demo-role storage (`"demo-role"`, default `"OWNER"`, `SUPER_USER`→`ORG_ADMIN` migration), and all per-role Shell/landing/gate claims.
 - **§3 Routes** — all 55 documented route rows resolve to real files; every `createFileRoute("…")` path matches; hard gates verified (`/listings/$id/edit` AGENT, `/manager/*` PUBLISHING_MANAGER, `/system` sysadmin redirect, `/aprobari` PM gate); all 14 legacy Romanian routes and their content types confirmed. No route file is undocumented (only `__root.tsx`, the root layout, is intentionally unlisted).
 - **§4 State machine** — 9-value `ListingStatus` (mockData.ts + listing.types.ts agree); approve/return/suspend handlers, char thresholds (≥20 / ≥10), and `transitionStatus` service behavior; all 7 checklist "done" conditions; `REQUIRED_DOCS` (line range, keys, required flags); `CHECKLIST_ITEMS`; `canSubmit = overallProgress === 100`; `STATUS_CLASS`/`getListingStatusLabel`.
@@ -1012,7 +1023,7 @@ Every section of this document was checked against the actual source on the `mai
 - **§8 Hooks/utilities** — all custom + query hooks, and all 16 `src/lib/` files with their documented exports (incl. the `NavItem` type name).
 - **§9–§11 i18n & config** — `SUPPORTED_LANGUAGES`/`AppLanguage`, `i18n.ts` bootstrap, `changeLanguage()`, en/ro top-level-key parity (perfectly in sync); `tsconfig.json` (`strict`, `@/*` alias), `vite.config.ts` (delegates to the lovable config), `wrangler.jsonc` (`nodejs_compat`, `main: src/server.ts`), and the `nitro` version.
 
-### Corrections applied
+#### Corrections applied
 - **§1** — `@lovable.dev/vite-tanstack-config` version `2.6.2` → **`2.6.4`**; removed the non-existent `public/` directory from the folder tree; noted the standalone `vite-tsconfig-paths ^6.0.2` dependency.
 - **§3** — `/settings/profile` component `ProfileSettingsPage` → **`SettingsProfilePage`**; noted that `/org` also role-gates (redirects non-`ORG_ADMIN`/`SYSTEM_ADMINISTRATOR`).
 - **§4** — submit transitions straight to **`PENDING_APPROVAL`** (`READY_FOR_APPROVAL` is seed-only, never set by a transition); `REQUIRED_DOCS` entries also carry a `desc` field; added a caveat that Phase-1 handlers mutate `listing.status` directly (via a local `updateListingStatus`) rather than through `transitionStatus`.

@@ -72,6 +72,26 @@ The frontend's `ui/.env` targets the backend at
 Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of the
 in-memory mock data.
 
+### Ports and environment
+
+| Service | Host port | Notes |
+| --- | --- | --- |
+| UI (Vite dev server) | `8080` | `ui/.env`: `VITE_USE_MOCKS` (unset / `"true"` = demo mode, `"false"` = real API), `VITE_API_URL=http://localhost:7003/api` |
+| API (NestJS) | `7003` | `api/.env` (copy `api/.env.example`); `/api` prefix, Socket.io on `/ws` |
+| Postgres | `7001` | `DATABASE_URL` |
+| Redis (BullMQ) | `7002` | `REDIS_URL` |
+| MinIO (S3 / R2 stand-in) | `7004` (console `7005`) | `R2_*` — see "File uploads locally" |
+
+OTA variables (`api/.env`, all optional — the API boots without them; full
+reference in [`api/CLAUDE.md`](./api/CLAUDE.md) §11):
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `OTA_ADAPTER` | `sandbox` | Channel adapter set; only `sandbox` exists (nothing reaches a real channel). |
+| `OTA_SANDBOX_WEBHOOK_SECRET` | unset | HMAC secret of sandbox webhooks; unset → `POST /api/ota/webhooks/*` answers 503. `api/.env.example` ships a dev value. |
+| `OTA_SANDBOX_FAIL_PLATFORMS` | empty | Comma-separated platforms whose sandbox push fails (e.g. `Airbnb`) — to see `FAILED` on `/manager/ota`. |
+| `OTA_SANDBOX_LATENCY_MS` | `0` | Simulated push latency (0..10000) — to watch `PENDING → SYNCING → SYNCED`. |
+
 ### Real-auth mode (UI against the real API)
 
 With `VITE_USE_MOCKS` unset or `"true"` (the default) the UI runs on mock data
@@ -302,18 +322,22 @@ rate limiter).
   organization's real user / property / listing counts and this month's
   revenue (`GET /api/reports/revenue`, 0 on the seed).
 
-> **Status.** The backend implements the full Phase 2 API (auth, organizations,
-> users, properties, listings + state machine, approvals, OTA, files, sessions,
-> branding, notifications, reports, bookings, messages, audit, realtime). In the UI, authentication
-> and the listing flow above run against it when `VITE_USE_MOCKS=false`, as do
-> users, organizations, branding, `/system/sessions` (polled every 30 s), the
-> add-property dialog, all four role dashboards, the notifications bell +
-> `/notifications` inbox (live through the realtime socket), the audit log
-> (`/admin/audit-log`, `/system/audit`), `/owner/calendar`, `/owner/reports`,
-> `/owner/messages` + the contact dialogs, `/owner/properties` (listing status,
-> occupancy and revenue from the bookings calendar), `/agent/properties` and the
-> `/manager/ota` "Sandbox" badge; the remaining screens (`/system/users`, the
-> logs / activity placeholders) still read mock data.
+> **Status — Phase 2 live.** The backend implements the full API (auth,
+> organizations, users, properties, listings + state machine, approvals, OTA,
+> files, sessions, branding, notifications, reports, bookings, messages, audit,
+> realtime). With `VITE_USE_MOCKS=false` every UI screen runs on it — the
+> listing flow with uploads, `/manager/ota`, organizations, users, branding,
+> sessions, the dashboards, notifications, the audit log, the owner calendar /
+> reports / messages / properties and `/agent/properties` — except the
+> placeholders `/system/logs`, `/system/security`, `/system/access-control`,
+> `/system/activity`, `/system/users`, `/system/settings`, `/admin/settings/`
+> (General) and the reports export button, which show demo content in both
+> modes. OTA channels run on the **sandbox** adapter (a "Sandbox" badge on
+> `/manager/ota`; nothing reaches a real OTA); send a test booking with
+> `cd api && npm run ota:webhook -- …` (see "OTA sandbox webhooks" above).
+> Known gaps and the roadmap: [`ui/CLAUDE.md`](./ui/CLAUDE.md) §12 and
+> [`api/CLAUDE.md`](./api/CLAUDE.md) §1. Demo mode (`VITE_USE_MOCKS` unset)
+> makes no network request.
 
 ## Documentation
 
