@@ -222,6 +222,34 @@ review page (approve / return / suspend / publish), the agent listings table
   dashboard) are still local UI state (no API yet), and OTA credentials are sent as an empty object (credential capture
   is a later step).
 
+### OTA sandbox webhooks (inbound bookings)
+
+The API receives channel webhooks at `POST /api/ota/webhooks/:platform`
+(public, HMAC-signed, see `api/CLAUDE.md` §3 OTA "Webhooks"). They import,
+modify and cancel bookings of the listing's property, and update the channel's
+status on `/manager/ota`. With the sandbox adapter you send them yourself:
+
+1. Set `OTA_SANDBOX_WEBHOOK_SECRET` in `api/.env` (the dev value from
+   `api/.env.example` works; unset → every webhook answers 503) and restart the
+   API.
+2. Publish a listing (above) so its channel has an `externalId`
+   (`sbx-<platform lowercase>-<listing id>`, e.g. `sbx-booking-seed-listing-approved`).
+3. From `api/`:
+   ```bash
+   npm run ota:webhook -- --platform Booking --listing sbx-booking-seed-listing-approved \
+     --type booking.created --ref R-100 --arrival 2030-01-10 --departure 2030-01-13 --total 900
+   ```
+   The booking appears on `/owner/calendar` (as `owner@demo.ro`) without a
+   reload. Sending the same event again with `--event-id` is answered as a
+   duplicate; `--type booking.modified` moves it, `--type booking.cancelled --ref R-100`
+   cancels it, `--type listing.status --status error --message "…"` marks the
+   channel failed, and `--secret <wrong>` shows the 401. A stay that overlaps
+   an existing booking is **not** imported: the event fails and the channel's
+   error on `/manager/ota` names the conflicting booking.
+
+Production must rate-limit `/api/ota/webhooks/*` at the edge (the app has no
+rate limiter).
+
 ### Real-mode organizations and branding
 
 - **Pre-login branding by subdomain** — open `http://demo.localhost:8080/login`

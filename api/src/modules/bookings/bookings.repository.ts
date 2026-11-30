@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { BookingStatus, Prisma } from "@prisma/client";
+import { BookingStatus, OtaPlatform, Prisma } from "@prisma/client";
 import { addDays } from "../../common/utils/date-only";
 import { stayError } from "./bookings.util";
 import { lockTenantProperty } from "../../prisma/lock-tenant-property";
@@ -207,17 +207,41 @@ export class BookingsRepository {
     });
   }
 
-  /** Cancels a CONFIRMED booking; null when it is not (or no longer) CONFIRMED in this tenant. */
+  /**
+   * Channel import / webhook path (no tenant context): the booking a channel knows as
+   * `externalRef`, by the unique `(organization_id, source, externalRef)`. Base client + explicit org.
+   */
+  findByExternalRef(
+    organizationId: string,
+    source: OtaPlatform,
+    externalRef: string,
+  ): Promise<{ id: string; property_id: string } | null> {
+    return this.prisma.booking.findFirst({
+      where: { organization_id: organizationId, source, externalRef },
+      select: { id: true, property_id: true },
+    });
+  }
+
+  /**
+   * Cancels a CONFIRMED booking of the organization; null when it is not (or no longer)
+   * CONFIRMED there. Base client + explicit org like the checked writes, so the HTTP route and
+   * the OTA webhook (no tenant context) share it.
+   */
   async cancel(
+    organizationId: string,
     id: string,
     reason: string | null,
     cancelledAt: Date,
   ): Promise<BookingWithProperty | null> {
-    const { count } = await this.prisma.tenant.booking.updateMany({
-      where: { id, status: BookingStatus.CONFIRMED },
+    const { count } = await this.prisma.booking.updateMany({
+      where: { id, organization_id: organizationId, status: BookingStatus.CONFIRMED },
       data: { status: BookingStatus.CANCELLED, cancelledAt, cancelReason: reason },
     });
-    return count === 0 ? null : this.findById(id);
+    if (count === 0) return null;
+    return this.prisma.booking.findFirst({
+      where: { id, organization_id: organizationId },
+      include: WITH_PROPERTY,
+    });
   }
 
   /** Id of the earliest other CONFIRMED stay of the property overlapping `stay`, if any. */

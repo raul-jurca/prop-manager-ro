@@ -102,6 +102,13 @@ enum OtaSyncState {
   FAILED
 }
 
+enum OtaWebhookEventStatus {
+  PROCESSING
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
 enum DeviceType {
   desktop
   tablet
@@ -470,6 +477,7 @@ model Booking {
   created_at      DateTime      @default(now())
   updated_at      DateTime      @updatedAt
 
+  @@unique([organization_id, source, externalRef])
   @@index([organization_id])
   @@index([property_id, checkIn])
   @@index([organization_id, status])
@@ -489,7 +497,26 @@ model OtaSync {
   updated_at      DateTime     @updatedAt
 
   @@unique([listing_id, platform])
+  @@unique([platform, externalId])
   @@index([organization_id])
+}
+
+/// One inbound OTA webhook event (dedupe + processing log). The raw payload is NOT stored
+/// (guest PII). organization_id is null until the event's channel is resolved.
+model OtaWebhookEvent {
+  id              String                @id @default(cuid())
+  platform        OtaPlatform
+  eventId         String
+  type            String
+  organization_id String?
+  status          OtaWebhookEventStatus @default(PROCESSING)
+  error           String?
+  bookingId       String?
+  receivedAt      DateTime              @default(now())
+  processedAt     DateTime?
+
+  @@unique([platform, eventId])
+  @@index([organization_id, receivedAt])
 }
 
 // ─────────────────────────────────────────────────────────────

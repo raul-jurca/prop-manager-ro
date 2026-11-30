@@ -8,5 +8,7 @@ import { BookingsService } from "./bookings.service";
   imports: [RealtimeModule],
   controllers: [BookingsController],
   providers: [BookingsService, BookingsRepository],
+  // OtaModule imports it for the webhook booking import (BookingsModule must not import OtaModule).
+  exports: [BookingsService],
 })
 export class BookingsModule {}

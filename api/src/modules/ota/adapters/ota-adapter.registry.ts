@@ -18,9 +18,14 @@ export class OtaAdapterRegistry {
     }
   }
 
+  /** The adapter for `platform`, or undefined when none is registered. */
+  find(platform: OtaPlatform): OtaChannelAdapter | undefined {
+    return this.byPlatform.get(platform);
+  }
+
   /** The adapter for `platform`; a non-retryable OtaAdapterError when none is registered. */
   get(platform: OtaPlatform): OtaChannelAdapter {
-    const adapter = this.byPlatform.get(platform);
+    const adapter = this.find(platform);
     if (!adapter) {
       throw new OtaAdapterError(`No adapter for ${platform}`, { retryable: false });
     }

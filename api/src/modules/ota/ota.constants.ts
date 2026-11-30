@@ -1,5 +1,7 @@
 /** BullMQ queue that drives OTA channel synchronisation. */
 export const OTA_SYNC_QUEUE = "ota-sync";
+/** `OtaSync.lastError` (and a webhook event's `error`) is cut to this many characters. */
+export const OTA_LAST_ERROR_MAX = 500;
 /** Job name added to the OTA_SYNC_QUEUE. */
 export const OTA_SYNC_JOB = "sync";
 /**

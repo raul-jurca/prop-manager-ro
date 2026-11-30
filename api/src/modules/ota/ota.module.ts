@@ -1,6 +1,7 @@
 import { BullModule, BullRootModuleOptions } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { BookingsModule } from "../bookings/bookings.module";
 import { RealtimeModule } from "../realtime/realtime.module";
 import { RealtimeService } from "../realtime/realtime.service";
 import { OtaAdapterRegistry } from "./adapters/ota-adapter.registry";
@@ -11,6 +12,9 @@ import { OTA_SYNC_QUEUE } from "./ota.constants";
 import { OtaRepository } from "./ota.repository";
 import { OtaService } from "./ota.service";
 import { OtaSyncProcessor } from "./ota-sync.processor";
+import { OtaWebhooksController } from "./ota-webhooks.controller";
+import { OtaWebhooksRepository } from "./ota-webhooks.repository";
+import { OtaWebhooksService } from "./ota-webhooks.service";
 import { OTA_REALTIME } from "./ota.types";
 
 /**
@@ -39,12 +43,16 @@ export function bullRootOptions(config: ConfigService): BullRootModuleOptions {
     // Plan 10 (Realtime) has landed and exports RealtimeService, so the OTA module consumes the
     // real emitter (via OTA_REALTIME below) rather than the plan's interim no-op default.
     RealtimeModule,
+    // Webhook booking import (BookingsService). BookingsModule does not import OtaModule: no cycle.
+    BookingsModule,
   ],
-  controllers: [OtaController],
+  controllers: [OtaController, OtaWebhooksController],
   providers: [
     OtaService,
     OtaRepository,
     OtaSyncProcessor,
+    OtaWebhooksService,
+    OtaWebhooksRepository,
     // Channel adapters (sandbox today; OTA_ADAPTER selects the set) + the per-platform lookup.
     // buildOtaAdapters logs a warning when production runs on the sandbox.
     otaAdaptersProvider,

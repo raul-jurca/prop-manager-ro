@@ -6,7 +6,8 @@ import { AppModule } from "./app.module";
 import { buildCorsOptions } from "./cors";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // rawBody: OTA webhooks verify an HMAC over the exact request bytes (`req.rawBody`).
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
 
   // Parse cookies (refresh token travels as an httpOnly cookie).
