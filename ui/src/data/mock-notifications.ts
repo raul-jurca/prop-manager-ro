@@ -31,7 +31,7 @@ const SEEDS: Seed[] = [
   { key: "n5", category: "booking", ago: 3 * HOUR, read: false, href: "/owner/calendar" },
   { key: "n6", category: "message", ago: 4 * HOUR, read: false, href: "/owner/messages" },
   { key: "n7", category: "listing", ago: DAY, read: true, href: "/manager/ota" },
-  { key: "n8", category: "approval", ago: DAY + HOUR, read: true, href: "/checklist" },
+  { key: "n8", category: "approval", ago: DAY + HOUR, read: true, href: "/anunturi" },
   { key: "n9", category: "message", ago: 2 * DAY, read: true, href: "/owner/messages" },
   { key: "n10", category: "system", ago: 3 * DAY, read: true },
   { key: "m1", category: "booking", ago: 4 * DAY, read: true, href: "/owner/calendar" },

@@ -59,7 +59,6 @@ import { Route as AdminAuditLogRouteImport } from './routes/admin.audit-log'
 import { Route as AdminSettingsIndexRouteImport } from './routes/admin.settings.index'
 import { Route as OrgSettingsBrandingRouteImport } from './routes/org.settings.branding'
 import { Route as ListingsIdEditRouteImport } from './routes/listings.$id.edit'
-import { Route as AdminSettingsCommissionsRouteImport } from './routes/admin.settings.commissions'
 import { Route as AdminSettingsBrandingRouteImport } from './routes/admin.settings.branding'
 import { Route as OwnerListingsIdPreviewRouteImport } from './routes/owner.listings.$id.preview'
 import { Route as ManagerListingsIdReviewRouteImport } from './routes/manager.listings.$id.review'
@@ -314,12 +313,6 @@ const ListingsIdEditRoute = ListingsIdEditRouteImport.update({
   path: '/listings/$id/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSettingsCommissionsRoute =
-  AdminSettingsCommissionsRouteImport.update({
-    id: '/commissions',
-    path: '/commissions',
-    getParentRoute: () => AdminSettingsRoute,
-  } as any)
 const AdminSettingsBrandingRoute = AdminSettingsBrandingRouteImport.update({
   id: '/branding',
   path: '/branding',
@@ -385,7 +378,6 @@ export interface FileRoutesByFullPath {
   '/system/users': typeof SystemUsersRoute
   '/system/': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
-  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
@@ -439,7 +431,6 @@ export interface FileRoutesByTo {
   '/system/users': typeof SystemUsersRoute
   '/system': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
-  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings': typeof AdminSettingsIndexRoute
@@ -496,7 +487,6 @@ export interface FileRoutesById {
   '/system/users': typeof SystemUsersRoute
   '/system/': typeof SystemIndexRoute
   '/admin/settings/branding': typeof AdminSettingsBrandingRoute
-  '/admin/settings/commissions': typeof AdminSettingsCommissionsRoute
   '/listings/$id/edit': typeof ListingsIdEditRoute
   '/org/settings/branding': typeof OrgSettingsBrandingRoute
   '/admin/settings/': typeof AdminSettingsIndexRoute
@@ -554,7 +544,6 @@ export interface FileRouteTypes {
     | '/system/users'
     | '/system/'
     | '/admin/settings/branding'
-    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/org/settings/branding'
     | '/admin/settings/'
@@ -608,7 +597,6 @@ export interface FileRouteTypes {
     | '/system/users'
     | '/system'
     | '/admin/settings/branding'
-    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/org/settings/branding'
     | '/admin/settings'
@@ -664,7 +652,6 @@ export interface FileRouteTypes {
     | '/system/users'
     | '/system/'
     | '/admin/settings/branding'
-    | '/admin/settings/commissions'
     | '/listings/$id/edit'
     | '/org/settings/branding'
     | '/admin/settings/'
@@ -1062,13 +1049,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListingsIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/settings/commissions': {
-      id: '/admin/settings/commissions'
-      path: '/commissions'
-      fullPath: '/admin/settings/commissions'
-      preLoaderRoute: typeof AdminSettingsCommissionsRouteImport
-      parentRoute: typeof AdminSettingsRoute
-    }
     '/admin/settings/branding': {
       id: '/admin/settings/branding'
       path: '/branding'
@@ -1144,13 +1124,11 @@ const SystemRouteWithChildren =
 
 interface AdminSettingsRouteChildren {
   AdminSettingsBrandingRoute: typeof AdminSettingsBrandingRoute
-  AdminSettingsCommissionsRoute: typeof AdminSettingsCommissionsRoute
   AdminSettingsIndexRoute: typeof AdminSettingsIndexRoute
 }
 
 const AdminSettingsRouteChildren: AdminSettingsRouteChildren = {
   AdminSettingsBrandingRoute: AdminSettingsBrandingRoute,
-  AdminSettingsCommissionsRoute: AdminSettingsCommissionsRoute,
   AdminSettingsIndexRoute: AdminSettingsIndexRoute,
 }
 

@@ -10,7 +10,12 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 
-function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
+interface BadgeValue {
+  value: string | number;
+  tone?: "default" | "warning" | "info";
+}
+
+function NavBadge({ badge }: { badge: BadgeValue }) {
   const tone = badge.tone ?? "default";
   const cls = {
     default: "bg-sidebar-foreground/15 text-sidebar-foreground",
@@ -30,7 +35,7 @@ function NavBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
 }
 
 /** A nav badge in the row's top-right corner. */
-function CornerBadge({ badge }: { badge: NonNullable<NavItem["badge"]> }) {
+function CornerBadge({ badge }: { badge: BadgeValue }) {
   return (
     <span className="absolute top-2 right-2">
       <NavBadge badge={badge} />
@@ -80,7 +85,7 @@ function NavRow({
           className="absolute left-0 top-1/2 -translate-y-1/2 h-10 w-[3px] rounded-r-full bg-primary"
         />
       )}
-      {LiveBadge ? <LiveBadge /> : item.badge && <CornerBadge badge={item.badge} />}
+      {LiveBadge && <LiveBadge />}
       <span
         className={cn(
           "flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors",

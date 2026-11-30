@@ -3,14 +3,9 @@ import {
   Building2,
   CalendarDays,
   Wallet,
-  ListChecks,
-  Camera,
-  Send,
   CheckCircle2,
-  Globe2,
   Users,
   Building,
-  ScrollText,
   LayoutDashboard,
   MessageSquare,
   type LucideIcon,
@@ -79,8 +74,7 @@ export interface NavItem {
   /** i18n key, e.g. "nav.dashboard". */
   labelKey: string;
   icon: LucideIcon;
-  badge?: { value: string | number; tone?: "default" | "warning" | "info" };
-  /** A badge computed at runtime by the sidebar (`LIVE_BADGES`); takes precedence over `badge`. */
+  /** A badge computed at runtime by the sidebar (`LIVE_BADGES`). */
   liveBadge?: "unreadMessages";
   /** Optional short caption rendered under the label. */
   caption?: string;
@@ -160,31 +154,6 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
       caption: "În lucru",
       captionKey: "navCaption.agent.listings",
     },
-    {
-      to: "/fotografii",
-      label: "Fotografii",
-      labelKey: "nav.photos",
-      icon: Camera,
-      caption: "Bibliotecă media",
-      captionKey: "navCaption.agent.photos",
-    },
-    {
-      to: "/checklist",
-      label: "Checklist",
-      labelKey: "nav.checklist",
-      icon: ListChecks,
-      caption: "Pași rămași",
-      captionKey: "navCaption.agent.checklist",
-    },
-    {
-      to: "/trimitere",
-      label: "Trimite spre aprobare",
-      labelKey: "nav.submitForApproval",
-      icon: Send,
-      badge: { value: 2, tone: "warning" },
-      caption: "Trimise managerului",
-      captionKey: "navCaption.agent.submit",
-    },
   ],
   PUBLISHING_MANAGER: [
     {
@@ -200,17 +169,8 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
       label: "Aprobări",
       labelKey: "nav.approvals",
       icon: CheckCircle2,
-      badge: { value: 8, tone: "warning" },
       caption: "Cozi de revizuit",
       captionKey: "navCaption.manager.approvals",
-    },
-    {
-      to: "/publicate",
-      label: "Publicate",
-      labelKey: "nav.published",
-      icon: Globe2,
-      caption: "Live pe OTA",
-      captionKey: "navCaption.manager.published",
     },
     {
       to: "/manager/ota",
@@ -271,14 +231,6 @@ export const ROLE_NAV: Record<Role, NavItem[]> = {
       icon: LayoutDashboard,
       caption: "Vedere generală",
       captionKey: "navCaption.dev.dashboard",
-    },
-    {
-      to: "/loguri",
-      label: "Loguri sistem",
-      labelKey: "nav.systemLogs",
-      icon: ScrollText,
-      caption: "Diagnostice & erori",
-      captionKey: "navCaption.dev.logs",
     },
   ],
 };

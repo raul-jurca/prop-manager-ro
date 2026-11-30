@@ -6,7 +6,7 @@ describe("resolveDashboardPath", () => {
   it.each<[Role, string]>([
     ["SYSTEM_ADMINISTRATOR", "/system/dashboard"],
     ["ORG_ADMIN", "/org/details"],
-    ["DEVELOPER", "/loguri"],
+    ["DEVELOPER", "/"],
     ["PUBLISHING_MANAGER", "/"],
     ["AGENT", "/"],
     ["OWNER", "/"],
