@@ -2,7 +2,14 @@ import { USE_MOCKS } from "@/lib/use-mocks";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { delay } from "@/lib/delay";
 import { buildMockOtaChannel, buildMockOtaGroups, mockListingTitle } from "@/data/mock-ota";
-import type { OtaChannel, OtaChannelGroup, OtaCredentials, OtaPlatform } from "@/types/ota.types";
+import { OTA_PLATFORMS } from "@/lib/ota-rows";
+import type {
+  OtaAdapterInfo,
+  OtaChannel,
+  OtaChannelGroup,
+  OtaCredentials,
+  OtaPlatform,
+} from "@/types/ota.types";
 
 // In-memory mock store (demo mode only).
 let mockGroups: OtaChannelGroup[] = buildMockOtaGroups();
@@ -40,6 +47,16 @@ export const otaService = {
       return mockGroups.map((g) => ({ ...g, channels: [...g.channels] }));
     }
     const res = await apiClient.get<{ data: OtaChannelGroup[] }>("/ota/channels");
+    return res.data;
+  },
+
+  /** The adapter mode the API runs; demo mode is always the sandbox, without webhooks. */
+  async getAdapterInfo(): Promise<OtaAdapterInfo> {
+    if (USE_MOCKS) {
+      await delay(100);
+      return { mode: "sandbox", webhooksEnabled: false, platforms: [...OTA_PLATFORMS] };
+    }
+    const res = await apiClient.get<{ data: OtaAdapterInfo }>("/ota/adapter");
     return res.data;
   },
 

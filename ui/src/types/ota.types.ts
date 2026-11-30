@@ -27,3 +27,14 @@ export interface OtaChannelGroup {
 
 /** Channel-manager credentials sent on connect (never stored client-side). */
 export type OtaCredentials = Record<string, unknown>;
+
+/** Which OTA adapters the API runs (`mixed` = sandbox and live per platform); only `sandbox` ships today. */
+export type OtaAdapterMode = "sandbox" | "live" | "mixed";
+
+/** `GET /ota/adapter` — the API's adapter mode, webhook readiness and supported platforms. */
+export interface OtaAdapterInfo {
+  mode: OtaAdapterMode;
+  /** True once every adapter can verify inbound webhooks (a webhook secret is set). */
+  webhooksEnabled: boolean;
+  platforms: OtaPlatform[];
+}

@@ -19,6 +19,7 @@ import {
   blockOnDay,
   bookingOnDay,
   guestShort,
+  groupByProperty,
   monthRange,
   monthStats,
   occupancyPct,
@@ -32,17 +33,6 @@ import type { Booking, CalendarBlock } from "@/types/booking.types";
 export const Route = createFileRoute("/owner/calendar")({
   component: OwnerCalendarPage,
 });
-
-/** Group rows by `property_id` (the calendar read covers every property of the owner). */
-function byProperty<T extends { property_id: string }>(rows: T[]): Map<string, T[]> {
-  const map = new Map<string, T[]>();
-  for (const row of rows) {
-    const list = map.get(row.property_id);
-    if (list) list.push(row);
-    else map.set(row.property_id, [row]);
-  }
-  return map;
-}
 
 function OwnerCalendarPage() {
   const { t, i18n } = useTranslation();
@@ -69,11 +59,11 @@ function OwnerCalendarPage() {
     [propertiesQuery.data, currentUser.id],
   );
   const bookingsByProperty = useMemo(
-    () => byProperty(calendarQuery.data?.bookings ?? []),
+    () => groupByProperty(calendarQuery.data?.bookings ?? []),
     [calendarQuery.data],
   );
   const blocksByProperty = useMemo(
-    () => byProperty(calendarQuery.data?.blocks ?? []),
+    () => groupByProperty(calendarQuery.data?.blocks ?? []),
     [calendarQuery.data],
   );
 

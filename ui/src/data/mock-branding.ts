@@ -44,7 +44,7 @@ export const BRANDING_BY_SLUG: Record<string, TenantBranding> = {
 const LS_PREFIX = "branding-";
 
 /** Hydrate any previously-saved overrides from localStorage. */
-export function hydrateBrandingFromStorage() {
+function hydrateBrandingFromStorage() {
   if (typeof window === "undefined") return;
   const orgIds = new Set(Object.keys(MOCK_BRANDING));
   // Also orgs saved later that have no seeded entry (e.g. a system org `sysorg-3`).

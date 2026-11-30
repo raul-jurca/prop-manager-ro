@@ -1,7 +1,7 @@
 // Demo-mode (USE_MOCKS) file store: what `filesService.upload` "stored" in this tab. Object URLs
 // live as long as the page; nothing is persisted.
 
-export interface MockFile {
+interface MockFile {
   url: string;
   fileName: string;
   mimeType: string;

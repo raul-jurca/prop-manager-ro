@@ -13,6 +13,19 @@ export function monthRange(year: number, month: number): { from: string; to: str
   return { from: toYmd(new Date(year, month, 1)), to: toYmd(new Date(year, month + 1, 0)) };
 }
 
+/** Rows grouped by `property_id` (a calendar read covers every property in scope). */
+export function groupByProperty<T extends { property_id: string }>(
+  rows: readonly T[],
+): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = map.get(row.property_id);
+    if (list) list.push(row);
+    else map.set(row.property_id, [row]);
+  }
+  return map;
+}
+
 /** The confirmed booking occupying the night of `ymd` (`check_in ≤ ymd < check_out`). */
 export function bookingOnDay(bookings: Booking[], ymd: string): Booking | undefined {
   return bookings.find((b) => b.status === "CONFIRMED" && b.check_in <= ymd && ymd < b.check_out);

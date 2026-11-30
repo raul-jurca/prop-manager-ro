@@ -1287,7 +1287,8 @@
       "colChecklist": "Progres checklist",
       "colLastActivity": "Ultima activitate",
       "needsAttention": "Necesită atenție",
-      "noListing": "Fără anunț",
+      "emptyTitle": "Nicio proprietate alocată",
+      "emptyDesc": "Proprietățile apar aici după ce unul dintre anunțurile lor îți este alocat.",
       "editListing": "Editează anunțul",
       "waitingApproval": "În așteptarea aprobării",
       "contactOwner": "Contactează proprietarul",
@@ -1634,6 +1635,8 @@
     "ota": {
       "title": "Management platforme OTA",
       "subtitle": "Controlează publicarea anunțurilor pe canalele de distribuție.",
+      "sandbox": "Sandbox",
+      "sandboxHint": "API-ul rulează adaptoarele de canal sandbox: publicările și webhook-urile sunt simulate și nimic nu ajunge la Booking.com, Airbnb, Vrbo sau Expedia.",
       "syncNow": "Sincronizează acum",
       "channelManager": "Channel Manager:",
       "connectedHostaway": "Conectat (Hostaway)",

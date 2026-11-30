@@ -310,10 +310,10 @@ rate limiter).
 > add-property dialog, all four role dashboards, the notifications bell +
 > `/notifications` inbox (live through the realtime socket), the audit log
 > (`/admin/audit-log`, `/system/audit`), `/owner/calendar`, `/owner/reports`,
-> `/owner/messages` + the contact dialogs and the owner's property list; the
-> remaining screens (`/agent/properties` list, `/system/users`, the logs /
-> activity placeholders) still read mock data and are being switched over
-> service by service.
+> `/owner/messages` + the contact dialogs, `/owner/properties` (listing status,
+> occupancy and revenue from the bookings calendar), `/agent/properties` and the
+> `/manager/ota` "Sandbox" badge; the remaining screens (`/system/users`, the
+> logs / activity placeholders) still read mock data.
 
 ## Documentation
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +36,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorState } from "@/components/shared/query-error-state";
 import { useAuth } from "@/lib/auth-context";
@@ -56,6 +57,7 @@ import { useProperties } from "@/hooks/queries/use-properties";
 import {
   useConnectOta,
   useDisconnectOta,
+  useOtaAdapterInfo,
   useOtaChannels,
   useResyncOta,
 } from "@/hooks/queries/use-ota";
@@ -102,6 +104,8 @@ function OtaManagement() {
   const listingsQuery = useListings(organization?.id);
   const propertiesQuery = useProperties(organization?.id);
   const channelsQuery = useOtaChannels();
+  // Nothing shows while it loads or when it fails: the badge is informational only.
+  const isSandbox = useOtaAdapterInfo().data?.mode === "sandbox";
   const connect = useConnectOta();
   const disconnect = useDisconnectOta();
   const resync = useResyncOta();
@@ -290,9 +294,12 @@ function OtaManagement() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {t("manager.ota.title")}
-          </h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              {t("manager.ota.title")}
+            </h1>
+            {isSandbox && <SandboxBadge />}
+          </div>
           <p className="text-sm text-muted-foreground mt-1">{t("manager.ota.subtitle")}</p>
         </div>
         <Button
@@ -598,5 +605,27 @@ function PlatformCell({
         className={cn(state === "on" && "data-[state=checked]:bg-emerald-600")}
       />
     </div>
+  );
+}
+
+/** Shown while the API runs the sandbox channel adapters (nothing reaches a real channel). */
+function SandboxBadge() {
+  const { t } = useTranslation();
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Badge
+            variant="outline"
+            tabIndex={0}
+            className="gap-1 border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+          >
+            <FlaskConical className="h-3 w-3" />
+            {t("manager.ota.sandbox")}
+          </Badge>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">{t("manager.ota.sandboxHint")}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }

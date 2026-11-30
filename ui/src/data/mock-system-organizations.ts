@@ -306,12 +306,6 @@ export function deleteSystemOrganization(id: string) {
   _orgs = _orgs.filter((o) => o.id !== id);
 }
 
-export function setOrgMaxUsers(id: string, maxUsers: number) {
-  const org = _orgs.find((o) => o.id === id);
-  if (!org) return;
-  org.maxUsers = maxUsers;
-}
-
 export function setOrgCurrentUserCount(id: string, count: number) {
   const org = _orgs.find((o) => o.id === id);
   if (!org) return;

@@ -45,7 +45,14 @@ import { useAuth } from "@/lib/auth-context";
 import { startThreadErrorMessage } from "@/lib/mutation-errors";
 import { useStartThread } from "@/hooks/queries/use-messages";
 import { useProperties } from "@/hooks/queries/use-properties";
-import { listings, type ListingStatus, type Property } from "@/data/mockData";
+import { useListings } from "@/hooks/queries/use-listings";
+import { useBookingCalendar } from "@/hooks/queries/use-bookings";
+import { monthRange } from "@/lib/booking-calendar";
+import { retryFailed } from "@/lib/query-retry";
+import { latestListingByProperty } from "@/lib/dashboard-rows";
+import { ownerPropertyStats, type OwnerPropertyStats } from "@/lib/owner-properties";
+import type { ListingStatus } from "@/types/listing.types";
+import type { Property } from "@/types/property.types";
 
 export const Route = createFileRoute("/owner/properties")({
   component: OwnerPropertiesPage,
@@ -63,25 +70,23 @@ const STATUS_FILTER_VALUES = [
 
 const CITY_FILTERS = ["Toate", "Cluj-Napoca", "București", "Brașov", "Timișoara"];
 
-// Deterministic mock metrics per property
-const OCCUPANCY: Record<string, number> = {
-  "prop-1": 86,
-  "prop-2": 72,
-  "prop-3": 54,
-  "prop-4": 38,
-};
-const REVENUE: Record<string, number> = {
-  "prop-1": 6240,
-  "prop-2": 3240,
-  "prop-3": 2030,
-  "prop-4": 1480,
-};
-
 const ronFormatter = new Intl.NumberFormat("ro-RO");
 
-function getListingStatus(propertyId: string): ListingStatus {
-  return listings.find((l) => l.property_id === propertyId)?.status ?? "DRAFT";
+/** What a card / row / the details dialog shows beyond the property; `null` = "—" (loading or failed). */
+interface PropertyFigures {
+  listingStatus: ListingStatus | null;
+  /** The current month, the same numbers as `/owner/calendar`. */
+  stats: OwnerPropertyStats | null;
 }
+
+type FiguresOf = (propertyId: string) => PropertyFigures;
+
+const NO_VALUE = "—";
+
+const occupancyText = (stats: OwnerPropertyStats | null) =>
+  stats ? `${stats.occupancy}%` : NO_VALUE;
+const revenueText = (stats: OwnerPropertyStats | null) =>
+  stats ? `${ronFormatter.format(stats.revenue)} RON` : NO_VALUE;
 
 function OwnerPropertiesPage() {
   const { t } = useTranslation();
@@ -99,8 +104,15 @@ function OwnerPropertiesPage() {
     const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
     return saved === "table" ? "table" : "card";
   });
-  // The API scopes properties to the signed-in owner; the demo store holds every owner's.
+  // The API scopes properties and listings to the signed-in owner; the demo store holds every owner's.
   const propertiesQuery = useProperties();
+  const listingsQuery = useListings();
+  // The current month for every property in one call, as on `/owner/calendar`.
+  const [today] = useState(() => new Date());
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const range = useMemo(() => monthRange(year, month), [year, month]);
+  const calendarQuery = useBookingCalendar(range);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -112,6 +124,28 @@ function OwnerPropertiesPage() {
     () => (propertiesQuery.data ?? []).filter((p) => p.owner_id === currentUser.id),
     [propertiesQuery.data, currentUser.id],
   );
+
+  const latestListings = useMemo(
+    () => (listingsQuery.data ? latestListingByProperty(listingsQuery.data) : null),
+    [listingsQuery.data],
+  );
+  const stats = useMemo(
+    () =>
+      calendarQuery.data
+        ? ownerPropertyStats(
+            calendarQuery.data.bookings,
+            ownerProps.map((p) => p.id),
+            year,
+            month,
+          )
+        : null,
+    [calendarQuery.data, ownerProps, year, month],
+  );
+  const figuresOf: FiguresOf = (id) => ({
+    // Listings loaded: the latest listing's status, DRAFT when the property has none.
+    listingStatus: latestListings ? (latestListings.get(id)?.status ?? "DRAFT") : null,
+    stats: stats?.get(id) ?? null,
+  });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -223,6 +257,11 @@ function OwnerPropertiesPage() {
             </CardContent>
           </Card>
 
+          {/* The list still renders; the status / occupancy / revenue show "—" until a retry. */}
+          {(listingsQuery.isError || calendarQuery.isError) && (
+            <QueryErrorState onRetry={retryFailed(listingsQuery, calendarQuery)} />
+          )}
+
           <div className="text-sm text-muted-foreground">
             {t("property.countFound", { count: filtered.length })}
           </div>
@@ -239,6 +278,7 @@ function OwnerPropertiesPage() {
                 <PropertyCard
                   key={p.id}
                   property={p}
+                  figures={figuresOf(p.id)}
                   onContact={() => setContactProp(p)}
                   onDetails={() => setDetailsProp(p)}
                 />
@@ -247,6 +287,7 @@ function OwnerPropertiesPage() {
           ) : (
             <PropertyTable
               rows={filtered}
+              figuresOf={figuresOf}
               onContact={(p) => setContactProp(p)}
               onDetails={(p) => setDetailsProp(p)}
             />
@@ -268,6 +309,7 @@ function OwnerPropertiesPage() {
 
       <PropertyDetailsDialog
         property={detailsProp}
+        figuresOf={figuresOf}
         onOpenChange={(open) => !open && setDetailsProp(null)}
       />
     </div>
@@ -276,15 +318,14 @@ function OwnerPropertiesPage() {
 
 interface PropertyCardProps {
   property: Property;
+  figures: PropertyFigures;
   onContact: () => void;
   onDetails: () => void;
 }
 
-function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
+function PropertyCard({ property, figures, onContact, onDetails }: PropertyCardProps) {
   const { t } = useTranslation();
-  const occupancy = OCCUPANCY[property.id] ?? 60;
-  const revenue = REVENUE[property.id] ?? 2000;
-  const listingStatus = getListingStatus(property.id);
+  const { listingStatus, stats } = figures;
 
   return (
     <Card className="overflow-hidden flex flex-col">
@@ -315,18 +356,20 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
           </span>
         </div>
 
-        <ListingStatusBadge status={listingStatus} className="w-fit" />
+        <ListingStatusCell status={listingStatus} className="w-fit" />
 
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>{t("property.card.occupancyThisMonth")}</span>
-            <span className="tabular-nums font-medium text-foreground">{occupancy}%</span>
+            <span className="tabular-nums font-medium text-foreground">{occupancyText(stats)}</span>
           </div>
-          <Progress value={occupancy} className="h-1.5" />
+          <Progress value={stats?.occupancy ?? 0} className="h-1.5" />
         </div>
 
         <div className="text-sm font-semibold text-emerald-600">
-          {t("property.card.revenue", { value: ronFormatter.format(revenue) })}
+          {stats
+            ? t("property.card.revenue", { value: ronFormatter.format(stats.revenue) })
+            : NO_VALUE}
         </div>
 
         <div className="mt-auto flex gap-2 pt-2">
@@ -344,11 +387,12 @@ function PropertyCard({ property, onContact, onDetails }: PropertyCardProps) {
 
 interface PropertyTableProps {
   rows: Property[];
+  figuresOf: FiguresOf;
   onContact: (p: Property) => void;
   onDetails: (p: Property) => void;
 }
 
-function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
+function PropertyTable({ rows, figuresOf, onContact, onDetails }: PropertyTableProps) {
   const { t } = useTranslation();
   return (
     <Card className="overflow-hidden">
@@ -369,9 +413,7 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
           </TableHeader>
           <TableBody>
             {rows.map((p) => {
-              const occupancy = OCCUPANCY[p.id] ?? 60;
-              const revenue = REVENUE[p.id] ?? 2000;
-              const listingStatus = getListingStatus(p.id);
+              const { listingStatus, stats } = figuresOf(p.id);
               return (
                 <TableRow key={p.id}>
                   <TableCell>
@@ -395,18 +437,18 @@ function PropertyTable({ rows, onContact, onDetails }: PropertyTableProps) {
                     {t("property.card.sqm", { value: p.floor_area ?? 0 })}
                   </TableCell>
                   <TableCell>
-                    <ListingStatusBadge status={listingStatus} />
+                    <ListingStatusCell status={listingStatus} />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Progress value={occupancy} className="h-1.5 flex-1" />
+                      <Progress value={stats?.occupancy ?? 0} className="h-1.5 flex-1" />
                       <span className="text-xs tabular-nums text-foreground w-9 text-right">
-                        {occupancy}%
+                        {occupancyText(stats)}
                       </span>
                     </div>
                   </TableCell>
                   <TableCell className="text-right text-sm font-semibold text-emerald-600 tabular-nums">
-                    {ronFormatter.format(revenue)} RON
+                    {revenueText(stats)}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -631,10 +673,11 @@ function ContactAgentDialog({ property, onOpenChange }: ContactAgentDialogProps)
 
 interface PropertyDetailsDialogProps {
   property: Property | null;
+  figuresOf: FiguresOf;
   onOpenChange: (open: boolean) => void;
 }
 
-function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialogProps) {
+function PropertyDetailsDialog({ property, figuresOf, onOpenChange }: PropertyDetailsDialogProps) {
   const { t } = useTranslation();
   if (!property) {
     return (
@@ -643,9 +686,7 @@ function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialog
       </Dialog>
     );
   }
-  const occupancy = OCCUPANCY[property.id] ?? 60;
-  const revenue = REVENUE[property.id] ?? 2000;
-  const listingStatus = getListingStatus(property.id);
+  const { listingStatus, stats } = figuresOf(property.id);
 
   return (
     <Dialog open={!!property} onOpenChange={onOpenChange}>
@@ -665,7 +706,7 @@ function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialog
             <div className="min-w-0 space-y-1">
               <h3 className="text-lg font-semibold text-foreground">{property.name}</h3>
               <p className="text-sm text-muted-foreground">{property.address}</p>
-              <ListingStatusBadge status={listingStatus} className="mt-1" />
+              <ListingStatusCell status={listingStatus} className="mt-1" />
             </div>
           </div>
 
@@ -703,11 +744,11 @@ function PropertyDetailsDialog({ property, onOpenChange }: PropertyDetailsDialog
               title={t("property.detailsDialog.performance")}
               className="sm:col-span-2"
             >
-              <DetailRow label={t("property.detailsDialog.occupancy")} value={`${occupancy}%`} />
               <DetailRow
-                label={t("property.detailsDialog.revenue")}
-                value={`${ronFormatter.format(revenue)} RON`}
+                label={t("property.detailsDialog.occupancy")}
+                value={occupancyText(stats)}
               />
+              <DetailRow label={t("property.detailsDialog.revenue")} value={revenueText(stats)} />
             </DetailSection>
           </div>
         </div>
@@ -748,4 +789,16 @@ function DetailRow({ label, value }: { label: string; value: string }) {
       <span className="font-medium text-foreground text-right">{value}</span>
     </div>
   );
+}
+
+/** The listing status badge, or "—" while the listings load (or failed). */
+function ListingStatusCell({
+  status,
+  className,
+}: {
+  status: ListingStatus | null;
+  className?: string;
+}) {
+  if (!status) return <span className="text-sm text-muted-foreground">{NO_VALUE}</span>;
+  return <ListingStatusBadge status={status} className={className} />;
 }

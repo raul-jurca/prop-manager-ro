@@ -1287,7 +1287,8 @@
       "colChecklist": "Checklist Progress",
       "colLastActivity": "Last Activity",
       "needsAttention": "Needs Attention",
-      "noListing": "No listing",
+      "emptyTitle": "No assigned properties",
+      "emptyDesc": "Properties appear here once one of their listings is assigned to you.",
       "editListing": "Edit Listing",
       "waitingApproval": "Awaiting approval",
       "contactOwner": "Contact Owner",
@@ -1632,6 +1633,8 @@
     "ota": {
       "title": "OTA Platform Management",
       "subtitle": "Control listing publication on distribution channels.",
+      "sandbox": "Sandbox",
+      "sandboxHint": "The API runs the sandbox channel adapters: pushes and webhooks are simulated and nothing reaches Booking.com, Airbnb, Vrbo or Expedia.",
       "syncNow": "Sync now",
       "channelManager": "Channel Manager:",
       "connectedHostaway": "Connected (Hostaway)",

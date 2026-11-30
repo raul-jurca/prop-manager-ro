@@ -63,4 +63,16 @@ describe("otaService (real API)", () => {
       body: undefined,
     });
   });
+
+  it("getAdapterInfo GETs /ota/adapter and unwraps { data }", async () => {
+    const info = { mode: "sandbox", webhooksEnabled: true, platforms: ["Booking", "Airbnb"] };
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: info }));
+
+    await expect(otaService.getAdapterInfo()).resolves.toEqual(info);
+    expect(fetchCall(fetchMock)).toEqual({
+      url: `${BASE}/ota/adapter`,
+      method: "GET",
+      body: undefined,
+    });
+  });
 });

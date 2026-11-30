@@ -2,7 +2,15 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { AlertTriangle, Filter, Pencil, Search, Send, MessageSquare } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  Filter,
+  MessageSquare,
+  Pencil,
+  Search,
+  Send,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,102 +42,59 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TableSkeleton } from "@/components/ui/loading-skeletons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ListingStatusBadge } from "@/components/listings/listing-status-badge";
+import { QueryErrorState } from "@/components/shared/query-error-state";
 
 import { useAuth } from "@/lib/auth-context";
 import { counterpart } from "@/lib/message-display";
 import { startThreadErrorMessage } from "@/lib/mutation-errors";
 import { cn } from "@/lib/utils";
-import { useStartThread } from "@/hooks/queries/use-messages";
+import { USE_MOCKS } from "@/lib/use-mocks";
+import { formatDate } from "@/lib/format-date";
+import { agentChecklistProgress, DEMO_CHECKLIST_PROGRESS } from "@/lib/dashboard-rows";
 import {
-  listings,
-  properties,
-  users,
-  type Listing,
-  type ListingStatus,
-  type Property,
-  type User,
-} from "@/data/mockData";
+  buildAgentPropertyRows,
+  checklistListingIds,
+  type AgentPropertyRow,
+} from "@/lib/agent-properties";
+import { useStartThread } from "@/hooks/queries/use-messages";
+import { useListingChecklistPercents, useListings } from "@/hooks/queries/use-listings";
+import { useProperties } from "@/hooks/queries/use-properties";
 
 export const Route = createFileRoute("/agent/properties")({
   component: AgentPropertiesPage,
 });
 
-// Last activity per property (mock)
-const LAST_ACTIVITY: Record<string, string> = {
-  "prop-1": "2025-05-14",
-  "prop-2": "2025-05-13",
-  "prop-3": "2025-05-15",
-  "prop-4": "2025-05-09",
-};
-
-const CHECKLIST_PROGRESS: Record<string, number> = {
-  "list-1": 100,
-  "list-2": 100,
-  "list-3": 60,
-  "list-4": 45,
-  "list-5": 100,
-  "list-6": 100,
-};
-
-// Sort priority: RETURNED first, IN_PROGRESS next, rest after
-const STATUS_PRIORITY: Record<string, number> = {
-  RETURNED_TO_AGENT: 0,
-  IN_PROGRESS: 1,
-  READY_FOR_APPROVAL: 2,
-  PENDING_APPROVAL: 3,
-  LIVE: 4,
-  APPROVED: 5,
-  DRAFT: 6,
-  SUSPENDED: 7,
-  ARCHIVED: 8,
-};
-
-interface Row {
-  property: Property;
-  owner: User | undefined;
-  listing: Listing | undefined;
-  checklist: number;
-  lastActivity: string;
-}
-
-function formatDateRo(d: string) {
-  const [y, m, day] = d.split("-");
-  return `${day}.${m}.${y}`;
-}
-
 function AgentPropertiesPage() {
-  const { t } = useTranslation();
-  const { role } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { role, currentUser, organization } = useAuth();
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [contactProp, setContactProp] = useState<Property | null>(null);
+  const [contactTarget, setContactTarget] = useState<AgentPropertyRow | null>(null);
 
-  // Mock: show 4 properties from both organizations
-  const rows = useMemo<Row[]>(() => {
-    const propIds = ["prop-1", "prop-2", "prop-3", "prop-4"];
-    return propIds
-      .map((pid) => {
-        const property = properties.find((p) => p.id === pid)!;
-        const listing = listings.find((l) => l.property_id === pid);
-        return {
-          property,
-          owner: users.find((u) => u.id === property.owner_id),
-          listing,
-          checklist: listing ? (CHECKLIST_PROGRESS[listing.id] ?? 0) : 0,
-          lastActivity: LAST_ACTIVITY[pid] ?? "2025-05-10",
-        };
-      })
-      .sort((a, b) => {
-        const pa = STATUS_PRIORITY[a.listing?.status ?? "DRAFT"] ?? 99;
-        const pb = STATUS_PRIORITY[b.listing?.status ?? "DRAFT"] ?? 99;
-        return pa - pb;
-      });
-  }, []);
+  // The demo agent's mock listings span both mock orgs, so mock mode lists them all (as the
+  // agent dashboard does); the rows keep the properties assigned to the signed-in agent.
+  const scopeOrgId = USE_MOCKS ? undefined : (organization?.id ?? currentUser.organization_id);
+  const propertiesQuery = useProperties(scopeOrgId);
+  const listingsQuery = useListings(scopeOrgId);
+
+  const rows = useMemo(
+    () =>
+      buildAgentPropertyRows(propertiesQuery.data ?? [], listingsQuery.data ?? [], currentUser.id),
+    [propertiesQuery.data, listingsQuery.data, currentUser.id],
+  );
+  const checklistIds = useMemo(() => checklistListingIds(rows), [rows]);
+  const fetchedPercents = useListingChecklistPercents(checklistIds);
+  // The mock checklist only knows the title; demo mode keeps the seeded figures.
+  const checklistById = useMemo(
+    () => (USE_MOCKS ? { ...fetchedPercents, ...DEMO_CHECKLIST_PROGRESS } : fetchedPercents),
+    [fetchedPercents],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -137,12 +102,12 @@ function AgentPropertiesPage() {
       if (
         q &&
         !r.property.name.toLowerCase().includes(q) &&
-        !(r.owner?.name.toLowerCase().includes(q) ?? false) &&
+        !(r.ownerName?.toLowerCase().includes(q) ?? false) &&
         !r.property.city.toLowerCase().includes(q)
       ) {
         return false;
       }
-      if (statusFilter !== "all" && r.listing?.status !== statusFilter) {
+      if (statusFilter !== "all" && r.listing.status !== statusFilter) {
         return false;
       }
       return true;
@@ -163,19 +128,19 @@ function AgentPropertiesPage() {
     );
   }
 
+  const isLoading = propertiesQuery.isPending || listingsQuery.isPending;
+  const loadFailed = propertiesQuery.isError || listingsQuery.isError;
+  const retry = () => {
+    if (propertiesQuery.isError) void propertiesQuery.refetch();
+    if (listingsQuery.isError) void listingsQuery.refetch();
+  };
+
+  const countStatuses = (statuses: readonly string[]) =>
+    rows.filter((r) => statuses.includes(r.listing.status)).length;
   const total = rows.length;
-  const complete = rows.filter(
-    (r) => r.listing?.status === "LIVE" || r.listing?.status === "APPROVED",
-  ).length;
-  const inProgress = rows.filter(
-    (r) => r.listing?.status === "IN_PROGRESS" || r.listing?.status === "RETURNED_TO_AGENT",
-  ).length;
-  const newListings = rows.filter(
-    (r) =>
-      r.listing?.status === "PENDING_APPROVAL" ||
-      r.listing?.status === "READY_FOR_APPROVAL" ||
-      r.listing?.status === "DRAFT",
-  ).length;
+  const complete = countStatuses(["LIVE", "APPROVED"]);
+  const inProgress = countStatuses(["IN_PROGRESS", "RETURNED_TO_AGENT"]);
+  const newListings = countStatuses(["PENDING_APPROVAL", "READY_FOR_APPROVAL", "DRAFT"]);
 
   return (
     <TooltipProvider>
@@ -188,25 +153,27 @@ function AgentPropertiesPage() {
         </div>
 
         {/* Summary bar */}
-        <Card>
-          <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
-            <span className="font-semibold text-foreground">
-              {t("agent.properties.propertiesCount", { count: total })}
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-medium text-emerald-600">{complete}</span>{" "}
-              {t("agent.properties.completeListings")}
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-medium text-amber-600">{inProgress}</span>{" "}
-              {t("agent.properties.listingInProgress", { count: inProgress })}
-            </span>
-            <span className="text-muted-foreground">
-              <span className="font-medium text-indigo-600">{newListings}</span>{" "}
-              {t("agent.properties.newListings", { count: newListings })}
-            </span>
-          </CardContent>
-        </Card>
+        {!isLoading && !loadFailed && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+              <span className="font-semibold text-foreground">
+                {t("agent.properties.propertiesCount", { count: total })}
+              </span>
+              <span className="text-muted-foreground">
+                <span className="font-medium text-emerald-600">{complete}</span>{" "}
+                {t("agent.properties.completeListings")}
+              </span>
+              <span className="text-muted-foreground">
+                <span className="font-medium text-amber-600">{inProgress}</span>{" "}
+                {t("agent.properties.listingInProgress", { count: inProgress })}
+              </span>
+              <span className="text-muted-foreground">
+                <span className="font-medium text-indigo-600">{newListings}</span>{" "}
+                {t("agent.properties.newListings", { count: newListings })}
+              </span>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Filter bar */}
         <Card>
@@ -248,7 +215,21 @@ function AgentPropertiesPage() {
         {/* Table */}
         <Card>
           <CardContent className="p-0">
-            {filtered.length === 0 ? (
+            {loadFailed ? (
+              <div className="p-6">
+                <QueryErrorState onRetry={retry} />
+              </div>
+            ) : isLoading ? (
+              <TableSkeleton columns={7} />
+            ) : rows.length === 0 ? (
+              <div className="p-6">
+                <EmptyState
+                  icon={Building2}
+                  title={t("agent.properties.emptyTitle")}
+                  description={t("agent.properties.emptyDesc")}
+                />
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="p-6">
                 <EmptyState
                   icon={Filter}
@@ -273,7 +254,8 @@ function AgentPropertiesPage() {
                 </TableHeader>
                 <TableBody>
                   {filtered.map((r) => {
-                    const needsAttention = r.listing?.status === "RETURNED_TO_AGENT";
+                    const needsAttention = r.listing.status === "RETURNED_TO_AGENT";
+                    const checklist = agentChecklistProgress(r.listing, checklistById);
                     return (
                       <TableRow
                         key={r.property.id}
@@ -307,41 +289,35 @@ function AgentPropertiesPage() {
                           </div>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {r.owner?.name ?? "—"}
+                          {r.ownerName ?? "—"}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {r.property.city}
                         </TableCell>
                         <TableCell>
-                          {r.listing ? (
-                            <ListingStatusBadge status={r.listing.status} />
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              {t("agent.properties.noListing")}
-                            </span>
-                          )}
+                          <ListingStatusBadge status={r.listing.status} />
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <Progress value={r.checklist} className="w-24" />
+                            <Progress value={checklist ?? 0} className="w-24" />
                             <span
                               className={cn(
                                 "text-xs tabular-nums",
-                                r.checklist === 100
+                                checklist === 100
                                   ? "font-medium text-emerald-600"
                                   : "text-muted-foreground",
                               )}
                             >
-                              {r.checklist}%
+                              {checklist === null ? "—" : `${checklist}%`}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell className="tabular-nums text-sm text-muted-foreground">
-                          {formatDateRo(r.lastActivity)}
+                          {formatDate(r.lastActivity, i18n.language)}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
-                            {r.listing?.status === "PENDING_APPROVAL" ? (
+                            {r.listing.status === "PENDING_APPROVAL" ? (
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <span>
@@ -358,9 +334,7 @@ function AgentPropertiesPage() {
                             ) : (
                               <Button
                                 size="sm"
-                                disabled={!r.listing}
                                 onClick={() =>
-                                  r.listing &&
                                   navigate({
                                     to: "/listings/$id/edit",
                                     params: { id: r.listing.id },
@@ -371,11 +345,7 @@ function AgentPropertiesPage() {
                                 {t("agent.properties.editListing")}
                               </Button>
                             )}
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setContactProp(r.property)}
-                            >
+                            <Button size="sm" variant="ghost" onClick={() => setContactTarget(r)}>
                               <MessageSquare className="h-3.5 w-3.5" />
                               {t("agent.properties.contactOwner")}
                             </Button>
@@ -391,8 +361,8 @@ function AgentPropertiesPage() {
         </Card>
 
         <ContactOwnerDialog
-          property={contactProp}
-          onOpenChange={(open) => !open && setContactProp(null)}
+          target={contactTarget}
+          onOpenChange={(open) => !open && setContactTarget(null)}
         />
       </div>
     </TooltipProvider>
@@ -400,30 +370,32 @@ function AgentPropertiesPage() {
 }
 
 interface ContactOwnerDialogProps {
-  property: Property | null;
+  /** The row whose property the message is about (owner name from its listing). */
+  target: AgentPropertyRow | null;
   onOpenChange: (open: boolean) => void;
 }
 
-function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps) {
+function ContactOwnerDialog({ target, onOpenChange }: ContactOwnerDialogProps) {
   const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [message, setMessage] = useState("");
   const startThread = useStartThread();
-  const owner = property ? users.find((u) => u.id === property.owner_id) : null;
 
   const handleSend = () => {
-    if (!property || !message.trim()) return;
+    if (!target || !message.trim()) return;
     // The API resolves the recipient: the property's owner.
     startThread.mutate(
-      { propertyId: property.id, body: message.trim() },
+      { propertyId: target.property.id, body: message.trim() },
       {
         onSuccess: (thread) => {
           toast.success(t("agent.properties.contact.sent"), {
             description: t("agent.properties.contact.sentDesc", {
-              // The recipient the API resolved (the mock `owner` lookup misses real-mode users).
+              // The recipient the API resolved.
               owner:
-                counterpart(thread, currentUser.id)?.name ?? t("agent.editor.general.unknownOwner"),
-              property: property.name,
+                counterpart(thread, currentUser.id)?.name ??
+                target.ownerName ??
+                t("agent.editor.general.unknownOwner"),
+              property: target.property.name,
             }),
           });
           setMessage("");
@@ -436,7 +408,7 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
 
   return (
     <Dialog
-      open={!!property}
+      open={!!target}
       onOpenChange={(open) => {
         // Stay open while sending, so the result always lands on the dialog it belongs to.
         if (startThread.isPending) return;
@@ -448,15 +420,15 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
         <DialogHeader>
           <DialogTitle>{t("agent.properties.contact.title")}</DialogTitle>
         </DialogHeader>
-        {property && (
+        {target && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {t("agent.properties.contact.sendTo")}{" "}
               <span className="font-medium text-foreground">
-                {owner?.name ?? t("agent.editor.general.unknownOwner")}
+                {target.ownerName ?? t("agent.editor.general.unknownOwner")}
               </span>{" "}
               {t("agent.properties.contact.about")}{" "}
-              <span className="font-medium text-foreground">{property.name}</span>.
+              <span className="font-medium text-foreground">{target.property.name}</span>.
             </p>
 
             <div className="space-y-2">
@@ -489,6 +461,3 @@ function ContactOwnerDialog({ property, onOpenChange }: ContactOwnerDialogProps)
     </Dialog>
   );
 }
-
-// avoid unused import warnings for status type
-export type _StatusType = ListingStatus;

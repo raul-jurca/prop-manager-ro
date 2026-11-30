@@ -4,6 +4,8 @@ import type { OtaChannelGroup, OtaCredentials, OtaPlatform } from "@/types/ota.t
 
 export const otaKeys = {
   channels: ["ota", "channels"] as const,
+  /** Outside the `["ota"]` prefix: channel mutations and socket events never refetch it. */
+  adapter: ["ota-adapter"] as const,
 };
 
 /** How often `/ota/channels` is re-fetched while a push is in flight. */
@@ -22,6 +24,16 @@ export function useOtaChannels() {
     queryFn: () => otaService.getChannels(),
     // No realtime client yet: poll until every push settled.
     refetchInterval: (query) => (shouldPollOta(query.state.data) ? OTA_POLL_INTERVAL_MS : false),
+  });
+}
+
+/** The API's adapter mode (`/manager/ota` "Sandbox" badge); it only changes with a redeploy. */
+export function useOtaAdapterInfo() {
+  return useQuery({
+    queryKey: otaKeys.adapter,
+    queryFn: () => otaService.getAdapterInfo(),
+    // Changes only with an API redeploy.
+    staleTime: Infinity,
   });
 }
 

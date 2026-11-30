@@ -5,7 +5,7 @@ import type { OtaChannel, OtaChannelGroup, OtaPlatform, OtaSyncState } from "@/t
 const SEED_TIME = new Date(Date.now() - 14 * 60 * 1000).toISOString();
 
 /** Demo error shown on seeded `FAILED` channels. */
-export const MOCK_OTA_ERROR = "Channel manager rejected the update (HTTP 502).";
+const MOCK_OTA_ERROR = "Channel manager rejected the update (HTTP 502).";
 
 /**
  * The demo `/manager/ota` grid: per listing, the connected platforms and their
