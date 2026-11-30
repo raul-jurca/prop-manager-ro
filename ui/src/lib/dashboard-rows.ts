@@ -28,7 +28,7 @@ export interface OwnerDashboardRow {
   id: string;
   name: string;
   city: string;
-  /** Status of the property's first listing; `DRAFT` when it has none yet. */
+  /** Status of the property's most recently updated listing; `DRAFT` when it has none yet. */
   listingStatus: ListingStatus;
   /** Monthly occupancy %, `null` when there is no per-property figure (real mode). */
   occupancy: number | null;
@@ -36,8 +36,19 @@ export interface OwnerDashboardRow {
   revenue: number | null;
 }
 
+/** The most recently updated listing per `property_id`. */
+export function latestListingByProperty(listings: readonly Listing[]): Map<string, Listing> {
+  const latest = new Map<string, Listing>();
+  for (const listing of listings) {
+    const current = latest.get(listing.property_id);
+    if (!current || listing.updated_at > current.updated_at)
+      latest.set(listing.property_id, listing);
+  }
+  return latest;
+}
+
 /**
- * The owner's properties with their listing status. Per-property occupancy and
+ * The owner's properties with the status of each one's most recently updated listing. Per-property occupancy and
  * revenue come from `demoStats` (mock mode) and are `null` without it.
  */
 export function buildOwnerRows(
@@ -46,13 +57,14 @@ export function buildOwnerRows(
   ownerId: string,
   demoStats?: OwnerDemoStats,
 ): OwnerDashboardRow[] {
+  const latest = latestListingByProperty(listings);
   return properties
     .filter((p) => p.owner_id === ownerId)
     .map((p) => ({
       id: p.id,
       name: p.name,
       city: p.city,
-      listingStatus: listings.find((l) => l.property_id === p.id)?.status ?? "DRAFT",
+      listingStatus: latest.get(p.id)?.status ?? "DRAFT",
       occupancy: demoStats ? (demoStats.occupancy[p.id] ?? 0) : null,
       revenue: demoStats ? (demoStats.revenue[p.id] ?? 0) : null,
     }));
@@ -122,6 +134,17 @@ export interface AgentDashboardRow {
   updatedAt: string;
 }
 
+/**
+ * Checklist % of a listing: the fetched figure (`null` until loaded) while its status is still in
+ * work (`CHECKLIST_STATUSES`), 100 once it passed the submit gate.
+ */
+export function agentChecklistProgress(
+  listing: Pick<Listing, "id" | "status">,
+  checklistById: Readonly<Record<string, number>>,
+): number | null {
+  return CHECKLIST_STATUSES.has(listing.status) ? (checklistById[listing.id] ?? null) : 100;
+}
+
 /** Done items as a whole percentage (0 for an empty checklist). */
 export function checklistPercent(items: readonly ChecklistItem[]): number {
   if (items.length === 0) return 0;
@@ -149,7 +172,7 @@ export function buildAgentRows(
         propertyName: property?.name ?? l.title,
         propertyCity: property?.city ?? "",
         status: l.status,
-        checklistProgress: CHECKLIST_STATUSES.has(l.status) ? (checklistById[l.id] ?? null) : 100,
+        checklistProgress: agentChecklistProgress(l, checklistById),
         updatedAt: l.updated_at,
       };
     });

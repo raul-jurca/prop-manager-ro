@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { subscribeMockAvatars } from "@/data/mock-files";
 import { userAvatarUrl } from "@/lib/user-avatar";
-import type { User } from "@/data/mockData";
+import type { User } from "@/types/user.types";
 
 /**
  * `userAvatarUrl(user)` that re-renders when a demo avatar is uploaded (the mock store notifies;

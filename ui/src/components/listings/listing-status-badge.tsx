@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { ListingStatus } from "@/data/mockData";
+import type { ListingStatus } from "@/types/listing.types";
 
 const STATUS_CLASS: Record<ListingStatus, string> = {
   DRAFT:

@@ -54,10 +54,10 @@ function listing(
 describe("buildOwnerRows", () => {
   const properties = [property("prop-1", "owner-1"), property("prop-2", "owner-2")];
 
-  it("keeps only the owner's properties with the first listing's status", () => {
+  it("keeps only the owner's properties with the latest listing's status", () => {
     const listings = [
       listing("l1", "prop-1", "LIVE"),
-      listing("l2", "prop-1", "READY_FOR_APPROVAL"),
+      { ...listing("l2", "prop-1", "SUSPENDED"), updated_at: "2026-11-05" },
       listing("l3", "prop-2", "IN_PROGRESS"),
     ];
     const rows = buildOwnerRows(properties, listings, "owner-1");
@@ -66,7 +66,7 @@ describe("buildOwnerRows", () => {
         id: "prop-1",
         name: "Name prop-1",
         city: "City prop-1",
-        listingStatus: "LIVE",
+        listingStatus: "SUSPENDED",
         occupancy: null,
         revenue: null,
       },

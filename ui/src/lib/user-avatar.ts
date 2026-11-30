@@ -1,6 +1,6 @@
 import { USE_MOCKS } from "@/lib/use-mocks";
 import { mockAvatarFor } from "@/data/mock-files";
-import type { User } from "@/data/mockData";
+import type { User } from "@/types/user.types";
 
 /**
  * The URL to show as a user's avatar, or `null` for the initials fallback. Demo mode prefers an

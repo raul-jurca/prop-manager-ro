@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   blockOnDay,
   bookingOnDay,
+  groupByProperty,
   guestShort,
   isBlockedDay,
   monthRange,
@@ -118,5 +119,17 @@ describe("booking-calendar", () => {
     ] as Booking[];
     expect(newestFirst(rows).map((b) => b.id)).toEqual(["b", "c", "a"]);
     expect(rows.map((b) => b.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("groupByProperty groups rows by property_id, keeping their order", () => {
+    const rows = [
+      booking({ id: "a", property_id: "p1" }),
+      booking({ id: "b", property_id: "p2" }),
+      booking({ id: "c", property_id: "p1" }),
+    ];
+    const grouped = groupByProperty(rows);
+    expect(grouped.get("p1")?.map((b) => b.id)).toEqual(["a", "c"]);
+    expect(grouped.get("p2")?.map((b) => b.id)).toEqual(["b"]);
+    expect(grouped.get("p3")).toBeUndefined();
   });
 });

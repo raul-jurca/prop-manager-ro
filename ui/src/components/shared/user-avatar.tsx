@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUserAvatarUrl } from "@/hooks/use-user-avatar";
-import type { User } from "@/data/mockData";
+import type { User } from "@/types/user.types";
 
 interface UserAvatarProps {
   user: Pick<User, "id" | "name" | "avatarUrl" | "avatar_initials">;

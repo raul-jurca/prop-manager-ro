@@ -57,4 +57,12 @@ describe("otaService (mock mode)", () => {
   it("disconnect of a platform that is off rejects with 404", async () => {
     await expect(otaService.disconnect("list-5", "Airbnb")).rejects.toMatchObject({ status: 404 });
   });
+
+  it("getAdapterInfo reports the sandbox without webhooks, for every platform", async () => {
+    await expect(otaService.getAdapterInfo()).resolves.toEqual({
+      mode: "sandbox",
+      webhooksEnabled: false,
+      platforms: ["Airbnb", "Booking", "VRBO", "Expedia"],
+    });
+  });
 });
