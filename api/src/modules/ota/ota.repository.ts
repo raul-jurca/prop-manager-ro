@@ -2,11 +2,20 @@ import { Injectable } from "@nestjs/common";
 import { OtaPlatform, OtaSync, OtaSyncState, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OtaListingSnapshot } from "./adapters/ota-channel-adapter";
+import { OTA_LAST_ERROR_MAX } from "./ota.constants";
 
 /** An OtaSync row joined with the minimal listing fields needed for grouping. */
 export type OtaChannelRow = Prisma.OtaSyncGetPayload<{
   include: { listing: { select: { id: true; title: true } } };
 }>;
+
+/** Channel fields the worker and the webhook receiver write. */
+export interface OtaChannelUpdate {
+  state?: OtaSyncState;
+  lastSyncAt?: Date | null;
+  lastError?: string | null;
+  externalId?: string | null;
+}
 
 @Injectable()
 export class OtaRepository {
@@ -71,15 +80,30 @@ export class OtaRepository {
    * Worker-only state write. The BullMQ worker has NO request/ALS tenant context,
    * so it uses the base client with an explicit organization_id filter for isolation.
    */
-  async setState(
+  setState(
     otaSyncId: string,
     organizationId: string,
     state: OtaSyncState,
-    extra: { lastSyncAt?: Date | null; lastError?: string | null; externalId?: string | null } = {},
+    extra: Omit<OtaChannelUpdate, "state"> = {},
+  ): Promise<OtaSync | null> {
+    return this.updateChannel(otaSyncId, organizationId, { state, ...extra });
+  }
+
+  /**
+   * Worker / webhook write of any channel fields (e.g. only `lastError`, state unchanged).
+   * Base client + explicit organization_id, like `setState`; `lastError` is cut to
+   * OTA_LAST_ERROR_MAX here, so no caller has to. Returns the row read back, or null when gone.
+   */
+  async updateChannel(
+    otaSyncId: string,
+    organizationId: string,
+    data: OtaChannelUpdate,
   ): Promise<OtaSync | null> {
     await this.prisma.otaSync.updateMany({
       where: { id: otaSyncId, organization_id: organizationId },
-      data: { state, ...extra },
+      data: data.lastError
+        ? { ...data, lastError: data.lastError.slice(0, OTA_LAST_ERROR_MAX) }
+        : data,
     });
     return this.prisma.otaSync.findFirst({
       where: { id: otaSyncId, organization_id: organizationId },

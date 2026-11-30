@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
-import { Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { AccessTokenPayload } from "../auth/auth.types";
 import { RealtimeService } from "../realtime/realtime.service";
 import { BookingWithProperty } from "./booking.mapper";
@@ -47,6 +47,28 @@ function row(overrides: Partial<BookingWithProperty> = {}): BookingWithProperty 
   };
 }
 
+function refTaken(): Prisma.PrismaClientKnownRequestError {
+  return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+    code: "P2002",
+    clientVersion: "test",
+    meta: { target: ["organization_id", "source", "externalRef"] },
+  });
+}
+
+const channelInput = {
+  organizationId: "org1",
+  propertyId: "p1",
+  listingId: "l1",
+  source: "Airbnb" as const,
+  externalRef: "R-1",
+  guestName: "Ana",
+  guestEmail: null,
+  checkIn: "2026-07-01",
+  checkOut: "2026-07-04",
+  totalAmount: 900,
+  currency: "RON",
+};
+
 const createDto = {
   propertyId: "p1",
   guestName: "Ana",
@@ -65,6 +87,7 @@ describe("BookingsService", () => {
     createChecked: jest.fn(),
     updateChecked: jest.fn(),
     cancel: jest.fn(),
+    findByExternalRef: jest.fn(),
   };
   const emitBookingChanged = jest.fn();
   let service: BookingsService;
@@ -272,7 +295,7 @@ describe("BookingsService", () => {
 
       const result = await service.cancel("org1", "b1", { reason: "Guest request" });
 
-      expect(repo.cancel).toHaveBeenCalledWith("b1", "Guest request", expect.any(Date));
+      expect(repo.cancel).toHaveBeenCalledWith("org1", "b1", "Guest request", expect.any(Date));
       expect(result.status).toBe("CANCELLED");
       expect(emitBookingChanged).toHaveBeenCalledWith("org1", {
         bookingId: "b1",
@@ -287,6 +310,251 @@ describe("BookingsService", () => {
       await expect(service.cancel("org1", "b1", {})).rejects.toThrow(ConflictException);
       repo.findById.mockResolvedValueOnce(null);
       await expect(service.cancel("org1", "b1", {})).rejects.toThrow(NotFoundException);
+      expect(emitBookingChanged).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("external ref uniqueness", () => {
+    it("create maps the (source, externalRef) unique violation to 409 BOOKING_EXTERNAL_REF_TAKEN", async () => {
+      repo.findProperty.mockResolvedValue({ id: "p1" });
+      repo.createChecked.mockRejectedValue(refTaken());
+
+      await expect(
+        service.create("org1", { ...createDto, source: "Airbnb", externalRef: "R-1" }),
+      ).rejects.toMatchObject({
+        status: 409,
+        response: { code: "BOOKING_EXTERNAL_REF_TAKEN" },
+      });
+    });
+
+    it("update maps it too, and rethrows any other error", async () => {
+      repo.findById.mockResolvedValue(row());
+      repo.updateChecked.mockRejectedValueOnce(refTaken());
+      await expect(service.update("org1", "b1", { externalRef: "R-1" })).rejects.toMatchObject({
+        response: { code: "BOOKING_EXTERNAL_REF_TAKEN" },
+      });
+
+      const boom = new Error("db down");
+      repo.updateChecked.mockRejectedValueOnce(boom);
+      await expect(service.update("org1", "b1", { guestName: "B" })).rejects.toBe(boom);
+    });
+  });
+
+  describe("importFromChannel", () => {
+    it("creates a new booking with the channel fields and emits created", async () => {
+      repo.findByExternalRef.mockResolvedValue(null);
+      repo.createChecked.mockResolvedValue({
+        kind: "ok",
+        booking: row({ source: "Airbnb", externalRef: "R-1", listing_id: "l1" }),
+      });
+
+      const result = await service.importFromChannel(channelInput);
+
+      expect(result).toMatchObject({
+        result: "created",
+        booking: { id: "b1", external_ref: "R-1" },
+      });
+      expect(repo.createChecked).toHaveBeenCalledWith(
+        "org1",
+        { propertyId: "p1", checkIn: day("2026-07-01"), checkOut: day("2026-07-04") },
+        {
+          guestName: "Ana",
+          guestEmail: null,
+          totalAmount: 900,
+          currency: "RON",
+          listing_id: "l1",
+          source: "Airbnb",
+          externalRef: "R-1",
+        },
+      );
+      expect(emitBookingChanged).toHaveBeenCalledWith("org1", {
+        bookingId: "b1",
+        propertyId: "p1",
+        action: "created",
+      });
+    });
+
+    it("updates an existing CONFIRMED booking with the new stay and emits updated", async () => {
+      repo.findByExternalRef.mockResolvedValue({
+        id: "b1",
+        property_id: "p1",
+      });
+      repo.updateChecked.mockResolvedValue({ kind: "ok", booking: row() });
+
+      expect(
+        await service.importFromChannel({ ...channelInput, checkOut: "2026-07-06" }),
+      ).toMatchObject({ result: "updated" });
+      expect(repo.updateChecked).toHaveBeenCalledWith(
+        "org1",
+        "b1",
+        "p1",
+        { checkIn: day("2026-07-01"), checkOut: day("2026-07-06") },
+        expect.objectContaining({ listing_id: "l1", totalAmount: 900 }),
+      );
+      expect(repo.createChecked).not.toHaveBeenCalled();
+      expect(emitBookingChanged).toHaveBeenCalledWith(
+        "org1",
+        expect.objectContaining({ action: "updated" }),
+      );
+    });
+
+    it("keeps the listing of a booking stored on another property", async () => {
+      repo.findByExternalRef.mockResolvedValue({
+        id: "b1",
+        property_id: "p9",
+      });
+      repo.updateChecked.mockResolvedValue({ kind: "ok", booking: row() });
+
+      await service.importFromChannel(channelInput);
+      expect(repo.updateChecked.mock.calls[0][4]).not.toHaveProperty("listing_id");
+    });
+
+    it("ignores a cancelled booking (updateChecked reports it)", async () => {
+      repo.findByExternalRef.mockResolvedValue({ id: "b1", property_id: "p1" });
+      repo.updateChecked.mockResolvedValue({ kind: "cancelled" });
+
+      expect(await service.importFromChannel(channelInput)).toEqual({
+        result: "ignored",
+        message: "Booking cancelled",
+      });
+      expect(emitBookingChanged).not.toHaveBeenCalled();
+    });
+
+    it("reports an overlap without emitting", async () => {
+      repo.findByExternalRef.mockResolvedValue(null);
+      repo.createChecked.mockResolvedValue({ kind: "overlap", conflictingBookingId: "b7" });
+
+      expect(await service.importFromChannel(channelInput)).toEqual({
+        result: "overlap",
+        conflictingBookingId: "b7",
+        message: "Imported booking R-1 overlaps booking b7",
+      });
+      expect(emitBookingChanged).not.toHaveBeenCalled();
+    });
+
+    it("reports a reversed or empty stay as invalid before any write", async () => {
+      expect(await service.importFromChannel({ ...channelInput, checkOut: "2026-07-01" })).toEqual({
+        result: "invalid",
+        message: "checkOut must be after checkIn",
+      });
+      expect(repo.findByExternalRef).not.toHaveBeenCalled();
+    });
+
+    it("maps the other checked-write outcomes", async () => {
+      repo.findByExternalRef.mockResolvedValue({
+        id: "b1",
+        property_id: "p1",
+      });
+      repo.updateChecked.mockResolvedValueOnce({ kind: "invalid_stay", message: "too long" });
+      expect(await service.importFromChannel(channelInput)).toEqual({
+        result: "invalid",
+        message: "too long",
+      });
+      repo.updateChecked.mockResolvedValueOnce({ kind: "cancelled" });
+      expect(await service.importFromChannel(channelInput)).toMatchObject({ result: "ignored" });
+      repo.updateChecked.mockResolvedValueOnce({ kind: "not_found" });
+      expect(await service.importFromChannel(channelInput)).toEqual({
+        result: "ignored",
+        message: "Booking not found",
+      });
+
+      repo.findByExternalRef.mockResolvedValue(null);
+      repo.createChecked.mockResolvedValueOnce({ kind: "not_found" });
+      expect(await service.importFromChannel(channelInput)).toEqual({
+        result: "ignored",
+        message: "Property not found",
+      });
+    });
+
+    it("falls back to an update when a concurrent event created the booking first", async () => {
+      repo.findByExternalRef
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "b1", property_id: "p1" });
+      repo.createChecked.mockRejectedValue(refTaken());
+      repo.updateChecked.mockResolvedValue({ kind: "ok", booking: row() });
+
+      expect(await service.importFromChannel(channelInput)).toMatchObject({ result: "updated" });
+    });
+
+    it("updates instead when the overlap is the same reservation created concurrently", async () => {
+      repo.findByExternalRef
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "b1", property_id: "p1" });
+      repo.createChecked.mockResolvedValue({ kind: "overlap", conflictingBookingId: "b1" });
+      repo.updateChecked.mockResolvedValue({ kind: "ok", booking: row() });
+
+      expect(await service.importFromChannel(channelInput)).toMatchObject({ result: "updated" });
+      expect(repo.updateChecked).toHaveBeenCalledWith(
+        "org1",
+        "b1",
+        "p1",
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it("rethrows unexpected errors", async () => {
+      const boom = new Error("db down");
+      repo.findByExternalRef.mockResolvedValue(null);
+      repo.createChecked.mockRejectedValue(boom);
+
+      await expect(service.importFromChannel(channelInput)).rejects.toBe(boom);
+    });
+  });
+
+  describe("cancelFromChannel", () => {
+    const input = { organizationId: "org1", source: "Airbnb" as const, externalRef: "R-1" };
+
+    it("cancels the booking with the channel's reason and emits cancelled", async () => {
+      repo.findByExternalRef.mockResolvedValue({
+        id: "b1",
+        property_id: "p1",
+      });
+      repo.cancel.mockResolvedValue(row({ status: "CANCELLED" }));
+
+      expect(await service.cancelFromChannel({ ...input, reason: "guest" })).toMatchObject({
+        result: "cancelled",
+        booking: { status: "CANCELLED" },
+      });
+      expect(repo.cancel).toHaveBeenCalledWith("org1", "b1", "guest", expect.any(Date));
+      expect(emitBookingChanged).toHaveBeenCalledWith(
+        "org1",
+        expect.objectContaining({ action: "cancelled" }),
+      );
+    });
+
+    it("defaults the reason to the platform", async () => {
+      repo.findByExternalRef.mockResolvedValue({
+        id: "b1",
+        property_id: "p1",
+      });
+      repo.cancel.mockResolvedValue(row({ status: "CANCELLED" }));
+
+      await service.cancelFromChannel({ ...input, reason: null });
+      expect(repo.cancel).toHaveBeenCalledWith(
+        "org1",
+        "b1",
+        "Cancelled on Airbnb",
+        expect.any(Date),
+      );
+    });
+
+    it("ignores an unknown or already cancelled booking", async () => {
+      repo.findByExternalRef.mockResolvedValueOnce(null);
+      expect(await service.cancelFromChannel({ ...input, reason: null })).toEqual({
+        result: "ignored",
+        message: "Unknown booking",
+      });
+
+      repo.findByExternalRef.mockResolvedValueOnce({
+        id: "b1",
+        property_id: "p1",
+      });
+      repo.cancel.mockResolvedValueOnce(null);
+      expect(await service.cancelFromChannel({ ...input, reason: null })).toEqual({
+        result: "ignored",
+        message: "Booking already cancelled",
+      });
       expect(emitBookingChanged).not.toHaveBeenCalled();
     });
   });

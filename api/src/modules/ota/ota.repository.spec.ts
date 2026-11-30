@@ -1,3 +1,4 @@
+import { OTA_LAST_ERROR_MAX } from "./ota.constants";
 import { OtaRepository } from "./ota.repository";
 
 describe("OtaRepository", () => {
@@ -42,6 +43,27 @@ describe("OtaRepository", () => {
       data: { state: "PENDING", lastError: null },
     });
     expect(row).toMatchObject({ id: "o1", state: "PENDING", lastError: null });
+  });
+
+  it("updateChannel writes only the given fields, filtered by organization_id", async () => {
+    prisma.otaSync.updateMany.mockResolvedValue({ count: 1 });
+    prisma.otaSync.findFirst.mockResolvedValue({ id: "o1", state: "SYNCED", lastError: "x" });
+    const row = await repo.updateChannel("o1", "org-1", { lastError: "x" });
+    expect(prisma.otaSync.updateMany).toHaveBeenCalledWith({
+      where: { id: "o1", organization_id: "org-1" },
+      data: { lastError: "x" },
+    });
+    expect(row).toEqual({ id: "o1", state: "SYNCED", lastError: "x" });
+  });
+
+  it("updateChannel cuts lastError to OTA_LAST_ERROR_MAX characters", async () => {
+    prisma.otaSync.updateMany.mockResolvedValue({ count: 1 });
+    prisma.otaSync.findFirst.mockResolvedValue(null);
+    await repo.updateChannel("o1", "org-1", { lastError: "x".repeat(OTA_LAST_ERROR_MAX + 100) });
+    expect(prisma.otaSync.updateMany).toHaveBeenCalledWith({
+      where: { id: "o1", organization_id: "org-1" },
+      data: { lastError: "x".repeat(OTA_LAST_ERROR_MAX) },
+    });
   });
 
   it("setState uses the base client filtered by an explicit organization_id", async () => {

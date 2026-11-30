@@ -22,6 +22,13 @@ describe("OtaAdapterRegistry", () => {
     expect(registry.list()).toEqual([booking, airbnb]);
   });
 
+  it("find returns the adapter, or undefined instead of throwing", () => {
+    const booking = fake("Booking");
+    const registry = new OtaAdapterRegistry([booking]);
+    expect(registry.find("Booking")).toBe(booking);
+    expect(registry.find("VRBO")).toBeUndefined();
+  });
+
   it("throws a non-retryable OtaAdapterError for a missing platform", () => {
     const registry = new OtaAdapterRegistry([fake("Booking")]);
     let error: unknown;

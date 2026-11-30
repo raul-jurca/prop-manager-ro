@@ -20,7 +20,8 @@
     "db:up": "docker compose -f ../docker-compose.yml up -d db redis minio minio-init",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed",
+    "ota:webhook": "ts-node scripts/ota-sandbox-webhook.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

@@ -45,11 +45,13 @@ describe("BookingsRepository", () => {
       findFirstOrThrow: jest.fn(),
     },
   };
+  const base = { findFirst: jest.fn(), updateMany: jest.fn() };
   const prisma = {
     tenant: {
       booking: { findMany, count, findFirst, updateMany },
       listingCalendarBlock: { findMany: blockFindMany },
     },
+    booking: base,
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   } as unknown as PrismaService;
   let repo: BookingsRepository;
@@ -238,14 +240,42 @@ describe("BookingsRepository", () => {
     expect(tx.booking.updateMany).toHaveBeenCalledTimes(1);
   });
 
-  it("cancel only flips CONFIRMED rows and returns null when none changed", async () => {
-    updateMany.mockResolvedValue({ count: 0 });
-    const at = new Date("2026-07-01T10:00:00.000Z");
+  it("findByExternalRef reads on the base client with an explicit organization", async () => {
+    base.findFirst.mockResolvedValue({ id: "b1", property_id: "p1" });
 
-    expect(await repo.cancel("b1", "why", at)).toBeNull();
-    expect(updateMany).toHaveBeenCalledWith({
-      where: { id: "b1", status: "CONFIRMED" },
+    expect(await repo.findByExternalRef("org1", "Airbnb", "R-1")).toEqual({
+      id: "b1",
+      property_id: "p1",
+    });
+    expect(base.findFirst).toHaveBeenCalledWith({
+      where: { organization_id: "org1", source: "Airbnb", externalRef: "R-1" },
+      select: { id: true, property_id: true },
+    });
+  });
+
+  it("cancel flips only a CONFIRMED booking of that organization on the base client, then reads it back", async () => {
+    const at = new Date("2026-07-01T10:00:00.000Z");
+    base.updateMany.mockResolvedValue({ count: 1 });
+    base.findFirst.mockResolvedValue({ id: "b1", status: "CANCELLED" });
+
+    expect(await repo.cancel("org1", "b1", "why", at)).toEqual({
+      id: "b1",
+      status: "CANCELLED",
+    });
+    expect(base.updateMany).toHaveBeenCalledWith({
+      where: { id: "b1", organization_id: "org1", status: "CONFIRMED" },
       data: { status: "CANCELLED", cancelledAt: at, cancelReason: "why" },
     });
+    expect(base.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "b1", organization_id: "org1" } }),
+    );
+    expect(updateMany).not.toHaveBeenCalled(); // never the tenant client
+  });
+
+  it("cancel returns null when nothing was CONFIRMED", async () => {
+    base.updateMany.mockResolvedValue({ count: 0 });
+
+    expect(await repo.cancel("org1", "b1", null, new Date())).toBeNull();
+    expect(base.findFirst).not.toHaveBeenCalled();
   });
 });

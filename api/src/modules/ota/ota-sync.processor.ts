@@ -8,9 +8,6 @@ import { OTA_SYNC_QUEUE } from "./ota.constants";
 import { OtaRepository } from "./ota.repository";
 import { OTA_REALTIME, OtaRealtimeEmitter, OtaSyncJobData } from "./ota.types";
 
-/** `OtaSync.lastError` is cut to this many characters. */
-export const OTA_LAST_ERROR_MAX = 500;
-
 /**
  * Pushes a listing to one channel through its adapter (api/CLAUDE.md §3 OTA):
  * SYNCING → snapshot → adapter.pushListing → SYNCED { externalId }, emitting `ota:sync-state` at
@@ -68,7 +65,7 @@ export class OtaSyncProcessor extends WorkerHost {
       }
       try {
         await this.writeState(otaSyncId, organizationId, OtaSyncState.FAILED, {
-          lastError: errorMessage(err).slice(0, OTA_LAST_ERROR_MAX),
+          lastError: errorMessage(err), // cut to OTA_LAST_ERROR_MAX by the repository
         });
       } catch (writeErr: unknown) {
         this.logger.error(`Could not mark ${otaSyncId} FAILED: ${errorMessage(writeErr)}`);

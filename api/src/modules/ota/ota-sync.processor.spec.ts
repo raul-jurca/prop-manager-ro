@@ -1,7 +1,7 @@
 import { Job } from "bullmq";
 import { OtaAdapterError, OtaListingSnapshot } from "./adapters/ota-channel-adapter";
 import { OtaSyncJobData } from "./ota.types";
-import { OTA_LAST_ERROR_MAX, OtaSyncProcessor } from "./ota-sync.processor";
+import { OtaSyncProcessor } from "./ota-sync.processor";
 
 describe("OtaSyncProcessor", () => {
   const repo = {
@@ -146,14 +146,6 @@ describe("OtaSyncProcessor", () => {
     expect(adapter.pushListing).not.toHaveBeenCalled();
     expect(repo.setState).toHaveBeenCalledTimes(1);
     expect(repo.setState).toHaveBeenCalledWith("ota-1", "org-1", "SYNCING", undefined);
-  });
-
-  it("truncates a long error message to OTA_LAST_ERROR_MAX characters", async () => {
-    adapter.pushListing.mockRejectedValue(new Error("x".repeat(OTA_LAST_ERROR_MAX + 100)));
-    await expect(processor.process(job().job)).rejects.toThrow();
-    expect(repo.setState).toHaveBeenLastCalledWith("ota-1", "org-1", "FAILED", {
-      lastError: "x".repeat(OTA_LAST_ERROR_MAX),
-    });
   });
 
   it("does not emit when the row is gone (setState returns null)", async () => {

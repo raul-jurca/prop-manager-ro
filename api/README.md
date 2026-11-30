@@ -160,6 +160,7 @@ docker compose exec db psql -U pms -d pms   # from the repo root
 | `npm run format` | Prettier write |
 | `npm test` | Unit tests (Jest) |
 | `npm run test:e2e` | E2E tests |
+| `npm run ota:webhook -- --platform … --listing … --type …` | Send a signed sandbox OTA webhook to the local API (`scripts/ota-sandbox-webhook.ts`) |
 
 ## Next steps (from ./CLAUDE.md)
 
