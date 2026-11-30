@@ -16,7 +16,7 @@ import { Audit } from "../../common/interceptors/audit.interceptor";
 import { ConnectOtaDto } from "./dto/connect-ota.dto";
 import { ResyncOtaDto } from "./dto/resync-ota.dto";
 import { OtaService } from "./ota.service";
-import { OtaChannelGroup } from "./ota.types";
+import { OtaAdapterInfo, OtaChannelGroup } from "./ota.types";
 
 @Controller("ota")
 export class OtaController {
@@ -27,6 +27,13 @@ export class OtaController {
   @CheckAbilities({ action: "read", subject: "OtaSync" })
   async channels(): Promise<{ data: OtaChannelGroup[] }> {
     return { data: await this.ota.getChannels() };
+  }
+
+  @Get("adapter")
+  @Roles(Role.PUBLISHING_MANAGER)
+  @CheckAbilities({ action: "read", subject: "OtaSync" })
+  adapter(): { data: OtaAdapterInfo } {
+    return { data: this.ota.getAdapterInfo() };
   }
 
   @Post("listings/:id/connect")
