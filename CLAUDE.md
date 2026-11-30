@@ -9,15 +9,17 @@ in **every** session. The detailed references live per-app and load on demand.
 | App | Path | Stack | Package manager | Run from | Detailed doc (auto-loads in that folder) |
 | --- | --- | --- | --- | --- | --- |
 | **Frontend** | `ui/` | React 19 + TanStack Start + Vite | **npm** | `cd ui` | [`ui/CLAUDE.md`](./ui/CLAUDE.md) |
-| **Backend** | `api/` | NestJS (Phase 2 API) | **npm** | `cd api` | [`api/CLAUDE.md`](./api/CLAUDE.md) |
+| **Backend** | `api/` | NestJS + Prisma + Postgres + Redis (Phase 2 API) | **npm** | `cd api` | [`api/CLAUDE.md`](./api/CLAUDE.md) |
 
 - **Working in `ui/`?** Claude Code auto-loads `ui/CLAUDE.md` — the full frontend
   reference (routes, state machine, services, roles, i18n, conventions). All its
   `src/...` paths are relative to `ui/`.
 - **Working in `api/`?** Claude Code auto-loads `api/CLAUDE.md` — the backend
-  contract (Prisma schema, endpoints, auth, multi-tenant rules). The backend
-  modules are implemented; the UI authenticates against them when
-  `VITE_USE_MOCKS=false` (most screens still read mock data).
+  contract (Prisma schema, endpoints, auth, multi-tenant rules). **Phase 2 is
+  live:** every backend module is implemented (realtime, uploads, OTA through
+  channel adapters — sandbox only — and signed OTA webhooks), and with
+  `VITE_USE_MOCKS=false` the UI runs on it except a few system placeholders
+  (`ui/CLAUDE.md` §12).
 
 ## Cross-app contract
 

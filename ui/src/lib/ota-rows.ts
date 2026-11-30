@@ -1,6 +1,6 @@
 import { MANAGED_STATUSES } from "@/lib/listing-review";
 import type { Listing, ListingStatus } from "@/types/listing.types";
-import type { OtaChannel, OtaChannelGroup, OtaPlatform } from "@/types/ota.types";
+import type { OtaAdapterMode, OtaChannel, OtaChannelGroup, OtaPlatform } from "@/types/ota.types";
 
 /** What a `/manager/ota` grid cell shows. */
 export type OtaCellState = "on" | "off" | "error" | "syncing";
@@ -17,19 +17,34 @@ export interface OtaRow {
   channels: Partial<Record<OtaPlatform, OtaChannel>>;
 }
 
-/** No channel → off, PENDING/SYNCING → syncing, SYNCED → on, FAILED → error. */
+/**
+ * A `SYNCED` channel whose `lastError` an OTA webhook set without changing its
+ * state: an imported booking that overlaps another stay is rejected and
+ * flagged that way (the listing stays live on the channel).
+ */
+export function isBookingConflict(channel?: OtaChannel): boolean {
+  return channel?.state === "SYNCED" && !!channel.lastError;
+}
+
+/**
+ * No channel → off, PENDING/SYNCING → syncing, SYNCED → on (error when it
+ * carries a booking conflict), FAILED → error.
+ */
 export function toCellState(channel?: OtaChannel): OtaCellState {
   switch (channel?.state) {
     case undefined:
       return "off";
     case "SYNCED":
-      return "on";
+      return isBookingConflict(channel) ? "error" : "on";
     case "FAILED":
       return "error";
     default:
       return "syncing";
   }
 }
+
+/** API adapter modes (`GET /ota/adapter`) that have a `manager.ota.adapterModes.*` label. */
+export const OTA_ADAPTER_MODES: readonly OtaAdapterMode[] = ["sandbox", "live", "mixed"];
 
 /**
  * One row per listing the manager distributes (`APPROVED|LIVE|SUSPENDED`) plus

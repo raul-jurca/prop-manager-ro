@@ -1638,8 +1638,12 @@
       "sandbox": "Sandbox",
       "sandboxHint": "API-ul rulează adaptoarele de canal sandbox: publicările și webhook-urile sunt simulate și nimic nu ajunge la Booking.com, Airbnb, Vrbo sau Expedia.",
       "syncNow": "Sincronizează acum",
-      "channelManager": "Channel Manager:",
-      "connectedHostaway": "Conectat (Hostaway)",
+      "channelAdapters": "Adaptoare de canal:",
+      "adapterModes": {
+        "sandbox": "Sandbox (simulat)",
+        "live": "Live",
+        "mixed": "Mixt (sandbox + live)"
+      },
       "lastSyncLabel": "Ultima sincronizare:",
       "lastSyncMin": "acum {{count}} min",
       "lastSyncSeconds": "acum câteva secunde",
@@ -1681,6 +1685,7 @@
       "neverSynced": "niciodată",
       "noListings": "Nu există încă anunțuri aprobate, live sau suspendate.",
       "syncPartialFailed": "{{failed}} din {{total}} canale nu s-au putut sincroniza.",
+      "bookingConflictHint": "Conflict de rezervare: rezolvați-l pe canal (deconectarea îl șterge și ea).",
       "pushLiveOnly": "Doar anunțurile live pot fi trimise pe un canal."
     },
     "review": {
@@ -1707,7 +1712,6 @@
         "shortTitle": "Titlu scurt (tagline)",
         "shortTitleSample": "Vilă elegantă cu vedere panoramică",
         "description": "Descriere completă",
-        "descriptionSample": "Proprietate elegantă, perfect mobilată pentru confort și relaxare. Spațiul este luminos, modern și complet echipat. Locație excelentă, aproape de principalele atracții turistice și mijloacele de transport.",
         "propertyType": "Tip proprietate",
         "offerType": "Tip ofertă",
         "offerTypeSample": "Întreaga proprietate",
@@ -1730,11 +1734,9 @@
         "cleaning": "Taxă curățenie",
         "cityTax": "Taxă oraș",
         "defaultAvail": "Disponibilitate implicită",
-        "defaultAvailSample": "Blocat — activare manuală pe perioade",
         "checkinFrom": "Check-in de la",
         "checkoutUntil": "Check-out până la",
         "instructions": "Instrucțiuni check-in",
-        "instructionsSample": "Cheia se află în cutia poștală cu codul 1234. Parcare gratuită în fața casei.",
         "nightSingular": "1 noapte",
         "nightsValue": "{{count}} nopți",
         "ronValue": "{{value}} RON",

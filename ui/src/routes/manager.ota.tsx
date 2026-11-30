@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, CheckCircle2, FlaskConical, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, FlaskConical, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,7 +46,9 @@ import { formatTimeAgo } from "@/lib/time-ago";
 import {
   buildOtaRows,
   canPush,
+  isBookingConflict,
   latestSyncAt,
+  OTA_ADAPTER_MODES,
   OTA_PLATFORMS,
   toCellState,
   type OtaCellState,
@@ -104,8 +106,11 @@ function OtaManagement() {
   const listingsQuery = useListings(organization?.id);
   const propertiesQuery = useProperties(organization?.id);
   const channelsQuery = useOtaChannels();
-  // Nothing shows while it loads or when it fails: the badge is informational only.
-  const isSandbox = useOtaAdapterInfo().data?.mode === "sandbox";
+  // Nothing shows while it loads or when it fails: the badge and mode are informational only.
+  const adapterMode = useOtaAdapterInfo().data?.mode;
+  const knownAdapterMode =
+    adapterMode && OTA_ADAPTER_MODES.includes(adapterMode) ? adapterMode : null;
+  const isSandbox = adapterMode === "sandbox";
   const connect = useConnectOta();
   const disconnect = useDisconnectOta();
   const resync = useResyncOta();
@@ -146,7 +151,7 @@ function OtaManagement() {
       rows.flatMap((r) =>
         OTA_PLATFORMS.flatMap((platform) => {
           const channel = r.channels[platform];
-          return channel?.state === "FAILED"
+          return channel && toCellState(channel) === "error"
             ? [{ listingId: r.listingId, title: r.title, status: r.status, platform, channel }]
             : [];
         }),
@@ -283,6 +288,8 @@ function OtaManagement() {
   /** Sync now: every settled channel of a LIVE listing. */
   const syncTargets = rows.filter(canPush).flatMap((r) =>
     OTA_PLATFORMS.filter((p) => {
+      // A booking conflict is resolved on the channel: a resync would only clear its flag.
+      if (isBookingConflict(r.channels[p])) return false;
       const state = cellState(r, p);
       return state === "on" || state === "error";
     }).map((platform) => ({ listingId: r.listingId, platform })),
@@ -317,11 +324,14 @@ function OtaManagement() {
 
       <Card>
         <CardContent className="py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span className="text-muted-foreground">{t("manager.ota.channelManager")}</span>
-            <span className="font-medium">{t("manager.ota.connectedHostaway")}</span>
-          </div>
+          {knownAdapterMode && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted-foreground">{t("manager.ota.channelAdapters")}</span>
+              <span className="font-medium">
+                {t(`manager.ota.adapterModes.${knownAdapterMode}`)}
+              </span>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-muted-foreground">{t("manager.ota.lastSyncLabel")}</span>
             <span className="font-medium">
@@ -429,16 +439,22 @@ function OtaManagement() {
                             {e.channel.lastError || t("manager.ota.errorReason")}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy || !pushable}
-                              title={pushable ? undefined : t("manager.ota.pushLiveOnly")}
-                              onClick={() => retrySync(e.listingId, e.platform)}
-                            >
-                              <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
-                              {t("manager.ota.retry")}
-                            </Button>
+                            {isBookingConflict(e.channel) ? (
+                              <span className="text-xs text-muted-foreground">
+                                {t("manager.ota.bookingConflictHint")}
+                              </span>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy || !pushable}
+                                title={pushable ? undefined : t("manager.ota.pushLiveOnly")}
+                                onClick={() => retrySync(e.listingId, e.platform)}
+                              >
+                                <RefreshCw className={cn("h-3.5 w-3.5", busy && "animate-spin")} />
+                                {t("manager.ota.retry")}
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       );

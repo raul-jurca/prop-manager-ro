@@ -1636,8 +1636,12 @@
       "sandbox": "Sandbox",
       "sandboxHint": "The API runs the sandbox channel adapters: pushes and webhooks are simulated and nothing reaches Booking.com, Airbnb, Vrbo or Expedia.",
       "syncNow": "Sync now",
-      "channelManager": "Channel Manager:",
-      "connectedHostaway": "Connected (Hostaway)",
+      "channelAdapters": "Channel adapters:",
+      "adapterModes": {
+        "sandbox": "Sandbox (simulated)",
+        "live": "Live",
+        "mixed": "Mixed (sandbox + live)"
+      },
       "lastSyncLabel": "Last sync:",
       "lastSyncMin": "{{count}} min ago",
       "lastSyncSeconds": "a few seconds ago",
@@ -1679,6 +1683,7 @@
       "neverSynced": "never",
       "noListings": "No approved, live or suspended listings yet.",
       "syncPartialFailed": "{{failed}} of {{total}} channels failed to sync.",
+      "bookingConflictHint": "Booking conflict: resolve it on the channel (disconnecting also clears it).",
       "pushLiveOnly": "Only live listings can be pushed to a channel."
     },
     "review": {
@@ -1705,7 +1710,6 @@
         "shortTitle": "Short title (tagline)",
         "shortTitleSample": "Elegant villa with panoramic view",
         "description": "Full description",
-        "descriptionSample": "Elegant property, perfectly furnished for comfort and relaxation. The space is bright, modern and fully equipped. Excellent location, close to the main tourist attractions and transport links.",
         "propertyType": "Property type",
         "offerType": "Offer type",
         "offerTypeSample": "Entire property",
@@ -1728,11 +1732,9 @@
         "cleaning": "Cleaning fee",
         "cityTax": "City tax",
         "defaultAvail": "Default availability",
-        "defaultAvailSample": "Blocked — manual activation per period",
         "checkinFrom": "Check-in from",
         "checkoutUntil": "Check-out until",
         "instructions": "Check-in instructions",
-        "instructionsSample": "The key is in the mailbox with code 1234. Free parking in front of the house.",
         "nightSingular": "1 night",
         "nightsValue": "{{count}} nights",
         "ronValue": "{{value}} RON",
