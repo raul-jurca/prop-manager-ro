@@ -70,8 +70,7 @@ PR into `main` (all merged unless marked otherwise). Source of truth:
 - ✅ 7.2 → #43 — API OTA webhook receiver, booking import, sandbox webhook script
 - ✅ 7.3 → #44 — UI legacy Romanian routes as role-aware redirects, ROLE_NAV cleanup
 - ✅ 7.4 → #45 — UI agent / owner properties on the API, OTA sandbox badge, mock-data cleanup
-- 🔄 7.5 → PR `task/step7-final-docs` — final docs pass, this ledger, end-to-end verification
-  (open, awaiting merge)
+- 🔄 7.5 → #46 — final docs pass, this ledger, end-to-end verification (open, awaiting merge)
 
 ## Known follow-ups
 
