@@ -11,8 +11,28 @@ export interface MockFile {
 /** key (`mock/<kind>/<id>`) → the uploaded file. */
 export const mockFiles = new Map<string, MockFile>();
 
-/** userId → avatar URL uploaded in this tab. */
-export const mockAvatars = new Map<string, string>();
+/** userId → avatar URL uploaded in this tab (`mockAvatarFor` / `setMockAvatar`, which notifies). */
+const mockAvatars = new Map<string, string>();
+
+const avatarListeners = new Set<() => void>();
+
+/** Subscribe to demo avatar changes (`useSyncExternalStore`); returns the unsubscribe. */
+export function subscribeMockAvatars(listener: () => void): () => void {
+  avatarListeners.add(listener);
+  return () => {
+    avatarListeners.delete(listener);
+  };
+}
+
+function notifyAvatarListeners(): void {
+  for (const listener of avatarListeners) listener();
+}
+
+/** Stores `userId`'s demo avatar and re-renders every view showing it. */
+export function setMockAvatar(userId: string, url: string): void {
+  mockAvatars.set(userId, url);
+  notifyAvatarListeners();
+}
 
 let sampleDocumentUrl: string | null = null;
 
@@ -66,4 +86,5 @@ export function resetMockFiles(): void {
   mockFiles.clear();
   mockAvatars.clear();
   sampleDocumentUrl = null;
+  notifyAvatarListeners();
 }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolveBrandingSource } from "@/lib/tenant-branding";
+import {
+  applyUploadedBrandingImage,
+  DEFAULT_BRANDING,
+  resolveBrandingSource,
+} from "@/lib/tenant-branding";
 
 const base = { hostSlug: null, orgId: null, demoOrgId: null, useMocks: true };
 
@@ -33,5 +37,22 @@ describe("resolveBrandingSource", () => {
 
   it("returns the default branding when nothing is known", () => {
     expect(resolveBrandingSource(base)).toEqual({ kind: "default", key: "default" });
+  });
+});
+
+describe("applyUploadedBrandingImage", () => {
+  const draft = { ...DEFAULT_BRANDING, primaryColor: "#123456", tagline: "Unsaved tagline" };
+
+  it("replaces only the logo URL and keeps the other (unsaved) fields", () => {
+    const next = applyUploadedBrandingImage(draft, "logo", "https://cdn/logo.svg");
+    expect(next).toEqual({ ...draft, logoUrl: "https://cdn/logo.svg" });
+    expect(draft.logoUrl).toBeNull();
+  });
+
+  it("replaces only the login image URL", () => {
+    expect(applyUploadedBrandingImage(draft, "login-image", "https://cdn/login.jpg")).toEqual({
+      ...draft,
+      loginImageUrl: "https://cdn/login.jpg",
+    });
   });
 });

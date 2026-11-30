@@ -12,6 +12,7 @@ import { orgKeys } from "@/hooks/queries/use-organizations";
 import { apiErrorCode } from "@/lib/api-errors";
 import { ApiError } from "@/lib/api-client";
 import { useAuthSession } from "@/lib/auth-context";
+import { applyUploadedBrandingImage, type BrandingImageKind } from "@/lib/tenant-branding";
 import { UploadRejectedError } from "@/lib/upload-rules";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import type { CommitResponse, DocumentKind } from "@/types/file.types";
@@ -111,22 +112,25 @@ export function useDeleteListingPhoto(listingId: string) {
   });
 }
 
+/** The variables of every pending mutation under `mutationKey` (in-flight work, across remounts). */
+function usePendingVariables<T>(mutationKey: readonly unknown[]): T[] {
+  return useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: (m) => m.state.variables as T,
+  });
+}
+
 /** How many photo files of the listing are being uploaded right now (every pending batch). */
 export function usePendingPhotoUploadCount(listingId: string): number {
-  const batches = useMutationState({
-    filters: { mutationKey: listingFileMutationKeys.uploadPhotos(listingId), status: "pending" },
-    select: (m) => m.state.variables,
-  });
-  return batches.reduce<number>((n, files) => n + (Array.isArray(files) ? files.length : 0), 0);
+  const batches = usePendingVariables<readonly File[]>(
+    listingFileMutationKeys.uploadPhotos(listingId),
+  );
+  return batches.reduce((n, files) => n + files.length, 0);
 }
 
 /** Ids of the listing photos whose delete is in flight (all of them, not only the latest). */
 export function usePendingPhotoDeletes(listingId: string): string[] {
-  const ids = useMutationState({
-    filters: { mutationKey: listingFileMutationKeys.deletePhoto(listingId), status: "pending" },
-    select: (m) => m.state.variables,
-  });
-  return ids.filter((id): id is string => typeof id === "string");
+  return usePendingVariables<string>(listingFileMutationKeys.deletePhoto(listingId));
 }
 
 /**
@@ -159,12 +163,9 @@ export function useDownloadDocument() {
   return { ...mutation, download };
 }
 
-type BrandingImageKind = "logo" | "login-image";
-
-const BRANDING_FIELD: Record<BrandingImageKind, "logoUrl" | "loginImageUrl"> = {
-  logo: "logoUrl",
-  "login-image": "loginImageUrl",
-};
+/** Mutation keys of the branding / avatar uploads (in-flight state that survives a remount). */
+const brandingUploadKey = (orgId: string) => ["files", "branding", orgId] as const;
+const avatarUploadKey = ["files", "avatar"] as const;
 
 /**
  * Org logo / login image. The commit persists the URL at once, so on success only that field of
@@ -175,11 +176,12 @@ const BRANDING_FIELD: Record<BrandingImageKind, "logoUrl" | "loginImageUrl"> = {
 export function useUploadBrandingImage(orgId: string) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: brandingUploadKey(orgId),
     mutationFn: ({ kind, file }: { kind: BrandingImageKind; file: File }) =>
       filesService.upload({ kind, organizationId: orgId, file }),
     onSuccess: ({ url }, { kind }) => {
       qc.setQueryData<TenantBranding>(brandingKeys.byOrg(orgId), (old) =>
-        old ? { ...old, [BRANDING_FIELD[kind]]: url } : old,
+        old ? applyUploadedBrandingImage(old, kind, url) : old,
       );
       qc.invalidateQueries({ queryKey: ["branding", "slug"] });
       qc.invalidateQueries({ queryKey: orgKeys.all });
@@ -187,11 +189,22 @@ export function useUploadBrandingImage(orgId: string) {
   });
 }
 
-/** A user's avatar; refreshes the user lists, and the session user when it is the caller's own. */
+/** The branding image kinds of `orgId` being uploaded right now. */
+export function usePendingBrandingUploads(orgId: string): BrandingImageKind[] {
+  return usePendingVariables<{ kind: BrandingImageKind }>(brandingUploadKey(orgId)).map(
+    (v) => v.kind,
+  );
+}
+
+/**
+ * A user's avatar; refreshes the user lists, and the session user when it is the caller's own
+ * (demo mode: the mock avatar store notifies `useUserAvatarUrl` instead).
+ */
 export function useUploadAvatar() {
   const qc = useQueryClient();
   const { currentUser, refreshSession } = useAuthSession();
   return useMutation({
+    mutationKey: avatarUploadKey,
     mutationFn: ({ userId, file }: { userId: string; file: File }) =>
       filesService.upload({ kind: "avatar", userId, file }),
     onSuccess: async (_result, { userId }) => {
@@ -199,4 +212,9 @@ export function useUploadAvatar() {
       if (userId === currentUser?.id) await refreshSession();
     },
   });
+}
+
+/** Whether an avatar upload for `userId` is in flight (also after a remount). */
+export function useIsAvatarUploading(userId: string): boolean {
+  return usePendingVariables<{ userId: string }>(avatarUploadKey).some((v) => v.userId === userId);
 }

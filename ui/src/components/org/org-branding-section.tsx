@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Upload, Trash2, Link as LinkIcon } from "lucide-react";
+import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
 
-import { DEFAULT_BRANDING } from "@/lib/tenant-branding";
-import { USE_MOCKS } from "@/lib/use-mocks";
-import { brandingSaveErrorMessage } from "@/lib/mutation-errors";
+import { DEFAULT_BRANDING, type BrandingImageKind } from "@/lib/tenant-branding";
+import { brandingSaveErrorMessage, fileErrorMessage } from "@/lib/mutation-errors";
+import { acceptAttr, allowedTypesLabel, maxUploadMb } from "@/lib/upload-rules";
 import { useBranding, useUpdateBranding } from "@/hooks/queries/use-branding";
+import { usePendingBrandingUploads, useUploadBrandingImage } from "@/hooks/queries/use-files";
 import type { TenantBranding } from "@/types/tenant-branding.types";
 import { LogoBrand } from "@/components/shared/logo-brand";
 import { QueryErrorState } from "@/components/shared/query-error-state";
@@ -25,9 +26,6 @@ const PRESET_COLORS = [
   { hex: "#F59E0B", name: "Amber" },
   { hex: "#EF4444", name: "Red" },
 ];
-
-const MAX_LOGO_MB = 2;
-const MAX_IMAGE_MB = 5;
 
 function slugify(name: string) {
   return name
@@ -48,18 +46,13 @@ interface OrgBrandingSectionProps {
 /**
  * Branding editor for one organization (`/org/details`, `/admin/settings/branding`):
  * reads `useBranding(orgId)`, saves through `useUpdateBranding` (which refreshes
- * the login screen via the `["branding"]` invalidation). File uploads are a
- * mock-mode local preview only — the API takes URLs, so real mode offers URL entry.
+ * the login screen via the `["branding"]` invalidation). The logo and the login image upload
+ * through the files API (`?organizationId=orgId`, so the system admin editor works) and are
+ * committed at once; only that field is merged into the draft. A public URL can be pasted instead.
  */
-export function OrgBrandingSection({
-  orgId,
-  orgName,
-  showHeader = true,
-  showIdentity = false,
-}: OrgBrandingSectionProps) {
-  const { t } = useTranslation();
+export function OrgBrandingSection(props: OrgBrandingSectionProps) {
+  const { orgId, orgName } = props;
   const brandingQuery = useBranding(orgId);
-  const updateBranding = useUpdateBranding();
   const brandingData = brandingQuery.data;
 
   const initial: TenantBranding = useMemo(() => {
@@ -73,35 +66,83 @@ export function OrgBrandingSection({
     };
   }, [brandingData, orgId, orgName]);
 
+  // A failed background refetch keeps the editor (and its unsaved draft) on the cached branding.
+  if (brandingQuery.isError && !brandingData) {
+    return <QueryErrorState onRetry={() => void brandingQuery.refetch()} />;
+  }
+  if (brandingQuery.isLoading) return <BrandingSkeleton />;
+  // Mounted once the branding is loaded and remounted per organization: the draft is seeded from
+  // `initial` only then, so a refetch never drops unsaved edits. Only the committed image URLs
+  // (an upload patches them into the cache) flow into the draft afterwards.
+  return (
+    <BrandingEditor
+      key={orgId}
+      {...props}
+      initial={initial}
+      committedLogoUrl={initial.logoUrl}
+      committedLoginImageUrl={initial.loginImageUrl}
+    />
+  );
+}
+
+function BrandingEditor({
+  orgId,
+  orgName,
+  showHeader = true,
+  showIdentity = false,
+  initial,
+  committedLogoUrl,
+  committedLoginImageUrl,
+}: OrgBrandingSectionProps & {
+  initial: TenantBranding;
+  committedLogoUrl: string | null;
+  committedLoginImageUrl: string;
+}) {
+  const { t } = useTranslation();
+  const updateBranding = useUpdateBranding();
+  const uploadImage = useUploadBrandingImage(orgId);
+  // From the mutation cache: an upload started before a remount still shows as pending.
+  const uploadingKinds = usePendingBrandingUploads(orgId);
   const [draft, setDraft] = useState<TenantBranding>(initial);
-  const [useUrl, setUseUrl] = useState(!USE_MOCKS);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-  const imgInputRef = useRef<HTMLInputElement>(null);
-
+  const mountedRef = useRef(true);
   useEffect(() => {
-    setDraft(initial);
-    setUseUrl(!USE_MOCKS);
-  }, [initial]);
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  const onPickLogo = (file: File | null) => {
-    if (!file) return;
-    if (file.size > MAX_LOGO_MB * 1024 * 1024) {
-      toast.error(t("admin.fileTooLarge", { size: MAX_LOGO_MB }));
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setDraft((d) => ({ ...d, logoUrl: url }));
-    toast.success(`${t("admin.logoUploaded")}: ${file.name}`);
-  };
+  // An upload commits its URL at once and patches it into the cached branding — also one started
+  // before this editor (re)mounted — so a changed committed URL replaces that draft field only.
+  const [committed, setCommitted] = useState({
+    logo: committedLogoUrl,
+    loginImage: committedLoginImageUrl,
+  });
+  if (committed.logo !== committedLogoUrl || committed.loginImage !== committedLoginImageUrl) {
+    setCommitted({ logo: committedLogoUrl, loginImage: committedLoginImageUrl });
+    setDraft((d) => ({
+      ...d,
+      ...(committed.logo !== committedLogoUrl && { logoUrl: committedLogoUrl }),
+      ...(committed.loginImage !== committedLoginImageUrl && {
+        loginImageUrl: committedLoginImageUrl,
+      }),
+    }));
+  }
 
-  const onPickImage = (file: File | null) => {
-    if (!file) return;
-    if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-      toast.error(t("admin.fileTooLarge", { size: MAX_IMAGE_MB }));
-      return;
+  const saving = updateBranding.isPending;
+
+  const onPickImage = async (kind: BrandingImageKind, file: File) => {
+    try {
+      // The service validates the file before any request (format / size → `UploadRejectedError`).
+      // The hook patches the committed URL into the cache, which the draft follows (above).
+      await uploadImage.mutateAsync({ kind, file });
+      // Another organization's editor may be on screen by now: report only to this one.
+      if (mountedRef.current) {
+        toast.success(t(kind === "logo" ? "admin.logoUploadedToast" : "admin.loginImageUploaded"));
+      }
+    } catch (err) {
+      if (mountedRef.current) toast.error(fileErrorMessage(err, t));
     }
-    const url = URL.createObjectURL(file);
-    setDraft((d) => ({ ...d, loginImageUrl: url }));
   };
 
   const onSave = async () => {
@@ -110,17 +151,13 @@ export function OrgBrandingSection({
       return;
     }
     try {
+      // The draft stays as is: it is what was sent, plus anything typed while the request ran.
       await updateBranding.mutateAsync({ orgId, data: draft });
       toast.success(t("admin.brandingSaved"));
     } catch (err) {
       toast.error(brandingSaveErrorMessage(err, t));
     }
   };
-
-  if (brandingQuery.isError) {
-    return <QueryErrorState onRetry={() => void brandingQuery.refetch()} />;
-  }
-  if (brandingQuery.isLoading) return <BrandingSkeleton />;
 
   return (
     <section className="space-y-4">
@@ -149,61 +186,46 @@ export function OrgBrandingSection({
           <Card>
             <CardContent className="pt-6 space-y-3">
               <h3 className="font-semibold text-sm">{t("admin.logo")}</h3>
-              <div className="flex items-center gap-4">
-                <div className="rounded-md border border-border p-3 bg-background">
-                  <LogoBrand branding={draft} size="md" showName={false} />
-                </div>
-                <div className="flex flex-col gap-2">
-                  {USE_MOCKS && (
-                    <>
-                      <input
-                        ref={logoInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/svg+xml"
-                        className="hidden"
-                        onChange={(e) => onPickLogo(e.target.files?.[0] ?? null)}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => logoInputRef.current?.click()}
-                      >
-                        <Upload className="h-4 w-4" />
-                        {t("admin.uploadLogo")}
-                      </Button>
-                    </>
-                  )}
-                  {draft.logoUrl && (
+              <BrandingImagePicker
+                kind="logo"
+                uploadLabel={t("admin.uploadLogo")}
+                uploading={uploadingKinds.includes("logo")}
+                disabled={saving}
+                onPick={(file) => void onPickImage("logo", file)}
+                preview={
+                  <div className="rounded-md border border-border p-3 bg-background">
+                    <LogoBrand branding={draft} size="md" showName={false} />
+                  </div>
+                }
+                extraAction={
+                  draft.logoUrl && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       className="text-red-600 hover:text-red-700"
+                      disabled={uploadingKinds.includes("logo")}
                       onClick={() => setDraft((d) => ({ ...d, logoUrl: null }))}
                     >
                       <Trash2 className="h-4 w-4" />
                       {t("admin.removeLogo")}
                     </Button>
-                  )}
-                </div>
-              </div>
-              {!USE_MOCKS && (
-                <div className="space-y-2">
-                  <Label>{t("admin.logoUrlLabel")}</Label>
-                  <Input
-                    type="url"
-                    placeholder="https://example.com/logo.png"
-                    value={draft.logoUrl ?? ""}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, logoUrl: e.target.value.trim() || null }))
-                    }
-                  />
-                </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {USE_MOCKS ? t("admin.logoHelper") : t("admin.urlOnlyHint")}
-              </p>
+                  )
+                }
+                urlInput={
+                  <div className="space-y-2">
+                    <Label>{t("admin.logoUrlLabel")}</Label>
+                    <Input
+                      type="url"
+                      placeholder="https://example.com/logo.png"
+                      value={draft.logoUrl ?? ""}
+                      onChange={(e) =>
+                        setDraft((d) => ({ ...d, logoUrl: e.target.value.trim() || null }))
+                      }
+                    />
+                  </div>
+                }
+              />
             </CardContent>
           </Card>
 
@@ -211,56 +233,31 @@ export function OrgBrandingSection({
             <CardContent className="pt-6 space-y-3">
               <h3 className="font-semibold text-sm">{t("admin.loginImage")}</h3>
               <Label>{t("admin.loginImageLabel")}</Label>
-              <div className="flex items-start gap-4">
-                <img
-                  src={draft.loginImageUrl || DEFAULT_BRANDING.loginImageUrl}
-                  alt={draft.loginImageAlt}
-                  style={{ width: 160, height: 90 }}
-                  className="rounded-md object-cover border border-border"
-                />
-                {USE_MOCKS && (
-                  <div className="flex flex-col gap-2">
-                    <input
-                      ref={imgInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => onPickImage(e.target.files?.[0] ?? null)}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => imgInputRef.current?.click()}
-                    >
-                      <Upload className="h-4 w-4" />
-                      {t("admin.uploadLoginImage")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setUseUrl((v) => !v)}
-                    >
-                      <LinkIcon className="h-4 w-4" />
-                      {t("admin.useUrlInstead")}
-                    </Button>
-                  </div>
-                )}
-              </div>
-              {useUrl && (
-                <Input
-                  type="url"
-                  placeholder="https://example.com/your-image.jpg"
-                  value={draft.loginImageUrl}
-                  onChange={(e) =>
-                    setDraft((d) => ({ ...d, loginImageUrl: e.target.value.trim() }))
-                  }
-                />
-              )}
-              <p className="text-xs text-muted-foreground">
-                {USE_MOCKS ? t("admin.imageHelper") : t("admin.urlOnlyHint")}
-              </p>
+              <BrandingImagePicker
+                kind="login-image"
+                uploadLabel={t("admin.uploadLoginImage")}
+                uploading={uploadingKinds.includes("login-image")}
+                disabled={saving}
+                onPick={(file) => void onPickImage("login-image", file)}
+                preview={
+                  <img
+                    src={draft.loginImageUrl || DEFAULT_BRANDING.loginImageUrl}
+                    alt={draft.loginImageAlt}
+                    style={{ width: 160, height: 90 }}
+                    className="rounded-md object-cover border border-border"
+                  />
+                }
+                urlInput={
+                  <Input
+                    type="url"
+                    placeholder="https://example.com/your-image.jpg"
+                    value={draft.loginImageUrl}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, loginImageUrl: e.target.value.trim() }))
+                    }
+                  />
+                }
+              />
             </CardContent>
           </Card>
 
@@ -316,7 +313,8 @@ export function OrgBrandingSection({
           <Button
             type="button"
             onClick={onSave}
-            disabled={updateBranding.isPending}
+            // A save while an upload commits could PATCH the previous image URL over the new one.
+            disabled={saving || uploadingKinds.length > 0}
             className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
             size="lg"
           >
@@ -333,6 +331,87 @@ export function OrgBrandingSection({
         </div>
       </div>
     </section>
+  );
+}
+
+interface BrandingImagePickerProps {
+  kind: BrandingImageKind;
+  uploadLabel: string;
+  uploading: boolean;
+  /** Disables the upload button (a save is running). */
+  disabled: boolean;
+  onPick: (file: File) => void;
+  preview: ReactNode;
+  /** Shown under the toggle ("Or paste a URL"). */
+  urlInput: ReactNode;
+  extraAction?: ReactNode;
+}
+
+/** Preview + hidden file input + upload button (spinner while pending) + "Or paste a URL" toggle. */
+function BrandingImagePicker({
+  kind,
+  uploadLabel,
+  uploading,
+  disabled,
+  onPick,
+  preview,
+  urlInput,
+  extraAction,
+}: BrandingImagePickerProps) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [urlEntry, setUrlEntry] = useState(false);
+
+  return (
+    <>
+      <div className="flex items-start gap-4">
+        {preview}
+        <div className="flex flex-col gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept={acceptAttr(kind)}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // Reset so picking the same file again still fires `change`.
+              e.target.value = "";
+              if (file) onPick(file);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={uploading || disabled}
+            onClick={() => inputRef.current?.click()}
+          >
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4" />
+            )}
+            {uploading ? t("files.uploading") : uploadLabel}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={uploading}
+            onClick={() => setUrlEntry((v) => !v)}
+          >
+            <LinkIcon className="h-4 w-4" />
+            {t("admin.orPasteUrl")}
+          </Button>
+          {extraAction}
+        </div>
+      </div>
+      {/* A pasted URL would be overwritten by the upload's commit: locked while it runs. */}
+      {urlEntry && <fieldset disabled={uploading}>{urlInput}</fieldset>}
+      <p className="text-xs text-muted-foreground">
+        {t("files.accepts", { types: allowedTypesLabel(kind), size: maxUploadMb(kind) })}
+      </p>
+    </>
   );
 }
 

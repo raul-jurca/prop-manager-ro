@@ -12,7 +12,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { Check, ChevronUp, LogOut, Settings, UserCog } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAppTranslation } from "@/hooks/use-app-translation";
@@ -37,11 +37,11 @@ export function SidebarUserMenu({ onNavigate }: { onNavigate?: () => void }) {
             aria-label={t("auth.accountMenu", "Account menu")}
           >
             <ChevronUp className="absolute top-2 right-2 h-3.5 w-3.5 text-sidebar-foreground/50" />
-            <Avatar className="h-11 w-11 shrink-0 ring-1 ring-sidebar-border">
-              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                {currentUser.avatar_initials}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+              user={currentUser}
+              className="h-11 w-11 shrink-0 ring-1 ring-sidebar-border"
+              fallbackClassName="bg-primary text-primary-foreground text-sm font-medium"
+            />
             <div className="flex flex-col items-center leading-tight w-full px-1">
               <span className="block truncate max-w-full text-sm font-medium text-sidebar-foreground">
                 {currentUser.name}

@@ -446,7 +446,7 @@
       "maxUsersHelpAdmin": "Poate fi modificată doar de Administratorul de Sistem.",
       "unlimitedHelp": "Folosește -1 pentru nelimitat.",
       "uploadHelpLogin": "Acceptă: JPG, PNG, WebP · Max: 5MB · Recomandat: 800×1200px portret",
-      "uploadHelpLogo": "Acceptă: PNG, SVG · Max: 2MB · Recomandat: fundal transparent, 200×80px",
+      "uploadHelpLogo": "Acceptă: SVG, PNG, WebP · Max: 2MB · Recomandat: fundal transparent, 200×80px",
       "uploadDropOrClick": "Trage fișierul aici sau click pentru a încărca",
       "taglinePlaceholder": "Proprietățile tale, administrate cu excelență.",
       "notesPlaceholder": "Vizibil doar pentru Administratorii de Sistem.",
@@ -872,11 +872,9 @@
     "logo": "Logo",
     "uploadLogo": "Încarcă logo",
     "removeLogo": "Șterge logo",
-    "logoUploaded": "Logo încărcat",
     "loginImage": "Imagine pagină de login",
     "loginImageLabel": "Imagine de fundal pentru pagina de login",
     "uploadLoginImage": "Încarcă imagine",
-    "useUrlInstead": "Folosește URL în schimb",
     "tagline": "Tagline",
     "taglineLabel": "Tagline (afișat peste imaginea de login)",
     "brandColor": "Culoare principală",
@@ -885,17 +883,16 @@
     "previewUpdates": "Previzualizarea se actualizează automat pe măsură ce tastezi.",
     "saveBranding": "Salvează setările de branding",
     "brandingSaved": "Branding actualizat cu succes.",
-    "logoHelper": "Recomandat: SVG sau PNG, fundal transparent, min. 200×80px",
-    "imageHelper": "Recomandat: minim 800×1200px, orientare portret",
-    "fileTooLarge": "Fișierul este prea mare. Maxim {{size}}MB.",
     "plans": {
       "basic": "Basic",
       "pro": "Pro",
       "enterprise": "Enterprise"
     },
     "logoUrlLabel": "URL logo",
-    "urlOnlyHint": "Încărcarea fișierelor va fi disponibilă în curând — lipește un URL public de imagine (https://…).",
-    "loginImageRequired": "Introdu un URL pentru imaginea de autentificare înainte de a salva."
+    "loginImageRequired": "Introdu un URL pentru imaginea de autentificare înainte de a salva.",
+    "logoUploadedToast": "Logo încărcat",
+    "loginImageUploaded": "Imaginea de login a fost încărcată",
+    "orPasteUrl": "Sau lipește un URL"
   },
   "settings": {
     "title": "Setări cont",
@@ -918,7 +915,6 @@
     "profileTab": {
       "title": "Profilul meu",
       "changePhoto": "Schimbă",
-      "photoPickerMock": "Selector de fotografie (mock)",
       "changeEmail": "Schimbă email",
       "changeEmailMock": "Trimitere link de schimbare email (mock)",
       "phone": "Telefon",
@@ -927,7 +923,8 @@
       "namesRequired": "Prenumele și numele sunt obligatorii",
       "saved": "Modificările au fost salvate",
       "langRo": "Română",
-      "langEn": "Engleză"
+      "langEn": "Engleză",
+      "photoUpdated": "Fotografia de profil a fost actualizată"
     },
     "securityTab": {
       "fillAll": "Completează toate câmpurile",
@@ -1028,7 +1025,8 @@
       "photoLimit": "Anunțul are deja numărul maxim de {{max}} fotografii."
     },
     "uploading": "Se încarcă…",
-    "uploaded": "Fișier încărcat"
+    "uploaded": "Fișier încărcat",
+    "accepts": "Acceptă: {{types}} · Max: {{size}} MB"
   },
   "onboarding": {
     "welcome": "Bine ai venit pe platformă, {{name}}!",

@@ -9,12 +9,17 @@ import {
   type UploadRejectReason,
 } from "@/lib/upload-rules";
 import {
-  mockAvatars,
+  mockAvatarFor,
   mockFiles,
   objectUrlFor,
   revokeObjectUrl,
   sampleDocumentUrlFor,
+  setMockAvatar,
 } from "@/data/mock-files";
+import { brandingService } from "@/services/branding.service";
+import { saveBranding } from "@/data/mock-branding";
+import { mockUserOrgId } from "@/data/mock-system-organizations";
+import { applyUploadedBrandingImage, BRANDING_IMAGE_FIELD } from "@/lib/tenant-branding";
 import type {
   CommitEntity,
   CommitInput,
@@ -140,6 +145,17 @@ function mockKey(input: UploadInput): string {
   return `mock/${input.kind}/${Date.now().toString(36)}-${++mockSeq}`;
 }
 
+/** Drops a demo upload that is no longer shown anywhere (and revokes its object URL). */
+function releaseMockFile(url: string | null): void {
+  if (!url) return;
+  for (const [k, f] of mockFiles) {
+    if (f.url === url) {
+      revokeObjectUrl(url);
+      mockFiles.delete(k);
+    }
+  }
+}
+
 async function mockUpload(input: UploadInput, mimeType: string): Promise<CommitResponse> {
   await delay(300);
   input.signal?.throwIfAborted();
@@ -151,12 +167,19 @@ async function mockUpload(input: UploadInput, mimeType: string): Promise<CommitR
   mockFiles.set(key, { url, fileName: file.name, mimeType, sizeBytes: file.size });
   if (input.kind === "avatar") {
     // The previous avatar is no longer shown anywhere: release its file.
-    const previous = mockAvatars.get(input.userId);
-    if (previous) {
-      revokeObjectUrl(previous);
-      for (const [k, f] of mockFiles) if (f.url === previous) mockFiles.delete(k);
-    }
-    mockAvatars.set(input.userId, url);
+    releaseMockFile(mockAvatarFor(input.userId));
+    setMockAvatar(input.userId, url);
+  }
+  if (input.kind === "logo" || input.kind === "login-image") {
+    // Like the API commit: the org branding takes the URL at once (in memory only — see
+    // `saveBranding`), and the image it replaces is released.
+    const current = await brandingService.getByOrgId(input.organizationId);
+    releaseMockFile(current[BRANDING_IMAGE_FIELD[input.kind]]);
+    saveBranding(
+      mockUserOrgId(input.organizationId),
+      applyUploadedBrandingImage(current, input.kind, url),
+      { persist: false },
+    );
   }
   return { key, url };
 }

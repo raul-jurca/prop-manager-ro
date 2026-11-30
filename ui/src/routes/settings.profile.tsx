@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   User as UserIcon,
@@ -10,6 +10,7 @@ import {
   Monitor,
   Smartphone,
   Check,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme, type Theme } from "@/lib/theme-context";
@@ -18,7 +19,10 @@ import { changeLanguage, APP_LANGUAGES } from "@/lib/change-language";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import { useIsAvatarUploading, useUploadAvatar } from "@/hooks/queries/use-files";
+import { fileErrorMessage } from "@/lib/mutation-errors";
+import { acceptAttr } from "@/lib/upload-rules";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -101,6 +105,21 @@ function ProfileTab() {
   const [phone, setPhone] = useState("+40 720 123 456");
   const [lang, setLang] = useState("ro");
   const [tz, setTz] = useState("Europe/Bucharest");
+  const uploadAvatar = useUploadAvatar();
+  // From the mutation cache: still shown after a tab switch remounts this tab.
+  const avatarUploading = useIsAvatarUploading(currentUser.id);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const onPickAvatar = async (file: File | null) => {
+    if (!file) return;
+    try {
+      // The service validates the file before any request (format / size → `UploadRejectedError`).
+      await uploadAvatar.mutateAsync({ userId: currentUser.id, file });
+      toast.success(t("settings.profileTab.photoUpdated"));
+    } catch (err) {
+      toast.error(fileErrorMessage(err, t));
+    }
+  };
 
   const handleSave = () => {
     if (!firstName.trim() || !lastName.trim()) {
@@ -118,19 +137,41 @@ function ProfileTab() {
       <CardContent className="space-y-6">
         <div className="flex items-center gap-4">
           <div className="relative group">
-            <Avatar className="h-20 w-20">
-              <AvatarFallback className="bg-primary text-primary-foreground text-lg">
-                {currentUser.avatar_initials}
-              </AvatarFallback>
-            </Avatar>
-            <button
-              type="button"
-              onClick={() => toast(t("settings.profileTab.photoPickerMock"))}
-              className="absolute inset-0 rounded-full bg-black/50 text-white text-xs font-medium flex flex-col items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-            >
-              <Camera className="h-4 w-4" />
-              <span>{t("settings.profileTab.changePhoto")}</span>
-            </button>
+            <UserAvatar
+              user={currentUser}
+              className="h-20 w-20"
+              fallbackClassName="bg-primary text-primary-foreground text-lg"
+            />
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept={acceptAttr("avatar")}
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                // Reset so picking the same file again still fires `change`.
+                e.target.value = "";
+                void onPickAvatar(file);
+              }}
+            />
+            {avatarUploading ? (
+              <div
+                role="status"
+                aria-label={t("files.uploading")}
+                className="absolute inset-0 rounded-full bg-black/50 text-white flex items-center justify-center"
+              >
+                <Loader2 className="h-5 w-5 animate-spin" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                className="absolute inset-0 rounded-full bg-black/50 text-white text-xs font-medium flex flex-col items-center justify-center gap-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{t("settings.profileTab.changePhoto")}</span>
+              </button>
+            )}
           </div>
           <div>
             <div className="font-medium">{currentUser.name}</div>

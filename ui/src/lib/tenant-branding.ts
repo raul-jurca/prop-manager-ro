@@ -37,3 +37,24 @@ export function resolveBrandingSource(input: {
   if (input.useMocks && input.demoOrgId) return { kind: "org", key: input.demoOrgId };
   return { kind: "default", key: "default" };
 }
+
+/** The branding images uploaded through the files API (`UploadKind` values). */
+export type BrandingImageKind = "logo" | "login-image";
+
+/** The `TenantBranding` field each branding image kind sets. */
+export const BRANDING_IMAGE_FIELD: Record<BrandingImageKind, "logoUrl" | "loginImageUrl"> = {
+  logo: "logoUrl",
+  "login-image": "loginImageUrl",
+};
+
+/**
+ * `branding` with only the uploaded image's URL replaced: an upload is committed at once, so the
+ * editor merges it into its draft (keeping the other unsaved edits) and the hook into the cache.
+ */
+export function applyUploadedBrandingImage(
+  branding: TenantBranding,
+  kind: BrandingImageKind,
+  url: string,
+): TenantBranding {
+  return { ...branding, [BRANDING_IMAGE_FIELD[kind]]: url };
+}
