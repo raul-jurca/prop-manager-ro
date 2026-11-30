@@ -57,14 +57,10 @@
     "properties": "Proprietăți",
     "myProperties": "Proprietățile mele",
     "listings": "Anunțuri",
-    "photos": "Fotografii",
-    "checklist": "Checklist",
-    "submitForApproval": "Trimite spre aprobare",
     "calendar": "Calendar",
     "reports": "Venituri",
     "messages": "Comunicare",
     "approvals": "Aprobări",
-    "published": "Publicate",
     "otaManagement": "Platforme OTA",
     "inbox": "Inbox",
     "notifications": "Notificări",
@@ -75,7 +71,6 @@
     "analytics": "Analitică",
     "auditLog": "Audit Log",
     "settings": "Setări platformă",
-    "systemLogs": "Loguri sistem",
     "apiMonitor": "Monitor API",
     "errorTracker": "Tracker erori"
   },
@@ -90,15 +85,11 @@
     "agent": {
       "dashboard": "Vedere generală",
       "properties": "Alocate ție",
-      "listings": "În lucru",
-      "photos": "Bibliotecă media",
-      "checklist": "Pași rămași",
-      "submit": "Trimise managerului"
+      "listings": "În lucru"
     },
     "manager": {
       "dashboard": "Vedere generală",
       "approvals": "Cozi de revizuit",
-      "published": "Live pe OTA",
       "ota": "Conexiuni canale"
     },
     "orgAdmin": {
@@ -109,8 +100,7 @@
       "listings": "Status portofoliu"
     },
     "dev": {
-      "dashboard": "Vedere generală",
-      "logs": "Diagnostice & erori"
+      "dashboard": "Vedere generală"
     }
   },
   "auth": {
@@ -862,7 +852,6 @@
     "impersonateActive": "MOD IMPERSONARE ACTIV — Organizația: {{org}}",
     "exitImpersonation": "Ieși din organizație",
     "general": "General",
-    "commissions": "Comisioane și taxe",
     "branding": "Branding",
     "brandingTitle": "Branding & White-label",
     "brandingSubtitle": "Personalizează identitatea vizuală pentru fiecare organizație.",
@@ -1925,57 +1914,9 @@
     "comingSoonTitle": "În curând",
     "comingSoonBody": "Această secțiune face parte din structura de navigație și va fi completată cu funcționalitate în pașii următori.",
     "routes": {
-      "venituri": {
-        "title": "Venituri",
-        "description": "Rapoarte financiare și payout-uri pentru proprietăți."
-      },
-      "trimitere": {
-        "title": "Trimite spre aprobare",
-        "description": "Trimite anunțurile finalizate către managerul de publicare."
-      },
-      "loguri": {
-        "title": "Loguri sistem",
-        "description": "Jurnalele aplicației pentru diagnoză și monitorizare."
-      },
-      "fotografii": {
-        "title": "Fotografii",
-        "description": "Încarcă și organizează fotografiile pentru fiecare proprietate."
-      },
-      "checklist": {
-        "title": "Checklist",
-        "description": "Verifică toate cerințele înainte de a trimite spre aprobare."
-      },
-      "calendar": {
-        "title": "Calendar rezervări",
-        "description": "Vizualizare unificată a rezervărilor de pe toate canalele."
-      },
-      "organizatii": {
-        "title": "Organizații",
-        "description": "Companii și echipe care folosesc platforma."
-      },
-      "platforme": {
-        "title": "Platforme OTA",
-        "description": "Conectare și status pentru Booking, Airbnb și alte canale."
-      },
-      "proprietati": {
-        "title": "Proprietățile mele",
-        "description": "Adaugă și administrează proprietățile listate pe platformă."
-      },
-      "publicate": {
-        "title": "Anunțuri publicate",
-        "description": "Listă cu anunțurile distribuite către platformele OTA."
-      },
-      "setari": {
-        "title": "Setări platformă",
-        "description": "Configurări globale pentru întreaga platformă."
-      },
       "adminGeneral": {
         "title": "General",
         "description": "Configurări globale pentru platformă."
-      },
-      "adminCommissions": {
-        "title": "Comisioane și taxe",
-        "description": "Configurează comisioanele, taxele și TVA pentru platformă."
       }
     }
   },

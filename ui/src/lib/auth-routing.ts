@@ -1,7 +1,7 @@
 // Pure auth helpers shared by the auth context, AuthGate and the login page.
 import type { Role } from "@/lib/roles";
 
-export type DashboardPath = "/system/dashboard" | "/org/details" | "/loguri" | "/";
+export type DashboardPath = "/system/dashboard" | "/org/details" | "/";
 
 /** Landing page after sign-in for each role. */
 export function resolveDashboardPath(role: Role): DashboardPath {
@@ -10,8 +10,6 @@ export function resolveDashboardPath(role: Role): DashboardPath {
       return "/system/dashboard";
     case "ORG_ADMIN":
       return "/org/details";
-    case "DEVELOPER":
-      return "/loguri";
     default:
       return "/";
   }

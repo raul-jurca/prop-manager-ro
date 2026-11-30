@@ -1,17 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { LegacyRedirect } from "@/components/layout/legacy-redirect";
 
 export const Route = createFileRoute("/venituri")({
-  component: Page,
+  component: () => <LegacyRedirect path="/venituri" />,
 });
-
-function Page() {
-  const { t } = useTranslation();
-  return (
-    <PagePlaceholder
-      title={t("placeholder.routes.venituri.title")}
-      description={t("placeholder.routes.venituri.description")}
-    />
-  );
-}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Settings, Palette, Percent } from "lucide-react";
+import { Settings, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/settings")({
@@ -14,7 +14,6 @@ function AdminSettingsLayout() {
   const items = [
     { to: "/admin/settings", label: t("admin.general"), icon: Settings, exact: true },
     { to: "/admin/settings/branding", label: t("admin.branding"), icon: Palette },
-    { to: "/admin/settings/commissions", label: t("admin.commissions"), icon: Percent },
   ];
 
   return (

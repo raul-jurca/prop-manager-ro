@@ -1,17 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { LegacyRedirect } from "@/components/layout/legacy-redirect";
 
 export const Route = createFileRoute("/checklist")({
-  component: Page,
+  component: () => <LegacyRedirect path="/checklist" />,
 });
-
-function Page() {
-  const { t } = useTranslation();
-  return (
-    <PagePlaceholder
-      title={t("placeholder.routes.checklist.title")}
-      description={t("placeholder.routes.checklist.description")}
-    />
-  );
-}

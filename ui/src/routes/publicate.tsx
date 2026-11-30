@@ -1,17 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { LegacyRedirect } from "@/components/layout/legacy-redirect";
 
 export const Route = createFileRoute("/publicate")({
-  component: Page,
+  component: () => <LegacyRedirect path="/publicate" />,
 });
-
-function Page() {
-  const { t } = useTranslation();
-  return (
-    <PagePlaceholder
-      title={t("placeholder.routes.publicate.title")}
-      description={t("placeholder.routes.publicate.description")}
-    />
-  );
-}

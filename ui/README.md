@@ -292,16 +292,15 @@ Sourced from `ROLE_NAV` in `src/lib/roles.ts`.
 | Panou principal            | `/`                 |
 | Proprietăți                | `/agent/properties` |
 | Anunțuri                   | `/anunturi`         |
-| Fotografii                 | `/fotografii`       |
-| Checklist                  | `/checklist`        |
-| Trimite spre aprobare      | `/trimitere`        |
+
+Photos, the checklist and submit-for-approval live in the listing editor
+(`/listings/$id/edit`), reached from the listings table.
 
 ### Publishing Manager
 | Item               | Route          |
 | ------------------ | -------------- |
 | Panou principal    | `/`            |
 | Aprobări           | `/aprobari`    |
-| Publicate          | `/publicate`   |
 | Platforme OTA      | `/manager/ota` |
 
 ### Org Admin
@@ -338,12 +337,14 @@ Uses the dedicated `/system` shell (layout: `src/routes/system.tsx`, chrome:
 | Item            | Route      |
 | --------------- | ---------- |
 | Panou principal | `/`        |
-| Loguri sistem   | `/loguri`  |
+
+A developer lands on `/` (the generic dashboard); there is no developer logs
+page yet (`/system/logs` is sysadmin-only).
 
 ### Shared admin pages (Org + System admin)
 
 `/admin/users`, `/admin/organizations`, `/admin/audit-log`,
-`/admin/settings`, `/admin/settings/branding`, `/admin/settings/commissions`.
+`/admin/settings`, `/admin/settings/branding`.
 
 ---
 
@@ -374,7 +375,6 @@ Login → Approvals queue        (/aprobari)
       → Review listing         (/manager/listings/:id/review)
       → Approve / Return / Suspend / Publish (APPROVED → LIVE, queues the OTA push)
       → Approved & published   (/aprobari, second list → review page)
-      → Published list         (/publicate, placeholder)
       → OTA channels           (/manager/ota — useListings + useOtaChannels: connect / disconnect / retry / sync all; polls while a push is in flight)
 ```
 
@@ -401,7 +401,7 @@ return to the System Administrator context.
 
 ### Developer
 ```
-Login → Dashboard → System logs (/loguri)
+Login → Dashboard (/)
 ```
 
 ---
@@ -598,13 +598,14 @@ The sidebar uses its own token namespace (`--sidebar`, `--sidebar-accent`,
   edit by hand**.
 
 ### Legacy Romanian-named routes
-The original prototype used Romanian URLs (`/anunturi`, `/aprobari`,
-`/utilizatori`, `/proprietati`, `/organizatii`, `/setari`, `/loguri`,
-`/platforme`, `/publicate`, `/trimitere`, `/venituri`, `/fotografii`,
-`/checklist`, `/calendar`). Some are functional (e.g. `/anunturi`,
-`/aprobari`, `/utilizatori`); the rest render `<PagePlaceholder />`. They
-are kept so the sidebar's `to:` entries do not 404 — **do not delete one
-without first updating `ROLE_NAV` in `src/lib/roles.ts`**.
+The original prototype used Romanian URLs. `/anunturi`, `/aprobari` and
+`/utilizatori` are functional pages. The other 11 (`/calendar`, `/venituri`,
+`/proprietati`, `/organizatii`, `/setari`, `/loguri`, `/platforme`,
+`/publicate`, `/trimitere`, `/fotografii`, `/checklist`) are role-aware
+redirects to their modern equivalent, so old bookmarks and notification links
+keep working — legacy paths are redirects, see `src/lib/legacy-routes.ts`
+(the full map is in `CLAUDE.md` §3). `ROLE_NAV` never links to them.
+`/admin/settings/commissions` was removed.
 
 ---
 

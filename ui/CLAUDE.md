@@ -57,7 +57,7 @@ The platform is **multi-tenant**: each customer organization gets its own subdom
 - `nitro` `3.0.260603-beta`
 
 **Testing**
-- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/tenant-branding.test.ts`, `src/lib/mutation-errors.test.ts`, `src/lib/admin-organizations.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/lib/session-simulation.test.ts`, `src/lib/session-list.test.ts`, `src/lib/dashboard-rows.test.ts`, `src/lib/auth-token.test.ts`, `src/lib/realtime/realtime-events.test.ts`, `src/lib/realtime/realtime-connection.test.ts`, `src/lib/notification-display.test.ts`, `src/lib/audit-display.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/lib/booking-calendar.test.ts`, `src/lib/report-months.test.ts`, `src/lib/message-display.test.ts`, `src/hooks/queries/use-ota.test.ts`, `src/hooks/queries/use-notifications.test.ts`, `src/hooks/queries/use-messages.test.ts`, `src/hooks/queries/use-bookings.test.ts`, `src/hooks/queries/use-files.test.ts`, `src/lib/upload-rules.test.ts`, `src/lib/user-avatar.test.ts`, `src/lib/pagination.test.ts`, `src/lib/format-amount.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
+- `vitest` `^3.2` — `npm test` (`vitest run`, config in `vitest.config.ts`: node environment, `@/` alias, `src/**/*.test.ts`). Unit tests live next to the code (`src/lib/api-client.test.ts`, `src/lib/auth-routing.test.ts`, `src/lib/listing-review.test.ts`, `src/lib/listing-form.test.ts`, `src/lib/api-errors.test.ts`, `src/lib/organization-limits.test.ts`, `src/lib/organization-payload.test.ts`, `src/lib/user-list.test.ts`, `src/lib/tenant-branding.test.ts`, `src/lib/mutation-errors.test.ts`, `src/lib/admin-organizations.test.ts`, `src/lib/format-date.test.ts`, `src/lib/ota-rows.test.ts`, `src/lib/query-retry.test.ts`, `src/lib/session-simulation.test.ts`, `src/lib/session-list.test.ts`, `src/lib/dashboard-rows.test.ts`, `src/lib/auth-token.test.ts`, `src/lib/realtime/realtime-events.test.ts`, `src/lib/realtime/realtime-connection.test.ts`, `src/lib/notification-display.test.ts`, `src/lib/audit-display.test.ts`, `src/services/*.service.test.ts` for the real-API paths with a stubbed `fetch`, `src/services/*.service.mock.test.ts` for the demo paths with `@/lib/delay` mocked out, `src/lib/booking-calendar.test.ts`, `src/lib/report-months.test.ts`, `src/lib/message-display.test.ts`, `src/hooks/queries/use-ota.test.ts`, `src/hooks/queries/use-notifications.test.ts`, `src/hooks/queries/use-messages.test.ts`, `src/hooks/queries/use-bookings.test.ts`, `src/hooks/queries/use-files.test.ts`, `src/lib/upload-rules.test.ts`, `src/lib/user-avatar.test.ts`, `src/lib/pagination.test.ts`, `src/lib/format-amount.test.ts`, `src/lib/legacy-routes.test.ts`, `src/lib/roles.test.ts`); shared helpers (in-memory `localStorage`, JSON `Response`) in `src/test/memory-storage.ts`. CI runs `npm run lint`, `npm test`, `npm run build`.
 
 ### Top-level folder structure
 
@@ -129,17 +129,17 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 ### `PUBLISHING_MANAGER`
 - **Can:** see listings in `READY_FOR_APPROVAL`/`PENDING_APPROVAL` in the queue (only `PENDING_APPROVAL` can be acted on — a `READY_FOR_APPROVAL` listing still waits for the agent's submit), transition them to `APPROVED`, `RETURNED_TO_AGENT`, or `SUSPENDED`, publish `APPROVED` listings (`LIVE`, queues the OTA push), manage OTA channel connections.
 - **Cannot:** edit listing content (that is the agent's job), manage users, change org settings.
-- **Routes:** `/`, `/aprobari` (approval queue), `/publicate` (placeholder), `/manager/ota`, `/manager/listings/$id/review`.
+- **Routes:** `/`, `/aprobari` (approval queue + the approved / published list), `/manager/ota`, `/manager/listings/$id/review`.
 - **Lands after login:** `/` → `PublishingManagerDashboard`.
-- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.PUBLISHING_MANAGER`).
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.PUBLISHING_MANAGER`: dashboard, `/aprobari`, `/manager/ota`; no static badge).
 - **Hard gate:** `/manager/listings/$id/review` and `/manager/ota` show an `EmptyState` if `role !== "PUBLISHING_MANAGER"`.
 
 ### `AGENT`
 - **Can:** edit listing content end-to-end (photos, amenities, pricing, house rules, calendar, documents), submit listings for approval once the 7-section checklist is complete.
 - **Cannot:** approve their own listings, publish to OTAs, manage users.
-- **Routes:** `/`, `/agent/properties`, `/anunturi` (listings), `/fotografii` (photos placeholder), `/checklist` (placeholder), `/trimitere` (submit placeholder), `/listings/$id/edit`.
+- **Routes:** `/`, `/agent/properties`, `/anunturi` (listings), `/listings/$id/edit` (photos, checklist and submit live in the editor).
 - **Lands after login:** `/` → `AgentDashboard`.
-- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.AGENT`).
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.AGENT`: dashboard, `/agent/properties`, `/anunturi`).
 - **Hard gate:** `/listings/$id/edit` renders an access-restricted message if `role !== "AGENT"`.
 
 ### `OWNER`
@@ -150,15 +150,15 @@ Use `hasMinimumRole(userRole, minimumRole)` for comparisons. Use `isSystemAdmin(
 - **Shell:** standard `AppShell` sidebar (`ROLE_NAV.OWNER`).
 
 ### `DEVELOPER`
-- **Can:** view system logs and diagnostics.
+- **Can:** view the generic dashboard (a developer logs page is a follow-up; `/system/logs` is sysadmin-only).
 - **Cannot:** anything operational (no listing/user/org CRUD).
-- **Routes:** `/`, `/loguri` (placeholder).
-- **Lands after login:** `/loguri` (`resolveDashboardPath`); `/` renders the generic stat-card dashboard.
-- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.DEVELOPER`).
+- **Routes:** `/`.
+- **Lands after login:** `/` (`resolveDashboardPath`) — the generic stat-card dashboard.
+- **Shell:** standard `AppShell` sidebar (`ROLE_NAV.DEVELOPER`: dashboard only).
 
 > **Demo / role-switching (mock mode, `VITE_USE_MOCKS` unset or `"true"`):** there is no real login wall. The active role is read from `localStorage["demo-role"]` (`ROLE_STORAGE_KEY` / `readStoredRole()` in `src/lib/demo-role.ts`), defaults to `"OWNER"`, and can be changed live via the `DemoConfigPanel` (`src/components/shared/demo-config-panel.tsx`) or `SidebarUserMenu`. The legacy value `"SUPER_USER"` is auto-migrated to `"ORG_ADMIN"` on read.
 >
-> **Real mode (`VITE_USE_MOCKS=false`):** the role, user and organization come from `GET /auth/me`; `setRole` is a no-op, the "Switch role" submenu and the login demo-role buttons are hidden, and every non-auth route sits behind `<AuthGate>`. After sign-in the user lands on `resolveDashboardPath(role)` (`src/lib/auth-routing.ts`): `SYSTEM_ADMINISTRATOR` → `/system/dashboard`, `ORG_ADMIN` → `/org/details`, `DEVELOPER` → `/loguri`, everyone else → `/`.
+> **Real mode (`VITE_USE_MOCKS=false`):** the role, user and organization come from `GET /auth/me`; `setRole` is a no-op, the "Switch role" submenu and the login demo-role buttons are hidden, and every non-auth route sits behind `<AuthGate>`. After sign-in the user lands on `resolveDashboardPath(role)` (`src/lib/auth-routing.ts`): `SYSTEM_ADMINISTRATOR` → `/system/dashboard`, `ORG_ADMIN` → `/org/details`, everyone else (`DEVELOPER` included) → `/`.
 
 ---
 
@@ -240,7 +240,6 @@ All routes are file-based under `src/routes/`. Filenames use dot-separated segme
 | `/admin/settings` | `admin.settings.tsx` (layout) |
 | `/admin/settings/` | `admin.settings.index.tsx` |
 | `/admin/settings/branding` | `admin.settings.branding.tsx` |
-| `/admin/settings/commissions` | `admin.settings.commissions.tsx` |
 
 > **Organization screens (task 3.4):** `/org/details` loads the org with `useOrganization(organization.id)` (→ `SystemOrganization`; mock resolves `org-1` → `sysorg-1`). The ORG_ADMIN-editable fields (`ORG_ADMIN_EDITABLE_FIELDS`: name, address, city, county, contact email / phone, website) are inputs; CUI, plan, subdomain and `maxUsers` are read-only. Save sends `toOrgAdminPatch(draft, saved)` (only changed fields) through `useUpdateOrganization`, toasts `organizationSaveErrorMessage` on failure (`403 LOCKED_FIELD` → `errors.lockedFields`) and calls `refreshSession()` so the shell shows the new name. Below it `OrgBrandingSection` edits the branding. `/admin/organizations` (SYSADMIN) lists `useOrganizations()` rows (status `ACTIVE\|SUSPENDED\|PENDING`, billing `UP_TO_DATE\|OVERDUE\|SUSPENDED`, users = `totalUsers`, owners = `totalOwners`; filter `filterAdminOrganizations` in `src/lib/admin-organizations.ts`), adds / edits through the shared `OrganizationFormDrawer` + `useSaveOrganization`, suspends / activates with `useUpdateOrganization({ status })`, and keeps impersonation (`startImpersonation`). `/system/organizations` saves with `useSaveOrganization` and suspends with `useUpdateOrganization({ status: "SUSPENDED" })`. `/admin/settings/branding` (SYSADMIN) shows one tab per `useOrganizations()` org and renders `OrgBrandingSection` for the active one.
 
@@ -255,24 +254,25 @@ All routes are file-based under `src/routes/`. Filenames use dot-separated segme
 > **Dashboards (`/`, tasks 3.5–3.6):** all four role dashboards read query hooks only (no `@/data/*` imports) — see §7 "Dashboards".
 
 ### Legacy Romanian-named routes
-These exist because the original prototype used Romanian URLs. Some are now functional (they share content with the role-prefixed routes), others are placeholders kept so the sidebar's `to:` entries do not 404. **Do not delete them without first updating `ROLE_NAV` in `src/lib/roles.ts`.**
+The original prototype used Romanian URLs. Three are functional pages; the other 11 are **redirects** — legacy paths are redirects, see `src/lib/legacy-routes.ts` (`LEGACY_PATHS`, `legacyRedirect(path, role)`, unit-tested for every path × role). Each of those route files is a thin `component: () => <LegacyRedirect path="/x" />` (`src/components/layout/legacy-redirect.tsx`: `useAuthSession()` → `<Navigate to={legacyRedirect(path, role)} replace />`, nothing until the session is authenticated), so bookmarks and old notification links keep working. `ROLE_NAV` never points at a legacy redirect (`src/lib/roles.test.ts`). `/admin/settings/commissions` was deleted (no equivalent; it now 404s).
 
 | Path | File | Content |
 |---|---|---|
 | `/anunturi` | `anunturi.tsx` | Functional listings table (`useListings` + `useProperties`; the "mockup" badge shows only in mock mode) |
 | `/aprobari` | `aprobari.tsx` | Functional approval queue (`useApprovalQueue`) plus an "Approved and published" list (`useListings` filtered by `MANAGED_STATUSES` = `APPROVED\|LIVE\|SUSPENDED`) linking to the review page for publish / suspend / reinstate; role-gates PUBLISHING_MANAGER |
 | `/utilizatori` | `utilizatori.tsx` | Functional `<UsersTable>` |
-| `/proprietati` | `proprietati.tsx` | `<PagePlaceholder>` |
-| `/organizatii` | `organizatii.tsx` | `<PagePlaceholder>` |
-| `/setari` | `setari.tsx` | `<PagePlaceholder>` |
-| `/loguri` | `loguri.tsx` | `<PagePlaceholder>` |
-| `/platforme` | `platforme.tsx` | `<PagePlaceholder>` |
-| `/publicate` | `publicate.tsx` | `<PagePlaceholder>` |
-| `/trimitere` | `trimitere.tsx` | `<PagePlaceholder>` |
-| `/venituri` | `venituri.tsx` | `<PagePlaceholder>` |
-| `/fotografii` | `fotografii.tsx` | `<PagePlaceholder>` |
-| `/checklist` | `checklist.tsx` | `<PagePlaceholder>` |
-| `/calendar` | `calendar.tsx` | `<PagePlaceholder>` |
+
+| Legacy path (redirect) | Target |
+|---|---|
+| `/calendar` | `/owner/calendar` (other roles then hit its OWNER guard) |
+| `/venituri` | `/owner/reports` |
+| `/proprietati` | OWNER `/owner/properties`, AGENT `/agent/properties`, ORG_ADMIN `/org/properties`, else `/` |
+| `/organizatii` | SYSTEM_ADMINISTRATOR `/system/organizations`, ORG_ADMIN `/org/details`, else `/` |
+| `/setari` | `/settings/profile` |
+| `/loguri` | SYSTEM_ADMINISTRATOR `/system/logs`, else `/` |
+| `/platforme` | `/manager/ota` |
+| `/publicate` | `/aprobari` |
+| `/trimitere`, `/fotografii`, `/checklist` | `/anunturi` (submit, photos and checklist are per listing, in the editor) |
 
 ---
 
@@ -600,10 +600,11 @@ To switch a single service to real API: nothing to change — the `if (USE_MOCKS
 | File | Component | Purpose | Used by |
 |---|---|---|---|
 | `app-shell.tsx` | `AppShell`, `ShellSwitch` | Root wrapper: `ThemeProvider` > `AuthProvider` > `ShellSwitch` (+ `RealtimeProvider` (real mode only, §5 Realtime), `Toaster`, `DemoConfigPanel` (renders only in mock mode), `SessionTerminatedOverlay`). `ShellSwitch` returns a bare `<Outlet />` for `AUTH_ROUTES` (`/login`, `/reset-password`, `/unauthorized`), a bare `<AuthGate><Outlet /></AuthGate>` for `BARE_PREFIXES` (`/system`), and otherwise `AuthGate` > `LoadingProvider` > `ImpersonationBanner` + `Sidebar` + `Topbar` + main content. It decides by the path of the **rendered** leaf match (not `location`, which already points at the target mid-navigation). | `__root.tsx` |
-| `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). A static `badge` renders as is; a `liveBadge` name is resolved through `LIVE_BADGES` and wins over `badge` — `"unreadMessages"` (OWNER `/owner/messages`) renders `UnreadMessagesBadge` = `useUnreadThreadCount()` (tone `info`; nothing while loading, on error or at 0 — refreshed by the `message:*` realtime invalidation and the message mutations). | `AppShell` |
+| `sidebar.tsx` | `Sidebar` | Renders `ROLE_NAV[role]` from `src/lib/roles.ts`; props: none (reads context). A `liveBadge` name is resolved through `LIVE_BADGES` (the only nav badges) — `"unreadMessages"` (OWNER `/owner/messages`) renders `UnreadMessagesBadge` = `useUnreadThreadCount()` (tone `info`; nothing while loading, on error or at 0 — refreshed by the `message:*` realtime invalidation and the message mutations). | `AppShell` |
 | `topbar.tsx` | `Topbar` | Breadcrumb, theme toggle, language switcher, `NotificationsBell`. | `AppShell` |
 | `notifications-bell.tsx` | `NotificationsBell` | Notification dropdown on `useNotificationsPreview()` (5 newest; badge = `meta.unread`): a click marks the row read and navigates to `notificationHref(n, role)` (closing the menu), "mark all as read" = `useMarkAllNotificationsRead`; inline loading / error (retry) / empty text. Refreshes live through the realtime `notification:new` invalidation in real mode. | `Topbar` |
-| `page-placeholder.tsx` | `PagePlaceholder` | Reusable "coming soon" page; props: `title`, `description`, `children?`. | Romanian legacy routes |
+| `page-placeholder.tsx` | `PagePlaceholder` | Reusable "coming soon" page; props: `title`, `description`, `children?`. | `/admin/settings/` (General) |
+| `legacy-redirect.tsx` | `LegacyRedirect` | Body of a legacy Romanian route: `<Navigate replace>` to `legacyRedirect(path, role)`; renders nothing until the session is authenticated. Props: `path` (`LegacyPath`). | the 11 legacy redirect routes (§3) |
 | `sidebar-user-menu.tsx` | `SidebarUserMenu` | Avatar (`UserAvatar`: uploaded avatar, else initials) + role switcher + Account Settings + Switch Role + Logout. | `Sidebar` |
 
 ### Alternate shells (`src/components/layouts/`)
@@ -750,7 +751,8 @@ Each file colocates `*Keys`, query hooks, and mutation hooks for one domain. Mut
 | `i18n.ts` | default `i18n` (initialized), `LANGUAGE_STORAGE_KEY` |
 | `loading-context.tsx` | `LoadingProvider`, `useLoading()` → `{ isPageLoading, pathname, simulateLoading(ms?) }` |
 | `permissions.ts` | `ROLE_HIERARCHY`, `hasMinimumRole`, `isSystemAdmin` |
-| `roles.ts` | `Role`, `RoleMeta`, `NavItem` (`badge?` static, `liveBadge?: "unreadMessages"` computed by the sidebar), `ROLES`, `ROLE_NAV`, `ROLE_ORDER` |
+| `legacy-routes.ts` | `LEGACY_PATHS`, `LegacyPath`, `legacyRedirect(path, role)`, `LegacyTarget` (its return type) — the legacy Romanian URL → modern route map (§3) — pure, unit-tested |
+| `roles.ts` | `Role`, `RoleMeta`, `NavItem` (`liveBadge?: "unreadMessages"` computed by the sidebar; there are no static badges), `ROLES`, `ROLE_NAV`, `ROLE_ORDER` |
 | `session-events.ts` | `onSessionTerminated(cb)`, `emitSessionTerminated()`, `onUnauthenticated(cb)`, `emitUnauthenticated()` (refresh failed) — each `on*` returns an unsubscribe fn |
 | `tenant-host.ts` | `getTenantSlugFromHost(host?)` |
 | `theme-context.tsx` | `Theme` (`"light"|"dark"|"system"`), `ThemeProvider`, `useTheme()` → `{ theme, resolvedTheme, setTheme }` |
@@ -968,7 +970,7 @@ The `<Toaster />` is mounted once inside `AppShell`.
 - The Cloudflare Worker runtime is fully functional (SSR works, routing works), but no server functions or API routes are wired.
 
 ### Phase 2 — in progress (real NestJS backend in `../api`; auth done)
-- Real today (with `VITE_USE_MOCKS=false`): auth, the listing flow (editor, approval queue, review, `/anunturi`, owner preview, `/manager/ota`), `/org/details`, `/org/users` + add-user modal, `/admin/users`, `/admin/organizations`, `/admin/settings/branding`, `/system/organizations`, `/system/sessions`, pre-login branding by slug, the add-property dialog, the owner / agent / publishing-manager / org-admin dashboards and the notifications bell + `/notifications`, and the audit log (`/admin/audit-log`, `/system/audit`). `/owner/calendar` and `/owner/reports` (bookings + reports endpoints, step 5.4). `/owner/messages`, the OWNER "messages" nav badge, the contact dialogs and the `/owner/properties` list (messages + properties endpoints, step 5.5; `message:new` / `message:read` keep them live). Still mock: the `/agent/properties` list (and the per-property occupancy / revenue / listing status on `/owner/properties`), `/system/users` and the other placeholder screens (`/system/logs`, `/system/activity`, `/loguri`). Not built yet: a staff booking management UI (service + hooks exist), presence, OTA booking import, report PDF export.
+- Real today (with `VITE_USE_MOCKS=false`): auth, the listing flow (editor, approval queue, review, `/anunturi`, owner preview, `/manager/ota`), `/org/details`, `/org/users` + add-user modal, `/admin/users`, `/admin/organizations`, `/admin/settings/branding`, `/system/organizations`, `/system/sessions`, pre-login branding by slug, the add-property dialog, the owner / agent / publishing-manager / org-admin dashboards and the notifications bell + `/notifications`, and the audit log (`/admin/audit-log`, `/system/audit`). `/owner/calendar` and `/owner/reports` (bookings + reports endpoints, step 5.4). `/owner/messages`, the OWNER "messages" nav badge, the contact dialogs and the `/owner/properties` list (messages + properties endpoints, step 5.5; `message:new` / `message:read` keep them live). Still mock: the `/agent/properties` list (and the per-property occupancy / revenue / listing status on `/owner/properties`), `/system/users` and the other placeholder screens (`/system/logs`, `/system/activity`, `/admin/settings/` General). Not built yet: a staff booking management UI (service + hooks exist), presence, OTA booking import, report PDF export.
 - Set `VITE_USE_MOCKS=false` and `VITE_API_URL=https://api.example.com` to flip the entire app to live data — every service's `else` branch is already implemented against `apiClient`.
 - Wire **real auth**: `authService.login()` returns a JWT, stored via `setAuthToken()` in `src/lib/auth-token.ts` (done — attached as `Authorization: Bearer …` and auto-refreshed by `apiClient`); the auth context now reads the real user/org from `GET /auth/me` (done).
 - Replace browser-event refreshes with **TanStack Query invalidation** in mutation `onSuccess` handlers.
