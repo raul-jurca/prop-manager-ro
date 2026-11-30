@@ -33,4 +33,52 @@ describe("validateEnv", () => {
     const { REDIS_URL, ...rest } = BASE;
     expect(() => validateEnv(rest)).toThrow();
   });
+
+  describe("OTA adapter vars", () => {
+    it("boots with every OTA_* var unset or empty", () => {
+      expect(() => validateEnv(BASE)).not.toThrow();
+      expect(() =>
+        validateEnv({
+          ...BASE,
+          OTA_ADAPTER: "",
+          OTA_SANDBOX_WEBHOOK_SECRET: "",
+          OTA_SANDBOX_FAIL_PLATFORMS: "",
+          OTA_SANDBOX_LATENCY_MS: "",
+        }),
+      ).not.toThrow();
+    });
+
+    it("accepts a valid sandbox configuration", () => {
+      const env = validateEnv({
+        ...BASE,
+        OTA_ADAPTER: "sandbox",
+        OTA_SANDBOX_WEBHOOK_SECRET: "sandbox-dev-secret-change-me",
+        OTA_SANDBOX_FAIL_PLATFORMS: "VRBO, Airbnb",
+        OTA_SANDBOX_LATENCY_MS: "250",
+      });
+      expect(env.OTA_SANDBOX_LATENCY_MS).toBe(250);
+    });
+
+    it("throws for an OTA_ADAPTER other than sandbox", () => {
+      expect(() => validateEnv({ ...BASE, OTA_ADAPTER: "live" })).toThrow(/OTA_ADAPTER/);
+    });
+
+    it("throws for a webhook secret shorter than 16 chars", () => {
+      expect(() => validateEnv({ ...BASE, OTA_SANDBOX_WEBHOOK_SECRET: "short" })).toThrow(
+        /OTA_SANDBOX_WEBHOOK_SECRET/,
+      );
+    });
+
+    it("throws for an unknown platform in the fail list", () => {
+      expect(() => validateEnv({ ...BASE, OTA_SANDBOX_FAIL_PLATFORMS: "Booking,Trivago" })).toThrow(
+        /OTA_SANDBOX_FAIL_PLATFORMS/,
+      );
+    });
+
+    it.each(["-1", "10001", "abc", "1.5"])("throws for OTA_SANDBOX_LATENCY_MS=%s", (value) => {
+      expect(() => validateEnv({ ...BASE, OTA_SANDBOX_LATENCY_MS: value })).toThrow(
+        /OTA_SANDBOX_LATENCY_MS/,
+      );
+    });
+  });
 });

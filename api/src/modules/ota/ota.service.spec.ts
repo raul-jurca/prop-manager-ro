@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common";
+import { Logger, NotFoundException } from "@nestjs/common";
 import { OtaService } from "./ota.service";
 
 describe("OtaService", () => {
@@ -11,7 +11,18 @@ describe("OtaService", () => {
     setState: jest.fn(),
   };
   const queue = { add: jest.fn() };
-  const service = new OtaService(repo as never, queue as never);
+  const adapter = {
+    platform: "Booking",
+    mode: "sandbox",
+    webhooksEnabled: true,
+    unpublishListing: jest.fn(),
+  };
+  const registry = {
+    get: jest.fn(() => adapter),
+    list: jest.fn(() => [adapter]),
+    mode: jest.fn(() => "sandbox"),
+  };
+  const service = new OtaService(repo as never, queue as never, registry as never);
 
   const CHANNEL = {
     id: "ota-1",
@@ -88,19 +99,88 @@ describe("OtaService", () => {
         expect.any(Object),
       );
     });
+
+    it("dedupes jobs per channel so one channel is never pushed twice at once", async () => {
+      repo.findChannel.mockResolvedValue(CHANNEL);
+      repo.upsertPending.mockResolvedValue(CHANNEL);
+      await service.resync("org-1", "list-1", "Booking");
+      expect(queue.add.mock.calls[0][2]).toMatchObject({
+        deduplication: { id: "ota-1", keepLastIfActive: true },
+        attempts: 3,
+      });
+    });
   });
 
   describe("disconnect", () => {
-    it("404s when nothing was deleted", async () => {
+    it("404s when the channel is not connected, without calling the adapter", async () => {
+      repo.findChannel.mockResolvedValue(null);
+      await expect(service.disconnect("list-1", "Booking")).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(adapter.unpublishListing).not.toHaveBeenCalled();
+      expect(repo.deleteChannel).not.toHaveBeenCalled();
+    });
+
+    it("404s when the row was deleted concurrently", async () => {
+      repo.findChannel.mockResolvedValue({ ...CHANNEL, externalId: null });
       repo.deleteChannel.mockResolvedValue(0);
       await expect(service.disconnect("list-1", "Booking")).rejects.toBeInstanceOf(
         NotFoundException,
       );
     });
 
-    it("resolves when a channel was deleted", async () => {
+    it("skips the unpublish when the channel never got an externalId", async () => {
+      repo.findChannel.mockResolvedValue({ ...CHANNEL, externalId: null });
       repo.deleteChannel.mockResolvedValue(1);
       await expect(service.disconnect("list-1", "Booking")).resolves.toBeUndefined();
+      expect(adapter.unpublishListing).not.toHaveBeenCalled();
+      expect(repo.deleteChannel).toHaveBeenCalledWith("list-1", "Booking");
+    });
+
+    it("unpublishes from the channel with the row's organization, then deletes the row", async () => {
+      repo.findChannel.mockResolvedValue({ ...CHANNEL, externalId: "sbx-booking-list-1" });
+      repo.deleteChannel.mockResolvedValue(1);
+      adapter.unpublishListing.mockResolvedValue(undefined);
+
+      await service.disconnect("list-1", "Booking");
+
+      expect(registry.get).toHaveBeenCalledWith("Booking");
+      expect(adapter.unpublishListing).toHaveBeenCalledWith({
+        externalId: "sbx-booking-list-1",
+        organizationId: "org-1",
+      });
+      expect(adapter.unpublishListing.mock.invocationCallOrder[0]).toBeLessThan(
+        repo.deleteChannel.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("logs an adapter failure and still deletes the row", async () => {
+      repo.findChannel.mockResolvedValue({ ...CHANNEL, externalId: "sbx-booking-list-1" });
+      repo.deleteChannel.mockResolvedValue(1);
+      adapter.unpublishListing.mockRejectedValue(new Error("channel down"));
+      const warn = jest
+        .spyOn((service as unknown as { logger: Logger }).logger, "warn")
+        .mockImplementation(() => undefined);
+
+      await expect(service.disconnect("list-1", "Booking")).resolves.toBeUndefined();
+
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("channel down"));
+      expect(repo.deleteChannel).toHaveBeenCalledWith("list-1", "Booking");
+    });
+  });
+
+  describe("getAdapterInfo", () => {
+    it("reports the mode, the webhook switch and the platforms", () => {
+      expect(service.getAdapterInfo()).toEqual({
+        mode: "sandbox",
+        webhooksEnabled: true,
+        platforms: ["Booking"],
+      });
+    });
+
+    it("webhooksEnabled is false when an adapter has no secret", () => {
+      registry.list.mockReturnValueOnce([adapter, { ...adapter, webhooksEnabled: false }]);
+      expect(service.getAdapterInfo().webhooksEnabled).toBe(false);
     });
   });
 

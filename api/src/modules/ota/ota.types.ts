@@ -1,4 +1,5 @@
 import { OtaPlatform, OtaSync } from "@prisma/client";
+import type { OtaRegistryMode } from "./adapters/ota-adapter.registry";
 
 /** Payload placed on the ota-sync queue. Contains NO credentials (api/CLAUDE.md §12). */
 export interface OtaSyncJobData {
@@ -14,6 +15,13 @@ export interface OtaChannelGroup {
   listingId: string;
   title: string;
   channels: OtaSync[];
+}
+
+/** GET /api/ota/adapter. */
+export interface OtaAdapterInfo {
+  mode: OtaRegistryMode;
+  webhooksEnabled: boolean;
+  platforms: OtaPlatform[];
 }
 
 /**

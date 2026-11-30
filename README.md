@@ -165,9 +165,11 @@ review page (approve / return / suspend / publish), the agent listings table
 - **Redis is required** for publishing: reaching `LIVE` queues one BullMQ
   `ota-sync` job per platform in the listing's `otaPlatforms`, and connect /
   resync on `/manager/ota` queue the same job. `docker compose up -d` (or
-  `cd api && npm run db:up`) starts Postgres **and** Redis. The push itself is
-  still simulated (PENDING → SYNCING → SYNCED) until a channel manager is
-  integrated.
+  `cd api && npm run db:up`) starts Postgres **and** Redis. The push goes through
+  per-platform channel adapters; only the **sandbox** adapter exists today (no
+  network, `externalId` `sbx-…`, configurable failures via the optional
+  `OTA_SANDBOX_*` vars in `api/.env.example`), so nothing reaches the real
+  channels yet.
 - **Seed listings** (`npm run prisma:seed`, all on `seed-property-1`, agent
   `agent@demo.ro`): `seed-listing-ready` (`IN_PROGRESS`, complete, platforms
   Booking + Airbnb), `seed-listing-pending` (`PENDING_APPROVAL`),

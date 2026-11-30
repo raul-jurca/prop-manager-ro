@@ -979,7 +979,8 @@ The `<Toaster />` is mounted once inside `AppShell`.
 - Done: `LIVE` is real — Publish (`approvalsService.publish`) or any transition to `LIVE` makes the API queue the OTA push for the listing's `otaPlatforms`.
 - Done: `/manager/ota` connects / disconnects / resyncs channels on `/api/ota` and polls while a push is in flight (§4).
 - Done: realtime `ota:sync-state` pushes invalidate `["ota"]` (§5 Realtime); the 3 s poll while a push is in flight stays.
-- Next: a real channel manager behind the (still simulated) `OtaSyncProcessor`, credential capture on connect, price overrides on the API.
+- Done (API, step 7.1): `OtaSyncProcessor` pushes through per-platform channel adapters; only the sandbox adapter exists (`api/CLAUDE.md` §3 OTA). `GET /api/ota/adapter` reports the mode.
+- Next: real channel connectors behind the adapter interface, credential capture on connect, price overrides on the API.
 - Add webhook receivers under `app/routes/api/public/*` (see Public API Endpoints conventions).
 - The agent-side checklist, manager-side review screen, and `ListingStatus` enum **do not change**.
 

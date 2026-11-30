@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { OtaPlatform, OtaSync, OtaSyncState, Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
+import { OtaListingSnapshot } from "./adapters/ota-channel-adapter";
 
 /** An OtaSync row joined with the minimal listing fields needed for grouping. */
 export type OtaChannelRow = Prisma.OtaSyncGetPayload<{
@@ -80,6 +81,44 @@ export class OtaRepository {
       where: { id: otaSyncId, organization_id: organizationId },
       data: { state, ...extra },
     });
-    return this.prisma.otaSync.findUnique({ where: { id: otaSyncId } });
+    return this.prisma.otaSync.findFirst({
+      where: { id: otaSyncId, organization_id: organizationId },
+    });
+  }
+
+  /**
+   * Worker-only: what an adapter needs to push the listing. Base client + explicit
+   * organization_id (no tenant context in the worker). Null when the listing is gone.
+   */
+  async findListingSnapshot(
+    listingId: string,
+    organizationId: string,
+  ): Promise<OtaListingSnapshot | null> {
+    const row = await this.prisma.listing.findFirst({
+      where: { id: listingId, organization_id: organizationId },
+      select: {
+        id: true,
+        organization_id: true,
+        title: true,
+        description: true,
+        property: { select: { name: true, city: true } },
+        pricing: { select: { defaultPrice: true, currency: true } },
+        photos: { select: { url: true }, orderBy: [{ position: "asc" }, { created_at: "asc" }] },
+        amenities: { select: { key: true }, orderBy: { key: "asc" } },
+      },
+    });
+    if (!row) return null;
+    return {
+      listingId: row.id,
+      organizationId: row.organization_id,
+      title: row.title,
+      description: row.description.trim() || null,
+      propertyName: row.property.name,
+      city: row.property.city || null,
+      basePrice: row.pricing?.defaultPrice ?? null,
+      currency: row.pricing?.currency ?? "RON",
+      photoUrls: row.photos.map((p) => p.url),
+      amenities: row.amenities.map((a) => a.key),
+    };
   }
 }
