@@ -44,6 +44,207 @@ The two packages are deliberately kept separate — each has its own
 install nor build can conflict with the other. There is **no** root-level
 package manager or workspace; run each app from its own folder.
 
+## How the app works — diagrams
+
+The diagrams below are [Mermaid](https://mermaid.js.org/) blocks (GitHub and
+most IDEs render them). They summarise the contracts in
+[`api/CLAUDE.md`](./api/CLAUDE.md) (§3 OTA, §4 state machine, §5 auth, §6
+tenancy) and [`ui/CLAUDE.md`](./ui/CLAUDE.md) (§2 roles) — those stay the
+source of truth; update a diagram whenever its section changes.
+
+### System architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["UI — React 19 + TanStack Start<br/>VITE_USE_MOCKS=false"]
+    MOCK[("Mock stores<br/>(demo mode, no network)")]
+  end
+
+  subgraph API["API — NestJS :7003 /api"]
+    REST["REST controllers<br/>JWT + CASL + tenant filter"]
+    WS["Socket.io gateway /ws"]
+    SM["Listing state machine"]
+    Q["BullMQ ota-sync worker"]
+    AD["OTA channel adapters<br/>(sandbox today)"]
+    WH["Webhook receiver<br/>/api/ota/webhooks/:platform"]
+  end
+
+  PG[("Postgres :7001")]
+  RD[("Redis :7002")]
+  S3[("MinIO :7004 / Cloudflare R2")]
+  MAIL["Resend (email)"]
+  OTA["OTA channels<br/>Booking · Airbnb · VRBO · Expedia"]
+
+  UI -. "demo mode" .-> MOCK
+  UI -- "HTTPS + Bearer token<br/>refresh cookie" --> REST
+  UI <-- "realtime events" --> WS
+  UI -- "presigned PUT / GET" --> S3
+  REST --> PG
+  REST --> SM --> Q
+  Q <--> RD
+  Q --> AD -. "live connector (not built yet)" .-> OTA
+  OTA -. "signed webhooks" .-> WH --> PG
+  REST --> MAIL
+  REST -- "presign" --> S3
+  SM --> WS
+  Q --> WS
+  WH --> WS
+```
+
+### Roles and levels
+
+Six roles with fixed hierarchy weights (`ROLE_HIERARCHY` in
+`ui/src/lib/permissions.ts`, mirrored by CASL in the API). Higher weight is
+not "can do everything below": each role has its own job, enforced per
+endpoint. Every role except the System Administrator belongs to exactly one
+organization (tenant).
+
+```mermaid
+flowchart TB
+  subgraph Platform["Platform level — outside any tenant (organization_id = null)"]
+    SA["SYSTEM_ADMINISTRATOR · 100<br/>all organizations, users, sessions, audit"]
+  end
+
+  subgraph Org["Organization level — one tenant (organization_id from the JWT)"]
+    OA["ORG_ADMIN · 80<br/>own org details, branding, users (≤ maxUsers), archive listings"]
+    PM["PUBLISHING_MANAGER · 40<br/>approve / return / suspend / publish, OTA channels"]
+    AG["AGENT · 20<br/>prepare assigned listings, submit for approval"]
+    OW["OWNER · 15<br/>own properties, calendar, reports, messages (read-only listings)"]
+    DV["DEVELOPER · 10<br/>generic dashboard, read audit — no business mutations"]
+  end
+
+  SA -- "creates orgs, sets limits,<br/>manages every user" --> OA
+  OA -- "invites / deactivates" --> PM & AG & OW & DV
+  AG -- "submits listings to" --> PM
+  PM -- "returns with reason to" --> AG
+  OW <-- "message threads" --> AG
+```
+
+| Role | Weight | Scope | Lands on after login | Main screens |
+| --- | --- | --- | --- | --- |
+| `SYSTEM_ADMINISTRATOR` | 100 | platform | `/system/dashboard` | `/system/*`, `/admin/*` |
+| `ORG_ADMIN` | 80 | own org | `/org/details` | `/org/*`, `/admin/users`, `/admin/audit-log`, `/admin/settings/*` |
+| `PUBLISHING_MANAGER` | 40 | own org | `/` | `/aprobari`, `/manager/listings/$id/review`, `/manager/ota` |
+| `AGENT` | 20 | assigned listings | `/` | `/anunturi`, `/listings/$id/edit`, `/agent/properties` |
+| `OWNER` | 15 | own properties | `/` | `/owner/properties`, `/owner/calendar`, `/owner/reports`, `/owner/messages` |
+| `DEVELOPER` | 10 | own org, read-only | `/` | dashboard only |
+
+### Listing lifecycle (state machine)
+
+`VALID_TRANSITIONS` in `api/src/modules/listings/state-machine/valid-transitions.ts`
+(mirrored by the UI; who may fire each arrow is `TRANSITION_ROLES` in the same
+file — `ORG_ADMIN` and `SYSTEM_ADMINISTRATOR` may fire any valid transition).
+Every change writes a `ListingStatusTransition` row, an audit row, notifications
+(agent on approve / return / publish / suspend, owner on publish / suspend) and a
+`listing:status-changed` socket event.
+
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT: listing created
+  DRAFT --> IN_PROGRESS: Agent edits (first save)
+  IN_PROGRESS --> DRAFT
+  IN_PROGRESS --> READY_FOR_APPROVAL: Agent — checklist 7/7 (server-checked)
+  READY_FOR_APPROVAL --> IN_PROGRESS
+  READY_FOR_APPROVAL --> PENDING_APPROVAL: Agent submits
+  PENDING_APPROVAL --> APPROVED: Manager approves
+  PENDING_APPROVAL --> RETURNED_TO_AGENT: Manager returns (reason ≥ 20)
+  APPROVED --> RETURNED_TO_AGENT: Manager returns (reason ≥ 20)
+  RETURNED_TO_AGENT --> IN_PROGRESS: Agent reworks
+  APPROVED --> LIVE: Manager publishes → OTA push queued
+  APPROVED --> SUSPENDED: Manager suspends (reason ≥ 10)
+  LIVE --> SUSPENDED: Manager suspends (reason ≥ 10)
+  SUSPENDED --> APPROVED: Manager reactivates
+  DRAFT --> ARCHIVED: Org Admin
+  IN_PROGRESS --> ARCHIVED: Org Admin
+  LIVE --> ARCHIVED: Org Admin
+  SUSPENDED --> ARCHIVED: Org Admin
+  ARCHIVED --> [*]
+```
+
+The 7 checklist sections that gate `READY_FOR_APPROVAL`: general (title +
+description ≥ 200 chars), photos (≥ 10), amenities (≥ 3), pricing, house rules,
+calendar / check-in, and the 5 required documents.
+
+### End-to-end listing flow (agent → manager → OTA → owner)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Agent
+  actor PM as Publishing Manager
+  actor Owner
+  participant API
+  participant S3 as MinIO / R2
+  participant Q as BullMQ (Redis)
+  participant AD as OTA adapter
+  participant OTA as OTA channel
+
+  Agent->>API: PATCH /listings/:id (content)
+  Agent->>API: POST /files/presign-upload
+  API-->>Agent: presigned URL
+  Agent->>S3: PUT photo / document
+  Agent->>API: POST /files/commit → checklist moves
+  Agent->>API: POST /listings/:id/transition (submit)
+  API-->>PM: socket listing:status-changed → /aprobari queue refreshes
+  PM->>API: POST /approvals/:id/approve
+  API-->>Agent: notification "approved"
+  PM->>API: POST /approvals/:id/publish (APPROVED → LIVE)
+  API->>Q: one ota-sync job per platform (OtaSync = PENDING)
+  Q->>AD: pushListing(snapshot)
+  AD-->>OTA: listing (live connector — not built yet)
+  AD-->>Q: externalId
+  Q-->>PM: ota:sync-state SYNCED on /manager/ota
+  API-->>Owner: notification "listing is live" (agent too)
+  OTA->>API: POST /ota/webhooks/:platform (signed booking)
+  API-->>Owner: booking appears live on /owner/calendar
+```
+
+### Authentication and single-session policy
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User (browser A)
+  participant API
+  actor B as Same user (browser B)
+
+  U->>API: POST /auth/login
+  alt no active session
+    API-->>U: access token (15 min) + refresh_token cookie (7 d, httpOnly)
+  else another session is active
+    API-->>U: 409 ACTIVE_SESSION_EXISTS + confirmToken
+    U->>API: POST /auth/confirm-session-override
+    API-->>B: socket session:terminated → "session ended" overlay
+    API-->>U: new session
+  end
+  loop every request
+    U->>API: Authorization: Bearer token (session checked by sid)
+  end
+  U->>API: POST /auth/refresh (cookie, rotated each time)
+  Note over U,API: Replaying an already-rotated cookie revokes every session of the user
+```
+
+### Inbound OTA webhooks
+
+```mermaid
+flowchart LR
+  OTA["OTA / sandbox script<br/>npm run ota:webhook"] --> R["POST /api/ota/webhooks/:platform"]
+  R --> E{"webhooks enabled?"}
+  E -- no --> X503["503 OTA_WEBHOOKS_DISABLED"]
+  E -- yes --> S{"valid HMAC signature<br/>and timestamp ≤ 300 s?"}
+  S -- no --> X401["401 INVALID_SIGNATURE"]
+  S -- yes --> P{"payload valid?"}
+  P -- no --> X400["400 VALIDATION_ERROR"]
+  P -- yes --> D{"event already seen?"}
+  D -- yes --> DUP["skipped as duplicate"]
+  D -- no --> T{"event type"}
+  T -- "booking.upsert" --> BK["create / move booking<br/>(overlap → channel FAILED)"]
+  T -- "booking.cancel" --> CX["cancel booking"]
+  T -- "channel.status" --> CS["OtaSync SYNCED / FAILED"]
+  BK & CX & CS --> OUT["audit row + socket event<br/>→ owner calendar / manager OTA page"]
+```
+
 ## Quick start
 
 **Everything in Docker (one command, from the repo root):**
@@ -338,6 +539,52 @@ rate limiter).
 > Known gaps and the roadmap: [`ui/CLAUDE.md`](./ui/CLAUDE.md) §12 and
 > [`api/CLAUDE.md`](./api/CLAUDE.md) §1. Demo mode (`VITE_USE_MOCKS` unset)
 > makes no network request.
+
+## Going to production — what is still missing
+
+The app runs end to end, but three things keep it from being a real product.
+Everything below is a plan, not built yet.
+
+### 1. A live OTA connector
+
+Every channel call already goes through `OtaChannelAdapter`
+(`api/src/modules/ota/adapters/`), so going live means adding one adapter with
+`mode: "live"` (`api/CLAUDE.md` §3 "Plugging in a real connector") plus
+encrypted per-channel credential storage (today `connect` discards the
+credentials and the UI sends `{}`).
+
+How to get API access (checked December 2026, confirm before signing anything):
+
+| Route | Access | Cost | Notes |
+| --- | --- | --- | --- |
+| **Booking.com direct** | [Connectivity Partner Programme](https://developers.booking.com/connectivity/docs): company profile, security / PCI / personal-data review, certification | No API fee (Booking earns commission from hosts) | Months of onboarding; you start as a "Standard" partner. |
+| **Airbnb direct** | Invitation only, [reportedly not accepting new partners](https://hospitable.com/airbnb-partnerships) ([API terms](https://www.airbnb.com/terms/api)) | No API fee | Not available today. |
+| **Vrbo / Expedia direct** | [Expedia Connectivity Partner Program](https://developers.expediagroup.com/supply/lodging/cpp/overview) (connectivitypartner@expediagroup.com) | No API fee | Availability/rates + booking APIs, PCI where applicable. |
+| **Channel-manager API** (e.g. [Channex](https://channex.io/pricing), Rentals United, Beds24) | Sign up, free sandbox | Channex lists about $130/month white-label + about $0.50 per connected rental unit (excl. VAT) | One integration reaches the OTAs it is certified for; confirm Airbnb support with the vendor. |
+
+The cheapest and fastest route is a channel-manager API behind a new adapter
+(e.g. `OTA_ADAPTER=channex`). Direct Booking.com connectivity is an option to
+add later.
+
+### 2. Production hardening (known gaps)
+
+- Rate-limit `/api/ota/webhooks/*` at the edge (the API has no rate limiter).
+- Cloudflare R2 bucket, CORS rule and WAF rule for listing documents (see
+  "File uploads locally" → production checklist).
+- UI and API on the **same site** (or revisit the `SameSite=Lax` refresh cookie),
+  `CORS_ORIGINS` set to the production origins, new `JWT_ACCESS_SECRET` /
+  `JWT_REFRESH_SECRET` values, `RESEND_API_KEY` + `RESEND_FROM_EMAIL` for email.
+- Managed Postgres and Redis with backups; error monitoring.
+- Remove the "TEMPORARY — Demo login credentials" section at the top of this
+  file and never run the seed against production.
+- Remaining placeholders and follow-ups: [`ui/CLAUDE.md`](./ui/CLAUDE.md) §12.
+
+### 3. Business and legal (Romania / EU)
+
+- A registered company (SRL) — required for any OTA or channel-manager contract.
+- GDPR: privacy policy, data-processing agreements with organizations (guest
+  data comes in through bookings and webhooks).
+- e-Factura (ANAF) compatible invoicing if you bill Romanian businesses.
 
 ## Documentation
 
