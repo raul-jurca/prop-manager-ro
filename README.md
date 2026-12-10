@@ -1,25 +1,9 @@
-<!-- TEMPORARY: delete this section before sharing / going to production. -->
-
-# ⚠️ TEMPORARY — Demo login credentials
-
-Seeded by `docker compose exec api npm run prisma:seed`. **Remove this section before production.**
-
-All demo users share the password **`Password123!`**:
-
-| Email | Role |
-| --- | --- |
-| `sysadmin@demo.ro` | `SYSTEM_ADMINISTRATOR` |
-| `admin@demo.ro` | `ORG_ADMIN` |
-| `manager@demo.ro` | `PUBLISHING_MANAGER` |
-| `agent@demo.ro` | `AGENT` |
-| `owner@demo.ro` | `OWNER` |
-
-> Single-session policy: logging the same user in again returns `409 ACTIVE_SESSION_EXISTS`
-> until the prior session is overridden or terminated.
-
----
-
 # prop-manager
+
+> **© 2026 Raul Jurca — all rights reserved.** This repository is public for
+> portfolio and evaluation purposes only. No permission is granted to use,
+> copy, modify, distribute or deploy this code, in whole or in part, without
+> the author's prior written consent. See [`LICENSE`](./LICENSE).
 
 A multi-tenant **Property Management System (PMS)** for the Romanian short-term
 rental market. Owners list properties, Agents prepare listings, Publishing
@@ -273,6 +257,23 @@ The frontend's `ui/.env` targets the backend at
 Flip `VITE_USE_MOCKS=false` in `ui/.env` to use the real API instead of the
 in-memory mock data.
 
+### Demo logins (local seed only)
+
+`npm run prisma:seed` creates these users on **your local database**; they do
+not exist anywhere else. Never run the seed against production. All share the
+password **`Password123!`**:
+
+| Email | Role |
+| --- | --- |
+| `sysadmin@demo.ro` | `SYSTEM_ADMINISTRATOR` |
+| `admin@demo.ro` | `ORG_ADMIN` |
+| `manager@demo.ro` | `PUBLISHING_MANAGER` |
+| `agent@demo.ro` | `AGENT` |
+| `owner@demo.ro` | `OWNER` |
+
+Single-session policy: signing the same user in again answers
+`409 ACTIVE_SESSION_EXISTS` until the earlier session is overridden or ended.
+
 ### Ports and environment
 
 | Service | Host port | Notes |
@@ -313,7 +314,7 @@ the demo-role switcher. To sign in for real:
    and API are on the same site (`localhost:8080` ↔ `localhost:7003` is fine;
    use `localhost` for both, not `localhost` for one and `127.0.0.1` for the
    other). A deployment on different sites needs the cookie policy revisited.
-5. Sign in at `http://localhost:8080/login` with a seeded user (table at the top,
+5. Sign in at `http://localhost:8080/login` with a seeded user ("Demo logins" above,
    password `Password123!`). Each role lands on its own dashboard:
    `sysadmin@` → `/system/dashboard`, `admin@` → `/org/details`, the others → `/`.
 
@@ -575,8 +576,8 @@ add later.
   `CORS_ORIGINS` set to the production origins, new `JWT_ACCESS_SECRET` /
   `JWT_REFRESH_SECRET` values, `RESEND_API_KEY` + `RESEND_FROM_EMAIL` for email.
 - Managed Postgres and Redis with backups; error monitoring.
-- Remove the "TEMPORARY — Demo login credentials" section at the top of this
-  file and never run the seed against production.
+- Never run the seed against production (its users share a public demo
+  password).
 - Remaining placeholders and follow-ups: [`ui/CLAUDE.md`](./ui/CLAUDE.md) §12.
 
 ### 3. Business and legal (Romania / EU)
