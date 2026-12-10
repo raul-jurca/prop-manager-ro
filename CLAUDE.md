@@ -35,6 +35,11 @@ in **every** session. The detailed references live per-app and load on demand.
 
 ## Docs
 
-- [`README.md`](./README.md) — human-facing overview + quick start.
+- [`README.md`](./README.md) — human-facing overview + quick start, the
+  Mermaid diagrams ("How the app works": architecture, roles and levels,
+  listing state machine, listing flow, auth / single session, OTA webhooks) and
+  "Going to production" (OTA API access options and costs, hardening, legal).
+  **When you change a role, a transition, the auth flow or the OTA flow, update
+  the matching diagram in the same change.**
 - [`ui/CLAUDE.md`](./ui/CLAUDE.md) / [`api/CLAUDE.md`](./api/CLAUDE.md) — the
   exhaustive per-app references. Keep them in sync with any architectural change.
