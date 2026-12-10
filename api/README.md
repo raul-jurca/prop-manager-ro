@@ -1,25 +1,11 @@
-<!-- TEMPORARY: delete this section before sharing / going to production. -->
-
-# ⚠️ TEMPORARY — Demo login credentials
-
-Seeded by `docker compose exec api npm run prisma:seed`. **Remove this section before production.**
-
-All demo users share the password **`Password123!`**:
-
-| Email | Role |
-| --- | --- |
-| `sysadmin@demo.ro` | `SYSTEM_ADMINISTRATOR` |
-| `admin@demo.ro` | `ORG_ADMIN` |
-| `manager@demo.ro` | `PUBLISHING_MANAGER` |
-| `agent@demo.ro` | `AGENT` |
-| `owner@demo.ro` | `OWNER` |
-
-> Single-session policy: logging the same user in again returns `409 ACTIVE_SESSION_EXISTS`
-> until the prior session is overridden or terminated.
-
----
-
 # prop-manager-api
+
+> **© 2026 Raul Jurca — all rights reserved.** This repository is public for
+> portfolio and evaluation purposes only. No permission is granted to use,
+> copy, modify, distribute or deploy this code, in whole or in part, without
+> the author's prior written consent. See [`LICENSE`](../LICENSE).
+
+Demo logins created by the local seed: see the root README, "Demo logins".
 
 NestJS backend for the Property Management System (PMS). This is the **Phase 2**
 service that replaces the frontend's mock service layer.
